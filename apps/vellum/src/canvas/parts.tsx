@@ -14,6 +14,7 @@ import { ChevronDownIcon, ChevronRightIcon } from 'lucide-react';
 import {
   afterSlashes,
   boardTitleHigh,
+  hasLineUnder,
   largestLetters,
   LEAST_SEEN,
   LETTERS,
@@ -307,9 +308,9 @@ const Board = memo((props: NodeProps<PartNode>) => {
   const title = image === undefined ? 0 : boardTitleHigh(part, wide);
   const isShown = image !== undefined && high - title >= LEAST_SHOWN;
 
-  // on a low one its name takes all the room
+  // its name comes first: the line under it is there where it has room
   const isBare =
-    isShown || high < 2 * (TEXT_PAD + LINE) || (saysBoard(part) && !gone);
+    isShown || (saysBoard(part) && !gone) || !hasLineUnder(part, part.size);
 
   return (
     <Shape

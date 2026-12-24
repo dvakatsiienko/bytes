@@ -428,7 +428,7 @@
   - given parts added, reworded and moved by single edits
   - when an agent runs `vellum canvas <name> tidy`, for all of it or one section
   - then it is laid out anew in the order it is read now, every id, word, arrow, link and comment stays, and a pinned part stays where it was put; of his the answer says «dima placed 6 parts, they stay»
-  - and one `undo` gives every old place back, and words changed since stay, unless a part the tidy moved was moved or deleted since; two pinned parts on each other are named and nothing changes, with the part that has the pin, «free b12 in s1», and that one free the same tidy is done; an arrow whose end is gone stops nothing, stays as it is and is named
+  - and one `undo` gives every old place back, and words changed since stay, unless a part the tidy moved was moved or deleted since, or an agent asks and another hand put a part where it stands since, on the very spot or in a section that went; two pinned parts on each other are named and nothing changes, with the part that has the pin, «free b12 in s1», and that one free the same tidy is done; an arrow whose end is gone stops nothing, stays as it is and is named
   - decision: a place given by hand is never overruled, `free` takes the pin off, and so does a move that names only a section, since that place was for the old one (dima's `decided` in the ticket)
 - ✅ an agent sees what dima sees
   - makes: a png, its path the one thing printed

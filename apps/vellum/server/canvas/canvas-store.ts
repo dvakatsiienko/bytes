@@ -47,6 +47,7 @@ import { signOfText } from './lost-stores.ts';
 import {
   cornersIn,
   placedBy,
+  placedByHand,
   placedSince,
   standsIn,
   touchedIn,
@@ -235,6 +236,8 @@ export const createCanvasStore = ({
       changes,
       placedSince(logged, seq),
       undoes !== undefined,
+      // his own ⌘Z takes a section back with all that is in it
+      asked.by === DIMA ? undefined : placedByHand(logged, seq, asked.by),
     );
     // the same words said again by somebody else are that one's
     const other =

@@ -1046,3 +1046,44 @@ describe('what dima drew, for the agent he calls', () => {
     expect(await saysOf(id)).toEqual([ 'gone: s2 "a section"' ]);
   });
 });
+
+it.each<[string, Asked[]]>([
+  [
+    'on the very spot where a layout put it',
+    [{ at: [ 0, 0 ], does: 'move', part: 'b2' }],
+  ],
+  [
+    'by a new size alone',
+    [{ does: 'resize', part: 'b2', side: 'se', size: [ 280, 120 ] }],
+  ],
+  [
+    'in a section that a layout moved',
+    [{ at: [ 60, 100 ], does: 'move', in: 's2', part: 'b3' }],
+  ],
+])('takes no part away that he put there since: %s', async (_what, his) => {
+  const { id } = await by('clio', { does: 'tidy' });
+  const laid = canvas();
+  const spot = laid.get('b2');
+
+  for (const asked of his)
+    expect(
+      await by('dima', {
+        ...asked,
+        ...('at' in asked && asked.part === 'b2' && isPlaced(spot)
+          ? { at: spot.at }
+          : {}),
+      } as Asked),
+    ).toMatchObject({ is: 'saved' });
+  const before = now();
+  expect(await by('clio', undo)).toMatchObject({
+    is:  'refused',
+    why: expect.stringContaining(' was changed since') as string,
+  });
+  expect(now()).toBe(before);
+
+  // with his own taken back hers can go too
+  await by('dima', undo);
+  expect(await by('clio', { does: 'undo', edit: id })).toMatchObject({
+    is: 'saved',
+  });
+});

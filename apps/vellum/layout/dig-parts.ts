@@ -111,9 +111,10 @@ export const digParts = (
       ...(section === undefined ? {} : { in: section }),
       ...(pin ? { pin } : {}),
     };
-    // a line with its name alone says nothing new of it, nor does one with its own words
+    // a line with its name alone says nothing new of it, nor does one with its own words; another look gives the same words other letters
+    const isSaidAnew = said.text !== part.text || lookOf(said) !== lookOf(part);
     const sized =
-      said.text !== part.text && isCutAt(item.kind, said, size)
+      isSaidAnew && isCutAt(item.kind, said, size)
         ? sizeWith(item, size)
         : size;
     isLaid ||= sized.join() !== size.join();
@@ -136,7 +137,9 @@ export const digParts = (
   const isNew = items.some(({ id }) => !own.has(id));
   const isEmpty = [ ...own ].every((id) => gone.has(id));
   const before = new Set(faultsSeen(canvas).map((one) => sayFault(one)));
-  const isSaid = (id: string) => textIn(next, id) !== textIn(canvas, id);
+  const isSaid = (id: string) =>
+    textIn(next, id) !== textIn(canvas, id) ||
+    lookOf(next.get(id)) !== lookOf(canvas.get(id));
   // words that are too long are this dig's when it said them
   const isOld = (one: Fault) =>
     before.has(sayFault(one)) &&
@@ -261,6 +264,8 @@ const rowsIn = (
   ]);
 };
 
+const lookOf = (part: object | undefined) =>
+  part && 'look' in part ? part.look : undefined;
 const textIn = (parts: Parts, id: string) => parts.get(id)?.text;
 
 const sizesIn = ({ rows }: Group): ReadonlyMap<string, Pair> =>

@@ -162,6 +162,36 @@ export const placedSince = (
   ]);
 };
 
+/** the parts that somebody else gave their place by hand after this line of the log, on the very spot where they stood too; one he took back himself is none */
+export const placedByHand = (
+  { edits, past }: Pick<EditLog, 'edits' | 'past'>,
+  seq: number,
+  who: string | undefined,
+): ReadonlySet<string> => {
+  const undone = new Set<string>();
+  const placed = past.flatMap(({ parts, seq: at }) =>
+    at > seq
+      ? parts.flatMap(({ fields, id, isNew }) =>
+          isNew || fields.some((field) => PLACED.has(field)) ? [ id ] : [],
+        )
+      : [],
+  );
+
+  for (const { asked, part, undoes } of [ ...edits.values() ]
+    .filter((edit) => edit.is === 'done' && edit.seq > seq)
+    .toSorted((one, other) => other.seq - one.seq)) {
+    if (undone.has(asked.id)) continue;
+    if (undoes !== undefined) undone.add(undoes);
+    const isByHand =
+      asked.does === 'resize' ||
+      (asked.does === 'move' && asked.at !== undefined) ||
+      (asked.does === 'add' && 'at' in asked.part);
+    if (isByHand && asked.by !== who && part !== undefined) placed.push(part);
+  }
+
+  return new Set(placed);
+};
+
 /**
  * How far the corner of each section went from what stands still in it, by all its resizes together. Git may bring any drawing
  * back, so it is told by how the section stands: what went before that state counts, and nothing after it.

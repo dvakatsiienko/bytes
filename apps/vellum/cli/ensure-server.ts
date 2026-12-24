@@ -62,10 +62,13 @@ const start = async () => {
     stdio:    [ 'ignore', log, log ],
   });
   child.unref();
+  let hasEnded = false;
+  child.once('exit', () => (hasEnded = true));
   const until = Date.now() + START_MS;
 
   // two commands can start one at once: the port lets one server in, and both commands find that one
   while (Date.now() < until) {
+    const isLast = hasEnded;
     const health = await askHealth();
     if (health) {
       if (health.pid === child.pid)
@@ -75,6 +78,8 @@ const start = async () => {
 
       return health;
     }
+    // it said why in its log; one that found the port taken ended too, and then the other one answered just now
+    if (isLast) break;
     await new Promise((resolve) => {
       setTimeout(resolve, 100);
     });
