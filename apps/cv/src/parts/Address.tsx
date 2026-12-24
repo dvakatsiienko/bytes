@@ -4,12 +4,14 @@ import type { ReactNode } from 'react';
 import { useRef } from 'react';
 
 import { CopiedIcon } from './CopiedIcon';
+import { useIsHotkeysOn } from './Hotkeys';
 import { CopyIcon, RefusedIcon } from './icons';
 import { useCopy } from './use-copy';
 
 /** one address of dima's: a press opens it, the small button copies it */
 export const Address = (props: AddressProps) => {
   const { copy, copyText } = useCopy();
+  const isOn = useIsHotkeysOn();
   const wordsRef = useRef<HTMLSpanElement>(null);
 
   // the browser refused: the address is selected, ready for the keyboard
@@ -33,7 +35,7 @@ export const Address = (props: AddressProps) => {
         aria-keyshortcuts = { props.hotkey }
         aria-label = { hint }
         className = 'noscript:hidden'
-        title = { props.hotkey ? `${ hint } (${ props.hotkey })` : hint }
+        title = { props.hotkey && isOn ? `${ hint } (${ props.hotkey })` : hint }
         type = 'button'
         onClick = { () => void copyText(props.copies, handleRefused) }>
         { copy === 'rest' && <CopyIcon /> }

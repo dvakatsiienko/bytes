@@ -57,8 +57,8 @@ rounded:
 
 # cv: design as shipped
 
-drawn on dima's sealed boards of 23 december 2026 («the plate») and built from them. every value lives once, by name, in
-`src/theme/tokens.css`, light then dark; this page says the rules behind the values.
+drawn on dima's sealed boards of 23 december 2026 («the plate») and built from them. every colour with a meaning lives once, by
+name, in `src/theme/tokens.css`, light then dark; the shades inside the glass stand in `display.css`. this page says the rules behind the values.
 
 ## The material
 
@@ -80,8 +80,8 @@ below, a short tight shadow. nothing floats and nothing glows, but for a small l
 ## Type
 
 figtree alone, in six weights, served from the app. figures are tabular. labels are plain words, no capitals and no mono. a
-quiet line is lighter in colour, not smaller than 14 px, but for the ruler's names, 13 px where it is narrow; 12 px is for a
-hotkey's letter.
+quiet line is lighter in colour, not smaller than 14 px, but for the glass on a narrow page, whose names and tools are
+13 px; 12 px is for a hotkey's letter.
 
 ## The display and its record
 
@@ -91,7 +91,7 @@ each app is one track, the open one brighter. the disc never turns, its light go
 ## Motion
 
 - 200 ms at most, once, and only as an answer: the needle, an app's words, the knob, the copied tick, the record's light
-- at the load the status light comes on and the years count up, once
+- at the load the status light comes on and the cover's years count up, once
 - a press and the bar under a scroll are css, so they answer before a script. less motion asked for: nothing slides at all
 
 ## Widths

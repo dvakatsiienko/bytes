@@ -1,4 +1,7 @@
-/** a heavier record never comes to a visitor who asks for less data or less motion */
+/**
+ * a heavier record never comes to a visitor who asks for less data or less motion, or has colours of their own, where no
+ * record is drawn
+ */
 export const isFrugal = () => {
   const { connection } = navigator as Navigator & {
     connection?: { saveData?: boolean };
@@ -6,7 +9,8 @@ export const isFrugal = () => {
 
   return (
     connection?.saveData ||
-    matchMedia('(prefers-reduced-motion: reduce)').matches
+    matchMedia('(prefers-reduced-motion: reduce), (forced-colors: active)')
+      .matches
   );
 };
 

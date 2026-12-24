@@ -84,7 +84,7 @@ export const Hotkeys = () => {
       <button
         aria-haspopup = 'dialog'
         aria-keyshortcuts = '?'
-        className = 'part-key h-[36px] not-focus-visible:sr-only noscript:hidden column:absolute column:top-full column:right-[var(--pad)]'
+        className = 'part-key h-[36px] not-focus-visible:sr-only noscript:hidden column:absolute column:top-full column:right-[var(--pad)] column:h-[42px]'
         type = 'button'
         onClick = { () => listRef.current?.showModal() }>
         Hotkeys

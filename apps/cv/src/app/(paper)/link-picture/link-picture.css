@@ -4,7 +4,7 @@
   width: 1200px;
   height: 630px;
   overflow: hidden;
-  background: linear-gradient(#e4e3df, #d9d7d2);
+  background: linear-gradient(var(--ground), var(--ground-low));
 
   & .part-display {
     height: 360px;
@@ -54,7 +54,7 @@
   inset: 44px -60px -60px 44px;
   border-radius: 64px;
   corner-shape: squircle;
-  background: var(--grain), linear-gradient(#fcfcfa, #f3f2ef);
+  background: var(--grain), linear-gradient(var(--plate), var(--plate-low));
   box-shadow:
     inset 0 2px 0 #fff,
     0 0 0 1.5px #cbc8c0,

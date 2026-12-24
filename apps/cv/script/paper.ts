@@ -37,6 +37,8 @@ if (process.platform !== 'darwin') {
   console.log("paper: printed and read on dima's mac only");
   process.exit(0);
 }
+// one moment for the whole run: it may go on over a midnight
+const started = Temporal.Now.zonedDateTimeISO(KYIV);
 const dir = mkdtempSync(join(tmpdir(), 'cv-paper-'));
 const problems: string[] = [];
 // a run that is stopped takes its server and its folder with it
@@ -89,13 +91,12 @@ console.log(`paper: it stays true until ${ nextChange() }, then print it anew`);
 
 /** the first day the site says another year or another UTC offset than now */
 function nextChange() {
-  const now = Temporal.Now.zonedDateTimeISO(KYIV);
   const said = (moment: Temporal.ZonedDateTime) =>
     JSON.stringify(countNow(content, moment));
-  let day = now.startOfDay();
+  let day = started.startOfDay();
 
   // each day's last second: the clock moves in the middle of a night
-  while (said(day.add({ days: 1 }).subtract({ seconds: 1 })) === said(now))
+  while (said(day.add({ days: 1 }).subtract({ seconds: 1 })) === said(started))
     day = day.add({ days: 1 });
 
   return day.toPlainDate().toString();
@@ -140,7 +141,7 @@ function looks(pdf: string) {
 
 function read(pdf: string) {
   const found: string[] = [];
-  const now = countNow(content, Temporal.Now.zonedDateTimeISO(KYIV));
+  const now = countNow(content, started);
   const info = run('pdfinfo', pdf);
 
   for (const [ name, want ] of [

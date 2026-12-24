@@ -93,6 +93,7 @@
   .part-address[data-look='red'],
   .part-badges .part-badge,
   .part-date[data-now],
+  .part-cap,
   .part-list {
     &:not(:focus-visible) {
       outline: 1px solid;
@@ -115,8 +116,27 @@
   .part-cut,
   .part-bar::after,
   .part-chapter::before,
-  .part-cv [data-side]::before {
+  .part-cv [data-side]::before,
+  .part-status::before {
     background: CanvasText;
+  }
+
+  /* a scale is drawn by gradients, and those go too unless they are kept by name */
+  .part-years,
+  .part-ruler::before {
+    --year: CanvasText;
+    --year-between: CanvasText;
+
+    forced-color-adjust: none;
+  }
+
+  .part-ruler::before {
+    background: linear-gradient(90deg, CanvasText 1px, transparent 1px) 0 0 /
+      10px 7px repeat-x;
+  }
+
+  .stroke-year {
+    stroke: CanvasText;
   }
 
   [aria-current='page'],
@@ -165,6 +185,7 @@
   .part-bar,
   .part-plate::before,
   .part-address button,
+  .part-display,
   section:has(> .part-display) {
     display: none;
   }
