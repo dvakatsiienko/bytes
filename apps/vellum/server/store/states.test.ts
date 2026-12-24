@@ -5,7 +5,12 @@ import { expect, it } from 'vitest';
 
 import { jobInForce } from '../../src/outbox/in-force.ts';
 import type { Press } from '../../src/outbox/outbox.ts';
-import type { CommentWrite } from '../../wire/index.ts';
+import { foldComments, viewOf, withWrite } from '../../wire/index.ts';
+import type {
+  CommentLine,
+  CommentView,
+  CommentWrite,
+} from '../../wire/index.ts';
 import {
   markAsks,
   markDelivered,
@@ -48,8 +53,13 @@ const ASKS = [
   [ 'note, tick, send, edit', 'ready' ],
   [ 'note, tick, send, edit, back', 'sent' ],
   [ 'note, tick, send, edit, send', 'sent' ],
+  [ 'note, tick, edit, edit more', 'ready' ],
   [ 'pick, tick, no pin', 'locked' ],
   [ 'pick, tick, no file', 'locked' ],
+  [ 'pick, tick, send, print, apply, no pin', 'applied' ],
+  [ 'pick, tick, send, print, apply, no file', 'applied' ],
+  [ 'pick, tick, send, print, apply, no pin, reopen', 'taken back' ],
+  [ 'pick, tick, send, print, apply, no file, reopen', 'locked' ],
 ] as const;
 
 /** where it stands, and how many comments wait for a send */
@@ -96,6 +106,14 @@ const COMMENTS = [
   [ 'designer says, he says, clio says too, he says', 'ready, 1' ],
 ] as const;
 
+/** on a drawing nobody sends: any agent's look tells of his tick */
+const ON_A_DRAWING = [
+  [ 'designer asks, he ticks', 'waits' ],
+  [ 'designer asks, he ticks, he takes off', 'with him' ],
+  [ 'designer asks, he ticks, clio reads', 'read' ],
+  [ 'designer asks, he ticks, clio reads, he takes off', 'taken back' ],
+] as const;
+
 const askSays = ({ asks: [ ask ], unsent }: Job) => {
   if (ask?.isMoved) return 'locked';
   const goes = ask !== undefined && unsent.includes(ask.id);
@@ -131,8 +149,62 @@ it.each([
   // landed and read back while the outbox still holds them: said once
   for (const press of presses) await land(early.dir, press);
   const both = { ...(await readJob(early.dir)), boardFiles: '', name: 'job' };
-  expect(says(jobInForce(both, { landed: presses, presses: [] }))).toBe(should);
+  const again = jobInForce(both, { landed: presses, presses: [] });
+  expect(says(again)).toBe(should);
+  expect(notesOf(again)).toEqual(notesOf(both));
 });
+
+it.each(ON_A_DRAWING)('on a drawing, %s: %s', (said, should) => {
+  const spot = { at: [ 0, 0 ] as [number, number] };
+  const at = '2026-12-24T00:00:00.000Z';
+  const tick = { comment: 1, kind: 'reply', mark: 'tick', saw: 1, text: 'yes' };
+  const lines: Record<string, object> = {
+    'clio reads':    { author: 'clio', comments: [ 1 ], kind: 'read' },
+    'designer asks': {
+      address,
+      asks:    {},
+      author:  'designer',
+      comment: 1,
+      kind:    'open',
+      spot,
+      text:    'Bigger?',
+    },
+    'he takes off': {
+      ...tick,
+      author: 'dima',
+      mark:   'off',
+      text:   'not yet, I take that back',
+    },
+    'he ticks': { ...tick, author: 'dima' },
+  };
+  const steps = said.split(', ').map((step, index) => ({
+    ...lines[ step ],
+    at,
+    id: `${ index }`,
+  })) as CommentLine[];
+  const shown = (some: readonly CommentLine[]) => {
+    const comment = foldComments(some).get(1);
+    if (!comment) throw new Error('it is not there');
+
+    return { ...viewOf(comment, 0), place: { is: 'here' } } as CommentView;
+  };
+  expect(shown(steps).stand).toBe(should);
+
+  // the page lays his last one over what the server told before it
+  const last = steps.at(-1) as CommentLine & CommentWrite;
+  if (!('author' in last && last.author === 'dima')) return;
+  const { author: _author, ...write } = last;
+  expect(
+    withWrite(
+      shown(steps.slice(0, -1)),
+      write as Parameters<typeof withWrite>[ 1 ],
+      at,
+    ).stand,
+  ).toBe(should);
+});
+
+const notesOf = ({ asks: [ ask ] }: Job) =>
+  ask?.answer?.notes.map(({ text }) => text);
 
 it('leaves a question whose board has no file out of the round and out of a send', async () => {
   const at = newJob();
@@ -252,6 +324,7 @@ const play = async (at: At, step: string, waiting?: Press[]) => {
     'asks anew': () => write(by, { asks: {}, kind: 'reply', text: 'And now?' }),
     back:        () => change('thin'),
     edit:        () => change('thick'),
+    'edit more': () => change('thicker'),
     'no file':   () => unlinkSync(join(dir, 'boards/a.dc.html')),
     'no pin':    () => writeFileSync(join(dir, 'boards/a.dc.html'), '<p>x</p>'),
     note:        () => {

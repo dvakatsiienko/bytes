@@ -29,8 +29,9 @@ export const clearedAsks = (asks: Asks, log: JobLog) =>
 
 /**
  * Moved: the pin is gone from its board's current file, or the board has no
- * file. An applied ask loses its pin on purpose, so it is never moved, nor is
- * one of a cleared round. A moved ask is locked until the designer marks the
+ * file. An applied ask loses its pin on purpose, so it is moved only once he
+ * opened it again and its board has no file: a tick there is refused. One of a
+ * cleared round is never moved. A moved ask is locked until the designer marks the
  * element again; it holds no round back, and no send takes it.
  */
 export const movedOf = (
@@ -40,15 +41,15 @@ export const movedOf = (
 ) =>
   new Set(
     asks.asks
-      .filter(
-        (ask) =>
-          !(
-            ask.applied ||
-            threadOf(log, ask, asks.round)?.applied ||
-            isRoundGone(ask, asks, log) ||
-            (pinsByFile.get(ask.board) ?? []).includes(ask.id)
-          ),
-      )
+      .filter((ask) => {
+        if (isRoundGone(ask, asks, log)) return false;
+        const pins = pinsByFile.get(ask.board);
+        const thread = threadOf(log, ask, asks.round);
+        if (thread?.applied)
+          return pins === undefined && stateOf(log, thread) !== 'applied';
+
+        return !(ask.applied || pins?.includes(ask.id));
+      })
       .map((ask) => ask.id),
   );
 
@@ -99,9 +100,9 @@ export const movedOnDisk = async (jobDir: string, asks: Asks, log: JobLog) => {
         join(boardsDirOf(jobDir, asks), file),
       ).catch(() => undefined);
 
-      return [ file, html === undefined ? [] : pinsOf(html) ] as const;
+      return html === undefined ? [] : [ [ file, pinsOf(html) ] as const ];
     }),
   );
 
-  return movedOf(asks, log, new Map(entries));
+  return movedOf(asks, log, new Map(entries.flat()));
 };

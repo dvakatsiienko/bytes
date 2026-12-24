@@ -190,7 +190,9 @@ const notesAfter = (
   const { note, over = [] } = body;
   const text = note.trim();
   const isOver = (one: Answer[ 'notes' ][ number ]) => over.includes(one.id);
-  if (notes.some((one) => one.id === id)) return notes;
+  // landed, and an earlier press laid again brought back what it stands for
+  if (notes.some((one) => one.id === id))
+    return notes.some(isOver) ? notes.filter((one) => !isOver(one)) : notes;
   if (text === '' && !notes.some(isOver)) return notes;
   const place = notes.findIndex(isOver);
   const said = text === '' ? [] : [{ at, id, isSent: false, text }];

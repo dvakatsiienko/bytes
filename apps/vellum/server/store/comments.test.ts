@@ -715,6 +715,12 @@ it('sends what he says on a question after an agent heard, settled or shared it'
     comments:       [{ state: 'open', turn: 'agent' }],
     unsentComments: 1,
   });
+  // ticked and taken off, it is still the one's that took it on
+  await mark('tick', 'yes', 2);
+  await claimJobComments(job, 'bob');
+  await mark('off', 'not yet, I take that back', 2);
+  expect((await readJob(job)).comments[ 0 ]?.claim?.by).toBe('bob');
+
   await sent();
   await say('dima', 'reply', 1, 'and the shadow');
   // taken back, his tick leaves the words he said before it to be told
@@ -741,8 +747,13 @@ it('keeps a tick the designer has not read from another agent’s next round', a
     return written && whyOf(written);
   };
   expect(await reply()).toContain('dima answered designer');
+  // she saw a yes that he takes back, though she was not the one it was for
+  await mark('off', 'not yet, I take that back');
+  expect(await reply()).toContain('read it again');
+  await mark('tick', 'yes: yes');
   await sent();
   await readJobComments(job, 'designer');
+  await readJobComments(job, 'clio');
   expect(await reply()).toBe('taken');
 });
 

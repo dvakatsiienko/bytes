@@ -33,8 +33,8 @@ export const replyLine = (
   { asks, number, words }: Pick<CommentView, 'asks' | 'number' | 'words'>,
 ) => {
   const line = lineName(job, 'reply', number);
-  // an earlier build kept the words by the number alone, and there they stay
-  if (!asks || draftOf(line)) return line;
+  // an earlier build kept them by the number alone: for which question is not known, so they stand aside
+  if (!asks) return line;
   const asked = words.filter(
     ({ by, kind }) => by !== 'dima' && (kind === 'open' || kind === 'reply'),
   );

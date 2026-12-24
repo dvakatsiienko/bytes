@@ -139,7 +139,7 @@ export const useSaveAnswer = (
       hasChoice(ask) ||
       lineOf(ask, inLine).trim() !== '' ||
       notesBeside(ask, inLine).length > 0;
-    if (isResting(ask.id)) return;
+    if (isResting(ask.id) || isResting(tickOf(ask))) return;
     // an answer he rubbed out is not the recommended one
     if (
       !isSaid &&
@@ -162,8 +162,8 @@ export const useSaveAnswer = (
       draft,
     );
     onTicked(ask, draft?.text.trim() ? draft.key : edited?.id);
-    // with no next one the tick stays under his hand
-    rest(ask.id);
+    // with no next one the tick stays under his hand; another pick there is one he means
+    rest(tickOf(ask));
     const next = nextOpenAsk(readAsks(), ask.id);
     if (!next) return;
     rest(next);
@@ -171,11 +171,14 @@ export const useSaveAnswer = (
   };
 
   const untick = (ask: AskView) => {
-    if (!isResting(ask.id)) save(ask, { isReady: false });
+    if (!isResting(tickOf(ask))) save(ask, { isReady: false });
   };
 
   return { comment, hasWords, isLast, pick, tick, untick };
 };
+
+/** its tick alone, for what rests a moment */
+const tickOf = ({ id }: AskView) => `${ id }/tick`;
 
 /** the choice as the page shows it, so a tick means what he sees; null keeps one that is no option any more */
 const choiceOf = (ask: AskView) =>

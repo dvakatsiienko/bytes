@@ -45,7 +45,7 @@ import {
   typedIn,
 } from '@/comments/spoken.ts';
 import {
-  isHeard,
+  isSent,
   NOT_SENT,
   standingOf,
   standingWith,
@@ -507,7 +507,7 @@ const Answer = (
                 // a second Enter in the empty line takes nothing back
                 if (
                   isLineEmpty &&
-                  (sendNow ? isHeard(comment) : asks.is === 'ticked')
+                  (sendNow ? isSent(comment) : asks.is === 'ticked')
                 )
                   return true;
 
@@ -535,7 +535,7 @@ const Answer = (
               className = 'h-9 min-w-20 rounded-r-md px-3'
               hintId = { hintId }
               holding = { JSON.stringify([ number, asks.is, saw ]) }
-              isSent = { asks.is === 'ticked' && isLineEmpty && isHeard(comment) }
+              isSent = { asks.is === 'ticked' && isLineEmpty && isSent(comment) }
               isTicked = { asks.is === 'ticked' && isLineEmpty }
               // the agent proposed nothing, and he wrote nothing: then a tick is a plain yes
               says = { asks.pick === undefined && isLineEmpty ? 'yes' : undefined }
@@ -632,7 +632,7 @@ const AsideWords = (props: {
         data-aside
         className = 'well flex flex-col gap-1 rounded-xl px-3 py-2.5 text-sm'>
         <p className = 'text-xs text-muted-foreground'>
-          set aside: you typed this for the question before
+          set aside: you typed this before the newest question
         </p>
         <p className = 'wrap-break-word whitespace-pre-wrap select-text'>
           <LinkedWords>{ draft.text }</LinkedWords>

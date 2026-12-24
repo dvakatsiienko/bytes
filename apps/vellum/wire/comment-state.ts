@@ -269,10 +269,12 @@ const unmark = (
   comment: Comment,
   { is, stand }: NonNullable<Comment[ 'unmarked' ]>,
 ) => {
-  const { behind, readAt } = comment;
+  const { behind, claim, readAt } = comment;
+  // it is no news to them, but one that saw the mark may not act on it any more
+  const saw = comment.readers.filter((one) => !behind.includes(one));
   const last = comment.words.at(-1);
   const hasWords = last !== undefined && last.text !== '';
-  Object.assign(comment, stand);
+  Object.assign(comment, stand, { claim });
   if (hasWords) {
     delete last.mark;
     delete last.isAnswer;
@@ -281,6 +283,7 @@ const unmark = (
     // on one he opened again his words are told with no tick too
     comment.isUnsent ||= comment.isReopened;
   } else comment.words.pop();
+  comment.behind = [ ...new Set([ ...comment.behind, ...saw ]) ];
   comment.asks = { ...comment.asks, is };
   comment.unmarked = undefined;
 

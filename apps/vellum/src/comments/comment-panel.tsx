@@ -26,7 +26,7 @@ import {
   useDrafts,
 } from '@/comments/drafts.ts';
 import { agentNames } from '@/comments/spoken.ts';
-import { ANY_AGENT, isHeard, waitsFor } from '@/comments/standing.ts';
+import { ANY_AGENT, isSent, waitsFor } from '@/comments/standing.ts';
 import { Refusals } from '@/comments/word-line';
 import { handleLinkClick, letterOf, navigate } from '@/nav';
 import { isPressed } from '@/outbox';
@@ -162,14 +162,14 @@ export const CommentPanel = (props: CommentPanelProps) => {
     const name = replyLine(job.name, open);
     const hasWords = !isEmpty(draftOf(name)) || isAdding(name);
     if (sendNow) {
-      if (hasWords || !isHeard(now))
+      if (hasWords || !isSent(now))
         answerAsk(
           open,
           asks.is === 'replay' && !hasWords ? 'replay' : 'tick',
           true,
         );
     } else if (asks.is !== 'ticked' || hasWords) answerAsk(open, 'tick', false);
-    else if (!isHeard(now)) answerAsk(open, 'off', false);
+    else if (!isSent(now)) answerAsk(open, 'off', false);
 
     return true;
   });

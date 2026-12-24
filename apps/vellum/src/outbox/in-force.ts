@@ -115,7 +115,9 @@ export const commentWith = (comment: CommentView, presses: readonly Press[]) =>
     comment,
   );
 
-const answersInForce = <View extends Pick<JobView, 'asks' | 'unsent'>>(
+const answersInForce = <
+  View extends Pick<JobView, 'asks' | 'boards' | 'unsent'>,
+>(
   view: View,
   presses: readonly Press[],
 ): View =>
@@ -124,7 +126,15 @@ const answersInForce = <View extends Pick<JobView, 'asks' | 'unsent'>>(
     const { id } = press.body;
     const asks = job.asks.map((ask) =>
       ask.id === id
-        ? withAnswer(ask, press.call === 'reopen' ? 'reopen' : press)
+        ? press.call === 'reopen'
+          ? {
+              ...withAnswer(ask, 'reopen'),
+              // applied, it did without its board; open again it can't
+              isMoved:
+                ask.isMoved ||
+                !job.boards.some(({ file }) => file === ask.board),
+            }
+          : withAnswer(ask, press)
         : ask,
     );
     const goes = asks.some(
@@ -185,4 +195,7 @@ const withRefusedNotes = (job: JobView, presses: readonly Press[]): JobView => {
 
 type Presses = Pick<Outbox, 'landed' | 'presses'>;
 type Kept = Pick<JobView, 'comments'> &
-  (Pick<JobView, 'asks' | 'unsent' | 'unsentComments'> | { unsent: number });
+  (
+    | Pick<JobView, 'asks' | 'boards' | 'unsent' | 'unsentComments'>
+    | { unsent: number }
+  );

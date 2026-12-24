@@ -38,7 +38,7 @@ export const standingOf = (comment: CommentView) => {
 };
 
 /** his answer went out, or the agent that asked read it: a send has nothing to add, and taking it back is news */
-export const isHeard = ({ asks, stand }: CommentView) =>
+export const isSent = ({ asks, stand }: CommentView) =>
   asks !== undefined &&
   asks.is !== 'open' &&
   (stand === 'sent' || stand === 'read');
