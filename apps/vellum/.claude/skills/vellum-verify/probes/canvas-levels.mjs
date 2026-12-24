@@ -244,6 +244,22 @@ try {
     inside.picked,
     out.picked,
   );
+  const empties = [];
+
+  for (const id of [ 'b1', 'a1' ]) {
+    const at = await open(`/canvas/map/${ id }`);
+    const on = await inkey('Enter');
+    empties.push([ id, on.note, on.view === at.view, on.path ]);
+  }
+  check(
+    'Enter on a box or an arrow, which hold nothing, says so and moves nothing',
+    empties.every(
+      ([ id, note, isStill, path ]) =>
+        note === 'nothing inside' && isStill && path.endsWith(id),
+    ),
+    empties,
+  );
+  await open('/canvas/map/s1');
   js(() =>
     dispatchEvent(
       new KeyboardEvent('keydown', { bubbles: true, key: 'X', shiftKey: true }),
@@ -772,17 +788,17 @@ try {
   await settled();
   ab('press', 'Enter');
   await settled();
-  const kept = await vellum([ 'asked', 'comments', '--as', 'clio' ]);
+  const heard = await vellum([ 'asked', 'comments', '--as', 'clio' ]);
   await open('/canvas/asked/comments');
   const list = js(() => document.body.innerText);
   check(
     'an agent deletes the part he types about: his comment lands, says that the part is gone, and the agent reads it',
     cut.code === 0 &&
-      kept.out.includes('why is it here') &&
-      kept.out.includes('box: b') &&
+      heard.out.includes('why is it here') &&
+      heard.out.includes('box: b') &&
       /\bgone\n/u.test(list),
     cut,
-    kept.out,
+    heard.out,
     list.slice(0, 300),
   );
 } finally {

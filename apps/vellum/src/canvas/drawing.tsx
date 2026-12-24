@@ -157,7 +157,7 @@ export const Drawing = (props: DrawingProps) => {
   const fromPlaceRef = useRef(false);
   /** what he saw last, for what stands elsewhere now */
   const lastRef = useRef({ file, rects });
-  const [ refused, setRefused ] = useState<string>();
+  const [ note, setNote ] = useState<string>();
 
   const pick = (id: string | undefined) => {
     // a comment that is open is let go of like a part
@@ -260,7 +260,7 @@ export const Drawing = (props: DrawingProps) => {
       [ ...open ].filter((id) => !ids.includes(id) || held.includes(id)),
     );
     const [ first ] = held;
-    setRefused(
+    setNote(
       first === undefined
         ? undefined
         : `${ file.get(first)?.text || first } stays open: ${ line ? 'you write a comment in it' : 'a comment in it is open' }`,
@@ -431,11 +431,11 @@ export const Drawing = (props: DrawingProps) => {
   });
   useEffect(() => hold(), [ rects ]);
   useEffect(() => {
-    if (refused === undefined) return;
-    const late = setTimeout(() => setRefused(undefined), REFUSED_MS);
+    if (note === undefined) return;
+    const late = setTimeout(() => setNote(undefined), NOTE_MS);
 
     return () => clearTimeout(late);
-  }, [ refused ]);
+  }, [ note ]);
 
   const show = useEffectEvent(() => {
     const view = partView(viewNow());
@@ -572,7 +572,9 @@ export const Drawing = (props: DrawingProps) => {
         if (selected !== undefined && kindOf(selected) === 'board' && !isTaken)
           return wakeBoard(selected);
         if (isTaken) return;
-        if (selected === undefined || !rect) return;
+        if (selected === undefined) return;
+        if (!rect)
+          return kindOf(selected) === 'arrow' && setNote(NOTHING_INSIDE);
         // in a closed one nothing is seen yet, but where each stands in it is known
         const isClosed = isLevel(file.get(selected)) && !open.has(selected);
         const within = isClosed
@@ -587,6 +589,7 @@ export const Drawing = (props: DrawingProps) => {
           selected,
         );
         if (inner) pick(inner);
+        else setNote(NOTHING_INSIDE);
 
         return;
       }
@@ -926,9 +929,9 @@ export const Drawing = (props: DrawingProps) => {
           nothing is drawn here yet
         </p>
       ) }
-      { refused === undefined ? null : (
+      { note === undefined ? null : (
         <output className = 'slab absolute bottom-20 left-1/2 z-20 w-max max-w-[calc(100%-1.5rem)] -translate-x-1/2 rounded-xl px-3.5 py-2.5 text-sm wrap-anywhere'>
-          { refused }
+          { note }
         </output>
       ) }
       <p aria-live = 'polite' className = 'sr-only'>
@@ -1067,6 +1070,7 @@ const OVER_ARROWS = 2000;
 const OVER_ALL = 3000;
 
 const PAN_PX = 120;
+const NOTHING_INSIDE = 'nothing inside';
 const STEPS: Record<Way, readonly [number, number]> = {
   ArrowDown:  [ 0, PAN_PX ],
   ArrowLeft:  [ -PAN_PX, 0 ],
@@ -1089,7 +1093,7 @@ const saysHeld = (parts: number, comments: number) =>
       : [ `${ comments } ${ comments === 1 ? 'comment' : 'comments' }` ]),
   ].join(', ');
 /** long enough to be read */
-const REFUSED_MS = 5000;
+const NOTE_MS = 5000;
 
 /** what a press means a comment for: a section is its title, and the room in it is an empty spot of it */
 const spotAt = (
