@@ -2,8 +2,9 @@
 
 import { useRef } from 'react';
 
+import { CopiedIcon } from './CopiedIcon';
 import { useIsHotkeysOn } from './Hotkeys';
-import { CopiedIcon, MailIcon, RefusedIcon } from './icons';
+import { MailIcon, RefusedIcon } from './icons';
 import { useCopy } from './use-copy';
 
 /** the email on the cv: a press writes to him, `E` copies it and the envelope says so */

@@ -4,6 +4,8 @@ import { useTheme } from 'next-themes';
 
 import { useIsMounted } from '@/lib/use-is-mounted';
 
+import { Switch } from './Switch';
+
 /** the system's theme on a first visit, then the visitor's own */
 export const ThemeSwitch = () => {
   const { resolvedTheme, setTheme } = useTheme();
@@ -14,19 +16,14 @@ export const ThemeSwitch = () => {
   return (
     <span className = 'inline-flex items-center gap-[10px] text-[15px] leading-none font-semibold text-quiet noscript:invisible'>
       <span className = 'text-ink dark:text-quiet phone:hidden'>Light</span>
-      <button
-        aria-checked = { isDark }
+      <Switch
         aria-keyshortcuts = 'T'
         aria-label = 'Dark theme'
-        className = 'part-switch'
         data-look = 'theme'
-        role = 'switch'
-        type = 'button'
-        onClick = { () => setTheme(isDark ? 'light' : 'dark') }>
-        <span aria-hidden className = 'part-knob'>
-          <span className = 'column:hidden'>T</span>
-        </span>
-      </button>
+        isOn = { isDark }
+        onFlip = { () => setTheme(isDark ? 'light' : 'dark') }>
+        <span className = 'column:hidden'>T</span>
+      </Switch>
       <span className = 'dark:text-ink phone:hidden'>Dark</span>
     </span>
   );

@@ -3,7 +3,8 @@
 import type { ReactNode } from 'react';
 import { useRef } from 'react';
 
-import { CopiedIcon, CopyIcon, RefusedIcon } from './icons';
+import { CopiedIcon } from './CopiedIcon';
+import { CopyIcon, RefusedIcon } from './icons';
 import { useCopy } from './use-copy';
 
 /** one address of dima's: a press opens it, the small button copies it */

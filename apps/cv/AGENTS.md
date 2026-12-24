@@ -14,6 +14,8 @@
 - widths go by the page, never the window: `body` is the container `fit`, and `site.css` names its steps (`tight`,
   `narrow`, `column`, `tablet`, `phone`). a later one wins over an earlier one
 - the drawn parts are the app's own by dima's word: kit serves the tokens' base and the dev badge alone
+- css says where a part is, `move` in `src/lib/move.ts` (motion.dev's small `animate`) brings it there from where it was, and
+  leaves no inline style behind. never a css transition on what slides
 - what moves by itself (the years, the UTC offset) comes from `getNow` in `src/lib/now.ts`, the one cached part
 - `*.dev.ts` and `*.dev.tsx` routes exist in `next dev` only (`pageExtensions`): the dev badge's, and the pages under
   `(paper)` that `bun run paper:write` prints: the PDF and a sent link's picture. a build's list shows static pages alone

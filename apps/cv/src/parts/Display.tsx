@@ -1,7 +1,8 @@
 'use client';
 
-import { useState } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
 
+import { move, SETTLE } from '@/lib/move';
 import { useIsMounted } from '@/lib/use-is-mounted';
 
 import type { Content, Kind } from '../../script/content-schema';
@@ -15,7 +16,55 @@ export const Display = (props: DisplayProps) => {
   const count = props.apps.length;
   const isMounted = useIsMounted();
   const app = props.apps[ index ];
+  const glassRef = useRef<HTMLDivElement>(null);
+  const turnRef = useRef<Turn>(null);
+
+  useLayoutEffect(() => {
+    const turn = turnRef.current;
+    const glass = glassRef.current;
+    turnRef.current = null;
+    if (!turn || !glass) return;
+    const needle = glass.querySelector('.part-needle');
+    const gone = turn.needle - (needle?.getBoundingClientRect().left ?? 0);
+    void move(
+      needle,
+      { transform: [ `translateX(${ gone }px)`, 'translateX(0px)' ] },
+      { duration: 180, ease: SETTLE },
+    );
+    void move(
+      glass.querySelector('[data-words]:not([hidden])'),
+      {
+        opacity:   [ 0, 1 ],
+        transform: [ `translateX(${ turn.side * 8 }px)`, 'translateX(0px)' ],
+      },
+      { duration: 180, ease: SETTLE },
+    );
+    const tracks = glass.querySelectorAll('.part-record-track');
+    void move(
+      tracks[ index ],
+      { opacity: [ 0, 1 ] },
+      { duration: 180, ease: 'easeOut' },
+    );
+    void move(
+      tracks[ turn.app ],
+      { opacity: [ 1, 0 ] },
+      { duration: 180, ease: 'easeOut' },
+    );
+  }, [ index ]);
+
   if (!app) return null;
+
+  /** the words come in from the side he went to; the needle leaves from where it stands, half way too */
+  const tune = (next: number, side: -1 | 1) => {
+    const needle = glassRef.current?.querySelector('.part-needle');
+    if (next === index || !needle) return;
+    turnRef.current = {
+      app:    index,
+      needle: needle.getBoundingClientRect().left,
+      side,
+    };
+    setIndex(next);
+  };
 
   const rulerJSX = props.apps.map((one, at) => {
     return (
@@ -25,7 +74,7 @@ export const Display = (props: DisplayProps) => {
         // a name is a key only once a script listens to it
         disabled = { !isMounted }
         type = 'button'
-        onClick = { () => setIndex(at) }>
+        onClick = { () => tune(at, at > index ? 1 : -1) }>
         { one.name }
       </button>
     );
@@ -47,7 +96,7 @@ export const Display = (props: DisplayProps) => {
     });
 
     return (
-      <div key = { one.name } hidden = { at !== index }>
+      <div key = { one.name } data-words hidden = { at !== index }>
         <p className = { glassKind }>{ one.kind }</p>
         <h2 className = { glassName }>{ one.name }</h2>
         <p className = 'mt-[17px] text-[16px] leading-[1.4] whitespace-nowrap text-glass-line tight:mt-[13px] narrow:min-h-[2.8em] narrow:whitespace-normal column:min-h-[2.8em] column:whitespace-normal'>
@@ -65,7 +114,7 @@ export const Display = (props: DisplayProps) => {
       aria-label = 'Apps'
       className = 'flex flex-col pb-[40px] tight:pb-[30px] column:mt-[38px] column:pb-[34px]'>
       <div className = 'part-display mb-[20px] min-h-0 flex-1 tight:mb-[18px] column:mb-[20px] column:h-[304px] column:flex-none tablet:h-[340px]'>
-        <div className = 'part-glass' data-app = { index }>
+        <div ref = { glassRef } className = 'part-glass' data-app = { index }>
           <TrackRecord app = { index } count = { count } />
           <div className = 'part-ruler'>
             { rulerJSX }
@@ -85,7 +134,7 @@ export const Display = (props: DisplayProps) => {
           aria-label = 'Previous app'
           className = 'part-key w-[52px] px-0! noscript:hidden'
           type = 'button'
-          onClick = { () => setIndex((index + count - 1) % count) }>
+          onClick = { () => tune((index + count - 1) % count, -1) }>
           <PreviousIcon />
         </button>
         <button
@@ -93,7 +142,7 @@ export const Display = (props: DisplayProps) => {
           aria-label = 'Next app'
           className = 'part-key w-[52px] px-0! noscript:hidden'
           type = 'button'
-          onClick = { () => setIndex((index + 1) % count) }>
+          onClick = { () => tune((index + 1) % count, 1) }>
           <NextIcon />
         </button>
         <span className = 'flex-1' />
@@ -120,6 +169,12 @@ const glassLight = (kind: Kind | undefined) => {
 
   return 'var(--glass-other)';
 };
+
+interface Turn {
+  app:    number;
+  needle: number;
+  side:   -1 | 1;
+}
 
 interface DisplayProps {
   apps:  Content[ 'apps' ];

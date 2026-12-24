@@ -2,6 +2,8 @@
 
 import { useEffect, useRef, useSyncExternalStore } from 'react';
 
+import { Switch } from './Switch';
+
 /** one key presses the control that names it in `aria-keyshortcuts`, so a key never does more than a click. `?` lists them */
 export const Hotkeys = () => {
   const listRef = useRef<HTMLDialogElement>(null);
@@ -102,15 +104,11 @@ export const Hotkeys = () => {
           <div className = 'part-cut mx-0! my-[20px]' />
           <div className = 'flex items-center justify-between gap-[24px] text-[15px] leading-none font-semibold'>
             <span id = 'hotkeys-on'>Listen to these keys</span>
-            <button
-              aria-checked = { isOn }
+            <Switch
               aria-labelledby = 'hotkeys-on'
-              className = 'part-switch'
-              role = 'switch'
-              type = 'button'
-              onClick = { () => writeIsOn(!isOn) }>
-              <span aria-hidden className = 'part-knob' />
-            </button>
+              isOn = { isOn }
+              onFlip = { () => writeIsOn(!isOn) }
+            />
           </div>
           <form className = 'mt-[24px] flex' method = 'dialog'>
             <button className = 'part-key'>Close</button>

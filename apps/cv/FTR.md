@@ -28,6 +28,10 @@
 - ✅ `?` lists the hotkeys, with a switch that turns them all off
   - given they are off, then no key does anything, also on the next visit, and «Hotkeys» in the bar, seen when Tab reaches it, opens the list again
   - decision: the bar is drawn without that button, so it shows on keyboard focus alone (codie, dima sees it at the look)
+- ✅ what slides does it once, in 200 ms at most: the needle, an app's words, a knob, the copied tick
+  - given a page load, then the status light comes on and the ticks of the years count up, once; a walk between the pages repeats nothing
+  - given the system asks for less motion, then nothing slides, counts or draws itself
+  - decision: motion.dev does all of it; a key's press and the bar under a scroll are css, since they must answer before a script and without one
 - ✅ a link sent in a chat shows its own picture: his name, his role, the glass
 
 ## / — the cover

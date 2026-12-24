@@ -42,14 +42,6 @@ export const CopyIcon = () => {
   );
 };
 
-export const CopiedIcon = () => {
-  return (
-    <Line strokeWidth = '2.4'>
-      <path d = 'm5 12.5 4.5 4.5L19 7.5' />
-    </Line>
-  );
-};
-
 export const RefusedIcon = () => {
   return (
     <Line strokeWidth = '2.2'>

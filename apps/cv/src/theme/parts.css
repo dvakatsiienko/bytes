@@ -259,7 +259,6 @@
     user-select: none;
     background: var(--knob);
     box-shadow: var(--knob-up);
-    transition: left 0.12s ease-out;
 
     .dark [data-look='theme'] > &,
     [aria-checked='true']:not([data-look='theme']) > & {

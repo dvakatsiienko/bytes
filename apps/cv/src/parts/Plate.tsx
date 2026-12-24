@@ -1,5 +1,6 @@
 import { PDF_PATH } from '@/lib/links';
 
+import { FirstMoment } from './FirstMoment';
 import { Hotkeys } from './Hotkeys';
 import { PageKeys } from './PageKeys';
 import { ThemeSwitch } from './ThemeSwitch';
@@ -27,6 +28,7 @@ export const Plate = (props: React.PropsWithChildren) => {
           </a>
         </header>
         { props.children }
+        <FirstMoment />
       </div>
     </div>
   );
