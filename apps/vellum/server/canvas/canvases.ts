@@ -177,14 +177,16 @@ export const openCanvases = ({
   }: Canvas): Promise<LostDrawing[]> => {
     const { drawn } = await store.read();
     if (!drawn || !isIn(repo, name)) return [];
+    const lost = (await lostOnes()).filter((one) => mayBe(one, name, drawn));
+    const isTooLate =
+      lost.length > 0 && isSaidOn(await linesIn(dirOf(repo, name)));
 
-    return (await lostOnes())
-      .filter((one) => mayBe(one, name, drawn))
-      .map(({ comments, name: was, repo: there }) => ({
-        comments,
-        name: was,
-        repo: there,
-      }));
+    return lost.map(({ comments, name: was, repo: there }) => ({
+      comments,
+      ...(isTooLate ? { isTooLate } : {}),
+      name: was,
+      repo: there,
+    }));
   };
   /** which store is meant by a name, or by `repo/name`: the ones with comments before the ones with none */
   const lostBy = async (was: string) => {
@@ -232,6 +234,11 @@ export const openCanvases = ({
       };
     if ((await commentsIn(store.dir)) === 0)
       return { why: `nothing was said on ${ store.name }` };
+    const { why } = await canvas.store.read();
+    if (why !== undefined)
+      return {
+        why: `${ name } can't be told from its file now, so nothing is joined to it yet: ${ why }`,
+      };
     const old = await open(store, store.name);
     try {
       // it is still the one of its name, so what comes now is told to come again, and makes no new store of it
@@ -299,12 +306,14 @@ export const openCanvases = ({
     );
     if (!lost) return undefined;
 
-    for (const { path } of places)
+    for (const { path, repo: there } of places)
       for (const other of namesIn(join(path, FOLDER))) {
         const file = fileIn(path, other);
         const drawn = isLinked(path, file) ? undefined : await drawnIn(file);
-        if (other !== name && drawn && mayBe(lost, other, drawn))
-          return `${ name } seems to be ${ other } now, and what was said on it still lies under the old name: take another name, or first run bun run vellum canvas ${ other } join ${ name }`;
+        if (other === name || !drawn || !mayBe(lost, other, drawn)) continue;
+        const isTaken = isSaidOn(await linesIn(dirOf(there, other)));
+
+        return `${ name } seems to be ${ other } now, and what was said on it still lies under the old name: take another name${ isTaken ? '' : `, or first run bun run vellum canvas ${ other } join ${ name }` }`;
       }
 
     return undefined;

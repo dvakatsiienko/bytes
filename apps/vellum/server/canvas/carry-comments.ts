@@ -1,4 +1,5 @@
 import {
+  isArrow,
   isPlaced,
   kindOf,
   letterOf,
@@ -80,10 +81,19 @@ const atHome = (
   { is, was }: Sides,
 ) => {
   if (!spot) return {};
-  const isSame = (id: string) => {
+  const isSame = (id: string): boolean => {
     const [ before, now ] = [ was.drawn.get(id), is.drawn.get(id) ];
+    if (!before || !now || meantBy(id, before) !== meantBy(id, now))
+      return false;
 
-    return !!before && !!now && meantBy(id, before) === meantBy(id, now);
+    // an arrow with no words is told by what it runs between, and each drawing has an a1 from b1 to b2
+    return (
+      !isArrow(before) ||
+      !!before.text ||
+      [ before.from, before.to ].every(
+        (end) => isSame(end) || !(was.drawn.has(end) || is.drawn.has(end)),
+      )
+    );
   };
   // the drawing it was said on may be an older one of that name
   const said = { drawing: drawing === was.drawing ? is.drawing : OF_NONE };

@@ -259,7 +259,7 @@ it('finds the lost drawing by its comments, whatever has its name now', async ()
   });
   expect(await saidOn('rows')).toMatchObject([{ words: [{ text: 'mine' }] }]);
   expect(await lostFor('rows')).toEqual([
-    { comments: 1, name: 'list', repo: 'frame' },
+    { comments: 1, isTooLate: true, name: 'list', repo: 'frame' },
   ]);
 });
 
@@ -631,7 +631,9 @@ it('makes no new drawing under a name whose drawing goes by another now, and joi
   git(fileOf('old'), fileOf('young'));
   const again = await call('/api/canvases', { name: 'old', repo: 'frame' });
   expect(again.said).toMatchObject({
-    error: expect.stringContaining('old seems to be young now') as string,
+    error: expect.stringMatching(
+      /^old seems to be young now.* join old$/u,
+    ) as string,
   });
   expect(existsSync(fileOf('old'))).toBe(false);
   // nor once he said something on it there
@@ -639,9 +641,15 @@ it('makes no new drawing under a name whose drawing goes by another now, and joi
     by:     'dima',
     writes: [{ id: 'y', kind: 'open', spot: { part: 'b1' }, text: 'mine' }],
   });
+  // and then nothing tells to join the two, which is refused
+  expect(await lostFor('young')).toMatchObject([
+    { isTooLate: true, name: 'old' },
+  ]);
   expect(
-    (await call('/api/canvases', { name: 'old', repo: 'frame' })).status,
-  ).toBe(400);
+    (await call('/api/canvases', { name: 'old', repo: 'frame' })).said,
+  ).toMatchObject({
+    error: expect.stringMatching(/take another name$/u) as string,
+  });
   await call(canvasApi('young', 'comments'), {
     by:     'dima',
     writes: [{ comment: 1, id: 'y-off', kind: 'remove', saw: 0 }],
@@ -651,4 +659,41 @@ it('makes no new drawing under a name whose drawing goes by another now, and joi
   expect(await joined('young', 'old')).toMatchObject({
     error: expect.stringContaining('has no file now') as string,
   });
+});
+
+it('joins nothing while the file holds no drawing, and all once it is mended', async () => {
+  await drawnAndSaid('merged', 'in a merge');
+  const text = readFileSync(fileOf('merged'), 'utf8');
+  unlinkSync(fileOf('merged'));
+  writeFileSync(fileOf('merges'), text.replace('{', '<<<<<<< HEAD\n{'));
+  expect(await joined('merges', 'merged')).toMatchObject({
+    error: expect.stringContaining('nothing is joined to it yet') as string,
+  });
+  writeFileSync(fileOf('merges'), text);
+  await joined('merges', 'merged');
+  expect(await saidOn('merges')).toMatchObject([{ place: { is: 'here' } }]);
+});
+
+it('tells an arrow with no words by the parts it runs between', async () => {
+  await make('ways', 'frame');
+  const { edit, say } = hisOn('ways');
+  await edit(boxAt('cart', [ 0, 0 ]));
+  await edit(boxAt('pay', [ 0, 400 ]));
+  await edit(boxAt('done', [ 0, 800 ]));
+
+  for (const [ from, to ] of [
+    [ 'b1', 'b2' ],
+    [ 'b1', 'b3' ],
+  ])
+    await edit({ does: 'add', kind: 'arrow', part: { from, to } });
+  await say({ part: 'a1' });
+  await say({ part: 'a2' });
+  const text = readFileSync(fileOf('ways'), 'utf8');
+  unlinkSync(fileOf('ways'));
+  writeFileSync(fileOf('way'), text.replace('"pay"', '"log out"'));
+  await joined('way', 'ways');
+  expect(await saidOn('way')).toMatchObject([
+    { place: { is: 'moved' } },
+    { place: { is: 'here' } },
+  ]);
 });
