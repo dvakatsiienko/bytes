@@ -1,6 +1,6 @@
 import { applyEdit, cornerBy } from '../../layout/index.ts';
 import type { Canvas, CanvasView, CommentView } from '../../wire/index.ts';
-import { spotMoved } from '../../wire/index.ts';
+import { spotMoved, spotNow } from '../../wire/index.ts';
 import type { Press } from '@/outbox/outbox.ts';
 
 /**
@@ -41,6 +41,13 @@ export const drawnWithEdits = <View extends Drawn>(
             : comment,
         );
     }
+    const { canvas: now } = made;
+    // and one that holds to a part goes where that went
+    comments = comments.map((comment) =>
+      comment.spot && comment.near
+        ? { ...comment, spot: spotNow(now, comment.spot, comment.near) }
+        : comment,
+    );
   }
 
   return { ...view, comments, parts: Object.fromEntries(canvas) };

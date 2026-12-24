@@ -267,7 +267,11 @@ it.each(ON_A_DRAWING)('on a drawing, %s: %s', (said, should) => {
     const comment = foldComments(some).get(1);
     if (!comment) throw new Error('it is not there');
 
-    return { ...viewOf(comment, 0), place: { is: 'here' } } as CommentView;
+    return {
+      ...viewOf(comment, 0),
+      place:    { is: 'here' },
+      saidThen: 'told by the server alone',
+    } as CommentView;
   };
   expect(shown(steps).stand).toBe(should);
 
@@ -280,8 +284,8 @@ it.each(ON_A_DRAWING)('on a drawing, %s: %s', (said, should) => {
       shown(steps.slice(0, -1)),
       write as Parameters<typeof withWrite>[ 1 ],
       at,
-    ).stand,
-  ).toBe(should);
+    ),
+  ).toMatchObject({ saidThen: 'told by the server alone', stand: should });
 });
 
 const notesOf = ({ asks: [ ask ] }: Job) =>

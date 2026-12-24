@@ -114,6 +114,7 @@ export type {
   ReopenInput,
   SendInput,
 } from './messages.ts';
+export { nearTo, spotBy, spotNow } from './near.ts';
 export { oneLine } from './one-line.ts';
 export { jsonOf, letterOf, numberOf, slipOf } from './part-text.ts';
 export type { Canvas } from './part-text.ts';
@@ -135,6 +136,7 @@ export type {
   CanvasHandovers,
   CanvasSpot,
   CanvasWrite,
+  Near,
 } from './comments.ts';
 export type { PictureView } from './links.ts';
 export {

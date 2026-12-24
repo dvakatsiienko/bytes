@@ -4,6 +4,7 @@ import type {
   CommentView,
   CommentWord,
   JobView,
+  Near,
 } from '../../wire/index.ts';
 import { spokenName, typedIn } from '@/comments/spoken.ts';
 import { createDrafts } from '@/drafts';
@@ -189,6 +190,8 @@ export type NewPlace =
   | {
       called:  string;
       drawing: number;
+      /** what an empty spot held to as he pressed it */
+      near?:   Near | undefined;
       /** the words of the part as he pressed it */
       said?:   string | undefined;
       spot:    CanvasSpot;

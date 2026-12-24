@@ -3,6 +3,7 @@ import {
   isAnswerToOther,
   oneLine,
   sayMaybeOn,
+  sayPlace,
   sayTwin,
 } from '../wire/index.ts';
 import { clockOf, indent, shellWord } from './words.ts';
@@ -13,6 +14,7 @@ import { clockOf, indent, shellWord } from './words.ts';
 export const describeComment = (comment: CommentView, reader?: string) => {
   const {
     address,
+    adrift,
     ask,
     asker,
     asks,
@@ -21,6 +23,7 @@ export const describeComment = (comment: CommentView, reader?: string) => {
     number,
     place,
     saidThen,
+    spot,
     state,
     turn,
     twinOf,
@@ -66,13 +69,18 @@ export const describeComment = (comment: CommentView, reader?: string) => {
           `${ ask.id }, answered in a comment since its pin was gone — ${ indent(ask.question, 2) }`,
         ]
       : []),
-    `#${ number } on ${ board.replace(BOARD_SUFFIX, '') }: ${ oneLine(address.name, MOST_NAME) }${ address.number ? ` (data-vellum=${ oneLine(address.number, MOST_NAME) })` : '' }`,
+    `#${ number } on ${ spot ? sayPlace(spot) : board.replace(BOARD_SUFFIX, '') }: ${ oneLine(address.name, MOST_NAME) }${ address.number ? ` (data-vellum=${ oneLine(address.number, MOST_NAME) })` : '' }`,
     ...(twinOf === undefined ? [] : [ `  ${ sayTwin(twinOf) }` ]),
     ...(saidThen === undefined
       ? []
       : [
           `  ${ saidThen === '' ? 'it had no words then' : `it said «${ oneLine(saidThen, MOST_NAME) }» then` }`,
         ]),
+    ...(adrift && place.is !== 'moved'
+      ? [
+          `  the drawing changed since: it stood nearest to ${ adrift.part }, «${ oneLine(adrift.spoken, MOST_NAME) }», which is gone`,
+        ]
+      : []),
     ...(place.is === 'moved'
       ? [
           `  moved: ${ place.why }${ was ? `. it was on «${ oneLine(was, MOST_NAME) }»` : '' }`,

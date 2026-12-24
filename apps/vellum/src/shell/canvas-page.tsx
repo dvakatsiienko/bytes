@@ -2,13 +2,15 @@ import { useEffect, useEffectEvent, useMemo, useState } from 'react';
 import { Button } from '@ui/kit/components/button';
 import { cn } from 'cn';
 
-import type { CanvasView } from '../../wire/index.ts';
+import type { CanvasView, Near } from '../../wire/index.ts';
 import {
   canvasesPath,
   canvasHome,
   canvasPath,
+  nearTo,
   pictureIn,
   spokenPlace,
+  spotNow,
 } from '../../wire/index.ts';
 import type { Pointed } from '@/canvas';
 import { Drawing, useCanvas } from '@/canvas';
@@ -99,9 +101,16 @@ const Desk = (props: DeskProps) => {
   );
   const write = useWriteComment(home.name);
   const pointer = useCommentPointer<
-    Pointed & { drawing: number; said: string | undefined }
+    Pointed & {
+      drawing: number;
+      near:    Near | undefined;
+      said:    string | undefined;
+    }
   >(Object.keys(parts ?? {}).length > 0);
   const { spot } = pointer;
+  const partsNow = useMemo(() => new Map(Object.entries(parts ?? {})), [ parts ]);
+  /** what he writes on, where it is by now */
+  const pointedNow = spot && spotNow(partsNow, spot.spot, spot.near);
   const [ tool, setTool ] = useState<Tool>();
   // one of the two is in his hand
   if (tool && pointer.isPointing) setTool(undefined);
@@ -232,8 +241,10 @@ const Desk = (props: DeskProps) => {
               tool = { tool }
               unsaved = { editedParts }
               line = {
-                spot && {
+                spot &&
+                pointedNow && {
                   ...spot,
+                  spot: pointedNow,
                   node: (
                     <NewLine
                       key = { spot.id }
@@ -241,11 +252,9 @@ const Desk = (props: DeskProps) => {
                       job = { home.name }
                       write = { write }
                       to = {{
-                        called: spokenPlace(
-                          new Map(Object.entries(parts)),
-                          spot.spot,
-                        ),
+                        called:  spokenPlace(partsNow, pointedNow),
                         drawing: spot.drawing,
+                        near:    spot.near,
                         said:    spot.said,
                         spot:    spot.spot,
                       }}
@@ -261,6 +270,18 @@ const Desk = (props: DeskProps) => {
                       pointer.point({
                         ...pointed,
                         drawing: view?.drawing ?? 0,
+                        near:
+                          'at' in pointed.spot
+                            ? nearTo(
+                                // a number that is not given yet may be another's
+                                new Map(
+                                  [ ...partsNow ].filter(
+                                    ([ id ]) => !coming?.includes(id),
+                                  ),
+                                ),
+                                pointed.spot,
+                              )
+                            : undefined,
                         said:
                           'part' in pointed.spot
                             ? (parts[ pointed.spot.part ]?.text ?? '')

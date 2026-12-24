@@ -42,6 +42,13 @@ const canvasSpot = z.union([
     in: sectionId.optional(),
   }),
 ]);
+const edge = z.union([ z.literal(0), z.literal(1) ]);
+/** the part an empty spot stood nearest to as it was pressed: from its left or right and its top or bottom edge, and how far */
+export const nearPart = z.object({
+  from: z.tuple([ edge, edge ]),
+  off:  z.tuple([ z.number(), z.number() ]),
+  part: z.string(),
+});
 /** `b4`, `40,80`, `40,80 in s1` */
 export const sayPlace = (spot: CanvasSpot) =>
   'part' in spot
@@ -146,6 +153,7 @@ const commentWrite = z.discriminatedUnion('kind', [
     drawing: z.number().int().optional(),
     id,
     kind:    z.literal('open'),
+    near:    nearPart.optional(),
     pictures,
     /** on a canvas; `address` and `board` say it in words then */
     spot:    canvasSpot.optional(),
@@ -203,6 +211,8 @@ export const canvasCommentsBody = z.object({
           drawing: z.number().int().min(0).optional(),
           id,
           kind:    z.literal('open'),
+          /** for an empty spot, as he saw the drawing; the server says it for one who sends none */
+          near:    nearPart.optional(),
           pictures,
           /** the words of the part as he saw them when he pressed it: they may be others once his land */
           said:    z.string().optional(),
@@ -230,6 +240,7 @@ export const readCommentsBody = z.object({
 });
 
 export type CanvasSpot = z.infer<typeof canvasSpot>;
+export type Near = z.infer<typeof nearPart>;
 export type CanvasWrite = z.infer<typeof canvasCommentsBody>[ 'writes' ][ number ];
 export type CommentWrite = z.infer<typeof commentWrite>;
 /** what one call may hold */
@@ -320,6 +331,7 @@ export type CommentFold = Omit<
   | 'asks'
   | 'board'
   | 'isNew'
+  | 'near'
   | 'number'
   | 'spot'
   | 'state'
@@ -332,6 +344,8 @@ export type CommentFold = Omit<
 
 export interface CommentView {
   address: Address;
+  /** the part its empty spot held to is gone, so it stands where it was last */
+  adrift?: { part: string; spoken: string } | undefined;
   /** the ask it answers: he wrote it from there while the ask had no pin */
   ask:     AskSaidOn | undefined;
   /** an agent asks him something here, and where his answer stands; none is a plain comment */
@@ -355,6 +369,8 @@ export interface CommentView {
   isUnsent:   boolean;
   /** all the rest of what its lines mean, so the page can lay a press of his over it; none from an older server */
   fold?:      CommentFold | undefined;
+  /** what its empty spot holds to */
+  near?:      Near | undefined;
   number:     number;
   /** where his last word is */
   stand:      CommentStand;

@@ -55,6 +55,7 @@ export const addLine = (comments: Comments, line: CommentLine) => {
       unheardBy:  [],
       isReopened: false,
       isOwed:     false,
+      near:       line.near,
       number,
       opened:     line.id,
       readAt:     undefined,
@@ -573,6 +574,7 @@ export const viewOf = (
     asks,
     board,
     isNew,
+    near,
     number,
     spot,
     state,
@@ -599,6 +601,7 @@ export const viewOf = (
     isOwed,
     isUnlinked: isUnlinked(comment),
     isUnsent:   comment.isUnsent,
+    near,
     number,
     readBy,
     spot,
@@ -685,8 +688,21 @@ const laid = (comment: CommentView, act: (now: Comment) => boolean) => {
   const { fold } = comment;
   // a server from before this page tells of none
   if (!fold) return comment;
-  const { address, ask, asks, board, isNew, number, spot, state, twinOf } =
-    comment;
+  const {
+    address,
+    adrift,
+    ask,
+    asks,
+    board,
+    isNew,
+    near,
+    number,
+    place,
+    saidThen,
+    spot,
+    state,
+    twinOf,
+  } = comment;
   const now: Comment = structuredClone({
     ...fold,
     address,
@@ -694,6 +710,7 @@ const laid = (comment: CommentView, act: (now: Comment) => boolean) => {
     asks,
     board,
     isNew,
+    near,
     number,
     spot,
     state,
@@ -705,8 +722,11 @@ const laid = (comment: CommentView, act: (now: Comment) => boolean) => {
 
   return {
     ...view,
-    fold:  { ...view.fold, words: view.words },
-    place: comment.place,
+    // what the server alone can tell stays
+    adrift,
+    fold: { ...view.fold, words: view.words },
+    place,
+    saidThen,
   };
 };
 
@@ -747,6 +767,7 @@ export interface Comment {
   /** what he said and nobody sent answers the designer, so no other agent's word stands for it */
   isOwed:        boolean;
   isUnsent:      boolean;
+  near:          CommentView[ 'near' ];
   number:        number;
   /** the line that opened it */
   opened:        string;

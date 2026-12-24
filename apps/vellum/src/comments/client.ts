@@ -223,6 +223,7 @@ const writeOf = (
       drawing: to.drawing,
       id:      key,
       kind:    'open',
+      near:    to.near,
       said:    to.said,
       spot:    to.spot,
       ...said,

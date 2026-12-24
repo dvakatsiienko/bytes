@@ -198,6 +198,13 @@ export const Comment = (props: CommentProps) => {
           { comment.saidThen === undefined || isMoved ? null : (
             <SaidThen text = { comment.saidThen } />
           ) }
+          { comment.adrift && !isMoved ? (
+            <p
+              data-adrift
+              className = 'text-sm wrap-break-word text-muted-foreground'>
+              the drawing changed since: { quoted(comment.adrift.spoken) } is gone
+            </p>
+          ) : null }
           { isAsking ? (
             <AsideWords
               aside = { aside }
@@ -291,13 +298,16 @@ const AskName = (props: {
   );
 };
 
+/** the words of a part among ours */
+const quoted = (words: string) => `«${ plainWords(words).slice(0, 160) }»`;
+
 /** it says something else today, and what he wrote was about the words it had */
 const SaidThen = (props: { text: string }) => {
   return (
     <p data-said-then className = 'text-sm wrap-break-word text-muted-foreground'>
       { props.text === ''
         ? 'it had no words then'
-        : `it said «${ plainWords(props.text).slice(0, 160) }» then` }
+        : `it said ${ quoted(props.text) } then` }
     </p>
   );
 };

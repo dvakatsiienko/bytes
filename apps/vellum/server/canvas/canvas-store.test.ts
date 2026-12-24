@@ -310,7 +310,9 @@ it('gives back a drawing a checkout wiped, and what stood there since', async ()
 
 it('knows a part that is gone by the words it had last, whoever took it away', async () => {
   const store = open();
-  const known = async () => (await store.onceThere('b2'))?.text;
+  const onceThere = async (id: string) =>
+    (await store.onceThere([ id ])).get(id)?.part;
+  const known = async () => (await onceThere('b2'))?.text;
   const byGit = async (...lines: string[]) => {
     write(box('b1'), ...lines);
     await store.read();
@@ -327,10 +329,10 @@ it('knows a part that is gone by the words it had last, whoever took it away', a
   await byGit(box('b2', 'by git'));
   await byGit();
   expect(await known()).toBe('by git');
-  expect(await store.onceThere('b3')).toBeUndefined();
+  expect(await onceThere('b3')).toBeUndefined();
   // of one so long gone that no drawing is kept with it, its number alone is known
   writeFileSync(join(root, 'store/map/highest-ids'), 'b5');
-  expect(await store.onceThere('b5')).toMatchObject({ text: '' });
+  expect(await onceThere('b5')).toMatchObject({ text: '' });
 });
 
 it('knows the words of a part that a hand changed right before an edit took it away', async () => {
@@ -348,7 +350,7 @@ it('knows the words of a part that a hand changed right before an edit took it a
   const time = (Date.parse(at) + 0.7) / 1000;
   utimesSync(join(root, 'store/map/kept/1.canvas.json'), time, time);
   utimesSync(join(root, 'store/map/last.canvas.json'), time, time);
-  expect((await store.onceThere('b2'))?.text).toBe('new');
+  expect((await store.onceThere([ 'b2' ])).get('b2')?.part.text).toBe('new');
 });
 
 it('goes through no link that comes in the middle of a read or an edit', async () => {
