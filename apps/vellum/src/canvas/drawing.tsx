@@ -580,7 +580,6 @@ export const Drawing = (props: DrawingProps) => {
         const within = isClosed
           ? seenWith(file, new Set([ ...open, selected ])).parts
           : parts;
-        if (isClosed) openLevel(selected);
         const withinRects = isClosed ? rectsOf(within) : rects;
         const inner = partNear(
           within,
@@ -588,10 +587,10 @@ export const Drawing = (props: DrawingProps) => {
           withinRects.get(selected) ?? rect,
           selected,
         );
-        if (inner) pick(inner);
-        else setNote(NOTHING_INSIDE);
+        if (!inner) return setNote(NOTHING_INSIDE);
+        if (isClosed) openLevel(selected);
 
-        return;
+        return pick(inner);
       }
       case 'Escape': {
         // this one ends the pointing

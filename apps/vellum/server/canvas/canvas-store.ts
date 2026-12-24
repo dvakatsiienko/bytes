@@ -218,7 +218,7 @@ export const createCanvasStore = ({
 
         return land(made.edit, true);
       }),
-    /** a part that is gone, as an edit or a kept drawing last knew it; one that no drawing here holds any more has no words */
+    /** a part that is gone, as it was last known here; one that no drawing holds any more has no words */
     onceThere: (id: string): Promise<CanvasPart | undefined> =>
       inTurn(async () => {
         const { edits } = await readEdits(log);
@@ -226,14 +226,10 @@ export const createCanvasStore = ({
           .filter((edit) => edit.is === 'done')
           .flatMap(({ changes }) => changes)
           .findLast((change) => change.id === id);
-        const part = last?.after ?? last?.before;
-        if (part) return part;
-
-        for (const { text } of await versions.list(undefined)) {
-          const kept = readCanvas(text);
-          const its = kept.is === 'good' ? kept.canvas.get(id) : undefined;
-          if (its) return its;
-        }
+        // an edit took it away, and knows it; else it went by git, whose drawing before that is a kept one
+        const part =
+          last && !last.after ? last.before : await versions.partOnce(id);
+        if (part ?? last?.after) return part ?? last?.after;
         const given = givenBut(edits, await versions.highest());
 
         return numberOf(id) <= (given[ kindOf(id) ] ?? 0)

@@ -413,6 +413,10 @@ it.each([
   [ 'a section with one', 'section s: steps\n  box a: a' ],
   [ 'a row', 'section s: steps\n  box a: a\n  box b: b' ],
   [ 'a column', 'section s: steps\n  box a: a\n  next\n  box b: b' ],
+  [
+    'two rows of two',
+    'section s: steps\n  box a: a\n  box b: b\n  next\n  box x: x\n  box y: y',
+  ],
   [ 'an empty section', 'section s: steps' ],
 ])(
   'reads boxes in the order they came, by an add and by a dig: %s',
@@ -461,6 +465,19 @@ it.each([
     }
   },
 );
+
+it('puts a new part beside a column that has the room, not on the section under it', () => {
+  const canvas = drawn(
+    'section s: a title so long that two boxes fit next to each other\n  box a: a\n  next\n  box b: b\nnext\nsection t: other\n  box z: z',
+  );
+  const made = applyEdit(
+    canvas,
+    { does: 'add', id: 'late', kind: 'box', part: { in: 's1', text: 'c' } },
+    { box: 9 },
+  );
+  if ('refused' in made) throw new Error(made.refused);
+  expect(faultsSeen(made.canvas)).toEqual(faultsSeen(canvas));
+});
 
 it('digs into a level while the top view holds too much already', () => {
   const canvas = new Map(drawn(NINE));

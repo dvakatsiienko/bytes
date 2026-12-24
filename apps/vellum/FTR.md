@@ -316,7 +316,7 @@
   - then the command is 60 characters or fewer, the part's words aside, and the answer is one line with the part's id and the edit's
   - and an arrow nobody can follow is told of in the answer to any edit that touches it, and in the list: «runs behind b4», «lies on a2»
   - and a name taken in the other repo, an arrow to a part that is not there, an unknown kind, a part inside itself or a flag the verb has no use for is refused with the reason, and the file stays
-  - and an `add` with no place finds a free spot, after all that sit there: parts added one by one, or by a `dig` into a section, read in the order they came; it may stick out of a full section
+  - and an `add` with no place finds a free spot, after all that sit there: parts added one by one, or by a `dig` into a section, read in the order they came; it may stick out of a full section, but not over a neighbour while there is another way
   - and a part given a place is pinned
 - ✅ an agent writes what is in it, and vellum lays it out
   - makes: a new canvas from a parts file, a line a part, with no place and no size
@@ -373,7 +373,7 @@
   - then both show it within a second, and his place, his zoom and his selected part stay
 - ✅ he looks, and nothing he does changes the file
   - given a drawing open, by mouse or by keys alone
-  - then a drag, the wheel or `⇧` with an arrow key pans, a pinch, `+` and `-` zoom, `f` fits it all, each arrow and its words too, a press selects a part and the arrow keys walk from part to part, `⏎` goes into a section and `esc` out of it; a part or an arrow with nothing in it says «nothing inside», and the view stands still
+  - then a drag, the wheel or `⇧` with an arrow key pans, a pinch, `+` and `-` zoom, `f` fits it all, each arrow and its words too, a press selects a part and the arrow keys walk from part to part, `⏎` goes into a section and `esc` out of it; a part, an arrow or an empty level says «nothing inside», and the view stands still
   - and `?` says each key in plain words: enter opens the picked part and goes inside or starts the picked board, esc comes back out, x closes what you opened, shift with an arrow key moves the view; the arrow keys are drawn as they lie on the keyboard
   - and the words of a selected part can be selected by mouse, to copy or have read aloud; on a phone a drag there still moves the drawing
   - and Tab leads into the drawing in one stop, to the part that is read first, or with a comment open to nothing, so that one stays, and the next Tab goes past all its parts; `esc` with nothing picked puts the comments beside it away, and in a half typed line the first `esc` only leaves the line, its words saved

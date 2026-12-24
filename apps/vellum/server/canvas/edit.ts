@@ -135,6 +135,7 @@ export const applyEdit = (
             new Map([ ...canvas ].filter(([ one ]) => one !== id)),
             into,
             part.size,
+            kindOf(id) === 'section',
           ),
           ...(into === undefined ? {} : { in: into }),
         }),
@@ -381,7 +382,7 @@ const putNew = (
   const isAround = kind === 'section' && !('level' in part && part.level);
   const made = putPart(canvas, id, {
     ...part,
-    at: at ?? spotFor(canvas, section, size),
+    at: at ?? spotFor(canvas, section, size, kind === 'section'),
     ...(at ? { pin: true } : {}),
     size,
   });

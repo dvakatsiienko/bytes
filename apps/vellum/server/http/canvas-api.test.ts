@@ -312,8 +312,19 @@ it('keeps what is said on a part, an arrow and two empty spots, gone and back, a
     [ 'box: you', 'its part is gone' ],
     [ 'box: the log', undefined ],
   ]);
+  // its arrow went along, and is still called by both its ends
+  await says('dima', {
+    id:   'c-a1',
+    kind: 'open',
+    spot: { part: 'a1' },
+    text: 'late too',
+  });
+  expect((await list()).at(-1)).toEqual([
+    'arrow from b1 to b2',
+    'its part is gone',
+  ]);
   await edit({ does: 'undo' });
-  expect((await list()).at(-2)).toEqual([ 'box: you', undefined ]);
+  expect((await list()).at(-3)).toEqual([ 'box: you', undefined ]);
 
   // called with nobody there, solved by another, called again: the one who comes then is shown both, whole
   const asks = (id: string) =>
@@ -368,6 +379,7 @@ it('keeps what is said on a part, an arrow and two empty spots, gone and back, a
   ]);
   writeFileSync(fileOf('said'), first);
   expect(await whys()).toEqual([
+    undefined,
     undefined,
     undefined,
     undefined,

@@ -47,14 +47,23 @@ export const tidyParts = (
     );
   if ('refused' in made || isAsWritten(made)) return made;
 
-  // three rows of two look like two columns of three: all that is new in one row, or one column, can't be read so
-  for (const flow of [ 'across', 'down' ] as const) {
-    const plain = new Map(
-      [ ...added ].map(([ id, { rows }]) => [ id, { flow, rows: [ rows.flat() ] }]),
+  // three rows of two look like two columns of three: then all that is new goes in one row or column, or all there is
+  const oneLane = (flow: Order[ 'flow' ], isAll: boolean): Added =>
+    new Map(
+      [ ...added ].map(([ id, late ]) => [
+        id,
+        {
+          flow,
+          rows: [ isAll ? orderWith(parts, id, late) : late.rows.flat() ],
+        },
+      ]),
     );
-    const other = tidied(parts, section, shapes, plain);
-    if (isAsWritten(other)) return other;
-  }
+
+  for (const isAll of [ false, true ])
+    for (const flow of [ 'across', 'down' ] as const) {
+      const other = tidied(parts, section, shapes, oneLane(flow, isAll));
+      if (isAsWritten(other)) return other;
+    }
 
   return made;
 };
@@ -288,35 +297,39 @@ const joined = (there: Order, late: Order | undefined): Order => {
 
 /**
  * A place for one more part, after the last one of its section, and nothing else moves. It is read last there: a spot
- * from which the parts would read in another order is no spot for it, so it sticks out of a full section sooner.
+ * from which the parts would read in another order is no spot for it, so it sticks out of a full section sooner, but
+ * not over what stands beside that one while there is another way.
  */
 export const spotFor = (
   parts: Parts,
   section: string | undefined,
   [ w, h ]: Pair,
-  isSection = false,
+  isSection: boolean,
 ): Pair => {
-  const own = (insides(parts).get(section) ?? []).map(spotOf);
+  const inside = insides(parts);
+  const own = (inside.get(section) ?? []).map(spotOf);
   const around = section === undefined ? undefined : parts.get(section);
   const { flow, rows } = readOrder(own);
   const last = own.find(({ id }) => id === rows.at(-1)?.at(-1));
   if (!last) return around ? [ MARGIN, TITLE ] : [ 0, 0 ];
   // a level is as large as what it holds once it is open
-  const [ right, bottom ] =
-    isPlaced(around) && !isLevel(around)
-      ? [ around.size[ 0 ] - MARGIN, around.size[ 1 ] - MARGIN ]
-      : [ WIDEST_ROW, HIGHEST_COLUMN ];
+  const tight = isPlaced(around) && !isLevel(around) ? around : undefined;
+  const [ right, bottom ] = tight
+    ? [ tight.size[ 0 ] - MARGIN, tight.size[ 1 ] - MARGIN ]
+    : [ WIDEST_ROW, HIGHEST_COLUMN ];
   const [ gap, between ] = GAPS[ 0 ];
+  const left = Math.min(...own.map(({ x }) => x));
+  const top = Math.min(...own.map(({ y }) => y));
+  const wide = Math.max(...own.map((one) => one.x + one.w));
+  const high = Math.max(...own.map((one) => one.y + one.h));
   const beside: Pair = [ onGrid(last.x + last.w + gap), last.y ];
   const under: Pair = [ last.x, onGrid(last.y + last.h + between) ];
-  const newRow: Pair = [
-    Math.min(...own.map(({ x }) => x)),
-    onGrid(Math.max(...own.map((one) => one.y + one.h)) + between),
-  ];
-  const newColumn: Pair = [
-    onGrid(Math.max(...own.map((one) => one.x + one.w)) + gap),
-    Math.min(...own.map(({ y }) => y)),
-  ];
+  const newRow: Pair = [ left, onGrid(high + between) ];
+  const newColumn: Pair = [ onGrid(wide + gap), top ];
+  // as the layout puts a short one: in the middle a row looks like no column
+  const middleRow: Pair = [ onGrid((left + wide - w) / 2), newRow[ 1 ] ];
+  const middleColumn: Pair = [ newColumn[ 0 ], onGrid((top + high - h) / 2) ];
+
   const isFree = ([ x, y ]: Pair) =>
     own.every(
       (one) =>
@@ -330,18 +343,40 @@ export const spotFor = (
     readOrder([ ...own, { h, id: '', isSection, w, x, y }])
       .rows.flat()
       .join() === `${ order },`;
-  const [ next, full ] =
-    flow === 'across' ? [ beside, newRow ] : [ under, newColumn ];
-  // a second column stands beside the first only while its widths are alike, so one alone goes on under its section
-  const hasRoom =
-    flow === 'across'
-      ? next[ 0 ] + w <= right
-      : rows.length === 1 || next[ 1 ] + h <= bottom;
+  const hasRoom = ([ x, y ]: Pair) => x + w <= right && y + h <= bottom;
+  const others = tight
+    ? (inside.get(tight.in) ?? []).filter(([ id ]) => id !== section)
+    : [];
+  const isOverOther = ([ x, y ]: Pair) => {
+    const [ ox = 0, oy = 0 ] = tight?.at ?? [];
+
+    return others.some(
+      ([ , { at, size }]) =>
+        ox + x < at[ 0 ] + size[ 0 ] &&
+        at[ 0 ] < ox + x + w &&
+        oy + y < at[ 1 ] + size[ 1 ] &&
+        at[ 1 ] < oy + y + h,
+    );
+  };
+  const middles = [ middleRow, middleColumn ];
+  const isRow = flow === 'across';
+  const inTurn = isRow
+    ? [ beside, newRow, newColumn, ...middles ]
+    : [ under, newColumn, newRow, ...middles ];
+  // out of its section it begins a new row or column sooner than it makes one longer; but a second column stands beside
+  // the first only while its widths are alike, so one alone goes on
+  const outTurn = isRow
+    ? [ newRow, beside, newColumn, ...middles ]
+    : rows.length === 1
+      ? inTurn
+      : [ newColumn, under, newRow, ...middles ];
+  const isGood = (spot: Pair) => isFree(spot) && isReadLast(spot);
 
   return (
-    [ ...(hasRoom ? [ next ] : []), full, next, newRow, newColumn ].find(
-      (spot) => isFree(spot) && isReadLast(spot),
-    ) ?? full
+    inTurn.find((spot) => hasRoom(spot) && isGood(spot)) ??
+    outTurn.find((spot) => !isOverOther(spot) && isGood(spot)) ??
+    outTurn.find(isGood) ??
+    (isRow ? newRow : newColumn)
   );
 };
 

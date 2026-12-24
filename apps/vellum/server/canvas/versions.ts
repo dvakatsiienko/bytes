@@ -89,6 +89,20 @@ export const createVersions = (dir: string) => {
 
       return all.flat();
     },
+    /** a part as the newest of all these drawings has it */
+    partOnce: async (id: string) => {
+      const paths = [ lastPath, ...(await numbers()).map(pathOf) ];
+
+      for (const path of paths) {
+        const text = await textAt(path);
+        if (!text?.includes(`"${ id }"`)) continue;
+        const read = readCanvas(text);
+        const part = read.is === 'good' ? read.canvas.get(id) : undefined;
+        if (part) return part;
+      }
+
+      return undefined;
+    },
     /** what the file holds now, by our own edit or by somebody else's hand */
     see: async (text: string, by: 'other' | 'us') => {
       const before = await last();

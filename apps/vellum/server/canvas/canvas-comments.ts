@@ -156,62 +156,65 @@ export const openCanvasComments = (
           ),
         );
         const { drawing, drawn: canvas = new Map(), newest } = await drawnNow();
-        const refused = new Map<string, string>();
-        const addressed: CommentWrite[] = [];
+        /** with what went while he typed: his words are kept, and the list says that it is gone */
+        const known = new Map(canvas);
+        const lookUp = async (id: string | undefined) => {
+          if (id === undefined || known.has(id)) return;
+          const once = await onceThere(id);
+          if (!once) return;
+          known.set(id, once);
+          // its words name its ends, and they may have gone together
+          if (isArrow(once)) {
+            await lookUp(once.from);
+            await lookUp(once.to);
+          }
+        };
+        /** in the order of the writes: one to put down, or why not */
+        const asked: (CommentWrite | string)[] = [];
 
         for (const write of writes) {
-          const known = landed.get(write.id);
-          if (write.kind !== 'open') addressed.push(write);
-          else if (known)
-            addressed.push({
-              ...write,
-              address: known.address,
-              board:   known.board,
-            });
-          else {
-            const { spot } = write;
-            const id = anchorOf(spot);
-            // it went while he typed: his words are kept, and the list says that it is gone
-            const once =
-              id === undefined || canvas.has(id)
-                ? undefined
-                : await onceThere(id);
-            const address = addressOn(
-              id !== undefined && once
-                ? new Map([ ...canvas, [ id, once ]])
-                : canvas,
-              spot,
-            );
-            if (!address)
-              refused.set(
-                write.id,
-                // dima sees no ids
-                author === DIMA
-                  ? 'what you meant is gone from the drawing'
-                  : `there is no ${ id } here`,
-              );
-            else if (write.drawing !== undefined && write.drawing > newest)
-              refused.set(write.id, 'there never was such a drawing');
-            else
-              addressed.push({
-                ...write,
-                address,
-                board:   sayPlace(spot),
-                drawing: write.drawing ?? drawing,
-              });
+          if (write.kind !== 'open') {
+            asked.push(write);
+            continue;
           }
+          const before = landed.get(write.id);
+          if (before) {
+            const { address, board } = before;
+            asked.push({ ...write, address, board });
+            continue;
+          }
+          const { spot } = write;
+          const id = anchorOf(spot);
+          await lookUp(id);
+          const address = addressOn(known, spot);
+          if (!address)
+            asked.push(
+              // dima sees no ids
+              author === DIMA
+                ? 'what you meant is gone from the drawing'
+                : `there is no ${ id } here`,
+            );
+          else if (write.drawing !== undefined && write.drawing > newest)
+            asked.push('there never was such a drawing');
+          else
+            asked.push({
+              ...write,
+              address,
+              board:   sayPlace(spot),
+              drawing: write.drawing ?? drawing,
+            });
         }
         await mkdir(dirname(path), { recursive: true });
         const written = await writeComments(
           path,
           author,
-          addressed,
+          asked.filter((one) => typeof one !== 'string'),
           pictures.has,
         );
 
-        return writes.flatMap(({ id }): Written[] => {
-          const why = refused.get(id);
-          const one = why === undefined ? written.shift() : { id, why };
+        return writes.flatMap(({ id }, index): Written[] => {
+          const why = asked[ index ];
+          const one = typeof why === 'string' ? { id, why } : written.shift();
 
           return one ? [ one ] : [];
         });
