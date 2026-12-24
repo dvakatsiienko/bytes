@@ -66,4 +66,4 @@ export const insides = (parts: Parts) => {
 
 export type Named = readonly [id: string, part: Placed];
 type Parts = ReadonlyMap<string, CanvasPart>;
-export type Inside = Map<string | undefined, Named[]>;
+type Inside = Map<string | undefined, Named[]>;
