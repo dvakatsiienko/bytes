@@ -1,24 +1,30 @@
 /**
  * what leaves the site as a file, drawn by Chrome from the app's own pages on this mac: his CV and the link's picture.
  *   node script/paper.ts write   makes both anew
- *   node script/paper.ts check   reads the pdf back; exit 1 when it is not the CV of today, word for word
- * ci has no Chrome of his and no pdf tools: there `paper.test.ts` compares the words' hash alone.
+ *   node script/paper.ts check   exit 1 when the pdf is not the CV of today: its words, its links, its look
+ * ci has no Chrome of his and no pdf tools: there `paper.test.ts` compares two hashes, the words' and the file's.
  */
 import { execFile, execFileSync, spawn } from 'node:child_process';
-import { copyFileSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import {
+  copyFileSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
-import { basename, join } from 'node:path';
+import { join } from 'node:path';
 import { setTimeout } from 'node:timers/promises';
 import { promisify } from 'node:util';
 
 import { content } from '../src/content.ts';
 import { countNow, KYIV } from '../src/lib/years.ts';
-import { paperLinks, paperWords, wordsHash } from './paper-words.ts';
+import { fileHash, paperLinks, paperWords, wordsHash } from './paper-words.ts';
 
 const APP = join(import.meta.dirname, '..');
 const CHROME = '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
 const PDF = join(APP, 'public/dima-vakatsiienko-cv.pdf');
-const LINK_PICTURE = join(APP, 'src/app/opengraph-image');
+const LINK_PICTURE = join(APP, 'src/app/opengraph-image.png');
 /** 297 mm less the sheet's 12 mm of air, in points */
 const SHEET_END = 808;
 
@@ -31,47 +37,92 @@ if (process.platform !== 'darwin') {
   console.log("paper: printed and read on dima's mac only");
   process.exit(0);
 }
-if (verb === 'write') await write();
-const problems = read();
+const dir = mkdtempSync(join(tmpdir(), 'cv-paper-'));
+const problems: string[] = [];
+// a run that is stopped takes its server and its folder with it
+let stopServer = () => {};
+const clean = () => {
+  stopServer();
+  rmSync(dir, {
+    force:      true,
+    maxRetries: 5,
+    recursive:  true,
+    retryDelay: 100,
+  });
+};
+
+for (const signal of [ 'SIGHUP', 'SIGINT', 'SIGTERM' ] as const)
+  process.once(signal, () => {
+    clean();
+    process.exit(1);
+  });
+try {
+  const drawn = await draw();
+  if (verb === 'write') {
+    // the last good file goes only once the new one is read and right
+    problems.push(...read(drawn.pdf));
+    if (problems.length === 0) keep(drawn);
+  } else {
+    problems.push(...read(PDF));
+    if (looks(PDF) !== looks(drawn.pdf))
+      problems.push('it looks other than the page does now');
+    if (!readFileSync(LINK_PICTURE).equals(readFileSync(drawn.picture)))
+      problems.push("a sent link's picture looks other than its page does now");
+  }
+} finally {
+  clean();
+}
 
 for (const problem of problems) console.error(`paper: ${ problem }`);
-if (problems.length > 0) process.exit(1);
+if (problems.length > 0) {
+  console.error('paper: once the page is right, bun run paper:write');
+  process.exit(1);
+}
 console.log(
   verb === 'write' ? 'paper: written, and read back' : 'paper: up to date',
 );
 
-async function write() {
-  const { stop, url } = await serve();
-  try {
-    await chrome(
-      `${ url }/paper`,
-      '--print-to-pdf',
-      PDF,
-      '--no-pdf-header-footer',
-    );
-    await chrome(
+async function draw() {
+  const url = await serve();
+  const pdf = join(dir, 'cv.pdf');
+  const picture = join(dir, 'link.png');
+  await Promise.all([
+    chrome(`${ url }/paper`, `--print-to-pdf=${ pdf }`, '--no-pdf-header-footer'),
+    chrome(
       `${ url }/link-picture`,
-      '--screenshot',
-      `${ LINK_PICTURE }.png`,
+      `--screenshot=${ picture }`,
       '--window-size=1200,630',
-    );
-  } finally {
-    stop();
-  }
+    ),
+  ]);
+
+  return { pdf, picture };
+}
+
+function keep(drawn: { pdf: string; picture: string }) {
+  copyFileSync(drawn.pdf, PDF);
+  copyFileSync(drawn.picture, LINK_PICTURE);
   writeFileSync(
-    `${ LINK_PICTURE }.alt.txt`,
+    LINK_PICTURE.replace('.png', '.alt.txt'),
     `${ content.name }, ${ content.role }: ${ content.tagline }`,
   );
   writeFileSync(
-    join(import.meta.dirname, 'paper-words.json'),
-    `${ JSON.stringify({ hash: wordsHash(content) }, null, 2) }\n`,
+    join(import.meta.dirname, 'paper-print.json'),
+    `${ JSON.stringify({ file: fileHash(PDF), words: wordsHash(content) }, null, 2) }\n`,
   );
 }
 
-function read() {
+/** both sheets as pixels: a colour, a logo or a line that moved shows here, the hour of the print does not */
+function looks(pdf: string) {
+  return execFileSync('pdftoppm', [ '-r', '60', pdf ], {
+    encoding:  'latin1',
+    maxBuffer: 32 * 1024 * 1024,
+  });
+}
+
+function read(pdf: string) {
   const found: string[] = [];
   const now = countNow(content, Temporal.Now.zonedDateTimeISO(KYIV));
-  const info = run('pdfinfo', PDF);
+  const info = run('pdfinfo', pdf);
 
   for (const [ name, want ] of [
     [ 'Title', `${ content.name }, ${ content.role }` ],
@@ -83,23 +134,22 @@ function read() {
     if (got !== want) found.push(`${ name } is «${ got }», expected «${ want }»`);
   }
 
-  // every letter in reading order, spaces aside: a line of the pdf breaks where the page does
-  const letters = (text: string) => text.replaceAll(/\s/g, '');
-  const said = letters(run('pdftotext', '-raw', PDF, '-'));
-  const wanted = letters(paperWords(content, now).join(''));
-  if (said !== wanted) {
-    const at = [ ...wanted ].findIndex((letter, index) => said[ index ] !== letter);
-    const from = Math.max(0, at - 20);
+  // word by word in reading order: the gaps are what a hiring program splits by. a line may break after a hyphen
+  const words = (text: string) =>
+    text.replaceAll(/-\n/g, '-').trim().split(/\s+/);
+  const said = words(run('pdftotext', '-raw', pdf, '-'));
+  const wanted = words(paperWords(content, now).join(' '));
+  const at = wanted.findIndex((word, index) => said[ index ] !== word);
+  if (at >= 0 || said.length !== wanted.length) {
+    const from = Math.max(0, (at < 0 ? wanted.length : at) - 3);
+    const near = (list: string[]) => list.slice(from, from + 9).join(' ');
     found.push(
-      `its words are not today's: «${ said.slice(from, at + 30) }», expected «${ wanted.slice(from, at + 30) }»`,
+      `its words are not today's: «${ near(said) }», expected «${ near(wanted) }»`,
     );
   }
-  // the gaps between words are what a hiring program splits by
-  if (!run('pdftotext', '-raw', PDF, '-').includes(content.name))
-    found.push('his name lost its space');
 
   const links = new Set(
-    [ ...run('pdfinfo', '-url', PDF).matchAll(/(?:https|mailto):\S+/g) ].map(
+    [ ...run('pdfinfo', '-url', pdf).matchAll(/(?:https|mailto):\S+/g) ].map(
       ([ link ]) => bareEnd(link),
     ),
   );
@@ -111,7 +161,7 @@ function read() {
 
   const lowest = Math.max(
     ...[
-      ...run('pdftotext', '-bbox', PDF, '-').matchAll(
+      ...run('pdftotext', '-bbox', pdf, '-').matchAll(
         /yMax="([\d.]+)">(?!\d<|\/<)/g,
       ),
     ].map(([ , bottom ]) => Number(bottom)),
@@ -131,6 +181,7 @@ async function serve() {
     [ 'node_modules/next/dist/bin/next', 'dev', '--port', '0' ],
     { cwd: APP, stdio: [ 'ignore', 'pipe', 'pipe' ] },
   );
+  stopServer = () => next.kill();
   let said = '';
   let isOver = false;
   const hear = (chunk: Buffer) => {
@@ -142,58 +193,43 @@ async function serve() {
     isOver = true;
   });
 
-  for (let tries = 0; tries < 150; tries++) {
+  const deadline = Date.now() + 40_000;
+
+  while (Date.now() < deadline) {
     // next names its own address first, then the one that holds the folder
     const [ url ] = [ ...said.matchAll(/http:\/\/localhost:\d+/g) ].at(-1) ?? [];
-    if (url && (await isUp(`${ url }/paper`)))
-      return { stop: () => next.kill(), url };
+    if (url && (await isUp(`${ url }/paper`))) return url;
     if (isOver && !url) break;
     await setTimeout(200);
   }
-  next.kill();
   throw new Error(`next dev did not serve the pages:\n${ said }`);
 }
 
 async function isUp(url: string) {
   try {
-    return (await fetch(url)).ok;
+    return (await fetch(url, { signal: AbortSignal.timeout(20_000) })).ok;
   } catch {
     return false;
   }
 }
 
-/** draws into a temp file first: a page that failed never lands over the last good one */
-async function chrome(
-  url: string,
-  flag: string,
-  target: string,
-  ...flags: string[]
-) {
+async function chrome(url: string, ...flags: string[]) {
   if (!(await isUp(url))) throw new Error(`${ url } does not answer`);
-  const dir = mkdtempSync(join(tmpdir(), 'cv-paper-'));
-  const drawn = join(dir, basename(target));
-  try {
-    await promisify(execFile)(CHROME, [
+  await promisify(execFile)(
+    CHROME,
+    [
       '--headless',
       '--hide-scrollbars',
       '--no-first-run',
       // light, whatever this mac shows
       '--blink-settings=preferredColorScheme=1',
-      `--user-data-dir=${ join(dir, 'profile') }`,
+      `--user-data-dir=${ mkdtempSync(join(dir, 'profile-')) }`,
       '--virtual-time-budget=10000',
-      `${ flag }=${ drawn }`,
       ...flags,
       url,
-    ]);
-    copyFileSync(drawn, target);
-  } finally {
-    rmSync(dir, {
-      force:      true,
-      maxRetries: 5,
-      recursive:  true,
-      retryDelay: 100,
-    });
-  }
+    ],
+    { killSignal: 'SIGKILL', timeout: 60_000 },
+  );
 }
 
 /** Chrome ends a bare address with a slash */

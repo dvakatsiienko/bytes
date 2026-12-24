@@ -18,7 +18,7 @@
 - `*.dev.ts` and `*.dev.tsx` routes exist in `next dev` only (`pageExtensions`): the dev badge's, and the pages under
   `(paper)` that `bun run paper:write` prints: the PDF and a sent link's picture. a build's list shows static pages alone
 - the PDF is the CV's own parts at one real point (`--pt`), with what paper does otherwise in `paper.css`. after a changed
-  word, and when a year or the clock moved: `bun run paper:write`; `paper:check` runs before a push
+  word or look, and when a year or the clock moved: `bun run paper:write`; `paper:check` runs before a push
 - `next build` type-checks; `bun run typecheck` runs the same check on demand
 
 <!-- BEGIN:nextjs-agent-rules -->

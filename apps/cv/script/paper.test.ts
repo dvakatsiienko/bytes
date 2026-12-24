@@ -1,9 +1,12 @@
+import { join } from 'node:path';
 import { expect, test } from 'vitest';
 
 import { content } from '../src/content';
-import { wordsHash } from './paper-words';
-import printed from './paper-words.json';
+import printed from './paper-print.json';
+import { fileHash, wordsHash } from './paper-words';
 
-test('the pdf was printed from the words of this commit: bun run paper:write', () => {
-  expect(printed.hash).toBe(wordsHash(content));
+test('the pdf was printed from the words of this commit, and is in it: bun run paper:write', () => {
+  const pdf = join(import.meta.dirname, '../public/dima-vakatsiienko-cv.pdf');
+
+  expect(printed).toEqual({ file: fileHash(pdf), words: wordsHash(content) });
 });

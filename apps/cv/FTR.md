@@ -81,9 +81,9 @@
   - given a machine without the source, then it says so and passes
 - ✅ `bun run paper:write` prints the PDF and draws the link's picture anew
   - makes: `public/dima-vakatsiienko-cv.pdf` and `src/app/opengraph-image.png`, 1200 × 630, by Chrome from pages only `next dev` has
-  - given a page fails, then the last good file stays
+  - given a page fails, or a word stands past its sheet, then the last good file stays
 - ✅ `bun run paper:check` reads the PDF back, before a push too
-  - given a changed word, a year that passed, summer time, a lost link or a word past its sheet, then it exits 1 and says which
-  - given ci, then a test compares the words' hash with the one the PDF was printed from
+  - given a changed word, a year that passed, summer time, a lost link, or a colour, a logo or a line that moved, then it exits 1 and says which
+  - given ci, then a test is red when the words or the file are not those of the last print
 - ⬜ `bun run dev:analyze` opens next's bundle analyzer
 - ⬜ `bun run dev:vc` runs the site under `vercel dev`

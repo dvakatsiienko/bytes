@@ -62,15 +62,19 @@ test('a draft passes only in the very words he picked', () => {
     `${ other }  - company: A\n    # still a draft\n    title: T\n`,
     `  - company: A # drafted, not agreed\n${ other }`,
     `${ other }# draft: ask him\nskills:\n  core: []\n`,
+    '  - company: A # draft\r\n    title: T\r\n',
+    '  - company: A # draft\n    note: |\n      draft: true\n',
   ])
-    expect(() => checkDraftNotes(unmarked)).toThrow(/carries no/);
+    expect(() => checkDraftNotes(`experience:\n${ unmarked }`)).toThrow(
+      /carries no/,
+    );
 
   for (const marked of [
     `  # draft: ask him\n${ other }  - company: A\n`,
     `${ other }    # Draft: ask him\n    bullets:\n      - "x"\n`,
     `${ other }  - title: a draft of C#\n`,
   ])
-    expect(() => checkDraftNotes(marked)).not.toThrow();
+    expect(() => checkDraftNotes(`experience:\n${ marked }`)).not.toThrow();
 });
 
 test('a start date is read from its own section, a month alone starts on its first day', () => {

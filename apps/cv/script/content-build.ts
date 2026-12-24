@@ -1,4 +1,6 @@
 import { createHash } from 'node:crypto';
+import type { YAMLMap } from 'yaml';
+import { isMap, isSeq, parseDocument } from 'yaml';
 
 import type { Content } from './content-schema.ts';
 import { contentSchema, sourceSchema } from './content-schema.ts';
@@ -61,34 +63,36 @@ export const buildContent = (
   });
 };
 
-/** a draft that is only a comment would slip through: the job a comment calls a draft carries `draft: true` itself */
+/** a draft that is only a comment would slip through: the job a comment calls a draft carries `draft: true` itself. a comment over a job speaks of it, one inside it too */
 export const checkDraftNotes = (yaml: string) => {
-  const lines = yaml.split('\n');
+  const { contents } = parseDocument(yaml);
+  const entries = (isMap(contents) ? contents.items : [])
+    .flatMap(({ value }) =>
+      isSeq(value)
+        ? value.items.filter((item): item is YAMLMap.Parsed => isMap(item))
+        : [],
+    )
+    .map((entry) => {
+      const [ start = 0, end = 0 ] = entry.range ?? [];
 
-  for (const [ at, line ] of lines.entries()) {
+      return { end, isDraft: entry.get('draft') === true, start };
+    });
+
+  for (const { 0: line, index } of yaml.matchAll(/[^\r\n]+/g)) {
     const comment = /(?:^|\s)#(.*)$/.exec(line)?.[ 1 ] ?? '';
     if (!/draft/i.test(comment)) continue;
 
-    // over an entry it speaks of the next one, inside it of that one
-    const isOver = /^ {0,2}#/.test(line);
-    const start = isOver
-      ? lines.findIndex(
-          (next, index) => index > at && !/^\s*(?:#|$)/.test(next),
-        )
-      : lines.findLastIndex(
-          (row, index) => index <= at && /^ {0,2}[^\s#]/.test(row),
-        );
-    const end = lines.findIndex(
-      (next, index) => index > start && /^ {0,2}[^\s#]/.test(next),
-    );
-    const entry =
-      start < 0 ? [] : lines.slice(start, end < 0 ? undefined : end);
-    if (
-      !/^ {0,2}- /.test(entry[ 0 ] ?? '') ||
-      !entry.some((row) => /^[\s-]*draft: true\b/.test(row))
-    )
+    const at = index + line.length;
+    const entry = /^ {0,2}#/.test(line)
+      ? entries.find((next) => next.start > at)
+      : entries.findLast((one) => one.start < at);
+    const gap = entry
+      ? yaml.slice(Math.min(at, entry.end), Math.max(entry.start, at))
+      : '';
+    // between the comment and its job stands nothing but other comments
+    if (!entry?.isDraft || /^ {0,2}[^\s#-]/m.test(gap.replace(/^.*/, '')))
       throw new Error(
-        `line ${ at + 1 } calls a job a draft, and that job carries no \`draft: true\``,
+        `«${ line.trim() }» calls a job a draft, and that job carries no \`draft: true\``,
       );
   }
 };

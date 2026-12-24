@@ -1,4 +1,5 @@
 import { createHash } from 'node:crypto';
+import { readFileSync } from 'node:fs';
 
 import type { countNow } from '../src/lib/years.ts';
 import type { Content } from './content-schema.ts';
@@ -72,11 +73,11 @@ export const paperLinks = (content: Content) => {
   ];
 };
 
-export const wordsHash = (content: Content) => {
-  return createHash('sha256')
-    .update(JSON.stringify(content))
-    .digest('hex')
-    .slice(0, 16);
+export const wordsHash = (content: Content) => hash(JSON.stringify(content));
+export const fileHash = (path: string) => hash(readFileSync(path));
+
+const hash = (data: Buffer | string) => {
+  return createHash('sha256').update(data).digest('hex').slice(0, 16);
 };
 
 /** how many jobs stand on the first sheet */

@@ -2,6 +2,10 @@
   /* the cv is drawn in paper points: --pt is one of them on a screen, and a part that reads smaller sets its own */
   .part-cv {
     --pt: 1.92px;
+  }
+
+  /* the head keeps the cover's grey: it stands on both pages */
+  .part-cv [data-side] {
     --quiet: var(--quiet-cv);
   }
 
