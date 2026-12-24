@@ -206,7 +206,7 @@ export const undoableFor = (
   asked: Extract<CanvasEdit, { does: 'redo' | 'undo' }>,
   /** which drawing is in the file: git can bring another one of the name back at any time */
   { canvas, drawing }: { canvas: Canvas; drawing: number },
-): { found: Edit } | { refused: string } => {
+): { found: Edit } | { isEmpty?: true; refused: string } => {
   const all = [ ...edits.values() ].filter((edit) => edit.asked.id !== asked.id);
   const isOfOther = (edit: Edit) => {
     if (edit.isOfOld) return true;
@@ -276,7 +276,10 @@ export const undoableFor = (
 
     return found
       ? { found }
-      : { refused: `there is no undo of ${ yours(asked.by) } to take back` };
+      : {
+          isEmpty: true,
+          refused: `there is no undo of ${ yours(asked.by) } to take back`,
+        };
   }
   if (asked.edit === undefined) {
     const found = mine.findLast(
@@ -285,7 +288,10 @@ export const undoableFor = (
 
     return found
       ? { found }
-      : { refused: `there is no edit of ${ yours(asked.by) } left to undo` };
+      : {
+          isEmpty: true,
+          refused: `there is no edit of ${ yours(asked.by) } left to undo`,
+        };
   }
   const found = edits.get(asked.edit);
   if (!found || found.is !== 'done' || isOfOther(found))

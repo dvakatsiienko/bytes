@@ -284,7 +284,12 @@ export type Landed =
       part?:  string | undefined;
     }
   /** it is not in the file and never will be */
-  | { is: 'refused'; why: string }
+  | {
+      is:       'refused';
+      /** a step back or on that found nothing to go to, so it meant no edit */
+      isEmpty?: true;
+      why:      string;
+    }
   /** nobody can write the file this moment: nothing was done, and the same edit may be sent again */
   | {
       /** dima has this part in his hand */

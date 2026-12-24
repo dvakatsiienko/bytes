@@ -103,12 +103,12 @@ export const createOutbox = (send = sendPress, locks = navigator.locks) => {
     read().find((press) => press.job === job && !isStopped(press));
 
   /** a refused press stops the ones behind it that lean on it: they were pressed by somebody who thought it had landed */
-  const stop = (press: Press, why: string) => {
+  const stop = ({ isEmpty, press, why }: Refusal) => {
     const stopped = [ press ];
     keep({ ...press, refused: why });
     const isOfPicture = lacksPicture({ ...press, refused: why });
     const laterOn = waitingAfter(press, read());
-    const steps = stepsBehind(press, laterOn);
+    const steps = isEmpty ? [] : stepsBehind(press, laterOn);
 
     for (const later of laterOn)
       if (
@@ -135,7 +135,7 @@ export const createOutbox = (send = sendPress, locks = navigator.locks) => {
       if (!refused) noteLanded(press);
       // thrown away while it was on its way
       if (!read().some(({ place }) => place === press.place)) return true;
-      if (refused && !press.isQuiet) stop(refused.press, refused.why);
+      if (refused && !press.isQuiet) stop(refused);
       else forget(press);
       if (!refused) {
         // a sweep takes what stays behind
@@ -288,8 +288,16 @@ export const createOutbox = (send = sendPress, locks = navigator.locks) => {
       wake();
 
       return () => {
+        const isLate = isStopped(notOverLater(press));
+
         for (const one of thrown)
-          keep(isStopped(one) ? one : notOverLater(one));
+          keep(
+            isStopped(one)
+              ? one
+              : isLate && steps.includes(one)
+                ? { ...one, behind: press.place }
+                : notOverLater(one),
+          );
         tell();
         wake();
       };
@@ -421,7 +429,7 @@ const sendPress = async (press: Press): Promise<Refusal | undefined> => {
       // a death came between, and the same edit sent again is told once the file can be read
       if (landed.is === 'unknown') throw new UnreachableError(landed.why);
 
-      return landed.is === 'refused' ? { press, why: landed.why } : undefined;
+      return landed.is === 'refused' ? { ...landed, press } : undefined;
     }
     if (press.call !== 'comments') return undefined;
     const whys = new Map(
@@ -561,8 +569,10 @@ export type Press = NewPress & {
 };
 
 interface Refusal {
-  press: Press;
-  why:   string;
+  /** a step that meant no edit, so none behind it did */
+  isEmpty?: true | undefined;
+  press:    Press;
+  why:      string;
 }
 
 export interface Outbox {

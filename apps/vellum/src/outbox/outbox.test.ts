@@ -84,3 +84,35 @@ it('throws an edit away with the steps back that meant it, before it is refused 
   undo();
   expect(ids()).toEqual([ 'e0', 'e1', 'e2', 'e3' ]);
 });
+
+it('stops no step behind one that found nothing to go to', async () => {
+  answers.push(SAVED, {
+    is:      'refused',
+    isEmpty: true,
+    why:     'there is no undo of yours to take back',
+  });
+  const outbox = createOutbox(undefined, locks);
+  outbox.add(press('e1', 'move', 'b1'));
+  outbox.add(press('e2', 'redo'));
+  outbox.add(press('e3', 'undo'));
+  const stop = outbox.start(async () => {});
+  await vi.waitFor(() =>
+    expect(outbox.read().presses.map(({ id }) => id)).toEqual([ 'e2' ]),
+  );
+  stop();
+});
+
+it('brings an edit back with its steps behind it, once a later one on the same part is saved', async () => {
+  const outbox = createOutbox(undefined, locks);
+  outbox.add(press('e1', 'move', 'b1'));
+  outbox.add(press('e2', 'undo'));
+  outbox.add(press('e3', 'move', 'b1'));
+  const undo = outbox.throwAway(outbox.read().presses[ 0 ] as Press);
+  const stop = outbox.start(async () => {});
+  await vi.waitFor(() => expect(outbox.read().presses).toEqual([]));
+  undo();
+  const [ edit, step ] = outbox.read().presses;
+  expect(edit?.refused).toContain('saved already');
+  expect(step).toMatchObject({ behind: edit?.place, id: 'e2' });
+  stop();
+});
