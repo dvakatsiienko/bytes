@@ -68,7 +68,7 @@
   - then the list holds the ones that wait: open, picked or changed and not sent, with words not ticked or an agent's words he has not answered, or for the designer to pin again; one line over it says «31 settled»
   - and the counts on the tab, in the bar and in the tab's title, and what `vellum wait` prints, are the same as with all of them in the list
   - when he turns on the switch in that line, by mouse, by Tab and Space, or with `s`
-  - then every settled ask stands in its old place with its answer and its version, and the open one stays in sight; off puts them away, those he sent since too
+  - then every settled ask stands in its old place with its answer and its version, and the open one stays in sight; off puts them away, those he sent since and one that is open too
   - and a reload and a second tab keep his choice, and another job has its own
   - given settled asks away
   - then `j` and `k` walk over the ones in the list alone; a link to a settled ask shows it, open, and the switch stays as it was
@@ -222,7 +222,7 @@
 - ✅ a board made interactive
   - when dima clicks a board
   - then it takes hover and play; Esc returns to panning
-  - and `c`, `j`, `k`, `p` and `?` still work, unless he types in the board or has half a line typed beside it; what answers in his name, the digits, Enter, `r` and `a`, does so once the board let go of them, after a press on the page or a second with no key (dima, 2026-12-23)
+  - and `c`, `j`, `k`, `p`, `s` and `?` still work, unless he types in the board or has half a line typed beside it; what answers in his name, the digits, Enter, `r` and `a`, does so once the board let go of them, after a press on the page or a second with no key (dima, 2026-12-23)
 - ✅ a design opened in a tab
   - given a link to a file of the boards folder, `localhost:5181/boards/cv/try.html`, in an ask or typed
   - then it opens at `boards.localhost:5181`, drawn, with its query, and a page that shows other boards of that folder in frames works

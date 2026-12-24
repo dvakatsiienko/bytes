@@ -1,23 +1,25 @@
 import { useState } from 'react';
 
 import type { JobView } from '../../wire/index.ts';
+import { jobPath } from '../../wire/index.ts';
 import type { Away } from '@/asks/away.ts';
 import { awayAfter, isSettled } from '@/asks/away.ts';
-import { useUnsavedAsks } from '@/asks/client.ts';
 import { draftKey, isUnticked, useDrafts } from '@/asks/drafts.ts';
+import { navigate } from '@/nav';
 import { createRemembered } from '@/remembered';
 
 /** held above the list, which goes with its tab and with the panel */
-export const useSettled = (job: JobView): SettledAsks => {
+export const useSettled = (
+  job: JobView,
+  openAsk: string | undefined,
+): SettledAsks => {
   const drafts = useDrafts();
-  const unsaved = useUnsavedAsks(job.name);
   const isShown = switches.useText(job.name) === SHOWN;
   const settled = new Set(
     job.asks
       .filter(
         (ask) =>
           isSettled(ask, job.comments, job.round) &&
-          !unsaved.asks.has(ask.id) &&
           !isUnticked(ask, drafts[ draftKey(job.name, ask) ]),
       )
       .map(({ id }) => id),
@@ -42,11 +44,13 @@ export const useSettled = (job: JobView): SettledAsks => {
     hasLine: next.hasLine,
     hidden:  isShown ? NONE : next.ids,
     isShown,
-    toggle:  () =>
-      switches.remember(
-        job.name,
-        switches.read(job.name) === SHOWN ? HIDDEN : SHOWN,
-      ),
+    toggle:  () => {
+      const isOff = switches.read(job.name) === SHOWN;
+      switches.remember(job.name, isOff ? HIDDEN : SHOWN);
+      // it would stand alone in the list he just made short
+      if (isOff && openAsk !== undefined && settled.has(openAsk))
+        navigate(jobPath(job.name));
+    },
   };
 };
 

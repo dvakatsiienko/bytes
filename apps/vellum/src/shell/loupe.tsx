@@ -97,7 +97,7 @@ const Job = (props: JobProps) => {
       ? target.board
       : job.boards.find((board) => board.file === framedFile)?.name;
   const write = useWriteComment(job.name);
-  const settled = useSettled(job);
+  const settled = useSettled(job, askId);
   const pointer = useCommentPointer<Spot>();
   const { spot } = pointer;
   const writingNow = spot && lineName(job.name, 'open', spot.id);

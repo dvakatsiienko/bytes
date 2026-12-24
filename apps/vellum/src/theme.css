@@ -449,8 +449,10 @@
     z-index: 10;
     background: var(--grain) 0 0 / 120px var(--background);
   }
+  /* and nothing he reaches by Tab stands behind it */
   .settled-bar ~ ol > li,
-  .settled-bar ~ ol .key {
+  .settled-bar ~ ol .key,
+  .settled-bar ~ * :is(a, button, textarea) {
     scroll-margin-top: 3.25rem;
   }
 }

@@ -94,7 +94,7 @@ them needs a fresh `start`.
 - `$K edit 5951` — **a note he gave, changed**, 16 checks, about 30 s: before and after the designer read it, half changed over a reload, rubbed out,
   «keep the old words», a note alone and «you decide», a long one, words pasted just after the tick and too late
   - red: `src/tick/late-words.ts` `if (performance.now() - ticked.at > LATE_MS) return;` taken out → `🐞 after five seconds a paste`; `src/asks/ask-order.ts` `isOwnAnswer` → `false` → `🐞 a note with no option, ticked`
-- `$K settled 5561` — **settled asks step aside**, 11 checks, about 25 s: a send, a reload, the walking keys, the switch by its key, the mouse and Space, a second tab, another job, a new round, all settled
+- `$K settled 5561` — **settled asks step aside**, 13 checks, about 35 s: a send, a reload, the walking keys, the switch by its key, the mouse and Space, a second tab, another job, a new round, all settled
   - red: `src/asks/away.ts` `const isAnew = before.isShown || isNewRound;` → `const isAnew = true;` → `🐞 two sent in one press`; `src/asks/use-ask-keys.ts` `shownAsks(keys.asks, keys.settled.hidden, keys.active?.id)` → `keys.asks` → `🐞 the walking keys`
 - `$K undo 5299` — **what he throws away comes back**, and the list under his hand, 14 checks, about 40 s: a click and a drag on a
   closed row, the panel put away and back, `r`, a comment taken back, a press thrown away, an offer that ends

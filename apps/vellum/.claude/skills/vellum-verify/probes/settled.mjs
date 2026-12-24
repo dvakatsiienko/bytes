@@ -84,6 +84,7 @@ writeFileSync(
   readFileSync(third, 'utf8').replace(/<div (?!id)/u, '<div id="ask-3" '),
 );
 cpSync(job, `${ job }-two`, { recursive: true });
+const two = drive(port, `${ job }-two`, session);
 await go('/ask/1');
 const first = await seen();
 check(
@@ -193,6 +194,55 @@ check(
   byTab,
 );
 
+ab('set', 'viewport', '1280', '560');
+await move('/ask/1');
+await once(({ open }) => open === 'ask-1');
+await js(() => [ ...document.querySelectorAll('[data-list] a') ].at(-1).focus());
+/** each stop up the list by Shift+Tab, and whether some of it shows */
+const stops = [];
+
+for (let step = 0; step < 12; step += 1) {
+  const stop = await js(() => {
+    const at = document.activeElement;
+    const bar = document.querySelector('.settled-bar').getBoundingClientRect();
+    if (at.matches('[role=switch]') || !at.closest('[data-list]')) return null;
+    const { bottom } = at.getBoundingClientRect();
+
+    return [ at.innerText.slice(0, 20), bottom > bar.bottom + 8 ];
+  });
+  if (!stop) break;
+  stops.push(stop);
+  ab('press', 'Shift+Tab');
+}
+check(
+  'in a low window no stop of Shift+Tab stands behind the line',
+  stops.length > 4 && stops.every(([ , isSeen ]) => isSeen),
+  stops,
+);
+ab('set', 'viewport', '1280', '633');
+await key('s');
+const closed = await once(({ open }) => open === '');
+await move('/ask/1');
+const byLink = await once(({ open }) => open === 'ask-1');
+await reload();
+const byLinkAgain = await seen();
+await key('s');
+const on = await once(({ isOn }) => isOn);
+check(
+  'off with a settled ask open closes that one too; its link, and a reload there, still show it with the switch off',
+  closed.ids === 'ask-3' &&
+    closed.path === '' &&
+    byLink.ids === 'ask-1 ask-3' &&
+    byLinkAgain.ids === 'ask-1 ask-3' &&
+    !byLinkAgain.isOn &&
+    on.open === 'ask-1',
+  closed,
+  byLink,
+  byLinkAgain,
+  on,
+);
+await move('/ask/3');
+
 await js(() => document.activeElement.blur());
 await reload();
 const kept = await seen();
@@ -204,12 +254,22 @@ await key('s');
 await once(({ isOn }) => !isOn);
 ab('tab', 't1');
 const told = await once(({ isOn }) => !isOn);
+await key('s');
+await once(({ isOn }) => isOn);
 ab('tab', 't2');
 ab('open', `${ page }-two`);
 ab('wait', 'aside');
 await key('s');
 await rest(600);
+const none = await seen();
+await two.write('answer', { id: 'ask-1', isReady: true, note: '', pick: 0 });
+await two.write('send', { key: crypto.randomUUID() });
+await reload();
 const other = await seen();
+ab('tab', 't1');
+await key('s');
+await once(({ isOn }) => !isOn);
+ab('tab', 't2');
 ab('tab', 'close');
 ab('tab', 't1');
 check(
@@ -218,11 +278,14 @@ check(
     second.isOn &&
     !told.isOn &&
     told.ids === 'ask-3' &&
-    other.ids === 'ask-1 ask-2 ask-3' &&
-    other.count === 0,
+    none.ids === 'ask-1 ask-2 ask-3' &&
+    none.count === 0 &&
+    !other.isOn &&
+    other.count === 1,
   kept,
   second,
   told,
+  none,
   other,
 );
 
