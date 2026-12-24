@@ -838,8 +838,9 @@ export const Drawing = (props: DrawingProps) => {
     if (press?.isDrawing) return pen.letGo(event);
     if (!press || press.id === ELSEWHERE) return;
     const far = Math.hypot(event.clientX - press.x, event.clientY - press.y);
-    if (far >= SLOP || press.isStray) return;
+    if (far >= SLOP) return;
     tell({ is: 'clicks', shown: press.shown });
+    if (press.isStray) return;
     if (!props.onPoint) {
       if (awake && press.id === awake.id) return;
       const isWords =

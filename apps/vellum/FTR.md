@@ -404,7 +404,7 @@
   - and a dig is not taken back while a later part sits in it or a later arrow ends on it: the answer names that one
   - when he presses a closed level, or `⏎` on it
   - then it opens, the others move aside and none lies on another, and it closes by its key, by `x` (with nothing picked in one, the one he opened last), or all of them by `⇧ x`; every place is the old one then, and the file never changed by a byte
-  - and with the last one closed he is back at the whole, with nothing picked; had he moved to a place of his own before he opened the first, that place stays
+  - and with the last one closed he is back at the whole, with nothing picked; had he moved to a place of his own before he opened the first, that place stays; a hand that shakes at a press, the second of two quick ones too, moved nowhere
   - and what is open stays open through a reload, a zoom and an edit, in every tab of this browser, and no agent sees it
   - and one press beside the zoom closes all that is open and shows the whole; it rests while nothing is open, and a drawing with no level has none
   - and a closed one says how much it holds, «9 parts, 1 comment»; an arrow to a part in it ends on it, and those that run alike are one, «3 arrows»
@@ -462,7 +462,7 @@
   - given a drawing open, an empty one too, with a mouse or by keys
   - when he takes a tool from the bar below, or by the letter under it, `r` box, `o` circle, `s` section, `t` text, and drags on the drawing
   - then the shape follows the mouse on the grid of 4 px, stands as he let go of it in the section he began in, the view stands still, the tool goes back to `v` select, and a line in the shape waits for its words; a press alone makes one of the usual size, `⏎` one in the section he is at while it has room, else in the middle of what he sees, on nothing else
-  - and once he leaves the line, by `esc`, `⌘⏎` or a press elsewhere, the shape and its words are one edit; by a key it is picked then. a text with no words was never there, the others may be empty
+  - and once he leaves the line, by `esc`, `⌘⏎` or a press elsewhere, the shape and its words are one edit; by a key it is picked then. a text with no words was never there, the others may be empty; the `⏎` that opened it writes nothing into it, however long he holds it
   - and beside an open level an outline shows the place it will take; a closed level takes nothing, and a line says so
   - and `esc` drops the shape under his mouse, then the tool; a window that loses the focus drops it too, and a wheel, a pinch, another letter or a press on a comment's mark makes no part
   - and `⌘Z` takes the whole shape back; with the server away it stands there marked «not saved yet», and nobody can take it in hand before it is saved

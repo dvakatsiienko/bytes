@@ -17,6 +17,8 @@ export const TypedPart = (props: TypedPartProps) => {
   const lineRef = useRef<HTMLTextAreaElement>(null);
   const saveLast = useEffectEvent(() => props.onLeave(false));
   const [ isQuiet ] = useState(props.isQuiet);
+  /** a key went down in this line: before that, a repeat is of the one that opened it and is held still */
+  const isBegunRef = useRef(false);
   useEffect(() => {
     const line = lineRef.current;
     // the view is his, or on its way there: the browser must not scroll to the line by itself
@@ -58,6 +60,9 @@ export const TypedPart = (props: TypedPartProps) => {
           value = { props.text }
           onChange = { (event) => props.onType(event.target.value) }
           onKeyDown = { (event) => {
+            if (event.repeat && !isBegunRef.current)
+              return event.preventDefault();
+            isBegunRef.current = true;
             const isDone =
               event.key === 'Escape' ||
               (event.key === 'Enter' && (event.metaKey || event.ctrlKey));
