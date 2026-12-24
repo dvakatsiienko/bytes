@@ -402,7 +402,7 @@ const Line = memo((props: EdgeProps<ArrowEdge>) => {
   );
 });
 /** a line with its corners rounded, less where a piece is short */
-const pathOf = (corners: Route[ 'corners' ]) =>
+export const pathOf = (corners: Route[ 'corners' ]) =>
   corners
     .map((corner, index) => {
       const [ before, after ] = [ corners[ index - 1 ], corners[ index + 1 ] ];

@@ -46,10 +46,10 @@ export const useWriting = (home: string, canWrite: boolean) => {
     begin: async (what: Omit<PartDraft, 'home' | 'key'>) => {
       const key = crypto.randomUUID();
       const name =
-        what.to.is === 'new'
-          ? `${ home }/new/${ key }`
-          : `${ home }/part/${ what.to.part }`;
-      if (what.to.is === 'new') void holdPartDraft(name);
+        what.to.is === 'old'
+          ? `${ home }/part/${ what.to.part }`
+          : `${ home }/new/${ key }`;
+      if (what.to.is !== 'old') void holdPartDraft(name);
       else if (!(await holdPartDraft(name))) return false;
       if (!partDraftOf(name)) keepPartDraft(name, { ...what, home, key });
       open(name);
@@ -77,7 +77,9 @@ export const useWriting = (home: string, canWrite: boolean) => {
 };
 export type Writing = ReturnType<typeof useWriting>;
 
-const spotOf = ({ to }: PartDraft): CanvasSpot =>
-  to.is === 'old'
-    ? { part: to.part }
-    : { at: to.at, ...(to.in !== undefined && { in: to.in }) };
+const spotOf = ({ to }: PartDraft): CanvasSpot => {
+  if (to.is === 'new')
+    return { at: to.at, ...(to.in !== undefined && { in: to.in }) };
+
+  return { part: to.is === 'old' ? to.part : to.from };
+};

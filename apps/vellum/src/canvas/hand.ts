@@ -364,7 +364,8 @@ export const drawnHeld = (
   return { rects: movedRects, routes: movedRoutes };
 };
 
-const isWithin = (parts: Parts, id: string, section: string) => {
+/** it stands in this section, or in one in it */
+export const isWithin = (parts: Parts, id: string, section: string) => {
   for (let part = parts.get(id); isPlaced(part) && part.in !== undefined;) {
     if (part.in === section) return true;
     part = parts.get(part.in);

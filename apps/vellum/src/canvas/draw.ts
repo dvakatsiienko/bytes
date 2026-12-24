@@ -14,6 +14,9 @@ import type { Drawn } from '@/canvas/view.ts';
 import type { Rect } from '@/geometry';
 import type { Tool } from '@/keys';
 
+/** those that draw a part with a place and a size */
+export type ShapeTool = Exclude<Tool, 'arrow'>;
+
 /**
  * The shape he draws: where it is seen, and the place and the size it has in the file once he lets go. It belongs to the section
  * he began in. A press alone makes one as large as the layout would.
@@ -114,9 +117,13 @@ const AIR = 4 * GRID;
 const STEP = 8 * GRID;
 
 /** with no words in it yet */
-const usualOf = (id: string): Pair => sizeOfNew(kindOf(id) as Tool, '');
+const usualOf = (id: string): Pair => sizeOfNew(kindOf(id) as ShapeTool, '');
 /** how large a new part is with these words in it: as they need, and never smaller than he drew it */
-export const sizeOfNew = (kind: Tool, text: string, drawn?: Pair): Pair => {
+export const sizeOfNew = (
+  kind: ShapeTool,
+  text: string,
+  drawn?: Pair,
+): Pair => {
   if (!drawn && kind === 'section') return roomFor(text);
   if (!drawn && kind !== 'section') {
     const sized = sizeFor(kind, { text });
@@ -176,7 +183,9 @@ export type Shape =
       rect:    Rect;
       size:    Pair;
     };
-export type NewShape = Extract<Shape, { at: unknown }> & { kind: Tool };
+export type NewShape = Extract<Shape, { at: unknown }> & {
+  kind: ShapeTool;
+};
 
 type Pair = [number, number];
 

@@ -1,4 +1,4 @@
-import { useEffect, useEffectEvent, useRef, useState } from 'react';
+import { useEffect, useEffectEvent, useMemo, useRef, useState } from 'react';
 
 import {
   applyEdit,
@@ -8,21 +8,23 @@ import {
   onGrid,
   resizeTo,
 } from '../../layout/index.ts';
-import type { Highest, Hold } from '../../layout/index.ts';
+import type { Highest, Hold, Route } from '../../layout/index.ts';
 import { DIMA, isArrow, isLevel, isPlaced, kindOf } from '../../wire/index.ts';
 import type { CanvasPart, CanvasView } from '../../wire/index.ts';
 import { editDrawing } from '@/canvas/client.ts';
+import { wayBetween } from '@/canvas/draw-arrow.ts';
 import { sizeOfNew } from '@/canvas/draw.ts';
-import type { NewShape } from '@/canvas/draw.ts';
+import type { NewShape, ShapeTool } from '@/canvas/draw.ts';
 import { nearGrid } from '@/canvas/hand.ts';
 import type { PartDraft } from '@/canvas/part-drafts.ts';
 import type { Parts } from '@/canvas/place.ts';
 import { middleOf } from '@/canvas/place.ts';
 import type { Look } from '@/canvas/typed-part';
+import type { NewArrow } from '@/canvas/use-draw-arrow.ts';
 import type { Writing } from '@/canvas/use-writing.ts';
+import { READABLE } from '@/canvas/view.ts';
 import type { Drawn } from '@/canvas/view.ts';
 import type { Rect } from '@/geometry';
-import type { Tool } from '@/keys';
 
 /**
  * What becomes of the words he types in a part once he leaves their line: a new shape and its first words are one edit, and so
@@ -95,6 +97,16 @@ export const usePartLine = (given: Given) => {
     );
     if (isByKey) newRef.current = { edit, was: selected };
   };
+  const saveArrow = (
+    { from, to }: NewArrow,
+    text: string,
+    key: string,
+    isByKey: boolean,
+  ) => {
+    const part = { from, to, ...(text !== '' && { text }) };
+    editDrawing(name, { does: 'add', kind: 'arrow', part }, { id: key });
+    if (isByKey) newRef.current = { edit: key, was: selected };
+  };
   const saveOld = (id: string, part: CanvasPart, text: string, key: string) => {
     // nobody would find a text with no words again
     if (text === '' && kindOf(id) === 'text') return given.onEmptied(id);
@@ -123,17 +135,24 @@ export const usePartLine = (given: Given) => {
     if (to.is === 'new') {
       if (rect && (text !== '' || to.kind !== 'text'))
         saveNew({ ...to, key, text }, rect, isByKey);
+    } else if (to.is === 'arrow') {
+      if (text !== '' && askOf(typed, file)) return;
+      // with no words it goes as an arrow of the file does whose end is deleted
+      if (areThere(to, file)) saveArrow(to, text, key, isByKey);
     } else if (text !== to.was) {
       const part = file.get(to.part);
-      if (askOf(typed, part)) return;
+      if (askOf(typed, file)) return;
       if (part && text !== (part.text ?? '')) saveOld(to.part, part, text, key);
     }
     writing.end();
     if (isByKey) given.toDesk();
   };
-  const ask = draft && askOf(draft, partOf(draft, file));
+  const ask = draft && askOf(draft, file);
 
   return {
+    /** the two parts he joined, and a line on the arrow */
+    beginArrow: (ends: NewArrow) =>
+      void writing.begin({ text: '', to: { is: 'arrow', ...ends } }),
     /** the shape he let go of, and a line in it */
     beginNew: ({
       at,
@@ -183,8 +202,7 @@ export const usePartLine = (given: Given) => {
                 onDrop: writing.end,
                 onKeep: () => {
                   const { key, text, to } = draft;
-                  if (to.is !== 'old') return;
-                  const kind = kindOf(to.part);
+                  const kind = to.is === 'old' ? kindOf(to.part) : 'arrow';
                   saveNew(
                     {
                       key,
@@ -198,7 +216,10 @@ export const usePartLine = (given: Given) => {
                   writing.end();
                   given.toDesk();
                 },
-                says: 'this part was deleted while you typed',
+                says:
+                  draft.to.is === 'arrow'
+                    ? 'a part it joins was deleted while you typed'
+                    : 'this part was deleted while you typed',
               }
             : ask === 'changed'
               ? {
@@ -217,9 +238,9 @@ export const usePartLine = (given: Given) => {
                 }
               : undefined,
         label:
-          draft.to.is === 'new'
-            ? `words of the new ${ draft.to.kind }`
-            : `words of the ${ kindOf(draft.to.part) }`,
+          draft.to.is === 'old'
+            ? `words of the ${ kindOf(draft.to.part) }`
+            : `words of the new ${ lookOf(draft, file, open) }`,
         look: lookOf(draft, file, open),
         rect,
         text: draft.text,
@@ -227,17 +248,36 @@ export const usePartLine = (given: Given) => {
   };
 };
 
+/** the arrow he drew, while he writes on it and it is in no file yet; of it he is to see where the line is, for its ends may be far apart */
+export const useNewArrow = (drawn: Drawn, draft: PartDraft | undefined) => {
+  const joins = draft?.to.is === 'arrow' ? draft.to : undefined;
+
+  return useMemo(() => {
+    const way = joins && wayBetween(drawn, joins);
+    const rect = onArrow(way, '');
+
+    return way && rect && { ends: [], target: { least: READABLE, rect }, way };
+  }, [ drawn, joins ]);
+};
+
 const partOf = ({ to }: PartDraft, file: Parts) =>
   to.is === 'old' ? file.get(to.part) : undefined;
 
 /** he typed over words that are not there any more, or in a part that is not */
-const askOf = ({ text, to }: PartDraft, part: CanvasPart | undefined) => {
-  if (to.is === 'new' || text === to.was) return undefined;
+const askOf = ({ text, to }: PartDraft, file: Parts) => {
+  if (to.is === 'new') return undefined;
+  if (to.is === 'arrow')
+    return text.trim() === '' || areThere(to, file) ? undefined : 'gone';
+  if (text === to.was) return undefined;
+  const part = file.get(to.part);
   if (!part) return 'gone';
   const now = part.text ?? '';
 
   return now !== to.was && now !== text ? 'changed' : undefined;
 };
+
+const areThere = ({ from, to }: NewArrow, file: Parts) =>
+  file.has(from) && file.has(to);
 
 /** all of it is hidden while its words stand in the line; a section shows on, and so does an arrow */
 const isTile = (
@@ -254,6 +294,7 @@ const lookOf = (
   open: ReadonlySet<string>,
 ): Look => {
   if (to.is === 'new') return to.kind;
+  if (to.is === 'arrow') return 'arrow';
   const part = file.get(to.part);
   const kind = kindOf(to.part);
   if (kind === 'section')
@@ -266,7 +307,12 @@ const lookOf = (
 /** where the line stands, on the canvas; none while what it stands in is not there */
 const seenOf = (
   { text, to }: PartDraft,
-  { drawn, file, openIds }: Pick<Given, 'drawn' | 'file' | 'openIds'>,
+  {
+    drawn,
+    file,
+    newArrow,
+    openIds,
+  }: Pick<Given, 'drawn' | 'file' | 'newArrow' | 'openIds'>,
   made: { off: Pair; openIds: string; to: Pair } | undefined,
 ): Rect | undefined => {
   const { rects, routes, seen } = drawn;
@@ -285,20 +331,10 @@ const seenOf = (
       y: around.y + y,
     };
   }
+  if (to.is === 'arrow') return onArrow(newArrow?.way, text);
   const part = file.get(to.part);
   if (!part) return undefined;
-  if (isArrow(part)) {
-    const route = routes.get(seen.drawnAs(to.part));
-    const words = route?.words;
-    const middle = words
-      ? { x: words.x + words.w / 2, y: words.y + words.h / 2 }
-      : middleOf(route);
-    const [ w, h ] = sizeOfNew('text', text);
-
-    return (
-      middle && { h, w: w + 16, x: middle.x - w / 2 - 8, y: middle.y - h / 2 }
-    );
-  }
+  if (isArrow(part)) return onArrow(routes.get(seen.drawnAs(to.part)), text);
   const rect = rects.get(to.part);
   if (!rect) return undefined;
   // a section that shows what it holds has its title above all of it
@@ -311,6 +347,18 @@ const seenOf = (
     h: isLevel(part) ? Math.min(rect.h, CLOSED_H) : (rect.h * h) / part.size[ 1 ],
     w: isLevel(part) ? rect.w : (rect.w * w) / part.size[ 0 ],
   };
+};
+/** where the words of an arrow stand, or will */
+const onArrow = (route: Route | undefined, text: string): Rect | undefined => {
+  const words = route?.words;
+  const middle = words
+    ? { x: words.x + words.w / 2, y: words.y + words.h / 2 }
+    : middleOf(route);
+  const [ w, h ] = sizeOfNew('text', text);
+
+  return (
+    middle && { h, w: w + 16, x: middle.x - w / 2 - 8, y: middle.y - h / 2 }
+  );
 };
 const TITLE_H = 40;
 const CLOSED_H = 72;
@@ -341,7 +389,7 @@ type Pair = [number, number];
 interface Made {
   in?:   string | undefined;
   key:   string;
-  kind:  Tool;
+  kind:  ShapeTool;
   size?: Pair | undefined;
   text:  string;
 }
@@ -352,6 +400,7 @@ interface Given {
   file:      Parts;
   highest:   Highest;
   name:      string;
+  newArrow:  ReturnType<typeof useNewArrow>;
   /** he took the last word out of a text */
   onEmptied: (id: string) => void;
   /** the shape he made last is in the file */

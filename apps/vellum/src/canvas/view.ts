@@ -457,7 +457,7 @@ export const targetIn = (
 };
 
 /** words of 14 px are 12 px on screen */
-const READABLE = 12 / 14;
+export const READABLE = 12 / 14;
 const ZOOM_STEP = 1.25;
 const PAN_PX = 120;
 const STEPS: Record<Way, readonly [number, number]> = {

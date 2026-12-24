@@ -418,6 +418,11 @@
   outline: 3px solid var(--ring-line);
   outline-offset: 2px;
 }
+/* the arrow tool: a press begins one on the part that has the ring */
+.drawing[data-tool='arrow'] .react-flow__node:hover > [data-id] {
+  outline: 3px solid var(--ring-line);
+  outline-offset: 2px;
+}
 /* a press goes to what lies under a mark: far out the marks cover the parts */
 .drawing[data-pointing] [data-bubble] {
   pointer-events: none !important;

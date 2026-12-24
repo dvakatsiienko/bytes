@@ -467,6 +467,14 @@
   - and `esc` drops the shape under his mouse, then the tool; a window that loses the focus drops it too, and a wheel, a pinch, another letter or a press on a comment's mark makes no part
   - and `⌘Z` takes the whole shape back; with the server away it stands there marked «not saved yet», and nobody can take it in hand before it is saved
   - and in a narrow window «draw» opens the tools; a finger draws nothing
+- ✅ he draws an arrow from part to part
+  - makes: one edit by dima an arrow, one-way, with the words he gave it; where it touches a part is the layout's, as for an agent's
+  - given a drawing with two parts, with a mouse or by keys
+  - when he takes the arrow from the bar below, or by `a`, and drags from one part to another; or presses one, then the other; or by keys presses `a` on the picked part, walks to another and presses `⏎`
+  - then both parts have a ring and the arrow runs between them, the tool goes back to `v` select, and a line on the arrow waits for its words, which it may do without; once he leaves the line the arrow and its words are one edit, and one `⌘Z` takes both back
+  - and it ends on a closed level as on one part; in the room of a section on the section, but from a part in it on its title or its edge alone; up to 8 px beside a part is still that part
+  - and let go over the desk, over its own part or begun on the desk it is gone, and a line says why; `esc` drops the arrow under his mouse, then the tool
+  - and words he typed on it stay through a reload; when a part it joins is deleted meanwhile he is asked, and can put them into a text
 - ✅ he types words in a part
   - makes: one edit by dima a line he leaves with other words, the part as large as they need
   - given a drawing open

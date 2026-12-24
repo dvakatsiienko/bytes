@@ -42,7 +42,7 @@ const BARE: Row = {
   '+':         'drawing.zoom(true)',
   '⇧ArrowUp':  'drawing.pan(ArrowUp)',
   '⇧x':        'drawing.closeAll()',
-  a:           '·',
+  a:           'tools.pick(arrow)',
   ArrowUp:     'drawing.walk(ArrowUp)',
   c:           'pointer.toggle()',
   Enter:       '·',
@@ -293,6 +293,7 @@ describe('who has which key on a drawing', () => {
   it('a key that is held down moves and answers nothing', () => {
     expect(rowOf(QUESTION, { isAgain: true })).toEqual({
       ...BARE,
+      a:      '·',
       '?':    '·',
       '⌘z':   '·',
       '⇧⌘z':  '·',

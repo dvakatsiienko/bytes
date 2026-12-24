@@ -10,6 +10,7 @@ import type {
   Theme,
 } from '../../wire/index.ts';
 import { canvasApi, canvasHome, DIMA } from '../../wire/index.ts';
+import type { ShapeTool } from '@/canvas/draw.ts';
 import { nextLapse } from '@/clock';
 import {
   api,
@@ -20,7 +21,6 @@ import {
   post,
   useFollow,
 } from '@/http';
-import type { Tool } from '@/keys';
 import { addPress, commentsInForce, drawnInForce, useOutbox } from '@/outbox';
 
 const canvasOptions = (name: string) =>
@@ -110,13 +110,18 @@ const saysOf = (edit: HisWork) => {
 type HisWork =
   | {
       does: 'add';
-      kind: Tool;
+      kind: ShapeTool;
       part: {
         at:   [number, number];
         in?:  string;
         size: [number, number];
         text: string;
       };
+    }
+  | {
+      does: 'add';
+      kind: 'arrow';
+      part: { from: string; text?: string; to: string };
     }
   | { at: [number, number]; does: 'move'; in: string | null; part: string }
   | { does: 'delete'; part: string }

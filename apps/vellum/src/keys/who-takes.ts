@@ -99,6 +99,7 @@ export const TOOLS = [
   [ 'box', 'r' ],
   [ 'circle', 'o' ],
   [ 'section', 's' ],
+  [ 'arrow', 'a' ],
   [ 'text', 't' ],
 ] as const;
 export type Tool = (typeof TOOLS)[ number ][ 0 ];
@@ -323,7 +324,7 @@ export interface KeyParts {
       drop:      () => void;
       dropShape: () => void;
       pick:      (tool: Tool) => void;
-      /** one in the middle of what he sees */
+      /** a shape in the middle of what he sees; an arrow from the part he picked, then to one */
       place:     () => void;
     };
     is: {

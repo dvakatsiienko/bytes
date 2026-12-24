@@ -1,11 +1,11 @@
 import { useViewportStore, ViewportPortal } from '@xyflow/react';
 import { cn } from 'cn';
 
+import type { ShapeTool } from '@/canvas/draw.ts';
 import type { Rect } from '@/geometry';
-import type { Tool } from '@/keys';
 
 /** the shape under his pen, until he lets go */
-export const DrawnShape = (props: { kind: Tool; rect: Rect }) => {
+export const DrawnShape = (props: { kind: ShapeTool; rect: Rect }) => {
   const { h, w, x, y } = props.rect;
   const zoom = useViewportStore(({ transform }) => transform[ 2 ]);
 
@@ -34,5 +34,5 @@ const SHAPES = {
   circle:  'rounded-[50%]',
   section: 'rounded-[22px]',
   text:    'rounded-lg',
-} as const satisfies Record<Tool, string>;
+} as const satisfies Record<ShapeTool, string>;
 const OVER_PARTS = 3400;

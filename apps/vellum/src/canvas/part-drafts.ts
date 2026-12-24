@@ -1,5 +1,5 @@
+import type { ShapeTool } from '@/canvas/draw.ts';
 import { createDrafts } from '@/drafts';
-import type { Tool } from '@/keys';
 
 /** the words he types in a part, and a new shape with them, until its line is left: a reload, a dead server and a deleted part find them here */
 const drafts = createDrafts<PartDraft>('unsaved-parts');
@@ -76,9 +76,15 @@ export interface PartDraft {
         at:    Pair;
         in?:   string | undefined;
         is:    'new';
-        kind:  Tool;
+        kind:  ShapeTool;
         /** none for one that is as large as its words */
         size?: Pair | undefined;
+      }
+    | {
+        /** a new arrow, and the parts it joins */
+        from: string;
+        is:   'arrow';
+        to:   string;
       }
     | {
         is:   'old';

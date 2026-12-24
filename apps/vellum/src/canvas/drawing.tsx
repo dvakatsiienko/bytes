@@ -31,11 +31,13 @@ import { AwakeSheet, BoardBar, sheetOf, useAwake } from '@/canvas/awake';
 import {
   idsInView,
   pictureUrl,
+  shapesOf,
   useInView,
   useSystemTheme,
 } from '@/canvas/boards.ts';
 import { editDrawing, useBoards } from '@/canvas/client.ts';
 import type { NewShape } from '@/canvas/draw.ts';
+import { DrawnArrow } from '@/canvas/drawn-arrow';
 import { DrawnShape } from '@/canvas/drawn-shape';
 import { canHold } from '@/canvas/hand.ts';
 import type { Hand, Held } from '@/canvas/hand.ts';
@@ -66,6 +68,7 @@ import {
 import { ELSEWHERE, idAt, KEYS_OF, partUnder } from '@/canvas/press.ts';
 import type { Press } from '@/canvas/press.ts';
 import {
+  END_NOT_SAVED,
   fullIn,
   NOT_SAVED,
   NOTHING_INSIDE,
@@ -80,7 +83,7 @@ import { useDraw } from '@/canvas/use-draw.ts';
 import { useFlow } from '@/canvas/use-flow.ts';
 import { SLOP, useHand } from '@/canvas/use-hand.ts';
 import { useHold } from '@/canvas/use-hold.ts';
-import { usePartLine } from '@/canvas/use-part-line.ts';
+import { useNewArrow, usePartLine } from '@/canvas/use-part-line.ts';
 import { useWriting } from '@/canvas/use-writing.ts';
 import type { Drawn, Looking, Scene, ViewEvent } from '@/canvas/view.ts';
 import {
@@ -171,6 +174,7 @@ export const Drawing = (props: DrawingProps) => {
     [ file, hold, isInHand, open ],
   );
   const { parts, rects, routes, seen } = drawn;
+  const newArrow = useNewArrow(drawn, writing.draft);
   /** the part that is shown as picked: the one he writes on comes first */
   const picked = partIn(line?.spot) ?? partIn(target);
   const lit = picked === undefined ? undefined : seen.drawnAs(picked);
@@ -236,7 +240,7 @@ export const Drawing = (props: DrawingProps) => {
       holds:   holdsOf(file, made.seen, line?.spot ?? target),
       rects:   made.rects,
       size,
-      target:  targetIn(made, writing.spot ?? target, free),
+      target:  newArrow?.target ?? targetIn(made, writing.spot ?? target, free),
     };
   };
   /** what happened to the view: `lookAfter` alone says where it goes */
@@ -528,19 +532,7 @@ export const Drawing = (props: DrawingProps) => {
     else if (full) setNote({ of: held.id, says: full });
     setPut({});
   };
-  const shapes = useMemo(
-    () =>
-      new Map(
-        Object.entries(boards ?? {}).flatMap(([ id, board ]) => {
-          const part = file.get(id);
-
-          return part && 'board' in part && 'file' in board
-            ? [ [ part.board, [ board.w, board.h ]] as const ]
-            : [];
-        }),
-      ),
-    [ boards, file ],
-  );
+  const shapes = useMemo(() => shapesOf(boards, file), [ boards, file ]);
   const hand = useHand({
     drawing,
     drawn,
@@ -564,6 +556,7 @@ export const Drawing = (props: DrawingProps) => {
     file,
     highest:   props.given ?? {},
     name,
+    newArrow,
     onEmptied: (id) => removePart(id),
     onMade:    (id) => {
       if (props.onPoint) return;
@@ -597,9 +590,18 @@ export const Drawing = (props: DrawingProps) => {
   const pen = useDraw({
     drawn,
     file,
-    highest:  props.given ?? {},
+    highest: props.given ?? {},
+    lit,
+    onArrow: (ends) => {
+      if (isComing(ends.from) || isComing(ends.to))
+        return setNote({ says: END_NOT_SAVED });
+      setNote(undefined);
+      props.onTool?.(undefined);
+      partLine.beginArrow(ends);
+    },
     onClosed: (level) => setNote({ says: saysClosed(level) }),
     onDrawn:  handleDrawn,
+    onNone:   (why) => setNote({ says: why }),
     open,
     toCanvas: (at) =>
       flowRef.current?.screenToFlowPosition(at, { snapToGrid: false }),
@@ -945,6 +947,7 @@ export const Drawing = (props: DrawingProps) => {
       note.of === `comment ${ talk?.openComment }`);
   const isSaid = isNoted ? note.says : undefined;
   const { shape } = pen;
+  const arrow = pen.arrow ?? newArrow;
   const closed = held?.closed ?? shape?.closed;
   const says = closed
     ? saysClosed(closed)
@@ -1056,12 +1059,13 @@ export const Drawing = (props: DrawingProps) => {
             />
           ) : null }
           { held ? <HeldPlace held = { held } /> : null }
-          { shape?.closed === undefined && shape && tool ? (
+          { shape && shape.closed === undefined ? (
             <>
               <HeldPlace held = { shape } />
-              <DrawnShape kind = { tool } rect = { shape.rect } />
+              <DrawnShape kind = { shape.kind } rect = { shape.rect } />
             </>
           ) : null }
+          { arrow ? <DrawnArrow arrow = { arrow } drawn = { drawn } /> : null }
           { canSize &&
           sizeRect &&
           !line &&

@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { Button } from '@ui/kit/components/button';
 import { cn } from 'cn';
 import {
+  ArrowRightIcon,
   CircleIcon,
   MessageSquarePlusIcon,
   MousePointer2Icon,
@@ -21,7 +22,7 @@ export const Toolbar = (props: ToolbarProps) => {
   return (
     <div
       aria-label = 'tools'
-      className = 'slab absolute bottom-3 left-[max(17.75rem,calc(50%-8.5rem))] z-10 hidden items-center rounded-2xl p-1 @2xl:flex'
+      className = 'slab absolute bottom-3 left-[max(17.75rem,calc(50%-9.875rem))] z-10 hidden items-center rounded-2xl p-1 @2xl:flex'
       role = 'toolbar'>
       <Tools { ...props } className = 'pointer-coarse:hidden' />
       <ToolButton
@@ -96,6 +97,7 @@ const Tools = (props: ToolbarProps & { className?: string }) => {
   );
 };
 const ICONS = {
+  arrow:   ArrowRightIcon,
   box:     SquareIcon,
   circle:  CircleIcon,
   section: SquareDashedIcon,
