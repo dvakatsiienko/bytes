@@ -11,7 +11,7 @@ export const content: Content = {
     },
     {
       kind:  'Web app',
-      line:  'A PlayStation trophy tracker that looks like a DOS terminal.',
+      line:  'A PlayStation trophy tracker.',
       name:  'TROPHY.SYS',
       stack: [ 'TypeScript', 'React', 'visx' ],
       url:   'https://trophy-sys.vercel.app',
