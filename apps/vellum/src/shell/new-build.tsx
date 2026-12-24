@@ -35,9 +35,9 @@ export const NewBuild = () => {
       isKept &&
       !isEditing &&
       !document.activeElement?.matches('textarea, input') &&
-      // his hands in a live board are never heard out here
+      // his hands in a live board are never heard out here, and what he draws or points at is in no line yet
       !document.querySelector(
-        '.loupe-board-live, [data-awake], [data-in-hand]',
+        '.loupe-board-live, [data-awake], [data-in-hand], [data-tool], [data-pointing], [data-typed]',
       ) &&
       Date.now() - quietSince() >= QUIET_MS;
     // once a build: a page that comes back old would load for ever

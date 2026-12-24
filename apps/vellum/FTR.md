@@ -696,3 +696,5 @@
 - ✅ a new build under an open page
   - given the page open while a newer one is built
   - then it loads by itself once his hands have been still for 3 s and no board is live, and only from a server that answers; with words in a line it says «a new version is here», keeps them, and loads when he presses or has left the line
+  - and never while he draws a shape, holds a part, points with the comment pointer or has a line of words open in a part
+  - and a drawing comes back as he left it: the place and the zoom he found himself, the levels he had open, the part he picked

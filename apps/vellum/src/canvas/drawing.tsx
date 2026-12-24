@@ -42,6 +42,7 @@ import { DrawnShape } from '@/canvas/drawn-shape';
 import { canHold } from '@/canvas/hand.ts';
 import type { Hand, Held } from '@/canvas/hand.ts';
 import { HeldPlace } from '@/canvas/held-place';
+import { keepPlace, takePlace } from '@/canvas/kept-place.ts';
 import { LineHolder, Marks } from '@/canvas/marks';
 import {
   keepOpenLevels,
@@ -79,6 +80,7 @@ import {
 } from '@/canvas/says.ts';
 import { CURSORS, SizeHandles } from '@/canvas/size-handles';
 import { TypedPart } from '@/canvas/typed-part';
+import { useDeskChanges } from '@/canvas/use-desk-changes.ts';
 import { useDraw } from '@/canvas/use-draw.ts';
 import { useFlow } from '@/canvas/use-flow.ts';
 import { SLOP, useHand } from '@/canvas/use-hand.ts';
@@ -92,6 +94,7 @@ import {
   holdsOf,
   isWholeAgain,
   lookAfter,
+  lookBack,
   targetIn,
 } from '@/canvas/view.ts';
 import { ZoomBar } from '@/canvas/zoom-bar';
@@ -99,7 +102,6 @@ import type { Size, View } from '@/geometry';
 import { MAX_SCALE, MIN_SCALE } from '@/geometry';
 import type { Tool, Way } from '@/keys';
 import { useKeys } from '@/keys';
-import type { Reframe } from '@/nav';
 import {
   isByLink,
   isInPlace,
@@ -107,7 +109,6 @@ import {
   isUnder,
   leadOn,
   leaveLine,
-  REFRAME_EVENT,
 } from '@/nav';
 
 /**
@@ -340,12 +341,19 @@ export const Drawing = (props: DrawingProps) => {
   };
   // a wake can fail after the drawing changed, and the view is to know the one that is there then
   const letBoardGoRef = useRef(letBoardGo);
+  const keepNow = useEffectEvent(() => {
+    const view = viewNow();
+    if (lookingRef.current && view) keepPlace(name, lookingRef.current, view);
+  });
   useLayoutEffect(() => {
     letBoardGoRef.current = letBoardGo;
   });
   // the browser may bring this very page back, and then no board runs and the view knows it
   useEffect(() => {
-    const handleLeave = () => letBoardGoRef.current();
+    const handleLeave = () => {
+      letBoardGoRef.current();
+      keepNow();
+    };
     window.addEventListener('pagehide', handleLeave);
 
     return () => window.removeEventListener('pagehide', handleLeave);
@@ -360,7 +368,10 @@ export const Drawing = (props: DrawingProps) => {
   // a board he is in stays, whatever becomes of the drawing
   const isEmpty = rects.size === 0 && !awake;
   const start = useEffectEvent(() => {
-    const { looking, view } = firstLook(sceneWith(open), isInPlace(), picture);
+    const scene = sceneWith(open);
+    const { looking, view } =
+      lookBack(scene, picture ? undefined : takePlace(name, drawing)) ??
+      firstLook(scene, isInPlace(), picture);
     lookingRef.current = looking;
     setFirst(view);
   });
@@ -402,28 +413,15 @@ export const Drawing = (props: DrawingProps) => {
   useEffect(() => cover(props.isCovered === true), [ props.isCovered ]);
 
   /** the same link once more: a level he closed since opens again */
-  const reopen = useEffectEvent((inPlace: boolean) =>
+  const reopen = (inPlace: boolean) =>
     tell(
       { is: 'shows', isInPlace: inPlace },
       openLevels(neededFor(file, target, true)),
-    ),
-  );
-  const refit = useEffectEvent(() => tell({ is: 'sizes' }));
-  useEffect(() => {
-    const desk = deskRef.current;
-    if (!desk) return;
-    const size = new ResizeObserver(() => refit());
-    size.observe(desk);
-    const again = (event: Event) => {
-      reopen((event as CustomEvent<Reframe>).detail.isInPlace);
-    };
-    window.addEventListener(REFRAME_EVENT, again);
-
-    return () => {
-      size.disconnect();
-      window.removeEventListener(REFRAME_EVENT, again);
-    };
-  }, []);
+    );
+  useDeskChanges(deskRef, {
+    onAgain: reopen,
+    onSize:  () => tell({ is: 'sizes' }),
+  });
 
   /** of what he sees, on the canvas */
   const middleNow = (): Point => {

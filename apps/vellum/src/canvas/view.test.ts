@@ -10,6 +10,7 @@ import {
   firstLook,
   holdsOf,
   lookAfter,
+  lookBack,
   targetIn,
 } from '@/canvas/view.ts';
 import type { Rect, Size, View } from '@/geometry';
@@ -240,6 +241,26 @@ it('a place he found himself stays in another window, but never with nothing of 
   expect(900 * (whole?.view.scale ?? 0) + (whole?.view.x ?? 0)).toBeLessThan(
     390,
   );
+});
+
+it('a page that comes back shows his place, whatever its path leads to, and goes on from there', () => {
+  const page = pageOf(3);
+  const { scene } = page.looking();
+  const target = { least: 0.8, rect: { h: 52, w: 120, x: 9000, y: 9000 } };
+  const view = { scale: 0.4, x: 60, y: 90 };
+  const back = lookBack({ ...scene, target }, { shown: 'place', view });
+  if (!back) throw new Error('nothing came back');
+  const led = { is: 'shows', isInPlace: false } as const;
+  const first = lookAfter(back.looking, led, { ...scene, target }, view);
+  expect(first.moves).toEqual([]);
+  // the next link he follows moves it as ever
+  expect(
+    lookAfter(first.looking, led, { ...scene, target }, view).moves,
+  ).toHaveLength(1);
+  // a place with nothing of the drawing in it is none
+  expect(
+    lookBack(scene, { shown: 'place', view: { scale: 1, x: 90_000, y: 0 } }),
+  ).toBe(undefined);
 });
 
 it('holds an arrow by the closed levels it runs between', () => {

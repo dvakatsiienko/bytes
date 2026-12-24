@@ -793,6 +793,7 @@ case "${1:-}" in
     in_turn; timeout 170 node "${kit}/probes/canvas-new.mjs" $((port + ${#runs[@]})) & runs+=($!)
     in_turn; timeout 170 node "${kit}/probes/canvas-into.mjs" $((port + ${#runs[@]})) & runs+=($!)
     in_turn; timeout 170 node "${kit}/probes/canvas-sheet.mjs" $((port + ${#runs[@]})) & runs+=($!)
+    in_turn; timeout 170 node "${kit}/probes/canvas-back.mjs" $((port + ${#runs[@]})) & runs+=($!)
     in_turn; timeout 170 node "${kit}/probes/canvas-called.mjs" $((port + ${#runs[@]})) & runs+=($!)
     in_turn; timeout 170 node "${kit}/probes/canvas-seen.mjs" $((port + ${#runs[@]})) & runs+=($!)
     for run in "${runs[@]}"; do wait "${run}" || fails=1; done
