@@ -41,12 +41,8 @@ The black disc behind the words of the display. Each app is one track of it.
 _Avoid_: vinyl, disc
 
 **Light**:
-Where the record shines. It stands at a place of its own for each app, and the disc never turns.
+Where the record shines. It stands at a place of its own for each app and leans to the pointer; the disc never turns.
 _Avoid_: spin, rotation
-
-**Look**:
-One of the three ways to draw the record while dima chooses: true 3D, recorded, still.
-_Avoid_: variant, version
 
 **Chapter**:
 One titled part of the CV; a groove across its column opens it.

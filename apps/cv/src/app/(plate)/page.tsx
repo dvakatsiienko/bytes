@@ -8,7 +8,6 @@ import { Address } from '@/parts/Address';
 import { Display } from '@/parts/Display';
 import { Head } from '@/parts/Head';
 import { linkIcons, MailIcon } from '@/parts/icons';
-import { TrySwitch } from '@/record/TrySwitch';
 
 export default async function CoverPage() {
   const now = await getNow();
@@ -69,7 +68,6 @@ export default async function CoverPage() {
           </section>
         </div>
         <Display apps = { content.apps } kinds = { content.kinds } />
-        { process.env.VERCEL_ENV === 'preview' && <TrySwitch /> }
       </div>
       <div aria-hidden className = 'part-cut' />
       <div className = 'grid grid-cols-[minmax(0,1fr)_var(--right)] gap-x-[var(--gap)] pt-[41px] pb-[27px] tight:pt-[28px] tight:pb-[24px] column:block column:pt-[30px] column:pb-[22px]'>
