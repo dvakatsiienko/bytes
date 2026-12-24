@@ -1,5 +1,5 @@
-import type { ShapeTool } from '@/canvas/draw.ts';
 import { createDrafts } from '@/drafts';
+import type { To } from '@/outbox';
 
 /** the words he types in a part, and a new shape with them, until its line is left: a reload, a dead server and a deleted part find them here */
 const drafts = createDrafts<PartDraft>('unsaved-parts');
@@ -68,33 +68,12 @@ export const takeLeftDraft = async (home: string, signal: AbortSignal) => {
 };
 const LEFT_MS = 1000;
 
-type Pair = [number, number];
-
 export interface PartDraft {
-  home: string;
+  home:     string;
   /** the id of the edit it will be: sent twice, it lands once */
-  key:  string;
-  text: string;
-  to:
-    | {
-        /** its place in the file */
-        at:    Pair;
-        in?:   string | undefined;
-        is:    'new';
-        kind:  ShapeTool;
-        /** none for one that is as large as its words */
-        size?: Pair | undefined;
-      }
-    | {
-        /** a new arrow, and the parts it joins */
-        from: string;
-        is:   'arrow';
-        to:   string;
-      }
-    | {
-        is:   'old';
-        part: string;
-        /** what it said when he began */
-        was:  string;
-      };
+  key:      string;
+  /** why the server took them not, till he says what becomes of them */
+  refused?: string | undefined;
+  text:     string;
+  to:       To;
 }

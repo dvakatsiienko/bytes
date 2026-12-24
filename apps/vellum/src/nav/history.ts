@@ -24,6 +24,10 @@ export const navigate = (path: string, state: object | null = null) => {
   window.dispatchEvent(new PopStateEvent('popstate'));
 };
 
+/** the page is there now, or somewhere in it, and he is not on his way elsewhere */
+export const isUnder = (path: string) =>
+  `${ location.pathname }/`.startsWith(`${ path }/`);
+
 /** a link that leads on by itself: Back goes to where he came from, not to it */
 export const leadOn = (path: string, isSeen = false) => {
   history.replaceState(isSeen ? IN_PLACE : LED, '', path);

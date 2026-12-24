@@ -126,6 +126,17 @@ it('lands with no mark over its own words and over untouched ones alone', async 
   // his hand asks nobody
   await by('clio', say('b2', 'hers'));
   expect(await by('dima', say('b2', 'his'))).toMatchObject({ is: 'saved' });
+  // but his words name the ones he saw: over others he is asked, over the same as his there is nothing to ask
+  await by('clio', say('b2', 'hers anew', mark('b2').saw));
+  expect(
+    await by('dima', { ...say('b2', 'his too'), was: 'his' } as Asked),
+  ).toMatchObject({
+    is:  'refused',
+    why: 'b2 was changed since: now it says «hers anew»',
+  });
+  expect(
+    await by('dima', { ...say('b2', 'his too'), was: 'hers anew' } as Asked),
+  ).toMatchObject({ is: 'saved' });
   // git brought other words, onto a part an edit knew and onto one that none did
   await by('clio', say('b3', 'before the checkout'));
   writeFileSync(

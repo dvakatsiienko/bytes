@@ -1,20 +1,21 @@
 /**
- * The words he types in a part: `node canvas-typed.mjs <port> old|meanwhile|lost`. `old`: each kind reworded by a double press and by
- * keys. `meanwhile`: an agent rewords, moves or deletes the part under his words. `lost`: a reload, a dead server, a second window.
+ * The words he types in a part: `node canvas-typed.mjs <port> old|meanwhile|lost|refused`. `old`: each kind reworded by a double press and by
+ * keys. `meanwhile`: an agent rewords, moves or deletes the part under his words. `lost`: a reload, a dead server, a second window. `refused`: words
+ * that the server takes not, since an agent was at the part before they got there.
  * In its own temp folder. Exit 1 on a miss.
  */
 import { middle, near, openHandRoom } from './hand-room.mjs';
 
 const port = Number(process.argv[ 2 ]);
 const part = process.argv[ 3 ];
-if (!port || ![ 'lost', 'meanwhile', 'old' ].includes(part)) {
-  console.error('canvas-typed: <port> old|meanwhile|lost');
+if (!port || ![ 'lost', 'meanwhile', 'old', 'refused' ].includes(part)) {
+  console.error('canvas-typed: <port> old|meanwhile|lost|refused');
   process.exit(2);
 }
 const room = await openHandRoom(port, `typed-${ part }`);
 const { check, edit, filed, hand, hisEdits, id, kill, open, rest, serve } =
   room;
-const { settled } = room;
+const { look, settled } = room;
 const [ ALT, COMMAND ] = [ 1, 4 ];
 const tap = async (key, modifiers = 0) => {
   await hand.key('keyDown', key, modifiers);
@@ -58,7 +59,7 @@ const pressIn = (words) =>
     (text) =>
       [ ...document.querySelectorAll('[data-typed] button') ]
         .find((one) => one.innerText === text)
-        .click(),
+        ?.click(),
     words,
   );
 const LONG =
@@ -366,8 +367,154 @@ const lost = async () => {
   check('and free once he left it', free === 0, free);
 };
 
+const refused = async () => {
+  const [ box, circle, text, shop ] = [
+    'where you are now',
+    'it goes well',
+    'some words to be selected',
+    'the shop',
+  ].map(id);
+  const notices = () =>
+    hand.js(() => document.querySelector('[data-notices]').innerText);
+  const withWords = async (words) =>
+    Object.entries(await filed()).filter(([ , one ]) => one.text === words);
+  /** he writes while nothing of his gets out, an agent is first, then it goes */
+  const late = async (write, agent) => {
+    room.ab('network', 'route', '**/edit', '--abort');
+    await write();
+    await rest(300);
+
+    for (const one of agent) await edit(one);
+    room.ab('network', 'unroute', '**/edit');
+  };
+  const asked = () => until(line, (is) => is !== null && is.asks !== '');
+  const reword = async (one, words) => {
+    await double(middle((await open()).parts[ one ]));
+    await until(line, (is) => is !== null);
+    await type(words);
+    await tap('Escape');
+  };
+
+  await late(() => reword(box, ', mine'), [{ does: 'delete', part: box }]);
+  const gone = await asked();
+  const said = await notices();
+  await open();
+  const again = await asked();
+  await pressIn('put them into a new one');
+  await settled();
+  check(
+    'an agent deletes the part before his words get there: they stand in the line again, a reload too, and go into a new one',
+    gone?.text === 'where you are now, mine' &&
+      gone.asks.includes('was deleted') &&
+      !said.includes('not done') &&
+      again?.text === gone.text &&
+      (await withWords('where you are now, mine')).length === 1 &&
+      (await line()) === null,
+    { again, gone, said },
+  );
+
+  for (const [ press, wanted ] of [
+    [ 'take those', 'the agent’s' ],
+    [ 'keep mine', 'the agent’s, mine too' ],
+  ]) {
+    const words = press === 'take those' ? 'the agent’s' : 'other';
+    await late(
+      () => reword(circle, ', mine too'),
+      [{ does: 'change', part: circle, set: { text: words } }],
+    );
+    const is = await asked();
+    const between = (await filed())[ circle ].text;
+    await pressIn(press);
+    await settled();
+    const left = (await filed())[ circle ].text;
+    check(
+      `an agent rewords it before his words get there: hers stand, he is asked, and «${ press }» does so`,
+      between === words &&
+        is?.asks.includes(words) &&
+        left === wanted &&
+        (await line()) === null,
+      { between, is, left },
+    );
+  }
+
+  const [[ mine ]] = await withWords('where you are now, mine');
+  // two edits of his on one part, and he is at another line as they come back
+  await late(async () => {
+    await reword(text, ' one');
+    await double(middle((await look()).parts[ text ]));
+    await until(line, (is) => is !== null);
+    await type(' two');
+    await tap('Escape');
+    await rest(200);
+    await double(middle((await look()).parts[ mine ]));
+    await until(line, (is) => is !== null);
+    await type(' and I');
+  }, [{ does: 'change', part: text, set: { text: 'by clio' } }]);
+  const waits = await until(notices, (is) => is.includes('not saved yet'));
+  const busy = await line();
+  await type(' go on');
+  await tap('Escape');
+  const last = await asked();
+  await pressIn('keep mine');
+  await settled();
+  check(
+    'while he writes in another line they wait, and say so; his last words come, once, and the other line has all of its own',
+    waits.includes('not saved yet') &&
+      busy?.text === 'where you are now, mine and I' &&
+      last?.text === 'some words to be selected one two' &&
+      last.asks.includes('by clio') &&
+      (await line()) === null &&
+      (await filed())[ text ].text === 'some words to be selected one two' &&
+      (await filed())[ mine ].text === 'where you are now, mine and I go on',
+    { busy, last, waits },
+  );
+
+  await late(async () => {
+    const { parts } = await open();
+    const at = [ parts[ shop ][ 0 ] + 12, parts[ shop ][ 1 ] + parts[ shop ][ 3 ] - 12 ];
+    await tap('r');
+    await hand.drag(at, [ at[ 0 ] + 140, at[ 1 ] + 80 ]);
+    await type('homeless');
+    await tap('Escape');
+  }, [{ does: 'delete', part: shop }]);
+  const homeless = await asked();
+  await pressIn('try again');
+  await settled();
+  const landed = await withWords('homeless');
+  check(
+    'the section of a new shape goes before it gets there: its words come back, and «try again» puts it on the desk',
+    homeless?.text === 'homeless' &&
+      homeless.asks.includes('not saved') &&
+      landed.length === 1 &&
+      landed[ 0 ][ 1 ].in === undefined,
+    { homeless, landed },
+  );
+
+  // he empties a text and goes Back with its line open
+  const now = await open();
+  await hand.js(() => {
+    history.pushState(null, '', '/canvases');
+    window.dispatchEvent(new PopStateEvent('popstate'));
+    history.pushState(null, '', '/canvas/map');
+    window.dispatchEvent(new PopStateEvent('popstate'));
+  });
+  await settled();
+  await double(middle(now.parts[ text ]));
+  await until(line, (is) => is !== null);
+  await hand.js(() => document.querySelector('[data-typed] textarea').select());
+  await tap('Backspace');
+  await hand.js(() => history.back());
+  await rest(600);
+  const path = await hand.js(() => location.pathname);
+  check(
+    'he empties a text and presses Back: the text goes, and he is where Back leads',
+    path !== '/canvas/map' && (await filed())[ text ] === undefined,
+    path,
+  );
+};
+
 try {
-  await { lost, meanwhile, old }[ part ]();
+  await { lost, meanwhile, old, refused }[ part ]();
 } finally {
   await room.close();
 }

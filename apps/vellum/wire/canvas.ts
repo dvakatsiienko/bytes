@@ -146,6 +146,8 @@ export const canvasEdit = z.discriminatedUnion('does', [
     part: partId,
     /** only what is named changes; null takes a field off */
     set:  z.record(z.string(), z.json()),
+    /** the words he saw as he wrote his over them: with others there by now it is refused */
+    was:  z.string().optional(),
   }),
   z.object({
     ...seen,

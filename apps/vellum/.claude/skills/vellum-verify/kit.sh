@@ -781,7 +781,7 @@ case "${1:-}" in
     for part in first strays over looks; do
       timeout 170 node "${kit}/probes/canvas-tools.mjs" $((port + ${#runs[@]})) "${part}" & runs+=($!)
     done
-    for part in old meanwhile lost; do
+    for part in old meanwhile lost refused; do
       timeout 170 node "${kit}/probes/canvas-typed.mjs" $((port + ${#runs[@]})) "${part}" & runs+=($!)
     done
     for part in drawn none lost page; do

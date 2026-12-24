@@ -21,6 +21,7 @@ import type { Parts, Point } from '@/canvas/place.ts';
 import { middleOf } from '@/canvas/place.ts';
 import type { Look } from '@/canvas/typed-part';
 import type { NewArrow } from '@/canvas/use-draw-arrow.ts';
+import { useRefusedWords } from '@/canvas/use-refused-words.ts';
 import type { Writing } from '@/canvas/use-writing.ts';
 import { READABLE } from '@/canvas/view.ts';
 import type { Drawn } from '@/canvas/view.ts';
@@ -33,6 +34,7 @@ import type { Rect } from '@/geometry';
 export const usePartLine = (given: Given) => {
   const { drawn, file, name, open, openIds, selected, writing } = given;
   const { draft } = writing;
+  useRefusedWords(name, writing, given.isBusy);
   /** where a shape he let go of was seen, till a level opens or closes */
   const [ made, setMade ] = useState<{
     off:     Pair;
@@ -124,7 +126,11 @@ export const usePartLine = (given: Given) => {
       if ('canvas' in then)
         given.setStill({ hold: drawn.seen.after(then.canvas).hold(), openIds });
     }
-    editDrawing(name, { does: 'change', part: id, set }, { id: key });
+    editDrawing(
+      name,
+      { does: 'change', part: id, set, was: part.text ?? '' },
+      { id: key },
+    );
   };
 
   const leave = (isByKey: boolean) => {
@@ -138,6 +144,7 @@ export const usePartLine = (given: Given) => {
         ? ''
         : typed.text.trimEnd();
     if (to.is === 'new') {
+      if (text !== '' && askOf(typed, file)) return;
       if (rect && (text !== '' || to.kind !== 'text'))
         saveNew({ ...to, key, text }, rect, isByKey);
     } else if (to.is === 'arrow') {
@@ -251,7 +258,18 @@ export const usePartLine = (given: Given) => {
                   },
                   says: `its words were changed while you typed: «${ partOf(draft, file)?.text ?? '' }»`,
                 }
-              : undefined,
+              : ask === 'refused'
+                ? {
+                    drop:   'let them go',
+                    keep:   'try again',
+                    onDrop: writing.end,
+                    onKeep: () => {
+                      writing.change({ refused: undefined });
+                      leave(true);
+                    },
+                    says: `not saved: ${ draft.refused ?? '' }`,
+                  }
+                : undefined,
         label:
           draft.to.is === 'old'
             ? `words of the ${ kindOf(draft.to.part) }`
@@ -278,17 +296,18 @@ export const useNewArrow = (drawn: Drawn, draft: PartDraft | undefined) => {
 const partOf = ({ to }: PartDraft, file: Parts) =>
   to.is === 'old' ? file.get(to.part) : undefined;
 
-/** he typed over words that are not there any more, or in a part that is not */
-const askOf = ({ text, to }: PartDraft, file: Parts) => {
-  if (to.is === 'new') return undefined;
+/** he typed over words that are not there any more, or in a part that is not, or the server took them not */
+const askOf = ({ refused, text, to }: PartDraft, file: Parts) => {
+  const orRefused = refused === undefined ? undefined : 'refused';
+  if (to.is === 'new') return orRefused;
   if (to.is === 'arrow')
-    return text.trim() === '' || areThere(to, file) ? undefined : 'gone';
+    return text.trim() === '' || areThere(to, file) ? orRefused : 'gone';
   if (text === to.was) return undefined;
   const part = file.get(to.part);
   if (!part) return 'gone';
   const now = part.text ?? '';
 
-  return now !== to.was && now !== text ? 'changed' : undefined;
+  return now !== to.was && now !== text ? 'changed' : orRefused;
 };
 
 /** others stand on this box, and stay in sight while he types */
@@ -421,6 +440,8 @@ interface Given {
   drawn:     Drawn;
   file:      Parts;
   highest:   Highest;
+  /** he has a part in his hand, or a tool: no line opens by itself */
+  isBusy:    boolean;
   name:      string;
   newArrow:  ReturnType<typeof useNewArrow>;
   /** he took the last word out of a text */

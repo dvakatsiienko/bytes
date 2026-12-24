@@ -104,6 +104,7 @@ import {
   isByLink,
   isInPlace,
   isSeenBefore,
+  isUnder,
   leadOn,
   leaveLine,
   REFRAME_EVENT,
@@ -556,6 +557,7 @@ export const Drawing = (props: DrawingProps) => {
     drawn,
     file,
     highest:   props.given ?? {},
+    isBusy:    held !== undefined || tool !== undefined,
     name,
     newArrow,
     onEmptied: (id) => removePart(id),
@@ -661,7 +663,7 @@ export const Drawing = (props: DrawingProps) => {
       });
     if (openIds) setStill({ hold: holdWithout(file, open, id, seen), openIds });
     editDrawing(name, { does: 'delete', part: id });
-    pick(undefined);
+    if (isUnder(canvasPath(name))) pick(undefined);
     setNote({ says: saysGone(file, id) });
   };
   const step = (does: 'redo' | 'undo') => {

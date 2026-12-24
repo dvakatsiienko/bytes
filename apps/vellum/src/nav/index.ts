@@ -15,6 +15,7 @@ export {
   isInPlace,
   isPlain,
   isSeenBefore,
+  isUnder,
   leadOn,
   navigate,
   openInPlace,

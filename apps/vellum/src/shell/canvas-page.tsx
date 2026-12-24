@@ -27,6 +27,7 @@ import type { Tool } from '@/keys';
 import { forgetDrawing, handleLinkClick, leadOn } from '@/nav';
 import type { Press } from '@/outbox';
 import {
+  isRefusedWords,
   isStep,
   isStopped,
   partsEdited,
@@ -368,7 +369,13 @@ const Notices = (props: NoticesProps) => {
         />
       ) : null }
       { refused.map((press) => {
-        return (
+        return isRefusedWords(press) ? (
+          <Notice
+            key = { press.place }
+            says = { `not saved yet: ${ press.says }` }
+            why = 'its words are kept, and open again once you are done here'
+          />
+        ) : (
           <Notice
             key = { press.place }
             says = { `not done: ${ press.says }${ nor(press) }` }

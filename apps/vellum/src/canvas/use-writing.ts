@@ -42,21 +42,27 @@ export const useWriting = (home: string, canWrite: boolean) => {
   useEffect(() => () => letGo(), []);
 
   return {
-    /** false when another window of his writes in it */
-    begin: async (what: Omit<PartDraft, 'home' | 'key'>) => {
+    /** false when another window of his writes in it; `onKept` once words that stood elsewhere are in the line */
+    begin: async (
+      what: Omit<PartDraft, 'home' | 'key'>,
+      onKept?: () => void,
+    ) => {
       const key = crypto.randomUUID();
       const name =
         what.to.is === 'old'
           ? `${ home }/part/${ what.to.part }`
           : `${ home }/new/${ key }`;
+      // words he typed there meanwhile are first
+      if (onKept && partDraftOf(name)) return false;
       if (what.to.is !== 'old') void holdPartDraft(name);
       else if (!(await holdPartDraft(name))) return false;
       if (!partDraftOf(name)) keepPartDraft(name, { ...what, home, key });
+      onKept?.();
       open(name);
 
       return true;
     },
-    change: (next: Partial<Pick<PartDraft, 'text' | 'to'>>) => {
+    change: (next: Partial<Pick<PartDraft, 'refused' | 'text'>>) => {
       const now = line === undefined ? undefined : partDraftOf(line);
       if (line !== undefined && now) keepPartDraft(line, { ...now, ...next });
     },
