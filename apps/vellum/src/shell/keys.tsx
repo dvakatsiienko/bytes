@@ -63,7 +63,7 @@ export const Keys = (props: { shows: 'asks' | 'canvas' | 'comments' }) => {
           className = { cn(
             'tile arrive absolute z-10 grid grid-cols-[auto_1fr] items-center gap-x-4 gap-y-2.5 rounded-2xl p-4 text-sm',
             props.shows === 'canvas'
-              ? 'top-14 left-0 max-h-[calc(100dvh-5.5rem)] w-72 overflow-y-auto max-md:max-h-[calc(44dvh-5.5rem)] [@media(max-height:720px)]:gap-y-1 [@media(max-height:720px)]:py-2.5'
+              ? 'top-14 left-0 max-h-[calc(100dvh-5.5rem)] w-80 overflow-y-auto max-md:max-h-[calc(44dvh-5.5rem)] [@media(max-height:720px)]:gap-y-1 [@media(max-height:720px)]:py-2.5'
               : 'top-9 right-0 w-64',
           ) }>
           { props.shows === 'canvas' ? <CanvasKeys /> : null }
@@ -147,7 +147,7 @@ const CanvasKeys = () => {
       <dt>
         <Kbd>tab</Kbd>
       </dt>
-      <dd>into the drawing, once more goes past it</dd>
+      <dd>into the drawing, then past it</dd>
       <dt>
         <ArrowKeys />
       </dt>
@@ -161,7 +161,7 @@ const CanvasKeys = () => {
       <dt>
         <Kbd>esc</Kbd>
       </dt>
-      <dd>come back out, stop the board, or put the comments away</dd>
+      <dd>come back out, or put the comments away</dd>
       <dt>
         <Kbd>x</Kbd>
       </dt>

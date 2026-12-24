@@ -127,7 +127,7 @@ const askSaidOn = z.object({
 });
 
 /** what may be written about comments, by dima and by an agent alike; the store says who may do what */
-export const commentWrite = z.discriminatedUnion('kind', [
+const commentWrite = z.discriminatedUnion('kind', [
   z.object({
     address: addressBody,
     ask:     askSaidOn.optional(),
