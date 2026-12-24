@@ -20,7 +20,7 @@ import {
   movedOnDisk,
   threadsOfAsks,
 } from './ask-state.ts';
-import { readAsks, stampRounds, writeAsks } from './asks-file.ts';
+import { readAsks, stampAsks, stampRounds } from './asks-file.ts';
 import type { Ask, Asks } from './asks-file.ts';
 import { boardsDirOf, readBoard, revisionOf } from './boards.ts';
 import { inTurn } from './in-turn.ts';
@@ -71,7 +71,7 @@ const writeAnswerNow = async (jobDir: string, input: AnswerInput) => {
   if (heard && (isReworded || heard.thread.replies.at(-1) !== heard.reply))
     return;
   // it landed: whatever changed in the job since refuses nothing
-  if (heard && saysNoMore(input, standingOf(heard.thread.replies))) {
+  if (heard) {
     if (standingOf(heard.thread.replies).ready)
       await handOverIfLast(
         jobDir,
@@ -89,15 +89,8 @@ const writeAnswerNow = async (jobDir: string, input: AnswerInput) => {
     );
   const option = optionOf(ask, input);
   const thread = threadOf(before, ask, asks.round);
-  const isKnown = heard !== undefined;
-  // its note landed the first time
-  const note = isKnown ? '' : input.note.trim();
-  if (
-    input.pick === null &&
-    input.isReady === undefined &&
-    note === '' &&
-    !isKnown
-  )
+  const note = input.note.trim();
+  if (input.pick === null && input.isReady === undefined && note === '')
     throw new InputError(
       'nothing in this answer: no option, no note and no tick; a page opened before the last update sends this, so reload it',
     );
@@ -109,7 +102,7 @@ const writeAnswerNow = async (jobDir: string, input: AnswerInput) => {
       `${ input.id }'s target moved: it is locked until the designer re-pins it`,
     );
 
-  if (!isKnown && (input.pick !== null || input.isReady !== undefined))
+  if (input.pick !== null || input.isReady !== undefined)
     checkApplied(thread, input);
 
   const standing = standingOf(thread?.replies ?? []);
@@ -160,7 +153,7 @@ const writeAnswerNow = async (jobDir: string, input: AnswerInput) => {
       {
         ...lineOf('dima', asks.round),
         ask:      ask.id,
-        id:       (isKnown ? undefined : input.key) ?? randomUUID(),
+        id:       input.key ?? randomUUID(),
         kind:     'answer',
         note,
         ...(over.length > 0 ? { over: [ ...new Set([ ...told, ...over ]) ] } : {}),
@@ -172,7 +165,7 @@ const writeAnswerNow = async (jobDir: string, input: AnswerInput) => {
         ...(choice.youDecide ? { youDecide: true } : {}),
       },
     ]);
-  } else if (!(input.sendNow || isKnown)) return;
+  } else if (!input.sendNow) return;
   if (ready) await handOverIfLast(jobDir, asks, input, moved);
 };
 
@@ -202,17 +195,6 @@ const heardIn = (log: JobLog, key: string | undefined) => {
 
   return undefined;
 };
-
-/** a press that landed can come again with more: the note was saved alone, and Enter ticks it */
-const saysNoMore = (
-  { isReady, option, pick }: AnswerInput,
-  standing: ReturnType<typeof standingOf>,
-) =>
-  (isReady === undefined || isReady === standing.ready) &&
-  (pick === null ||
-    (pick === 'you decide' && standing.youDecide) ||
-    (pick === 'none' && standing.pick === null && !standing.youDecide) ||
-    (option !== undefined && option === standing.pick));
 
 /** he changes an answer that was built since he looked: he should know that first */
 const checkApplied = (
@@ -503,9 +485,35 @@ export const clearRounds = (jobDir: string, toBin: ToBin) =>
   inTurn(jobDir, () => clearNow(jobDir, toBin));
 
 const clearNow = async (jobDir: string, toBin: ToBin): Promise<Cleared> => {
-  const asks = await readAsks(jobDir);
   const log = await readJobLog(jobDir);
-  const finished = [ ...log.rounds ]
+  let finished: ReturnType<typeof finishedIn> = [];
+  // every ask knows its round before that round's file goes
+  await stampAsks(jobDir, (asks) => {
+    finished = finishedIn(jobDir, asks, log);
+    const stamped = stampRounds(asks, log);
+
+    return {
+      ...stamped,
+      asks: stamped.asks.map((ask) =>
+        askStateOf(ask, asks, log) === 'open'
+          ? { ...ask, round: asks.round }
+          : ask,
+      ),
+    };
+  });
+  const cleared = finished.filter(({ why }) => why === undefined);
+  if (cleared.length > 0)
+    await toBin(cleared.map(({ round }) => roundPath(jobDir, round)));
+
+  return {
+    cleared: cleared.map(({ round }) => round),
+    kept:    finished.flatMap(({ round, why }) => (why ? [{ round, why }] : [])),
+  };
+};
+
+/** the rounds before this one, and why one has to stay */
+const finishedIn = (jobDir: string, asks: Asks, log: JobLog) =>
+  [ ...log.rounds ]
     .filter((round) => round < asks.round)
     .map((round) => {
       const isHere = (reply: { round: number }) => reply.round === round;
@@ -548,25 +556,6 @@ const clearNow = async (jobDir: string, toBin: ToBin): Promise<Cleared> => {
 
       return { round, why };
     });
-  const cleared = finished.filter(({ why }) => why === undefined);
-  // every ask knows its round before that round's file goes
-  const stamped = stampRounds(asks, log);
-  await writeAsks(jobDir, {
-    ...stamped,
-    asks: stamped.asks.map((ask) =>
-      askStateOf(ask, asks, log) === 'open'
-        ? { ...ask, round: asks.round }
-        : ask,
-    ),
-  });
-  if (cleared.length > 0)
-    await toBin(cleared.map(({ round }) => roundPath(jobDir, round)));
-
-  return {
-    cleared: cleared.map(({ round }) => round),
-    kept:    finished.flatMap(({ round, why }) => (why ? [{ round, why }] : [])),
-  };
-};
 
 const lineOf = (author: 'designer' | 'dima', round: number) => ({
   at: new Date().toISOString(),
@@ -590,27 +579,26 @@ const claimNow = async (jobDir: string): Promise<Announced> => {
     if (comments.length > 0)
       return { comments, failed: [], found: [], isAgain: true, written: [] };
   }
-  const { boards } = await claimable(jobDir);
+  const before = await readAsks(jobDir);
+  await checkClaim(jobDir, before);
   // before the copies become this round's
   await noteLastRound(jobDir, round).catch(() => undefined);
   // the asks matter more: whatever happens to the numbers, the round goes out
-  const numbered = await numberJob(
-    jobDir,
-    boardsDirOf(jobDir, { boards }),
-  ).catch((error: unknown): NumberedBoards => ({
-    failed:  [{ board: 'every board', why: String(error) }],
-    found:   [],
-    written: [],
-  }));
+  const numbered = await numberJob(jobDir, boardsDirOf(jobDir, before)).catch(
+    (error: unknown): NumberedBoards => ({
+      failed:  [{ board: 'every board', why: String(error) }],
+      found:   [],
+      written: [],
+    }),
+  );
   // read anew: the boards took a moment, and the designer may have saved the asks in it
-  const asks = await claimable(jobDir);
-  // the file says «this round was here», also before anything is said in it
-  await appendLog(jobDir, asks.round, []);
-  const stamped = {
-    ...stampRounds(asks, await readJobLog(jobDir)),
-    pushed: asks.round,
-  };
-  await writeAsks(jobDir, stamped);
+  await stampAsks(jobDir, async (asks) => {
+    const log = await checkClaim(jobDir, asks);
+    // the file says «this round was here», also before anything is said in it
+    await appendLog(jobDir, asks.round, []);
+
+    return { ...stampRounds(asks, log), pushed: asks.round };
+  });
 
   return {
     ...numbered,
@@ -619,9 +607,8 @@ const claimNow = async (jobDir: string): Promise<Announced> => {
   };
 };
 
-/** the asks of a round that can be announced, or the reason it can't */
-const claimable = async (jobDir: string) => {
-  const asks = await readAsks(jobDir);
+/** throws why the round of these asks can't be announced */
+const checkClaim = async (jobDir: string, asks: Asks) => {
   if (asks.pushed === asks.round)
     throw new InputError(
       `round ${ asks.round } was pushed already, and no comment of yours waits for dima since`,
@@ -644,7 +631,7 @@ const claimable = async (jobDir: string) => {
       `${ reused.id } asks something new under an old round: give it a new id or drop its \`round\``,
     );
 
-  return asks;
+  return log;
 };
 
 /** moves files to the Trash */

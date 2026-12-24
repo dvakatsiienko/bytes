@@ -597,12 +597,24 @@ const onBoards = async () => {
     await rest(100);
     if (!isOpenLine(`/${ basename(job) }/comment/${ number }`)) missed.push(number);
   }
+  const ended = viewAt();
+  // one at the lower edge: a link in the list would bring it to the middle, a press on the mark leaves the view alone
+  const edge = drawn.at(-1);
+  ab('mouse', 'move', '500', '400');
+  ab('mouse', 'wheel', String(Math.round(edge[ 1 ].at[ 1 ] - 885)));
+  await rest(500);
+  const atEdge = viewAt();
+  press(bubbles()[ edge[ 0 ] ].at);
+  await rest(600);
+  const pressed = [ atEdge, viewAt() ];
   check(
     `10f forty on one board: ${ drawn.length } bubbles in view, three on one element, each free of the others and open by one click with the view unmoved; the rest open from the list`,
     drawn.length > 20 &&
       drawn.every(([ , { isFree }]) => isFree) &&
       missed.length === 0 &&
-      viewAt() === still &&
+      ended === still &&
+      pressed[ 0 ] !== still &&
+      pressed[ 0 ] === pressed[ 1 ] &&
       js(
         (all) =>
           all.every((one) =>
@@ -612,7 +624,8 @@ const onBoards = async () => {
       ),
     drawn.filter(([ , { isFree }]) => !isFree),
     missed,
-    [ still, viewAt() ],
+    [ still, ended ],
+    pressed,
   );
   const [ twin ] = numbers;
   writeFileSync(

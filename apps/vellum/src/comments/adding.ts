@@ -1,86 +1,68 @@
 import { useSyncExternalStore } from 'react';
 
 import type { Draft } from '@/comments/drafts.ts';
-import { addPicture } from '@/comments/drafts.ts';
-import { keepPicture } from '@/pictures';
+import { addPicture, draftOf, takeOutPicture } from '@/comments/drafts.ts';
+import { isPressed, lookAgain } from '@/outbox';
+import { keepPicture, letFall } from '@/pictures';
 import { offerUndo } from '@/undo';
 
-/**
- * Pictures on their way into a line. A large one takes a moment, and he may be
- * done with the line, or gone from it, before that: whatever saves the line
- * waits for them here, so his words never go without a picture he put there.
- */
-const lines = new Map<string, Adding>();
+/** what was not taken into a line since he added the last pictures, and why, by the line's name */
+const refused = new Map<string, readonly string[]>();
 const listeners = new Set<() => void>();
 
-const change = (name: string, next: Partial<Adding>) => {
-  const line = { ...(lines.get(name) ?? NOTHING), ...next };
-  if (line.count === 0 && line.refusals.length === 0 && !line.save)
-    lines.delete(name);
-  else lines.set(name, line);
+const change = (name: string, refusals: readonly string[]) => {
+  if (refusals.length === 0) refused.delete(name);
+  else refused.set(name, refusals);
 
   for (const listener of listeners) listener();
 };
 
-export const isAdding = (name: string) => (lines.get(name)?.count ?? 0) > 0;
-
-export const addPictures = async (
+/** each stands in the line at once; the ones that turn out to be none are taken out again */
+export const addPictures = (
   name: string,
   about: Omit<Draft, 'key' | 'pictures' | 'text'>,
   files: readonly File[],
 ) => {
-  change(name, {
-    count:    (lines.get(name)?.count ?? 0) + files.length,
-    refusals: [],
-  });
+  change(name, []);
 
-  // one after another, so they stand in the order he had them
   for (const file of files) {
-    let refusal: string[] = [];
+    const refuse = (error: unknown) =>
+      `${ file.name || 'that' } is not added: ${ (error as Error).message }`;
+    const tell = (error: unknown) =>
+      change(name, [ ...(refused.get(name) ?? []), refuse(error) ]);
     try {
-      addPicture(name, about, await keepPicture(file));
+      const picture = keepPicture(file);
+      addPicture(name, about, picture.name);
+      picture.kept.then(lookAgain, (error: unknown) => {
+        // saved meanwhile, it is told there
+        lookAgain();
+        const draft = draftOf(name);
+        if (!draft?.pictures?.includes(picture.name)) return;
+        // the press has the words and this page the picture: the line only waits for them to land
+        if (isPressed(draft.key)) return;
+        takeOutPicture(name, picture.name);
+        letFall(picture.name);
+        tell(error);
+      });
     } catch (error) {
-      refusal = [
-        `${ file.name || 'that' } is not added: ${ (error as Error).message }`,
-      ];
+      tell(error);
     }
-    const { count, refusals } = lines.get(name) ?? NOTHING;
-    change(name, { count: count - 1, refusals: [ ...refusals, ...refusal ] });
   }
-  if (isAdding(name)) return;
-  const { refusals, save } = lines.get(name) ?? NOTHING;
-  change(name, { save: undefined });
-  if (!save) return;
-  // he is done with the line, so what it lacks is told beside it
-  change(name, { refusals: [] });
-
-  for (const refusal of refusals) offerUndo(refusal);
-
-  save.do();
-};
-
-/** true when the save waits for a picture; what ends the comment is not put aside by a plain save behind it */
-export const isPutOff = (name: string, save: Save) => {
-  const line = lines.get(name);
-  if (!line || line.count === 0) return false;
-  if (!(line.save?.isEnd && !save.isEnd)) change(name, { save });
-
-  return true;
-};
-
-/** he is back in the line: it is saved when he leaves it again. More words end a resolve too: it meant what stood there */
-export const stayIn = (name: string, isTyping = false) => {
-  const line = lines.get(name);
-  if (line?.save && (isTyping || !line.save.isEnd))
-    change(name, { save: undefined });
 };
 
 export const forgetRefusals = (name: string) => {
-  if (lines.get(name)?.refusals.length) change(name, { refusals: [] });
+  if (refused.has(name)) change(name, []);
 };
 
-export const useAdding = (name: string) =>
-  useSyncExternalStore(subscribe, () => lines.get(name) ?? NOTHING);
+/** he is done with the line, and may not have seen what it lacks: that is told beside it */
+export const tellRefusals = (name: string) => {
+  for (const refusal of refused.get(name) ?? []) offerUndo(refusal);
+
+  forgetRefusals(name);
+};
+
+export const useRefusals = (name: string) =>
+  useSyncExternalStore(subscribe, () => refused.get(name) ?? NONE);
 
 const subscribe = (listener: () => void) => {
   listeners.add(listener);
@@ -90,18 +72,4 @@ const subscribe = (listener: () => void) => {
   };
 };
 
-const NOTHING: Adding = { count: 0, refusals: [] };
-
-interface Save {
-  do:     () => void;
-  /** it resolves the comment too */
-  isEnd?: boolean;
-}
-
-interface Adding {
-  /** how many are on their way */
-  count:    number;
-  /** what was not taken since he added the last ones, and why */
-  refusals: readonly string[];
-  save?:    Save | undefined;
-}
+const NONE: readonly string[] = [];

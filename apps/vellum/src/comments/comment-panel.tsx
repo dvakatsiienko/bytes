@@ -4,7 +4,6 @@ import { Kbd } from '@ui/kit/components/kbd';
 
 import type { CommentView } from '../../wire/index.ts';
 import { commentPath, commentsPath } from '../../wire/index.ts';
-import { isAdding } from '@/comments/adding.ts';
 import type { useWriteComment } from '@/comments/client.ts';
 import { commentNow, sawOf } from '@/comments/client.ts';
 import { Comment } from '@/comments/comment';
@@ -160,7 +159,7 @@ export const CommentPanel = (props: CommentPanelProps) => {
     if (!asks || !isFromPage()) return true;
     // words a reload left in the line are not in the answer yet
     const name = replyLine(job.name, open);
-    const hasWords = !isEmpty(draftOf(name)) || isAdding(name);
+    const hasWords = !isEmpty(draftOf(name));
     if (sendNow) {
       if (hasWords || !isSent(now))
         answerAsk(
@@ -172,6 +171,14 @@ export const CommentPanel = (props: CommentPanelProps) => {
     else if (!isSent(now)) answerAsk(open, 'off', false);
 
     return true;
+  });
+  const pressResolve = useEffectEvent(() => {
+    const button = document.querySelector<HTMLElement>('[data-resolve]');
+    if (button) button.click();
+    else if (open?.canRemove && open.state === 'open')
+      offerUndo(
+        `#${ open.number } waits for an agent’s answer, so there is nothing to resolve yet. You can add to it, or «take back» all of it`,
+      );
   });
   const step = useEffectEvent((direction: 1 | -1) => {
     const index = order.findIndex(({ number }) => number === openComment);
@@ -193,8 +200,7 @@ export const CommentPanel = (props: CommentPanelProps) => {
       const letter = letterOf(event);
       if (letter === 'j') step(1);
       if (letter === 'k') step(-1);
-      if (letter === 'r')
-        document.querySelector<HTMLElement>('[data-resolve]')?.click();
+      if (letter === 'r') pressResolve();
       if (letter === 'a' && isFromPage())
         document.querySelector<HTMLElement>('[data-replay]')?.click();
       if (event.key === 'Enter') {
@@ -327,10 +333,8 @@ const lookedOf = (comment: CommentView) => ({
   saw:     sawOf(comment),
 });
 
-/** an answer in his name comes from the page itself, never out of a board that runs in it */
-const isFromPage = () =>
-  !(document.activeElement instanceof HTMLIFrameElement) &&
-  document.querySelector('[data-awake]') === null;
+/** an answer in his name never comes while a board of a drawing runs; keys out of any other are the guard's, `src/nav` */
+const isFromPage = () => document.querySelector('[data-awake]') === null;
 
 /** a line takes its own keys, a focused button or link its own Enter */
 const isTaken = (target: EventTarget | null, key: string) =>

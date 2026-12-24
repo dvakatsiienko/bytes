@@ -2,13 +2,7 @@ import { useEffect, useEffectEvent, useId, useRef, useState } from 'react';
 import { Textarea } from '@ui/kit/components/textarea';
 import { cn } from 'cn';
 
-import {
-  addPictures,
-  forgetRefusals,
-  isAdding,
-  stayIn,
-  useAdding,
-} from '@/comments/adding.ts';
+import { addPictures, forgetRefusals, useRefusals } from '@/comments/adding.ts';
 import type { Draft } from '@/comments/drafts.ts';
 import {
   draftOf,
@@ -34,7 +28,6 @@ export const WordLine = (props: WordLineProps) => {
   const ownId = useId();
   const hintId = props.hintId ?? ownId;
   const isOver = useFilesOver();
-  const { count: adding } = useAdding(name);
   const [ away, setAway ] = useState(0);
   const waitForHim = () => setAway(Date.now());
   useEffect(() => {
@@ -100,7 +93,6 @@ export const WordLine = (props: WordLineProps) => {
       } }
       onFocus = { () => {
         setAway(0);
-        stayIn(name);
       } }>
       <Textarea
         ref = { lineRef }
@@ -116,7 +108,6 @@ export const WordLine = (props: WordLineProps) => {
         ) }
         onChange = { (event) => {
           forgetRefusals(name);
-          stayIn(name, true);
           typeLine(name, about, event.target.value);
         } }
         onKeyDown = { (event) => {
@@ -130,7 +121,7 @@ export const WordLine = (props: WordLineProps) => {
           event.preventDefault();
           if (event.repeat) return;
           holdLine(name);
-          const isSaid = !isEmpty(draftOf(name)) || isAdding(name);
+          const isSaid = !isEmpty(draftOf(name));
           // his words go with what Enter does, in one save, so before the line is left
           if (props.onSubmit?.(event.metaKey || event.ctrlKey) === false)
             return;
@@ -163,13 +154,11 @@ export const WordLine = (props: WordLineProps) => {
         className = { cn(
           'px-1.5 text-xs text-muted-foreground',
           // under a comment of the list the keys are known, and it is read aloud alone
-          props.isHintQuiet && !isOver && adding === 0 && 'sr-only',
+          props.isHintQuiet && !isOver && 'sr-only',
         ) }>
         { isOver
           ? 'drop your picture here'
-          : adding > 0
-            ? 'adding your picture'
-            : `${ props.hint }. Drop or paste pictures here too` }
+          : `${ props.hint }. Drop or paste pictures here too` }
       </p>
     </div>
   );
@@ -177,7 +166,7 @@ export const WordLine = (props: WordLineProps) => {
 
 /** what was not added to a line, and why */
 export const Refusals = (props: { name: string }) => {
-  const { refusals } = useAdding(props.name);
+  const refusals = useRefusals(props.name);
   if (refusals.length === 0) return null;
 
   return (
@@ -204,7 +193,7 @@ interface WordLineProps {
   hint:         string;
   /** so that something else may be described by the hint too */
   hintId?:      string;
-  /** seen only while a picture is on its way in */
+  /** seen only while he holds a file over the page */
   isHintQuiet?: boolean;
   isFocused?:   boolean;
   label:        string;

@@ -1,6 +1,7 @@
 export {
   addPress,
   isPressed,
+  lookAgain,
   outboxNow,
   pressSend,
   throwAwayStopped,

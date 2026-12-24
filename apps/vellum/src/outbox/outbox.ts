@@ -6,11 +6,24 @@ import type {
   SendInput,
   Written,
 } from '../../wire/index.ts';
-import { addedPicture, homeApi } from '../../wire/index.ts';
-import { isUnreachable, post, put, UnreachableError } from '@/http';
+import {
+  addedPicture,
+  homeApi,
+  kindOfPicture,
+  PICTURE_GONE,
+} from '../../wire/index.ts';
+import { isUnreachable, post, put } from '@/http';
 import { isStopped } from '@/outbox/in-force.ts';
 import { placeAfter } from '@/outbox/place.ts';
-import { keptPicture, letGoOf } from '@/pictures';
+import {
+  isElsewhere,
+  isInHand,
+  isOnlyHere,
+  keptPicture,
+  letFall,
+  letGoOf,
+  NO_PICTURE,
+} from '@/pictures';
 
 /**
  * Every press that writes, kept in the browser from the press until the server
@@ -37,12 +50,18 @@ export const createOutbox = (send = sendPress, locks = navigator.locks) => {
       ...storedPresses().filter(({ place }) => !unkept.has(place)),
       ...unkept.values(),
     ].toSorted((a, b) => (a.place < b.place ? -1 : 1));
-  const look = (): Outbox => ({
-    held:    new Map(held),
-    isKept:  unkept.size === 0,
-    landed:  [ ...landed ],
-    presses: read(),
-  });
+  const look = (): Outbox => {
+    const presses = read();
+
+    return {
+      held: new Map(held),
+      isKept:
+        unkept.size === 0 &&
+        !presses.some((press) => picturesOf(press).some(isInHand)),
+      landed: [ ...landed ],
+      presses,
+    };
+  };
   let now = look();
   const tell = () => {
     // nothing is left there that anybody could hold up: another tab sent it, or he threw it away
@@ -83,13 +102,19 @@ export const createOutbox = (send = sendPress, locks = navigator.locks) => {
   const stop = (press: Press, why: string) => {
     const stopped = [ press ];
     keep({ ...press, refused: why });
+    const isOfPicture = lacksPicture({ ...press, refused: why });
 
     for (const later of read())
       if (
         later.place > press.place &&
         later.job === press.job &&
         !isStopped(later) &&
-        stopped.some((one) => leansOn(later, one))
+        stopped.some((one) =>
+          // the picture is what failed, and no press on anything else thought of that
+          isOfPicture
+            ? isSameSubject(later, one) && !isOnlyWords(later)
+            : leansOn(later, one),
+        )
       ) {
         stopped.push(later);
         keep({ ...later, behind: press.place });
@@ -178,7 +203,12 @@ export const createOutbox = (send = sendPress, locks = navigator.locks) => {
       how: (one: Press) => Press | undefined = (one) => one,
     ) => {
       for (const one of groupOf(read(), press)) {
-        const { behind: _behind, refused: _refused, ...rest } = one;
+        const {
+          behind: _behind,
+          lost: _lost,
+          refused: _refused,
+          ...rest
+        } = one;
         // one that only waited was never told of anything
         const again = how(isStopped(one) ? withoutSaw(rest) : rest);
         if (again)
@@ -188,9 +218,11 @@ export const createOutbox = (send = sendPress, locks = navigator.locks) => {
       tell();
       wake();
     },
-    read:  () => now,
+    /** a picture of a press may have found its place, or no room */
+    lookAgain: tell,
+    read:      () => now,
     /** every page sends what any page left; returns the way to end it */
-    start: (landing: OnLanded) => {
+    start:     (landing: OnLanded) => {
       onLanded = landing;
       isStarted = true;
       const handleStorage = ({ key, newValue }: StorageEvent) => {
@@ -315,17 +347,52 @@ const parsed = (text: string | null): Press[] => {
   }
 };
 
-/** before the words that name them; one that is not here any more is on the server, or the words are refused there */
+/** before the words that name them; one that is not here any more is on the server, or the words are refused there. Tells which can't get there, and why */
 const sendPictures = async (press: Press) => {
+  const lost: string[] = [];
+  const whys = new Set<string>();
+  let elsewhere: unknown;
+
   for (const name of picturesOf(press)) {
-    const picture = await keptPicture(name).catch((error: unknown) => {
-      throw new UnreachableError('the browser can’t read a picture of yours', {
-        cause: error,
-      });
-    });
-    if (picture) await put(addedPicture(press.job, name), picture);
+    try {
+      const picture = await readPicture(name);
+      if (picture) await put(addedPicture(press.job, name), picture);
+      // the tab that has the other one needs no more of this page
+      if (isOnlyHere(name)) letFall(name);
+    } catch (error) {
+      if (isElsewhere(error)) {
+        elsewhere = error;
+        continue;
+      }
+      if (isUnreachable(error)) throw error;
+      lost.push(name);
+      whys.add((error as Error).message);
+    }
   }
+
+  if (elsewhere) throw elsewhere;
+
+  return lost.length > 0
+    ? { lost, why: `a picture in it can’t go along: ${ [ ...whys ].join(', ') }` }
+    : undefined;
 };
+
+/** whole, before the server hears of it: a file that can't be read to its end would look like a server that is gone */
+const readPicture = async (name: string) => {
+  const picture = await keptPicture(name);
+  if (!picture) return undefined;
+  const bytes = await picture.arrayBuffer().catch((error: unknown) => {
+    throw new Error('the browser can’t read it', { cause: error });
+  });
+  const kind = kindOfPicture(new Uint8Array(bytes));
+  if (!kind) throw new Error(NO_PICTURE);
+
+  return new Blob([ bytes ], { type: `image/${ kind }` });
+};
+
+/** it was refused for a picture in it alone, and its words can go without that one */
+export const lacksPicture = ({ lost, refused }: Press) =>
+  lost !== undefined || refused === PICTURE_GONE;
 
 export const picturesOf = (press: Press) =>
   press.call === 'comments'
@@ -337,7 +404,9 @@ export const picturesOf = (press: Press) =>
 /** tells what of it was refused, and why; throws only when nobody answered */
 const sendPress = async (press: Press): Promise<Refusal | undefined> => {
   try {
-    await sendPictures(press);
+    const missing = await sendPictures(press);
+    if (missing)
+      return { press: { ...press, lost: missing.lost }, why: missing.why };
     const answer = await post(homeApi(press.job, press.call), press.body);
     if (press.call !== 'comments') return undefined;
     const whys = new Map(
@@ -453,6 +522,8 @@ export type Press = NewPress & {
   at:       string;
   /** it waits for a refused one, by its place */
   behind?:  string;
+  /** the pictures it was refused for, by name */
+  lost?:    readonly string[];
   /** where it stands among all presses of all tabs */
   place:    string;
   refused?: string;

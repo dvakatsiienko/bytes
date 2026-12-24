@@ -245,7 +245,8 @@ it.each([
 });
 
 it('reads a long text with no space in it at once', () => {
-  const from = performance.now();
+  // its own work, not the clock: a busy mac makes the clock run on
+  const from = process.cpuUsage();
 
   for (const text of [
     `https://a.com/${ ')'.repeat(40_000) }`,
@@ -262,7 +263,7 @@ it('reads a long text with no space in it at once', () => {
     `[a${ '-'.repeat(40_000) }b](https://x.dev)`,
   ])
     linksIn(text);
-  expect(performance.now() - from).toBeLessThan(500);
+  expect(process.cpuUsage(from).user / 1000).toBeLessThan(500);
 });
 
 /** plain words as they are, a link as its address and what he sees of it */

@@ -39,8 +39,7 @@ export const openCommentPictures = (
     inTurn(async () => {
       if (!pictureName.safeParse(name).success)
         throw new InputError(`${ name } is no name of a picture`);
-      const kind = kindOfPicture(bytes);
-      if (!kind || !name.endsWith(`.${ kind }`))
+      if (!kindOfPicture(bytes))
         throw new InputError(`${ name } is no such picture`);
       const before = await readFile(pathOf(name)).catch(goneOrThrow);
       if (before) {

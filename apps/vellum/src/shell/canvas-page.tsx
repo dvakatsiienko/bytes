@@ -22,7 +22,7 @@ import {
   useWriteComment,
 } from '@/comments';
 import { isMissing, isUnreachable } from '@/http';
-import { forgetDrawing, handleLinkClick } from '@/nav';
+import { forgetDrawing, handleLinkClick, leadOn } from '@/nav';
 import { unsavedOf, useOutbox } from '@/outbox';
 import { aboutIn, AboutPart } from '@/shell/about-part';
 import { CanvasList } from '@/shell/canvas-list';
@@ -189,6 +189,14 @@ const Desk = (props: DeskProps) => {
                     />
                   ),
                 }
+              }
+              onCloseList = {
+                isFolded
+                  ? undefined
+                  : () => {
+                      toggle();
+                      if (props.isInComments) leadOn(canvasPath(props.name));
+                    }
               }
               onPoint = {
                 pointer.isPointing
