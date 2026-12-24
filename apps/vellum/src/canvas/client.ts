@@ -86,19 +86,27 @@ export const useCanvas = (name: string) => {
 export const editDrawing = (
   name: string,
   edit: HisWork,
-  /** `hold`: the one it ends */
+  /** `hold`: the one it ends; `onKept`: the browser or the server has it, so the line its words came from can go */
   {
     hold,
     id = crypto.randomUUID(),
-  }: { hold?: string | undefined; id?: string } = {},
+    onKept,
+  }: {
+    hold?:   string | undefined;
+    id?:     string;
+    onKept?: (() => void) | undefined;
+  } = {},
 ) => {
-  addPress({
-    body: { ...edit, by: DIMA, id, ...(hold === undefined ? {} : { hold }) },
-    call: 'edit',
-    id,
-    job:  canvasHome(name),
-    says: saysOf(edit),
-  });
+  addPress(
+    {
+      body: { ...edit, by: DIMA, id, ...(hold === undefined ? {} : { hold }) },
+      call: 'edit',
+      id,
+      job:  canvasHome(name),
+      says: saysOf(edit),
+    },
+    onKept,
+  );
 
   return id;
 };

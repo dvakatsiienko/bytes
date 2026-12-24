@@ -359,10 +359,14 @@ export const applyUndo = (
   all: readonly Change[],
   /** the parts that came or got another place after that edit */
   since: ReadonlySet<string> = new Set(),
+  /** that edit took one back itself: all of it goes, or nothing */
+  isUndo = false,
 ): Applied => {
   const sized = all.find(({ isResize }) => isResize);
   if (sized) return undoResize(canvas, sized, since);
-  const taken = withoutRoom(canvas, part, all, since);
+  const left = isUndo ? { taken: all } : withoutRoom(canvas, part, all, since);
+  if ('refused' in left) return { ...left, isInWay: true };
+  const { taken } = left;
 
   for (const { after, id } of taken) {
     const now = canvas.get(id);
@@ -448,16 +452,17 @@ export const applyUndo = (
 
 /**
  * The first part of an empty section may have made it larger and moved what stands beside it. That goes back with the part, all of
- * it or nothing: once another part sits in there, one of those stands otherwise or something else took a place of theirs, the room stays.
+ * it or nothing: once another part counts on any of it, one of those stands otherwise or something else took a place of theirs, the
+ * room stays; and a part that was moved in stays with it when its old place is a part of that room now.
  */
 const withoutRoom = (
   canvas: Canvas,
   part: string | undefined,
   all: readonly Change[],
   since: ReadonlySet<string>,
-): readonly Change[] => {
+): { refused: string } | { taken: readonly Change[] } => {
   const first = all.find(({ id }) => id === part);
-  if (!first || !isPlaced(first.after)) return all;
+  if (!first || !isPlaced(first.after)) return { taken: all };
   const { in: section } = first.after;
   const isFrom = isPlaced(first.before) ? first.before.in : undefined;
   if (
@@ -465,10 +470,17 @@ const withoutRoom = (
     section === isFrom ||
     !all.some(({ id }) => id === section)
   )
-    return all;
+    return { taken: all };
   const placed = [ ...canvas ].flatMap(([ id, one ]) =>
     isPlaced(one) && id !== part ? [ [ id, one ] as const ] : [],
   );
+  const outFrom = (id: string | undefined): string[] => {
+    const one = id === undefined ? undefined : canvas.get(id);
+
+    return id !== undefined && isPlaced(one) ? [ id, ...outFrom(one.in) ] : [];
+  };
+  const round = new Set(outFrom(section));
+  const withNew = new Set([ ...since ].flatMap((id) => outFrom(id).slice(1)));
   const isCounted = all.some(({ after, before, id }) => {
     if (id === part) return false;
     const now = canvas.get(id);
@@ -485,13 +497,41 @@ const withoutRoom = (
               from < (before.at[ axis ] ?? 0) + (before.size[ axis ] ?? 0) &&
               (before.at[ axis ] ?? 0) < from + (one.size[ axis ] ?? 0),
           ),
-      )
+      ) ||
+      // what came into one that grew may use its room; one that was pushed takes along all it holds
+      (round.has(id)
+        ? placed.some(
+            ([ other, one ]) =>
+              since.has(other) &&
+              one.in === id &&
+              one.at.some(
+                (from, axis) =>
+                  from + (one.size[ axis ] ?? 0) > (before.size[ axis ] ?? 0),
+              ),
+          )
+        : withNew.has(id))
     );
   });
+  if (!isCounted && !placed.some(([ , one ]) => one.in === section))
+    return { taken: all };
+  const { before: was, id: moved } = first;
+  const inWay = placed.find(
+    ([ id, one ]) =>
+      isPlaced(was) &&
+      one.in === was.in &&
+      all.some((change) => change.id === id) &&
+      one.at.every(
+        (from, axis) =>
+          from < (was.at[ axis ] ?? 0) + (was.size[ axis ] ?? 0) &&
+          (was.at[ axis ] ?? 0) < from + (one.size[ axis ] ?? 0),
+      ),
+  );
 
-  return isCounted || placed.some(([ , one ]) => one.in === section)
-    ? [ first ]
-    : all;
+  return inWay
+    ? {
+        refused: `${ inWay[ 0 ] } made room for ${ moved } and lies on its old place`,
+      }
+    : { taken: [ first ] };
 };
 
 /** a part in its new size, and what stands in it where it stood: its place is told from a corner that may have moved */

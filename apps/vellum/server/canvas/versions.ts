@@ -61,6 +61,12 @@ export const createVersions = (dir: string) => {
     highest,
     keep,
     last,
+    /** no number up to these is given here */
+    keepAbove: async (above: Highest) => {
+      const all = [ await highest(), above ].flatMap(idsOf);
+      await mkdir(dir, { recursive: true });
+      await writeWhole(numbersPath, idsOf(highestOf(all)).join('\n'));
+    },
     /** newest first; `now` is what the file holds, which needs no giving back */
     list: async (now: string | undefined): Promise<Version[]> => {
       const kept = await Promise.all(
@@ -176,15 +182,16 @@ export const createVersions = (dir: string) => {
       if (before === text) return;
       if (before !== undefined && by === 'other') await keep(before);
       await mkdir(dir, { recursive: true });
-      const ids = Object.entries(await highest(text)).map(
-        ([ kind, number ]) => `${ letterOf(kind as Kind) }${ number }`,
-      );
-      await writeWhole(numbersPath, ids.join('\n'));
+      await writeWhole(numbersPath, idsOf(await highest(text)).join('\n'));
       await writeWhole(lastPath, text);
     },
   };
 };
 
+const idsOf = (highest: Highest) =>
+  Object.entries(highest).map(
+    ([ kind, number ]) => `${ letterOf(kind as Kind) }${ number }`,
+  );
 const idsIn = (text = '') => {
   const read = readCanvas(text);
 

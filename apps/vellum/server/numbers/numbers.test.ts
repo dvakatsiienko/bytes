@@ -96,6 +96,12 @@ describe('the hidden numbers', () => {
       'i',
     ],
     [
+      'the same count in the same row, under another name',
+      '<section id="s"><h2>Years</h2><b>React</b><i>10</i><b>Vue</b></section>',
+      '<section id="s"><h2>Years</h2><b>AI now</b><i>10</i><b>Vue</b></section>',
+      'i',
+    ],
+    [
       'a row that lost the words that told it from this one',
       '<ul><li><b>Zod</b></li><li><i>2</i><b>Zod</b></li></ul>',
       '<ul><li><em>New</em><b>Zod</b></li><li><b class="x">Zod</b></li></ul>',
@@ -255,13 +261,120 @@ describe('the hidden numbers', () => {
         '<figure><img class="q" src="hero.png"></figure><h2 class="t">Our selected work</h2>',
       ),
     ).toEqual({ 'hero.png': 'hero.png' });
-    // a new version of the same one
+    // nobody can tell a new version of it from another picture with a name like it
     expect(
       rewritten(
         '<h2>Chart</h2><img src="a/hero.png"><p>words here</p>',
         '<h2>Chart</h2><img src="b/hero-v2.png"><p>words here</p>',
       ),
-    ).toEqual({ 'a/hero.png': 'b/hero-v2.png' });
+    ).toEqual({ 'a/hero.png': 'gone' });
+  });
+
+  it.each([
+    [
+      'by its words, whichever card has the background now',
+      '<div style="background:url(dots.png)">Free plan</div><div>Pro plan</div>',
+      '<div>Free plan</div><div style="background:url(dots.png)">Pro plan</div>',
+      { 'Free plan': 'Free plan', 'Pro plan': 'Pro plan' },
+    ],
+    [
+      'by its words, with the background of a card that went',
+      '<div style="background:url(dots.png)">Free plan</div><div>Pro plan</div>',
+      '<div style="background:url(dots.png)">Pro plan</div>',
+      { 'Free plan': undefined, 'Pro plan': 'Pro plan' },
+    ],
+    [
+      'by its words under another background, in other quotes',
+      `<div style='background:url("cat.png")'>Welcome to it</div>`,
+      '<div style="background:url(&quot;sales.png&quot;)">Welcome to it</div>',
+      { 'Welcome to it': 'Welcome to it' },
+    ],
+    [
+      'to the button of its row, when that alone has another label',
+      '<div><b>One</b><button aria-label="Delete">x</button></div><div><b>Two</b><button aria-label="Delete">x</button></div>',
+      '<div><b>One</b><button aria-label="Remove">x</button></div><div><b>Two</b><button aria-label="Delete">x</button></div>',
+      { Onex: 'Onex', Twox: 'Twox', x: 'x' },
+    ],
+    [
+      'by its words, whatever its label and whoever else has that',
+      '<div><b>One</b><button title="Click me">Buy the whole plan</button></div><button title="Click me">Other one</button>',
+      '<div><b>One</b><button title="Buy it">Buy the whole plan</button></div><button title="Click me">Other one</button>',
+      { 'Buy the whole plan': 'Buy the whole plan', 'Other one': 'Other one' },
+    ],
+    [
+      'to the one icon of a box with no words, under a label nobody had',
+      '<div><i title="Delete"></i></div>',
+      '<div class="q"><i class="q" title="Export"></i></div>',
+      { Delete: 'Export' },
+    ],
+    [
+      'to neither of two pictures of one file that changed places',
+      '<div><img src="ph.png" alt="Ann"></div><div><img src="ph.png" alt="Bob"></div>',
+      '<div class="q"><img class="q" src="ph.png" alt="Bob"></div><div class="q"><img class="q" src="ph.png" alt="Ann"></div>',
+      { Ann: undefined, Bob: undefined },
+    ],
+    [
+      'to no picture with a name like it',
+      '<img alt="hero-1" src="hero-1.png"><b>and</b><img alt="hero-2" src="hero-2.png">',
+      '<img alt="hero-2" src="hero-2.webp"><b>and</b><img alt="hero-1" src="hero-1.webp">',
+      { and: 'and', 'hero-1': undefined, 'hero-2': undefined },
+    ],
+    [
+      'with the drawing of an icon that changed places',
+      '<svg aria-label="cut"><path d="M1"/></svg><b>and</b><svg aria-label="copy"><path d="M2"/></svg>',
+      '<svg class="q" aria-label="copy"><path d="M2"/></svg><b>and</b><svg class="q" aria-label="cut"><path d="M1"/></svg>',
+      { and: 'and', copy: 'copy', cut: 'cut' },
+    ],
+  ])('go %s', (_what, was, is, pairs) => {
+    const before = numberBoard(
+      `<body>${ header }${ work('<h2>Work here</h2>', was) }${ footer }</body>`,
+    );
+    const after = numberBoard(
+      before.replace(/(?<=<\/h2>).*(?=<\/section>)/u, () => is),
+      before,
+    );
+    const [ old, now ] = [ before, after ].map(
+      (html) =>
+        new Map(
+          readMarkup(html).tags.map(({ number, part }) => [
+            number?.value,
+            part.text ||
+              part.attrs.alt ||
+              part.attrs[ 'aria-label' ] ||
+              part.attrs.title,
+          ]),
+        ),
+    );
+    expect(
+      Object.fromEntries(
+        [ ...(old ?? []) ].flatMap(([ number, words ]) =>
+          words !== undefined && words in pairs
+            ? [[ words, now?.get(number) ]]
+            : [],
+        ),
+      ),
+    ).toEqual(pairs);
+  });
+
+  it('go back to the ticks of very many rows, with a new row on top', () => {
+    const rows = (look: string) =>
+      Array.from(
+        { length: 250 },
+        (_, index) =>
+          `<tr class="${ look }"><td class="${ look }">Town ${ index }</td><td class="${ look }">${ index % 2 ? '✓' : '' }</td></tr>`,
+      ).join('');
+    const page = (inside: string) =>
+      `<body>${ header }${ work(`<table>${ inside }</table>`) }${ footer }</body>`;
+    const before = numberBoard(page(rows('a')));
+    const after = numberBoard(
+      page(`<tr><td>New</td><td>✓</td></tr>${ rows('b') }`),
+      before,
+    );
+    const rowsOf = (html: string) =>
+      readMarkup(html)
+        .tags.filter(({ part }) => part.tag === 'td')
+        .map(({ number, part }) => [ number?.value, part.parent?.text ] as const);
+    expect(rowsOf(after).slice(2)).toEqual(rowsOf(before));
   });
 
   it('go back into very many rows by what each says, under other classes and with a new one on top', () => {

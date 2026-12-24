@@ -1,23 +1,14 @@
 import { createHash } from 'node:crypto';
-import {
-  appendFileSync,
-  copyFileSync,
-  existsSync,
-  mkdirSync,
-  readdirSync,
-  readFileSync,
-  renameSync,
-  statSync,
-  utimesSync,
-  writeFileSync,
-} from 'node:fs';
-import { readFile } from 'node:fs/promises';
+import { existsSync, mkdirSync, readdirSync, renameSync } from 'node:fs';
+import { cp, readFile, stat } from 'node:fs/promises';
 import { basename, dirname, join } from 'node:path';
 
 import { isArrow, jsonOf } from '../../wire/index.ts';
 import type { Canvas, CanvasPart } from '../../wire/index.ts';
 import { readLog } from '../comments/index.ts';
 import { readCanvas } from './canvas-file.ts';
+import { givenBut, readEdits } from './edit-log.ts';
+import { createVersions } from './versions.ts';
 
 /**
  * A drawing's edits and comments lie by its repo and its name, so a file that git moves or renames leaves them behind. Here:
@@ -57,7 +48,7 @@ export const isAkin = (one: Canvas, other: Canvas) => {
 };
 
 /** which part it is, and what it says; one that says nothing is told by its place */
-const meantBy = (id: string, part: CanvasPart) => {
+export const meantBy = (id: string, part: CanvasPart) => {
   if (isArrow(part)) return JSON.stringify([ part.from, part.to, part.text ]);
   if ('board' in part) return part.board;
 
@@ -82,70 +73,49 @@ export const commentsIn = async (dir: string) =>
     ({ state }) => state !== 'taken back',
   ).length;
 
-/** as it is this moment: asked again right before a move, since one may have been written while the rest was looked at */
-export const commentsText = (dir: string) => textNow(join(dir, COMMENTS));
+/** the drawing as it was last there, and when that was */
+export const lastSeen = async (dir: string) => {
+  const path = join(dir, LAST);
+  const text = await textAt(path);
 
-/**
- * One drawing under two names has one log: what was done under the new one goes on after what was done under the old, so
- * no number and no edit's id is given twice, and each can be taken back. Done twice, after a death, it says the same.
- */
-export const carryEdits = (from: string, to: string) => {
-  const [ here, there ] = [ from, to ].map((dir) =>
-    (textNow(join(dir, EDITS)) ?? '').split('\n').flatMap(lineOf),
-  ) as [Line[], Line[]];
-  const isAnew = ({ kind }: Line) => kind === 'drawn anew';
-  // what was done to an older drawing of that name is not its own: this one came as it was last under its old name, or else
-  // with whatever came last
-  const sign = signOfText(textNow(join(to, LAST)) ?? '');
-  const came = here.findLastIndex((one) => one.now === sign);
-  const began =
-    came < 0
-      ? here.findLastIndex((one) => isAnew(one) || one.kind === 'past vellum')
-      : came;
-  const own = here.slice(began + 1);
-  carryDrawing(from, to);
-  if (own.length === 0) return;
-  const [ was, is ] = [ here, there ].map(
-    (lines) => lines.filter(isAnew).length,
-  ) as [number, number];
-  const lines = own.map((line) =>
-    JSON.stringify(
-      typeof line.drawing === 'number'
-        ? { ...line, drawing: line.drawing - was + is }
-        : line,
+  return {
+    seenAt: await stat(path).then(
+      ({ mtimeMs }) => mtimeMs,
+      () => 0,
     ),
+    sign: signOfText(text ?? ''),
+  };
+};
+
+/** all that was said there, a line each, as it lies there */
+export const linesIn = async (dir: string) =>
+  // one that can't be read now is not one with nothing in it
+  await readFile(join(dir, COMMENTS), 'utf8').catch(
+    (error: NodeJS.ErrnoException) => {
+      if (error.code === 'ENOENT') return '';
+      throw error;
+    },
   );
-  // a line a death cut off spoils itself alone
-  appendFileSync(join(to, EDITS), `\n${ lines.join('\n') }\n`);
+
+/** the highest numbers ever given there */
+export const highestIn = async (dir: string) =>
+  givenBut(
+    (await readEdits(join(dir, EDITS))).edits,
+    await createVersions(dir).highest(),
+  );
+
+/** the pictures of what was said come along first: words that name one that is not there would be refused */
+export const copyPictures = async (from: string, to: string) => {
+  const pictures = join(from, 'pictures');
+  if (existsSync(pictures))
+    await cp(pictures, join(to, 'pictures'), { recursive: true });
 };
-/** the drawing as it was last seen under the new name is the last one now, and each keeps the time it was seen at: by it a part that is gone stood there or not */
-const carryDrawing = (from: string, to: string) => {
-  const numbers = [ from, to ].map((dir) => textNow(join(dir, NUMBERS)) ?? '');
-  writeFileSync(join(to, NUMBERS), numbers.filter(Boolean).join('\n'));
-  const [ last, before ] = [ from, to ].map((dir) => join(dir, LAST)) as [
-    string,
-    string,
-  ];
-  if (!existsSync(last)) return;
-  if (existsSync(before)) {
-    const kept = join(to, 'kept');
-    mkdirSync(kept, { recursive: true });
-    const highest = Math.max(
-      0,
-      ...readdirSync(kept).map((name) => Number.parseInt(name, 10) || 0),
-    );
-    renameSync(before, join(kept, `${ highest + 1 }.canvas.json`));
-  }
-  const { atime, mtime } = statSync(last);
-  copyFileSync(last, before);
-  utimesSync(before, atime, mtime);
-};
-const lineOf = (text: string): Line[] => {
-  try {
-    return [ JSON.parse(text) as Line ];
-  } catch {
-    return [];
-  }
+
+/** all that was there is kept in the other one; its old name is free again */
+export const putAside = (from: string, to: string) => {
+  const kept = join(to, 'before-join');
+  mkdirSync(kept, { recursive: true });
+  renameSync(from, join(kept, `${ Date.now() }`));
 };
 
 /** the names there are stores of */
@@ -173,15 +143,5 @@ export const moveStore = (from: string, to: string, isThere: boolean) => {
 
 const LAST = 'last.canvas.json';
 const EDITS = 'edits.jsonl';
-const NUMBERS = 'highest-ids';
 const COMMENTS = 'comments.jsonl';
 const textAt = (path: string) => readFile(path, 'utf8').catch(() => undefined);
-const textNow = (path: string) =>
-  existsSync(path) ? readFileSync(path, 'utf8') : undefined;
-
-/** a line of the log, as far as it matters here */
-interface Line {
-  drawing?: number;
-  kind?:    string;
-  now?:     string;
-}

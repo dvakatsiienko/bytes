@@ -1,4 +1,5 @@
 import { createDrafts } from '@/drafts';
+import { isPressed } from '@/outbox';
 import type { To } from '@/outbox';
 
 /** the words he types in a part, and a new shape with them, until its line is left: a reload, a dead server and a deleted part find them here */
@@ -51,7 +52,8 @@ export const takeLeftDraft = async (home: string, signal: AbortSignal) => {
   // a page that is loaded anew still has its own for a moment
   const soon = AbortSignal.any([ signal, AbortSignal.timeout(LEFT_MS) ]);
   const names = Object.entries(drafts.now()).flatMap(([ name, draft ]) =>
-    draft.home === home ? [ name ] : [],
+    // an edit of this page has the words, and they stay for want of room
+    draft.home === home && !isPressed(draft.key) ? [ name ] : [],
   );
   const found = await Promise.all(
     names.map(async (name) => ((await holdPartDraft(name, soon)) ? name : '')),

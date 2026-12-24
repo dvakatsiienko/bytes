@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-import { addressBody, markWord, nearPart } from './comments.ts';
+import { addressBody, markWord, nearKept } from './comments.ts';
 import { pictureName } from './pictures.ts';
 
 /**
@@ -42,7 +42,7 @@ export const commentLine = z.discriminatedUnion('kind', [
     comment,
     drawing: z.number().optional(),
     kind:    z.literal('open'),
-    near:    nearPart.optional(),
+    near:    nearKept.optional(),
     pictures,
     spot:    z
       .union([

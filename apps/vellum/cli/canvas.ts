@@ -107,7 +107,7 @@ export const canvasUsage = `  ${ CANVAS }                           the drawings
   ${ CANVAS } <name> wait --as <name>   a block each time dima calls an agent, until stopped; run it under Monitor
   ${ CANVAS } <name> kept               the drawings a checkout or a hand replaced, and what gives one back
   ${ CANVAS } <name> give-back <n>      that one again
-  ${ CANVAS } <name> join <old name>    <name> is that drawing, its file renamed: what was said and done there is here again
+  ${ CANVAS } <name> join <old name>    <name> is that drawing, its file renamed: what was said there is here again
                                    an edit prints one line with the part's id and the edit's own. what reads
                                    badly now stands behind it, like «a1 runs behind b4»: move a part. «unknown» means the
                                    server went away under it: the same command with --edit <id> is safe to run again.
@@ -189,7 +189,7 @@ export const canvas = async (args: string[]) => {
         { was: rest[ 0 ] ?? '' },
       );
       console.log(
-        `${ name } is ${ was } now, with ${ countOfComments(comments) } and all that was done there: ${ linkTo(name) }`,
+        `${ name } is ${ was } now, with ${ countOfComments(comments) }: ${ linkTo(name) }`,
       );
 
       return;

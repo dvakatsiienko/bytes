@@ -443,6 +443,9 @@ const ALMOST_WORDS = 4;
 const ALMOST = 0.6;
 /** beside its number, or in its old place, half is enough: «Selected work» is «Selected projects» still */
 export const HALF = 0.5;
+/** a letter or a number alone is a mark, «x» or «3», and tells nothing */
+export const hasWords = ({ text }: Pick<Part, 'text'>) =>
+  /\p{L}{2}|\p{Lo}/u.test(text);
 /** wrappers a designer adds and drops without a thought */
 const PLAIN = new Set([ 'div', 'span', 'x-dc' ]);
 const SECTIONS = new Set([

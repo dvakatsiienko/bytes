@@ -111,9 +111,9 @@ export const digParts = (
       ...(section === undefined ? {} : { in: section }),
       ...(pin ? { pin } : {}),
     };
-    // a line with its name alone says nothing new of it
+    // a line with its name alone says nothing new of it, nor does one with its own words
     const sized =
-      !item.isByName && isCutAt(item.kind, said, size)
+      said.text !== part.text && isCutAt(item.kind, said, size)
         ? sizeWith(item, size)
         : size;
     isLaid ||= sized.join() !== size.join();

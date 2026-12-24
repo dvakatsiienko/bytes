@@ -228,10 +228,23 @@ export const createCanvasStore = ({
     }
     const taken = undoableFor(edits, asked, { canvas, drawing });
     if ('refused' in taken) return taken;
-    const { asked: undone, changes, part, seq } = taken.found;
-    const back = applyUndo(canvas, part, changes, placedSince(logged, seq));
+    const { asked: undone, changes, part, seq, undoes } = taken.found;
+    const back = applyUndo(
+      canvas,
+      part,
+      changes,
+      placedSince(logged, seq),
+      undoes !== undefined,
+    );
     // the same words said again by somebody else are that one's
-    const other = 'refused' in back ? undefined : saidSince(logged, undone.id);
+    const other =
+      'refused' in back
+        ? undefined
+        : saidSince(
+            logged,
+            undone.id,
+            new Set(back.changes.map(({ id }) => id)),
+          );
     const made =
       'refused' in back
         ? back
@@ -514,8 +527,39 @@ export const createCanvasStore = ({
           between,
         );
       }),
+    /** what this log says of a drawing since it came by this name: the parts that edits made, and how far each corner had gone by then */
+    sinceCame: ({ canvas, seenAt, sign }: Came) =>
+      inTurn(async () => {
+        const { edits, past } = await readEdits(log);
+        const known = past.findLast(({ now }) => now === sign);
+        const came =
+          known ??
+          // a hand changed it on its way
+          past.find(({ at }) => Date.parse(at) > seenAt);
+        const since = came?.seq ?? -1;
+        const before = [ ...edits ].filter(([ , { seq }]) => seq <= since);
+        const madeBy = (isOne: (seq: number) => boolean) =>
+          new Set(
+            [ ...edits.values() ].flatMap(({ changes, is, seq, undoes }) =>
+              is === 'done' && isOne(seq) && undoes === undefined
+                ? changes.flatMap((change) =>
+                    change.before ? [] : [ change.id ],
+                  )
+                : [],
+            ),
+          );
+
+        return {
+          cornersThen: cornersIn(canvas, { edits: new Map(before) }),
+          made:        madeBy((seq) => seq > since),
+          // that line may be of a hand that changed it here, long after it came
+          unsure:      madeBy((seq) => !known && seq <= since),
+        };
+      }),
+    /** no number up to these is given here */
+    keepAbove: (above: Highest) => inTurn(() => versions.keepAbove(above)),
     /** puts a kept drawing into the file; what stood there is kept, so this can be taken back too */
-    giveBack: (name: string): Promise<GivenBack> =>
+    giveBack:  (name: string): Promise<GivenBack> =>
       inTurn(async () => {
         const read = await look();
         if (read.is === 'newer' || read.is === 'link')
@@ -643,8 +687,8 @@ const whyUnread = (canvas: Canvas) => {
     : `the file it makes could not be read again: ${ 'why' in read ? read.why : read.is }`;
 };
 
-/** the first part of an edit with a field that stands as it left it, and by another edit since; a branch that comes and goes brings back what was there */
-const saidSince = (logged: EditLog, id: string) => {
+/** the first of these parts of an edit with a field that stands as it left it, and by another edit since; a branch that comes and goes brings back what was there */
+const saidSince = (logged: EditLog, id: string, taken: ReadonlySet<string>) => {
   const edit = logged.edits.get(id);
   if (!edit) return undefined;
   const at = edit.seq;
@@ -655,6 +699,7 @@ const saidSince = (logged: EditLog, id: string) => {
   return (own.length > 0 ? own : edit.changes).find(
     ({ after, before, id: part }) =>
       after &&
+      taken.has(part) &&
       (before ? changedIn(before, after) : fieldsIn(after)).some((field) => {
         const last = known
           .get(part)
@@ -746,6 +791,13 @@ interface Place {
   onStep?:  ((step: Step) => Promise<void> | void) | undefined;
   /** how large the page of a design board is; the store knows no job */
   shapeOf?: ShapeOf;
+}
+
+/** a drawing as it was last under another name */
+interface Came {
+  canvas: Canvas;
+  seenAt: number;
+  sign:   string;
 }
 
 export type Looked =

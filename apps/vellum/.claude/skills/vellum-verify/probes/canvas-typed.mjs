@@ -365,6 +365,51 @@ const lost = async () => {
     async () => (await navigator.locks.query()).held.length,
   );
   check('and free once he left it', free === 0, free);
+
+  // the words are in the browser, and there is no room for the edit they become
+  const wordsOf = async (one) => (await filed())[ one ].text;
+  const before = await wordsOf(box);
+  await open();
+  await double(middle((await settled()).parts[ box ]));
+  await type(', and no room');
+  await rest(300);
+  await hand.js(() => {
+    let count = 0;
+
+    for (let size = 1 << 20; size > 0;)
+      try {
+        localStorage.setItem(`fill${ count }`, 'x'.repeat(size));
+        count += 1;
+      } catch {
+        size >>= 1;
+      }
+  });
+  await kill();
+  await tap('Escape');
+  await rest(1500);
+  const full = await hand.js(() => ({
+    isShut: document.querySelector('[data-typed]') === null,
+    says:   document.querySelector('[data-notices]').innerText,
+  }));
+  room.ab('open', 'about:blank');
+  await serve();
+  await open();
+  const still = await until(line, (is) => is !== null);
+  await hand.js(() => {
+    for (const name of Object.keys(localStorage))
+      if (name.startsWith('fill')) localStorage.removeItem(name);
+  });
+  await tap('Escape');
+  await settled();
+  check(
+    'a browser with no room and the server away: he is told to leave the page open, a closed page has the words in their line, and they land once',
+    full.isShut &&
+      full.says.includes('leave this page open') &&
+      !full.says.includes('kept, and it goes') &&
+      still?.text === `${ before }, and no room` &&
+      (await wordsOf(box)) === `${ before }, and no room`,
+    { before, full, is: await wordsOf(box), still },
+  );
 };
 
 const refused = async () => {

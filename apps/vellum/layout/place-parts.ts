@@ -151,7 +151,8 @@ const sizeOf = (
   if (part.isLevel) return part.size;
   const isEmpty =
     part.inner.pinned.length + part.inner.rows.flat().length === 0;
-  const [ least, low ] = isEmpty && !part.isPinned ? EMPTY : [ 0, 0 ];
+  if (isEmpty && part.isPinned) return part.size;
+  const [ least, low ] = isEmpty ? EMPTY : [ 0, 0 ];
 
   return [
     onGrid(Math.max(part.size[ 0 ], w + 2 * MARGIN, least)),
