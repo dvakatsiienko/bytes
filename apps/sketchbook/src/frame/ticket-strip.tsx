@@ -43,6 +43,8 @@ export const TicketStrip = () => {
                     key = { ticket.id }
                     className = 'rounded border bg-card px-2 py-0.5 font-mono text-xs transition-colors hover:border-cobalt hover:text-cobalt'
                     href = { `https://linear.app/x-com/issue/${ ticket.id }` }
+                    rel = 'noopener'
+                    target = '_blank'
                     title = { ticket.note }>
                     { ticket.id }
                   </a>
