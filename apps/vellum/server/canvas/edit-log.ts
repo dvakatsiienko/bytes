@@ -66,13 +66,9 @@ const lineSchema = z.discriminatedUnion('kind', [
     kind:  z.literal('past vellum'),
     parts: z.array(
       z.object({
-        /** the fields that stand again as this edit left them */
-        back:   z.record(z.string(), z.string()).optional(),
         fields: z.array(z.string()),
         id:     partId,
         isNew:  z.literal(true).optional(),
-        /** of the part as it stands now, as `ownMark` makes it */
-        mark:   z.string(),
       }),
     ),
   }),
@@ -328,11 +324,9 @@ export interface EditLog {
 /** what git or a hand did to some parts, at this place among the lines */
 export interface Past {
   parts: readonly {
-    back?:  Readonly<Record<string, string>> | undefined;
     fields: readonly string[];
     id:     string;
     isNew?: true | undefined;
-    mark:   string;
   }[];
   seq: number;
 }

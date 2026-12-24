@@ -1,7 +1,7 @@
-import { fieldsIn, isSameIn } from '../../layout/index.ts';
+import { changedIn, fieldsIn } from '../../layout/index.ts';
 import type { Change } from '../../layout/index.ts';
 import type { CanvasPart } from '../../wire/index.ts';
-import type { Edit, EditLog, Edits, Past } from './edit-log.ts';
+import type { Edit, EditLog, Past } from './edit-log.ts';
 
 /**
  * Who had which field of a part last, by the log. What a layout moved to make room stays the work of whoever put it
@@ -17,41 +17,25 @@ export const touchedIn = ({
   );
 
   for (const said of byPlace)
-    if ('parts' in said) noteHand(known, said, edits);
+    if ('parts' in said) noteHand(known, said);
     else if (said.is === 'done')
       noteEdit(known, said, edits.get(said.undoes ?? '')?.seq);
 
   return known;
 };
 
-const noteHand = (
-  known: Map<string, Known>,
-  { parts, seq: at }: Past,
-  edits: Edits,
-) => {
-  for (const { back, fields, id, isNew, mark } of parts) {
-    // a death can leave the same line twice
-    if (known.get(id)?.stands === mark) continue;
-    const isMade = isNew === true && !known.has(id);
-    const one: Known = known.get(id) ?? {
+const noteHand = (known: Map<string, Known>, { parts, seq: at }: Past) => {
+  for (const { fields, id, isNew } of parts) {
+    const isMade = isNew === true;
+    const one = known.get(id) ?? {
       fields: new Map(),
       made:   isMade ? at : DRAWN,
       steps:  [],
     };
     known.set(id, one);
-    one.stands = mark;
 
-    for (const field of fields) {
-      const edit = edits.get(back?.[ field ] ?? '');
-      const again =
-        edit &&
-        one.fields.get(field)?.findLast(({ same }) => same.at(-1) === edit.seq);
-      touch(
-        one,
-        field,
-        again ?? { at, by: undefined, isHand: true, isMade, same: [] },
-      );
-    }
+    for (const field of fields)
+      touch(one, field, { at, by: undefined, isHand: true, isMade, same: [] });
   }
 };
 
@@ -72,27 +56,17 @@ const noteEdit = (
       steps:  [],
     };
     known.set(id, one);
-    one.stands = undefined;
-    if (before) {
-      one.steps.push({ by: undefined, isHand: true, state: before });
-
-      // a line tells which fields a hand changed, and the next edit what they were then
-      for (const touches of one.fields.values()) {
-        const last = touches.at(-1);
-        if (last && !last.state) last.state = before;
-      }
-    }
+    if (before) one.steps.push({ by: undefined, isHand: true, state: before });
     one.steps.push({ by: edit.asked.by, isHand: false, state: after });
     if (!after) continue;
 
-    for (const field of fieldsIn(before, after)) {
-      if (before && isSameIn(field, before, after)) continue;
+    // a place is one word: where it is and in what
+    for (const field of before ? changedIn(before, after) : fieldsIn(after)) {
       const all = one.fields.get(field) ?? [];
       const last = all.at(-1);
       const own: Touch = {
         at,
         by:    edit.asked.by,
-        edit:  edit.asked.id,
         isMade,
         same:  [ at ],
         state: after,
@@ -103,7 +77,6 @@ const noteEdit = (
       if (taken !== undefined)
         touch(one, field, {
           ...(was ?? NOBODYS),
-          edit:  edit.asked.id,
           same:  [ ...(was?.same ?? []), at ],
           state: after,
         });
@@ -114,7 +87,6 @@ const noteEdit = (
           isPushed(edit, change, field)
             ? {
                 ...(was ?? NOBODYS),
-                edit:     edit.asked.id,
                 pushedBy: own,
                 same:     [ at ],
                 state:    after,
@@ -148,8 +120,6 @@ export interface Touch {
   /** the place in the log of the line that said it */
   at:        number;
   by:        string | undefined;
-  /** the edit after which it stood like this, and how the part stood then; none after a hand */
-  edit?:     string;
   /** git or a hand did it, past vellum */
   isHand?:   boolean;
   /** the part came with it, and nobody changed it since */
@@ -158,17 +128,16 @@ export interface Touch {
   pushedBy?: Touch;
   /** every edit after which it stood like this, the last one last */
   same:      readonly number[];
+  /** the part as an edit left it; none in what a line tells of a hand */
   state?:    CanvasPart;
 }
 
 export interface Known {
-  fields:  Map<string, readonly Touch[]>;
+  fields: Map<string, readonly Touch[]>;
   /** where in the log it was made, -1 when a parts file drew it */
-  made:    number;
+  made:   number;
   /** how it stood, one after another, and who made it stand so; no state once it was gone */
-  /** the mark of the part as a hand left it, until the next edit of it */
-  stands?: string | undefined;
-  steps:   Step[];
+  steps:  Step[];
 }
 
 interface Step {

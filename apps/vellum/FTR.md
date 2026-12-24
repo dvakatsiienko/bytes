@@ -327,6 +327,8 @@
   - and an id with no mark goes only over the agent's own work, or over what nobody touched since the part was made: words of dima's, of another agent or of git are named, with their line and mark
   - and a mark is given only for what its writer has read: a part that held more is printed whole in the answer, one sent with no mark comes back with none; what a layout moved, or an undo brought back, stays the work of whoever made it
   - and what git or a hand worded or put in counts as somebody's work until it was read, also after an undo; a mark of a section is for what stood in it then, and lets nothing go that came in since unread
+  - known, and seldom: the server dies between writing an edit into the file and noting it, and a hand changes that same part before it is back: the edit loses its writer and its undo, and an id with no mark may go over it; an `add` is then there twice
+  - known, and seldom: a part git took away for more than twenty kept drawings counts as new when it is back
   - and `--as <name>` says whose an edit is; one with no name is «an agent»
 - ✅ any edit can be taken back, each by its own writer
   - when an agent runs `undo`, for an add, a change, a move, a delete, a tidy, a dig or a free

@@ -45,17 +45,30 @@ export const whyUnseen = async (
   /** who touched this field last, when it was not the one who asks; `since` tells which parts he knows by knowing this one */
   const otherIn = (
     id: string,
+    now: CanvasPart,
     field: string,
     since = Number.POSITIVE_INFINITY,
   ) => {
-    const about = known.get(id);
-    const last = about?.fields.get(field)?.at(-1);
-    if (!last) return undefined;
+    const touches = known.get(id)?.fields.get(field) ?? [];
+    const isSoIn = ({ state }: Touch) =>
+      state !== undefined && isSameIn(field, state, now);
     const isMine = ({ at, by, isHand, isMade }: Touch) =>
       (by === asked.by && !isHand) || (isMade && at <= since);
-    const other = [ last, last.pushedBy ].find((one) => one && !isMine(one));
+    const byEdit = touches.findLast(({ state }) => state !== undefined);
+    const last = byEdit ?? touches.at(-1);
+    if (!last) return undefined;
+    if (!byEdit || isSoIn(byEdit)) {
+      const other = [ last, last.pushedBy ].find((one) => one && !isMine(one));
+      if (!other) return undefined;
+      if (!other.isHand) return nameOf(other.by);
+    }
 
-    return other && (other.isHand ? HAND : nameOf(other.by));
+    // git or a hand brought what stands there: only what he wrote himself is no news to him
+    return touches.some(
+      (one) => one.by === asked.by && !one.isHand && isSoIn(one),
+    )
+      ? undefined
+      : HAND;
   };
   /** who changed this field after the part stood as the mark says, when it was not the one who asks alone */
   const otherSince = (
@@ -93,7 +106,7 @@ export const whyUnseen = async (
 
       for (const field of fieldsIn(now, was)) {
         if (was && isSameIn(field, was, now)) continue;
-        const other = otherIn(one, field, known.get(id)?.made ?? -1);
+        const other = otherIn(one, now, field, known.get(id)?.made ?? -1);
         if (other !== undefined) return other;
       }
     }
@@ -123,7 +136,7 @@ export const whyUnseen = async (
       const other =
         (own !== undefined && was && canBeMine
           ? otherSince(own, id, now, field)
-          : undefined) ?? otherIn(id, field);
+          : undefined) ?? otherIn(id, now, field);
       if (other !== undefined || !canBeMine)
         return sayWhy(id, other, !change.after);
     }

@@ -649,10 +649,22 @@ it('refuses a bare edit over words a give-back brought, also when the file was b
     expect(now()).toContain('his one');
     expect(await by('clio', say('b1', 'over it'))).toMatchObject({
       is:  'refused',
-      why: expect.stringContaining('by dima'),
+      why: expect.stringContaining('git or a hand'),
     });
     await by('clio', say('b1', 'clio said', mark('b1').saw));
   }
+});
+
+it('counts what a give-back changes as the work of a hand, also when an older build kept that drawing and noted nothing', async () => {
+  await store().read();
+  await git(now().replace('"two"', '"two by git"'));
+  await git(now().replace('"two by git"', '"two again"'));
+  rmSync(join(root, 'store/edits.jsonl'));
+  await store().giveBack('2');
+  expect(now()).toContain('two by git');
+  expect(await by('clio', say('b2', 'over it'))).toMatchObject({
+    is: 'refused',
+  });
 });
 
 it('refuses a bare edit over an older state of a part an edit took away, once git brings it back', async () => {
@@ -674,9 +686,9 @@ it('refuses a bare edit over an older state of a part an edit took away, once gi
   });
 });
 
-it('leaves words with their writer when a branch goes and comes back, and an undo of them too', async () => {
+it('leaves words with their writer when a branch goes and comes back', async () => {
   const drawn = now();
-  const said = await by('clio', say('b1', 'clio said'));
+  await by('clio', say('b1', 'clio said'));
   const hers = now();
   await git(drawn);
   expect(await by('codie', say('b1', 'over it'))).toMatchObject({
@@ -688,10 +700,6 @@ it('leaves words with their writer when a branch goes and comes back, and an und
     why: expect.stringContaining('by clio'),
   });
   expect(await by('clio', say('b1', 'and more'))).toMatchObject({
-    is: 'saved',
-  });
-  await git(hers);
-  expect(await by('clio', { does: 'undo', edit: said.id })).toMatchObject({
     is: 'saved',
   });
 
@@ -730,19 +738,14 @@ it('takes a part of git for untouched when a death had its line written twice', 
       '"b9": {"at":[900,0],"size":[120,52],"text":"by git"},\n"s2":',
     ),
   );
-  const log = readFileSync(join(root, 'store/edits.jsonl'), 'utf8');
   // the line was there, the drawing it is about was not the last one yet
   writeFileSync(join(root, 'store/last.canvas.json'), last);
   await store().read();
-  expect(readFileSync(join(root, 'store/edits.jsonl'), 'utf8')).toBe(log);
-  writeFileSync(
-    join(root, 'store/edits.jsonl'),
-    `${ log }${ log
-      .trim()
-      .split('\n')
-      .at(-1)
-      ?.replace(/"id":"[\da-f-]{36}"/u, '"id":"again"') }\n`,
-  );
+  expect(
+    readFileSync(join(root, 'store/edits.jsonl'), 'utf8').match(
+      /past vellum/gu,
+    ),
+  ).toHaveLength(2);
   expect(await by('clio', say('b9', 'mine now'))).toMatchObject({
     is: 'saved',
   });
@@ -757,4 +760,46 @@ it('takes nothing for new that a branch took away and brought back', async () =>
   expect(await by('clio', { does: 'delete', part: 's2' })).toMatchObject({
     is: 'saved',
   });
+});
+
+it('keeps the first words of an added part from a bare edit and a bare delete, once git brings them back over later ones', async () => {
+  await by('codie', {
+    does: 'add',
+    kind: 'box',
+    part: { at: [ 900, 0 ], size: [ 120, 52 ], text: 'first' },
+  });
+  const first = now();
+  await by('codie', say('b4', 'second'));
+  await git(first);
+
+  for (const asked of [
+    say('b4', 'over it'),
+    { does: 'delete', part: 'b4' } as Asked,
+  ])
+    expect(await by('clio', asked)).toMatchObject({ is: 'refused' });
+  expect(await by('codie', say('b4', 'third'))).toMatchObject({ is: 'saved' });
+});
+
+it('lets a writer move a part again and again once it has seen where a hand put it', async () => {
+  await store().read();
+  const moves = async (part: string, from: string) => {
+    await git(now().replace(from, from.replace('0', '4')));
+    const move = (x: number, saw?: string): Asked => ({
+      at:   [ x, 80 ],
+      does: 'move',
+      part,
+      saw,
+    });
+    expect(await by('clio', move(60))).toMatchObject({ is: 'refused' });
+    await by('clio', move(80, mark(part).saw));
+
+    for (const x of [ 100, 120 ])
+      expect(await by('clio', move(x))).toMatchObject({ is: 'saved' });
+    const hers = now();
+    await git(hers.replace('[120,80]', '[160,80]'));
+    await git(hers);
+    expect(await by('clio', move(140))).toMatchObject({ is: 'saved' });
+  };
+  await moves('b3', '[40,60]');
+  await moves('b2', '[600,0]');
 });

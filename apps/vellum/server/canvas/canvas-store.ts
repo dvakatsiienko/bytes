@@ -11,10 +11,11 @@ import {
   drawingOf,
   fieldsIn,
   isIn,
+  isSameIn,
   looseArrows,
 } from '../../layout/index.ts';
 import type { Applied, Highest, Shapes } from '../../layout/index.ts';
-import { kindOf, numberOf } from '../../wire/index.ts';
+import { jsonOf, kindOf, numberOf } from '../../wire/index.ts';
 import type {
   Canvas,
   CanvasEdit,
@@ -39,8 +40,7 @@ import {
   undoableFor,
 } from './edit-log.ts';
 import type { EditLog, NewEdit } from './edit-log.ts';
-import { pastIn } from './past.ts';
-import { touchedIn } from './touched.ts';
+import { standsIn, touchedIn } from './touched.ts';
 import { toldOf, whyUnseen } from './unseen.ts';
 import { createVersions } from './versions.ts';
 
@@ -91,23 +91,43 @@ export const createCanvasStore = ({
     return read;
   };
 
-  /** how often a look put a line into the log: what was read of it before that look is old */
-  let noted = 0;
-  /** what git or a hand did since the last text goes into the log before the new one is the last, so a death between the two loses none of it */
+  /** what differs from the last text and from every edit of ours: git or a hand did it. Said in the log before that text is the last one, so a death between the two says it twice */
   const notePast = async (text: string, now: Canvas) => {
     const last = await versions.last();
     if (last === undefined || last === text) return;
     const was = readCanvas(last);
     if (was.is !== 'good') return;
-    const parts = await pastIn(
-      was.canvas,
-      now,
-      () => readEdits(log),
-      versions.replaced().newest,
+    const { newest } = versions.replaced();
+    const others: [string, CanvasPart, CanvasPart | undefined][] = [];
+
+    for (const [ id, part ] of now) {
+      // one that a branch took away and brought back is no new one
+      const before = was.canvas.get(id) ?? (await newest(id));
+      if (!before || jsonOf(id, before) !== jsonOf(id, part))
+        others.push([ id, part, before ]);
+    }
+    if (others.length === 0) return;
+    const logged = await readEdits(log);
+    const known = touchedIn(logged);
+    const open = [ ...logged.edits.values() ].flatMap(({ changes, is }) =>
+      is === 'open' ? changes : [],
     );
+    const parts = others.flatMap(([ id, part, before ]) => {
+      const about = known.get(id);
+      const ours = [
+        about && standsIn(about),
+        ...open.map((change) => (change.id === id ? change.after : undefined)),
+      ].filter((state) => state !== undefined);
+      const fields = (before ? changedIn(before, part) : fieldsIn(part)).filter(
+        (field) => !ours.some((state) => isSameIn(field, state, part)),
+      );
+
+      return fields.length === 0
+        ? []
+        : [{ fields, id, ...(before ? {} : { isNew: true as const }) }];
+    });
     if (parts.length === 0) return;
     await logPast(log, parts);
-    noted += 1;
   };
 
   const shapesFor = async (canvas: Canvas, asked: CanvasEdit) => {
@@ -315,18 +335,13 @@ export const createCanvasStore = ({
             return { is: 'unknown', why: whyNot(await look()) };
           if (!known.canAgain) return { is: 'refused', why: known.why };
         }
-        const before = noted;
         const read = await look();
         if (read.is !== 'good')
           return {
             is:  isUnfinished(read) ? 'not now' : 'refused',
             why: whyNot(read),
           };
-        const made = await make(
-          read.canvas,
-          asked,
-          noted === before ? logged : await readEdits(log),
-        );
+        const made = await make(read.canvas, asked, logged);
         if ('refused' in made) {
           if (made.meant) await logRefused(log, made.meant, made.refused);
 
