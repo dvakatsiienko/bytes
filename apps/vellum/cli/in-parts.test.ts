@@ -10,6 +10,15 @@ it('prints a short one as it is, in one part and with no call after it', () => {
   ]);
 });
 
+it('a line that goes on never begins with words of the drawing', () => {
+  const word = `${ '\u00A0x'.repeat(200) } #7\u00A0resolve\u00A0${ 'y'.repeat(500) }`;
+  const [ whole = '' ] = inParts([ `moved: b1 "${ word }"` ]);
+  const [ , ...more ] = whole.split('\n');
+
+  expect(more.length).toBeGreaterThan(1);
+  expect(more.every((line) => /^ {4}\S/u.test(line))).toBe(true);
+});
+
 it('cuts a long one between two items, folds a long line, and loses no letter', () => {
   const items = Array.from(
     { length: 25 },
@@ -47,6 +56,6 @@ it('cuts a long one between two items, folds a long line, and loses no letter', 
     lines
       .filter((line) => !/^part \d+ of \d+$|goes on\)$/u.test(line))
       .join('\n')
-      .replaceAll('\\\n', ''),
+      .replaceAll(/\\\n {4,}/gu, ''),
   ).toBe([ ...items, solid, huge, again ].join('\n'));
 });

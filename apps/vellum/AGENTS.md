@@ -125,7 +125,7 @@ and its own folders, never `server/` or `cli/`, and inside `src/` only downwards
    «stuck» in a block, or from `vellum round`: he answered that ask and its pin or its board is gone, so put `id="ask-N"` back on the element.
    «ask-3, answered in a comment since its pin was gone» in a block: that comment is his answer. Act on it, put the pin back, and resolve the comment.
    «taken back» in a block means: do not build that answer, the ask is open again.
-   A long one comes as «part 1 of 6»: read them all before you start. A `\` at a line's end means the next line goes on with it. If a part is missing, or the last one says «too long for here», run its last line.
+   A long one comes as «part 1 of 6»: read them all before you start. A `\` at a line's end means the next line goes on with it, four spaces further in. If a part is missing, or the last one says «too long for here», run its last line.
 5. `bun run vellum replies <job>` — what dima said in this round, one short block an ask. `--new`, `--round <n>`,
    `--ask <ask-id>` and `--search <text>` look through every round, `--all` prints them all (for a retro).
 6. comments, dima's and yours: a handover's block brings the ones he sent, whole, and ends on the call that answers them. Any agent may read
