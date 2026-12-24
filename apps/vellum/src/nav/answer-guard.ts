@@ -166,14 +166,15 @@ export const guardAnswers = () => {
 
         return;
       }
-      if (MOVES.test(letterOf(event)) || !canAnswer(event)) return;
       const now = performance.now();
       if (!held.isLive && now - held.at > REST_MS) {
         held = undefined;
 
         return;
       }
+      // any key says that his hands do not rest yet
       held.at = now;
+      if (MOVES.test(letterOf(event)) || !canAnswer(event)) return;
       event.preventDefault();
       event.stopImmediatePropagation();
     },

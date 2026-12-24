@@ -507,7 +507,19 @@ try {
     const look = setInterval(() => {
       if (document.querySelector('[data-awake]')) return;
       clearInterval(look);
+      // he types on, by keys that do nothing here, for longer than the rest takes
+      const walk = setInterval(() => {
+        document.body.dispatchEvent(
+          new KeyboardEvent('keydown', {
+            bubbles:    true,
+            cancelable: true,
+            key:        'Shift',
+          }),
+        );
+      }, 200);
       setTimeout(() => {
+        clearInterval(walk);
+
         for (const [ key, more ] of [
           [ 'ArrowRight', { altKey: true }],
           [ 'z', { metaKey: true }],
@@ -526,11 +538,11 @@ try {
         document.body.dispatchEvent(
           new KeyboardEvent('keyup', { bubbles: true, key: 'Alt' }),
         );
-      }, 200);
+      }, 1500);
     }, 20);
   });
   inBoard('[data-awake] iframe', () => parent.postMessage('vellum: esc', '*'));
-  await rest(1200);
+  await rest(2600);
   check(
     'let go by its own word while he types, his next keys move, delete and take back nothing',
     js(() => window.wasHeard === 4) && (await parts()) === was,
