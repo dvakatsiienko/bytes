@@ -22,7 +22,7 @@
 ## / — cv
 
 - ⬜ the «brief» block
-  - then it lists name, email, location, links (full cv, github, linkedin, telegram), role and languages, with the photo on the right from the `sm` width up
+  - then it lists name, email, location, links (github, linkedin, telegram), role and languages, with the photo on the right from the `sm` width up
 - ⬜ «tools I use»
   - then eleven groups show their tools as icon chips: core, style, state, network, components, UX · motion, auth, db, AI, bundlers, LLM
 - ⬜ «portfolio»
@@ -36,7 +36,7 @@
 - ⬜ «see more tools I use» jumps to the tools
   - when the visitor clicks the link
   - then `/` opens scrolled to «tools I use»
-- ⬜ the contact line links email, linkedin, telegram and the full cv
+- ⬜ the contact line links email, linkedin and telegram
 
 ## every route — not found
 
