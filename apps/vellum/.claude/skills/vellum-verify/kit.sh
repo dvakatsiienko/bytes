@@ -34,7 +34,8 @@
 #   two-hands <port>            a double press on the last tick, a second tab on his half sentence, a cut line of his answers, «send all»
 #                               after it is all sent, another agent's question, a refused tick with an answer behind it; in four parts side by side
 #   told <port>                 what the page says of a tick and a send against the server: another agent's look, a tick put back with the server
-#                               away, a resolve behind a refused tick, a late paste, a hold over a press that lands, a send that hangs; in four parts side by side
+#                               away, a resolve behind a refused tick, a late paste, a hold over a press that lands, a send that hangs, the pick he
+#                               had sent brought back; in five parts side by side
 #   sitting <port> [old app] [job] «your words must never get lost»: one long sitting with two servers, two restarts, two tabs, a late picture and
 #                               an agent that asks twice, every word looked for at its end; with an older apps/vellum, what that build
 #                               left too; with a job, over a copy of it
@@ -732,7 +733,7 @@ case "${1:-}" in
       "$0" stop "${again:-${pid}}" "${job}" >/dev/null
       return "${code}"
     }
-    case "${probe}" in asking) parts=(job canvas) ;; comments) parts=(talk boards) ;; comment-pictures) parts=(line lost late) ;; presses) parts=(gone hung) ;; way) parts=(asks comments) ;; locked) parts=(tells takes leaves rings) ;; sitting) parts=(sitting); [ -z "${3:-}" ] || parts+=(build) ;; two-hands) parts=(tick tabs lines others later) ;; told) parts=(heard away hands tabs) ;; edit) parts=(given late) ;; full) parts=(tabs disk late) ;; *) parts=(all) ;; esac
+    case "${probe}" in asking) parts=(job canvas) ;; comments) parts=(talk boards) ;; comment-pictures) parts=(line lost late) ;; presses) parts=(gone hung) ;; way) parts=(asks comments) ;; locked) parts=(tells takes leaves rings) ;; sitting) parts=(sitting); [ -z "${3:-}" ] || parts+=(build) ;; two-hands) parts=(tick tabs lines others later) ;; told) parts=(heard away hands tabs back) ;; edit) parts=(given late) ;; full) parts=(tabs disk late) ;; *) parts=(all) ;; esac
     runs=()
     for index in "${!parts[@]}"; do part "${parts[${index}]}" $((port + index)) & runs+=($!); done
     for run in "${runs[@]}"; do wait "${run}" || fails=1; done

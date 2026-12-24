@@ -21,7 +21,7 @@ description: Verify a cv change against the running site — drive `/` and `/cv`
 7. **print** — `agent-browser pdf <path>` from dark: light paper, no bar, no display
 8. **the words** — `bun run content:check`, `bun run paper:check` and `bun run test`
 9. **the hotkeys** — each key of `FTR.md` does its one thing; nothing with a modifier, on a repeat, while typing, or once switched off in the `?` list
-10. **the record**: an app change sweeps the light once and leaves no inline style; without webgl, or with its context lost, the still record is there; with less motion or save-data no `three` chunk is asked for
+10. **the record**: an app change moves the light once, with no swing; a mouse over the glass moves it in the next frame (`--record-lean` on `.part-record`), and nothing with less motion; without webgl, or with its context lost, the still record is there; with less motion or save-data no `three` chunk is asked for
 11. **high contrast**: `agent-browser --args --force-high-contrast`: every part has its line, the open page and app are underlined
 12. **speed and access**: lighthouse at phone speed on the built site, five runs, the middle one 95 or more in all four marks; axe finds nothing on the three pages in both themes
 
