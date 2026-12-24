@@ -17,6 +17,8 @@ export const TicketsToday = (props: TicketsTodayProps) => {
           className = { chipCva({ state: ticket.state }) }
           href = { `https://linear.app/x-com/issue/${ ticket.id }` }
           initial = {{ opacity: 0, y: 4 }}
+          rel = 'noopener'
+          target = '_blank'
           title = { ticket.note }
           transition = {{
             delay:    columnIndex * 0.06 + index * 0.03,
