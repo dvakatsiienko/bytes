@@ -96,6 +96,9 @@ them needs a fresh `start`.
   closed row, the panel put away and back, `r`, a comment taken back, a press thrown away, an offer that ends
   - red: `src/nav/history.ts` `getSelection()?.isCollapsed !== false` → `true` → `🐞 a drag over a closed question`;
     `wire/comment-state.ts` `Object.assign(comment, comment.before)` → `dimaSpoke()` turns the test «gives a comment back» red
+- `$K agents 6901` — **the agents' side when the server goes away under it**, 6 checks, about 30 s, no browser: the real `wait` on a job and on a drawing,
+  through a door that drops the call after a print, or stopped while it prints a long send; a wrong name between two handovers, and a list of 100 kB with a wrong number behind it, through a slow pipe
+  - red: `cli/vellum.ts` `process.exitCode =` → `process.exit(…)` → `🐞 a long list with a wrong number`; `cli/canvas-comments.ts` `fresh.slice(0, 1).map` → `fresh.map` → `🐞 two long sends on a drawing`; the four orders of the core are planted in `cli/wait-core.test.ts`
 - `$K long 5298` — **a long handover**, 4 checks, about 10 s, no browser: 40 answers in one send, 30 long comments in another, no part that a
   Monitor cuts, and the last line and the mark line run as printed
 - `$K bar 5296` — **who listens**, and where his words are, 6 checks, about 20 s: a `wait` that starts and is killed, one comment from «not sent» to

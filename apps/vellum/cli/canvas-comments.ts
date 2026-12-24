@@ -15,6 +15,7 @@ import type {
   CanvasWrite,
   Written,
 } from '../wire/index.ts';
+import { call, callAnew, follow } from './client.ts';
 import {
   describeHandedOver,
   hintOnAsking,
@@ -23,15 +24,15 @@ import {
 import { checkAsks, runComments } from './comments.ts';
 import type { asksOf, CommentDesk } from './comments.ts';
 import { ensureServer, origin } from './ensure-server.ts';
-import { inParts } from './in-parts.ts';
-import { oneAtATime } from './one-at-a-time.ts';
-import { sayInParts } from './say.ts';
+import { hands } from './hands.ts';
+import { waitOn } from './wait-core.ts';
+import type { WaitSource } from './wait-core.ts';
 import { warnBroken } from './words.ts';
 
 /** the comments on a canvas, for any agent by its own name; the same words and turns as on a design job */
 
 export const canvasComments = (
-  { call, name }: Asking,
+  name: string,
   by: string,
   {
     asks,
@@ -47,8 +48,7 @@ export const canvasComments = (
     call: callOf(name),
     link: (comment) =>
       `${ origin }${ comment === undefined ? commentsPath(canvasHome(name)) : commentPath(canvasHome(name), comment) }`,
-    open: (who, said, asking) =>
-      open({ call, name }, desk, who, section, said, asking),
+    open: (who, said, asking) => open(name, desk, who, section, said, asking),
     post: (what, body) => call(canvasApi(name, what), body),
   };
 
@@ -59,7 +59,7 @@ const callOf = (name: string) => `bun run vellum canvas ${ name } comments`;
 
 /** a comment of its own, on a part or on an empty spot */
 const open = async (
-  { call, name }: Asking,
+  name: string,
   desk: CommentDesk,
   by: string,
   section: string | undefined,
@@ -113,60 +113,43 @@ const open = async (
 };
 
 /** a block each time dima calls, until stopped; all he said since the one before is in it */
-export const waitOnCanvas = async ({ call, name }: Asking, by: string) => {
-  /** what needs no print any more; nothing yet as it starts */
-  let known: string[] | undefined;
-  const check = oneAtATime(async () => {
-    const { all, fresh } = await call<CanvasHandovers>(
-      canvasApi(name, 'handovers'),
-      { by, known },
-    );
-    const printed = all.filter(
-      (one) => !fresh.some(({ handover }) => handover === one),
-    );
-    known = printed;
-
-    for (const { handover, ...handed } of fresh) {
-      const items = describeHandedOver(handed, callOf(name), by, 'the drawing');
-      // a later one tells all of it
-      if (items.length > 0)
-        await sayInParts(
-          inParts(items, `all that is open: ${ callOf(name) } --as ${ by }`),
-        );
-      printed.push(handover);
-      // said only now: a wait that dies while it prints prints it again
-      await call(canvasApi(name, 'printed'), { by, handover });
-    }
-  });
+export const waitOnCanvas = async (name: string, by: string) => {
   const { brokenComments } = await call<CanvasView>(canvasApi(name));
   warnBroken(brokenComments);
   console.error(`vellum: waiting until dima calls on ${ name }`);
-  let said = '';
-
-  for (;;) {
-    try {
-      await ensureServer();
-      const events = await fetch(`${ origin }${ canvasApi(name, 'events?wait') }`);
-
-      // a line for each change, and one at the start
-      for await (const _line of events.body ?? []) {
-        await check();
-        said = '';
-      }
-    } catch (error) {
-      const message = error instanceof Error ? error.message : String(error);
-      if (message !== said) console.error(`vellum: trying again — ${ message }`);
-      said = message;
-    }
-    await new Promise((resolve) => {
-      setTimeout(resolve, HOLD_MS);
-    });
-  }
+  await waitOn(sourceOf(name, by), hands);
 };
-/** how soon a server that went away is looked for again */
-const HOLD_MS = 2000;
 
-interface Asking {
-  call: <T>(path: string, body?: object) => Promise<T>;
-  name: string;
-}
+/** a canvas tells by its server's stream, a line for each change */
+const sourceOf = (name: string, by: string): WaitSource => {
+  let isStart = true;
+
+  return {
+    follow: async (look) => {
+      await ensureServer();
+      await follow(canvasApi(name, 'events?wait'), look);
+    },
+    mark: (handover) => callAnew(canvasApi(name, 'printed'), { by, handover }),
+    read: async (printed) => {
+      const { all, fresh } = await callAnew<CanvasHandovers>(
+        canvasApi(name, 'handovers'),
+        // nothing yet as it starts: what no `wait` printed is new
+        { by, known: isStart ? undefined : [ ...printed ] },
+      );
+      isStart = false;
+
+      return {
+        // a later one tells all of it
+        again:  `all that is open: ${ callOf(name) } --as ${ by }`,
+        // one at a time: the call above brings back only what is still open, so none may be cut for another
+        blocks: fresh.slice(0, 1).map(({ handover, ...handed }) => ({
+          fresh: [ handover ],
+          items: describeHandedOver(handed, callOf(name), by, 'the drawing'),
+        })),
+        known: all.filter(
+          (one) => !fresh.some(({ handover }) => handover === one),
+        ),
+      };
+    },
+  };
+};
