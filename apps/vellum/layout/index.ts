@@ -38,7 +38,6 @@ export {
 } from './levels.ts';
 export type { Hold, Seen } from './levels.ts';
 export {
-  closedSize,
   largestLetters,
   LETTERS,
   saysBoard,
