@@ -10,7 +10,7 @@ import { openCanvasComments } from './canvas-comments.ts';
 import { readCanvas } from './canvas-file.ts';
 import { createCanvasStore, shapesOf } from './canvas-store.ts';
 import type { ShapeOf } from './canvas-store.ts';
-import { joinLines, namedIn } from './carry-comments.ts';
+import { carried, isCarried } from './carry-comments.ts';
 import {
   commentsIn,
   copyPictures,
@@ -20,7 +20,6 @@ import {
   isSameDrawing,
   isStore,
   lastIn,
-  lastSeen,
   linesIn,
   moveStore,
   putAside,
@@ -238,8 +237,15 @@ export const openCanvases = ({
       // it is still the one of its name, so what comes now is told to come again, and makes no new store of it
       await old.comments.letGo();
       const comments = await commentsIn(store.dir);
+      const had = await linesIn(dir);
+      // a death may have cut the last one off before the old store was put away
+      const isDone = isCarried(await linesIn(store.dir), had);
+      const refused = {
+        why: `something was said on ${ name } already, so what was said on ${ store.name } stays where it is`,
+      };
+      if (!isDone && had.trim() !== '') return refused;
       await copyPictures(store.dir, dir);
-      await tellIn(canvas, old, store.dir);
+      if (!isDone && !(await tellIn(canvas, old, store.dir))) return refused;
       putAside(store.dir, dir);
 
       return { comments, name: store.name, repo: store.repo };
@@ -247,34 +253,23 @@ export const openCanvases = ({
       stores.delete(fileIn(store.path, store.name));
     }
   };
+  /** false when something was said there already */
   const tellIn = async (canvas: Canvas, old: Canvas, dir: string) => {
-    const [ lines, last ] = await Promise.all([ linesIn(dir), lastSeen(dir) ]);
-    const [ is, was ] = await Promise.all([
+    const was = await old.store.read();
+    const [ is, lines, { comments }] = await Promise.all([
       canvas.store.read(),
-      old.store.read(),
+      linesIn(dir),
+      old.comments.view(was),
     ]);
-    await canvas.store.keepAbove(was.given);
-    const named = namedIn(lines);
-    const goneFrom = (one: Canvas, drawn: Drawn) =>
-      one.store.onceThere(named.filter((id) => !drawn?.has(id)));
     const { drawn = new Map() } = is;
     const { drawn: before = new Map() } = was;
-    const sides = {
-      is: {
-        ...(await canvas.store.sinceCame({ ...last, canvas: before })),
-        drawing: is.drawing,
-        drawn,
-        gone:    await goneFrom(canvas, drawn),
-      },
-      was: {
-        corners: was.corners,
-        drawing: was.drawing,
-        drawn:   before,
-        gone:    await goneFrom(old, before),
-      },
-    };
-    await canvas.comments.tellAnew((had, highest) =>
-      Promise.resolve(joinLines({ had, lines }, highest, sides)),
+    await canvas.store.keepAbove(was.given);
+
+    return canvas.comments.takeIn(
+      carried(lines, comments, {
+        is:  { ...is, drawn },
+        was: { ...was, drawn: before },
+      }),
     );
   };
 

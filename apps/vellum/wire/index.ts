@@ -38,6 +38,7 @@ export {
   resolve,
   signAddressOf,
   signsOf,
+  spokenOf,
 } from './address.ts';
 export {
   addedPicture,

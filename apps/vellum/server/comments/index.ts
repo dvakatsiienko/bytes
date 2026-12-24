@@ -15,6 +15,6 @@ export {
   unsentOf,
   writeComments,
 } from './comment-file.ts';
-export { arrivalOf, doneBy, nextNumber } from './comment-log.ts';
+export { arrivalOf, doneBy } from './comment-log.ts';
 export { openCommentPictures, commentPictureIn } from './comment-pictures.ts';
 export type { CommentPictures } from './comment-pictures.ts';

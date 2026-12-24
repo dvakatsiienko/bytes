@@ -238,10 +238,13 @@ export const handoversOf = (
   known: readonly string[] | undefined,
 ) => {
   const done = new Set(
-    known ??
-      messages.flatMap((line) =>
-        line.kind === 'printed' ? [ line.handover ] : [],
-      ),
+    messages
+      .flatMap((line) =>
+        line.kind === 'printed' && (!known || line.isOfOldName)
+          ? [ line.handover ]
+          : [],
+      )
+      .concat(known ?? []),
   );
 
   const all = messages.flatMap((line) =>

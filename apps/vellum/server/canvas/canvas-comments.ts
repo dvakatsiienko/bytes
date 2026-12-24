@@ -39,7 +39,6 @@ import {
   doneBy,
   handoversOf,
   markPrinted,
-  nextNumber,
   openCommentPictures,
   readComments,
   readHandover,
@@ -200,19 +199,18 @@ export const openCanvasComments = (
           );
         }
       }),
-    /** all its lines told anew, by what they are and the highest number in them */
-    tellAnew: (make: (lines: string, highest: number) => Promise<string>) =>
+    /** the lines of another drawing, whole, for one on which nobody said a word yet; false when somebody did */
+    takeIn: (text: string) =>
       inTurn(async () => {
-        const { broken, messages } = await readLog(path);
-        const text = await make(
-          existsSync(path) ? await readFile(path, 'utf8') : '',
-          nextNumber(messages, broken.length) - 1,
-        );
+        const had = existsSync(path) ? await readFile(path, 'utf8') : '';
+        if (had.trim() !== '') return false;
         await mkdir(dirname(path), { recursive: true });
         await writeWhole(path, text);
+
+        return true;
       }),
     view: async (now: Drawn): Promise<CanvasComments> => {
-      const { broken, comments, messages } = await inTurn(() => readLog(path));
+      const { broken, comments, messages } = await turns(() => readLog(path));
       const last = messages.findLast((line) => line.kind === 'sent');
       const { parts } = await drawnByHim({ from: toldEdits(messages) });
       const shown = [ ...comments.values() ].filter(
@@ -428,7 +426,7 @@ export const spotFrom = (
 };
 
 /** an empty spot goes where the part it held to went; once that one is gone it stands where it was last, and that is told */
-export const holdTo = (
+const holdTo = (
   spot: CanvasSpot,
   near: Comment[ 'near' ],
   canvas: Canvas,

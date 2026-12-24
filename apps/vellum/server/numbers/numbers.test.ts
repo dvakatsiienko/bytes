@@ -210,7 +210,7 @@ describe('the hidden numbers', () => {
     ).toBe(before);
   });
 
-  it('go with a picture’s file, and never to another picture in its place', () => {
+  it('stay on a picture that is the same to the letter beside the same words, and go to no other one', () => {
     const page = (inside: string) =>
       `<body>${ header }${ work(inside) }${ footer }</body>`;
     const rewritten = (was: string, is: string) => {
@@ -244,23 +244,40 @@ describe('the hidden numbers', () => {
     };
     expect(
       rewritten(
-        '<h2>Team</h2><img src="ann.png"><b>and</b><img src="bob.png">',
-        '<h2>Team</h2><img class="q" src="bob.png"><b>and</b><img class="q" src="ann.png">',
+        '<h2>Team</h2><img src="ann.png"><img src="bob.png"><b>and</b><img src="cat.png">',
+        '<h2 class="q">Team</h2><img src="bob.png"><img src="ann.png"><b>and</b><img class="q" src="cat.png">',
       ),
-    ).toEqual({ 'ann.png': 'ann.png', 'bob.png': 'bob.png' });
+    ).toEqual({
+      'ann.png': 'ann.png',
+      'bob.png': 'bob.png',
+      'cat.png': 'gone',
+    });
+    // the one tick of a flat list went to the next line, and one of a card to the next card
+    expect(
+      rewritten(
+        '<b>Monday</b><img src="tick.png"><b>Tuesday</b><b>Friday</b>',
+        '<b>Monday</b><b>Tuesday</b><img src="tick.png"><b>Friday</b>',
+      ),
+    ).toEqual({ 'tick.png': 'gone' });
+    expect(
+      rewritten(
+        '<div><b>Basic plan</b><img src="tick.png"></div><div><b>Large plan</b></div>',
+        '<div><b>Basic plan</b></div><div><b>Large plan</b><img src="tick.png"></div>',
+      ),
+    ).toEqual({ 'tick.png': 'gone' });
     expect(
       rewritten(
         '<h2>Chart</h2><img src="cat.png"><p>words here</p>',
         '<h2>Chart</h2><img src="sales.png"><p>words here</p>',
       ),
     ).toEqual({ 'cat.png': 'gone' });
-    // a script that gives it a frame takes nothing from what stands beside it
+    // in a frame that nobody knows it may be another one, and that takes nothing from what stands beside it
     expect(
       rewritten(
         '<img src="hero.png"><h2 class="a">Our selected work</h2>',
         '<figure><img class="q" src="hero.png"></figure><h2 class="t">Our selected work</h2>',
       ),
-    ).toEqual({ 'hero.png': 'hero.png' });
+    ).toEqual({ 'hero.png': 'gone' });
     // nobody can tell a new version of it from another picture with a name like it
     expect(
       rewritten(
@@ -302,10 +319,32 @@ describe('the hidden numbers', () => {
       { 'Buy the whole plan': 'Buy the whole plan', 'Other one': 'Other one' },
     ],
     [
-      'to the one icon of a box with no words, under a label nobody had',
+      'to a strip of pictures that lost one of three, and to no strip under another background',
+      '<div title="logos"><img src="a.svg"><img src="b.svg"><img src="c.svg"></div><b>and</b><div title="hero" style="background:url(cat.png)"><i></i></div>',
+      '<div title="logos"><img src="a.svg"><img src="b.svg"><img src="d.svg"></div><b>and</b><div title="hero" style="background:url(dog.png)"><i></i></div>',
+      { and: 'and', hero: undefined, logos: 'logos' },
+    ],
+    [
+      'to neither of two buttons with other icons, the first gone and a new one last',
+      '<div><button title="cut"><i class="cut"></i></button><button title="copy"><i class="copy"></i></button></div>',
+      '<div class="q"><button class="q" title="copy"><i class="copy q"></i></button><button class="q" title="paste"><i class="paste q"></i></button></div>',
+      { copy: undefined, cut: undefined },
+    ],
+    [
+      'to the row with the same words, though its picture went to the next row',
+      '<div><b>Why us of all</b><svg title="v"><path d="v"/></svg></div><div><b>How much is it</b></div>',
+      '<div><b>Why us of all</b></div><div><b>How much is it</b><svg class="q" title="v"><path d="v"/></svg></div>',
+      {
+        'How much is it': 'How much is it',
+        v:                undefined,
+        'Why us of all':  'Why us of all',
+      },
+    ],
+    [
+      'to no icon under another label, though it is the only one there',
       '<div><i title="Delete"></i></div>',
       '<div class="q"><i class="q" title="Export"></i></div>',
-      { Delete: 'Export' },
+      { Delete: undefined },
     ],
     [
       'to neither of two pictures of one file that changed places',
@@ -320,10 +359,10 @@ describe('the hidden numbers', () => {
       { and: 'and', 'hero-1': undefined, 'hero-2': undefined },
     ],
     [
-      'with the drawing of an icon that changed places',
+      'with the drawing of an icon that changed places, unless that is drawn anew too',
       '<svg aria-label="cut"><path d="M1"/></svg><b>and</b><svg aria-label="copy"><path d="M2"/></svg>',
-      '<svg class="q" aria-label="copy"><path d="M2"/></svg><b>and</b><svg class="q" aria-label="cut"><path d="M1"/></svg>',
-      { and: 'and', copy: 'copy', cut: 'cut' },
+      '<svg aria-label="copy"><path d="M2"/></svg><b>and</b><svg class="q" aria-label="cut"><path d="M1"/></svg>',
+      { and: 'and', copy: undefined, cut: undefined },
     ],
   ])('go %s', (_what, was, is, pairs) => {
     const before = numberBoard(
@@ -361,7 +400,7 @@ describe('the hidden numbers', () => {
       Array.from(
         { length: 250 },
         (_, index) =>
-          `<tr class="${ look }"><td class="${ look }">Town ${ index }</td><td class="${ look }">${ index % 2 ? '✓' : '' }</td></tr>`,
+          `<tr class="${ look }"><td class="${ look }">Town ${ index }</td><td>${ index % 2 ? '✓' : '' }</td></tr>`,
       ).join('');
     const page = (inside: string) =>
       `<body>${ header }${ work(`<table>${ inside }</table>`) }${ footer }</body>`;
