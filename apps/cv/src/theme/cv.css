@@ -1,0 +1,401 @@
+@layer components {
+  /* the cv is drawn in paper points: --pt is one of them on a screen, and a part that reads smaller sets its own */
+  .part-cv {
+    --pt: 1.92px;
+  }
+
+  .part-job,
+  .part-prose {
+    @variant narrow {
+      --pt: 1.8133px;
+    }
+  }
+
+  .part-job {
+    @variant column {
+      --pt: 1.7333px;
+    }
+  }
+
+  .part-cv a:not(.part-key) {
+    color: var(--link);
+    transition: color 0.12s ease-out;
+
+    @media (hover: hover) {
+      &:hover {
+        color: var(--link-hover);
+      }
+    }
+
+    &:focus-visible {
+      border-radius: 2px;
+      outline-offset: 2px;
+    }
+
+    /* a finger's height */
+    @variant column {
+      padding-block: calc(7 * var(--pt));
+    }
+  }
+
+  /* a new chapter of a column: its groove runs the column's width */
+  .part-chapter {
+    position: relative;
+    font-size: 15px;
+    line-height: 1;
+    font-weight: 600;
+
+    section + section > & {
+      margin-top: var(--air-over, 88px);
+
+      &::before {
+        position: absolute;
+        inset: calc(-1 * var(--air-under, 39px)) 0 auto;
+        height: 2px;
+        background: var(--groove);
+        content: '';
+      }
+    }
+  }
+
+  /* one place he worked at: who, what, when, then what he did there */
+  .part-job {
+    font-size: calc(9.4 * var(--pt));
+    line-height: 1.52;
+
+    [data-side='right'] > section > & {
+      font-size: calc(8.4 * var(--pt));
+      line-height: 1.5;
+    }
+
+    margin-top: calc(15 * var(--pt));
+
+    [data-side='right'] .part-chapter + & {
+      margin-top: calc(9 * var(--pt));
+    }
+
+    & + & {
+      padding-top: calc(15 * var(--pt));
+      border-top: 1px solid var(--split);
+    }
+
+    & .part-bullets li + li {
+      margin-top: calc(3 * var(--pt));
+    }
+
+    & .part-badges {
+      margin-top: calc(9 * var(--pt));
+    }
+  }
+
+  .part-job-head {
+    display: flex;
+    align-items: center;
+    gap: calc(6 * var(--pt));
+
+    &[data-many] {
+      align-items: flex-start;
+    }
+
+    [data-side='main'] & {
+      @variant column {
+        display: grid;
+        grid-template-columns: auto minmax(0, 1fr);
+        gap: calc(7 * var(--pt)) calc(6 * var(--pt));
+      }
+    }
+
+    /* the narrow column gives the date a line of its own */
+    [data-side='right'] & {
+      flex-wrap: wrap;
+      gap: calc(5 * var(--pt));
+    }
+  }
+
+  .part-job-name {
+    min-width: 0;
+    font-size: calc(9.4 * var(--pt));
+    line-height: 1.3;
+    font-weight: 400;
+    text-wrap: pretty;
+
+    &[data-big] {
+      font-size: calc(9.8 * var(--pt));
+    }
+
+    & b {
+      font-weight: 700;
+    }
+
+    & i {
+      padding-inline: var(--pt);
+      color: var(--slash);
+      font-style: normal;
+    }
+
+    [data-many] > & {
+      line-height: 1.75;
+    }
+
+    [data-side='right'] & {
+      flex: 1;
+      font-size: calc(8.4 * var(--pt));
+      line-height: 1.35;
+    }
+
+    [data-side='main'] & {
+      @variant column {
+        &:first-child {
+          grid-column: 1 / -1;
+        }
+
+        /* the company, and under it the role */
+        & i {
+          display: block;
+          height: 0;
+          overflow: hidden;
+        }
+      }
+    }
+  }
+
+  /* dates, and a light after them. the running job's are cut into the plate and lit */
+  .part-date {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    gap: calc(5 * var(--pt));
+    margin-left: auto;
+    font-size: calc(9 * var(--pt));
+    line-height: 1;
+    font-weight: 700;
+    white-space: nowrap;
+
+    &::after {
+      flex: none;
+      width: calc(2.5 * var(--pt));
+      height: calc(10 * var(--pt));
+      border-radius: calc(1.25 * var(--pt));
+      background: var(--red);
+      content: '';
+    }
+
+    &[data-now] {
+      margin-block: calc(-3 * var(--pt));
+      padding: calc(3 * var(--pt)) 0 calc(3 * var(--pt)) calc(6 * var(--pt));
+      border-radius: calc(4 * var(--pt)) calc(1.25 * var(--pt))
+        calc(1.25 * var(--pt)) calc(4 * var(--pt));
+      background: var(--date);
+      box-shadow: var(--date-in);
+
+      &::after {
+        background: var(--date-lit);
+        box-shadow: var(--date-light);
+      }
+    }
+
+    [data-many] > & {
+      height: calc(12.7 * var(--pt));
+    }
+
+    [data-side='main'] & {
+      @variant column {
+        grid-row: 1;
+        grid-column: 1 / -1;
+        justify-self: start;
+        height: auto;
+        margin-left: 0;
+
+        &::after {
+          order: -1;
+        }
+
+        &[data-now] {
+          padding: calc(3 * var(--pt)) calc(6 * var(--pt)) calc(3 * var(--pt)) 0;
+          border-radius: calc(1.25 * var(--pt)) calc(4 * var(--pt))
+            calc(4 * var(--pt)) calc(1.25 * var(--pt));
+        }
+      }
+    }
+
+    [data-side='right'] & {
+      order: -1;
+      width: 100%;
+      margin: 0;
+
+      &::after {
+        display: none;
+      }
+    }
+  }
+
+  .part-bullets li {
+    padding-left: calc(10 * var(--pt));
+    background: var(--bullet) 0 calc((1lh - 4.6 * var(--pt)) / 2) /
+      calc(4.5 * var(--pt)) calc(4.6 * var(--pt)) no-repeat;
+    text-wrap: pretty;
+  }
+
+  .part-note {
+    margin-top: calc(2.5 * var(--pt));
+    color: var(--quiet);
+    text-wrap: pretty;
+  }
+
+  /* a tool, and the light of its kind. whole pixels at every size of the text around it */
+  .part-badges {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 7px 6px;
+    margin-left: 1px;
+  }
+
+  .part-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    height: 24px;
+    padding: 0 10px 0 9px;
+    border-radius: 7px;
+    font-size: 14px;
+    line-height: 1;
+    font-weight: 600;
+    letter-spacing: 0.002em;
+    white-space: nowrap;
+    background: var(--badge);
+    box-shadow: var(--badge-up);
+
+    @supports (width: calc-size(max-content, round(up, size, 1px))) {
+      width: calc-size(max-content, round(up, size, 1px));
+    }
+
+    @supports (corner-shape: squircle) {
+      border-radius: 10px;
+      corner-shape: squircle;
+    }
+
+    &::before {
+      flex: none;
+      width: 4px;
+      height: 12px;
+      border-radius: 2px;
+      background:
+        linear-gradient(rgba(255, 255, 255, 0.26), transparent 70%),
+        var(--light, var(--badge-other));
+      content: '';
+    }
+  }
+
+  /* a company's picture. the wide ones carry their own shape and stand on the plate itself */
+  .part-logo {
+    flex: none;
+    width: calc(14.74 * var(--pt));
+    height: calc(14.74 * var(--pt));
+    border: 1px solid rgba(23, 23, 26, 0.14);
+    border-radius: calc(3.118 * var(--pt));
+    overflow: hidden;
+    isolation: isolate;
+    background: #f1f0ec;
+
+    & img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    &[data-look='black'],
+    &[data-look='bare'] {
+      border: 0;
+    }
+
+    &:has(img[src*='dan-it']) {
+      width: calc(24.38 * var(--pt));
+    }
+
+    &:has(img[src*='buki']) {
+      width: calc(11.9 * var(--pt));
+    }
+
+    &:has(img[src*='qa-startup']) {
+      width: calc(26.08 * var(--pt));
+      height: calc(15.31 * var(--pt));
+    }
+
+    &[data-look='bare'] {
+      border-radius: calc(1.7 * var(--pt));
+      background: none;
+
+      & img {
+        object-fit: contain;
+      }
+    }
+
+    @variant dark {
+      border: 0;
+
+      /* a black logo becomes graphite, the plate's own material: its white part stays white */
+      &[data-look='black'] {
+        background: #36363b;
+
+        & img {
+          mix-blend-mode: lighten;
+        }
+      }
+
+      &[data-look='bare'] img[src$='.svg'] {
+        filter: invert(0.945);
+      }
+
+      /* drawn for paper: on the dark plate it brings its own */
+      &[data-look='bare']:has(img[src*='qa-startup']) {
+        width: calc(26.65 * var(--pt));
+        height: calc(17 * var(--pt));
+        padding: calc(1.5 * var(--pt)) calc(2.4 * var(--pt));
+        border-radius: calc(2.835 * var(--pt));
+        background: var(--ink);
+      }
+    }
+  }
+
+  .part-job-name .part-logo {
+    display: inline-block;
+    margin: calc(-2.268 * var(--pt)) calc(3 * var(--pt)) calc(-1.7 * var(--pt))
+      0;
+    vertical-align: middle;
+
+    b ~ & {
+      margin-left: calc(3.5 * var(--pt));
+    }
+  }
+
+  .part-address-line {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: calc(5 * var(--pt));
+
+    & svg {
+      flex: none;
+      width: calc(9.354 * var(--pt));
+      height: calc(9.354 * var(--pt));
+      overflow: visible;
+    }
+
+    & a:not(.part-key) {
+      margin-block: calc(-3 * var(--pt));
+      padding-block: calc(3 * var(--pt));
+    }
+
+    /* one column: the icon first, a finger's height */
+    @variant column {
+      flex-direction: row-reverse;
+      gap: calc(7 * var(--pt));
+      height: 44.64px;
+
+      & a:not(.part-key) {
+        margin-block: calc(-9 * var(--pt));
+        padding-block: calc(9 * var(--pt));
+      }
+    }
+  }
+}

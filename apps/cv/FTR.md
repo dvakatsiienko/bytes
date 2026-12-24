@@ -39,7 +39,15 @@
 
 ## /cv — the CV
 
-- 🧭 the whole CV, from the same content file
+- ✅ the whole CV on one plate, every word from the content file
+  - given a wide window, then the jobs stand left and the facts, skills, strengths, first jobs and schools right; under 940 px they are one column, the jobs first
+  - given a screen reader, then Experience is one piece and the right column comes after it
+  - decision: one client's name stays off the site until dima says so, so that line differs from the board
+- ✅ a job says who, what and when in its first line
+  - then the running job's dates are cut into the plate with a light on, and past ones are not
+- ✅ a tool's badge carries the light of its kind, eight kinds and a grey one
+- ✅ a link in the CV opens beside it, so the CV stays open
+- ✅ a print from the browser is light, with no bar, and no job is torn between two sheets
 
 ## any other address
 

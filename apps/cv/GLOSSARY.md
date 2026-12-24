@@ -40,9 +40,17 @@ _Avoid_: tabs, slider
 The black disc behind the words of the display. Each app is one track of it.
 _Avoid_: vinyl, disc
 
+**Chapter**:
+One titled part of the CV; a groove across its column opens it.
+_Avoid_: section, block
+
+**Badge**:
+A tool's name with the light of its kind.
+_Avoid_: chip, tag
+
 **Status**:
 The light with «Open to a new project» beside it.
-_Avoid_: badge
+_Avoid_: badge, pill
 
 **Content file**:
 `src/content.ts`: every word of the site and its pdf, written by a script and never by hand.

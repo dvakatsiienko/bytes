@@ -3,6 +3,16 @@
 @import './frame.css';
 @import './parts.css';
 @import './display.css';
+@import './cv.css';
+
+/* paper is light: nothing of the dark theme reaches it */
+@custom-variant dark {
+  @media screen {
+    &:is(.dark *) {
+      @slot;
+    }
+  }
+}
 
 /* the page's own width decides, as on the boards. a later variant wins over an earlier one */
 @custom-variant tight {
@@ -102,6 +112,15 @@
 
   .part-cut {
     margin-block: 28px 4px;
+  }
+
+  .part-job,
+  .part-badges {
+    break-inside: avoid;
+  }
+
+  h2 {
+    break-after: avoid;
   }
 
   .part-address[data-look='red'] a {

@@ -9,7 +9,7 @@
 
 - `src/content.ts` is written by `bun run content:write` from dima's private cv source on this mac, never by hand;
   `bun run content:check` (also a pre-push job) is red when it is behind. a new field starts in `script/content-schema.ts`
-- styles: `src/theme/tokens.css` names every colour and material once, light then dark; `frame.css`, `parts.css` and
+- styles: `src/theme/tokens.css` names every colour and material once, light then dark; `frame.css`, `parts.css`, `cv.css` and
   `display.css` draw the parts as `part-*` classes; layout is tailwind in the components
 - widths go by the page, never the window: `body` is the container `fit`, and `site.css` names its steps (`tight`,
   `narrow`, `column`, `tablet`, `phone`). a later one wins over an earlier one

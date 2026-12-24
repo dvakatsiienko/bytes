@@ -1,7 +1,7 @@
 /**
  * the site's words, from dima's private files on this mac into `src/content.ts`.
  *   node script/content.ts write   makes the file anew
- *   node script/content.ts check   exit 1 when it is behind its source, holds an unlisted field, or a hidden name is in the repo
+ *   node script/content.ts check   exit 1 when it is behind its source, holds an unlisted field, lacks a picture, or a hidden name is in the repo
  * a machine without the source has nothing to compare: `check` says so and passes.
  */
 import { execFileSync, spawnSync } from 'node:child_process';
@@ -75,6 +75,18 @@ export const content: Content = ${ JSON.stringify(fresh, null, 2) };
   if (git('diff', '--name-only', 'HEAD', '--', TARGET)) {
     problems.push('src/content.ts is written and not committed');
   }
+  const pictures = [
+    ...fresh.experience.flatMap((job) => job.logos ?? []),
+    ...fresh.earlier.flatMap((job) => job.logos ?? []),
+    ...fresh.education.flatMap((school) => school.logos ?? []),
+  ].map((file) => `logos/${ file }`);
+
+  for (const file of [
+    ...pictures,
+    ...fresh.languages.map((language) => `flags/${ language.flag }`),
+  ])
+    if (!existsSync(join(APP, 'public', file)))
+      problems.push(`public/${ file } is missing: copy it from the cv source`);
   const { site_hides } = sourceSchema.parse(rawSource);
 
   for (const word of site_hides.flatMap((hide) => hide.words)) {
