@@ -9,7 +9,14 @@ import {
   resizeTo,
 } from '../../layout/index.ts';
 import type { Highest, Hold, Route } from '../../layout/index.ts';
-import { DIMA, isArrow, isLevel, isPlaced, kindOf } from '../../wire/index.ts';
+import {
+  canvasHome,
+  DIMA,
+  isArrow,
+  isLevel,
+  isPlaced,
+  kindOf,
+} from '../../wire/index.ts';
 import type { CanvasPart, CanvasView } from '../../wire/index.ts';
 import { editDrawing } from '@/canvas/client.ts';
 import { wayBetween } from '@/canvas/draw-arrow.ts';
@@ -26,6 +33,7 @@ import type { Writing } from '@/canvas/use-writing.ts';
 import { READABLE } from '@/canvas/view.ts';
 import type { Drawn } from '@/canvas/view.ts';
 import type { Rect } from '@/geometry';
+import { outboxNow, refusedBefore, throwAway } from '@/outbox';
 
 /**
  * What becomes of the words he types in a part once he leaves their line: a new shape and its first words are one edit, and so
@@ -111,7 +119,8 @@ export const usePartLine = (given: Given) => {
   };
   const saveOld = (id: string, part: CanvasPart, text: string, key: string) => {
     // nobody would find a text with no words again
-    if (text === '' && kindOf(id) === 'text') return given.onEmptied(id);
+    if (text === '' && kindOf(id) === 'text')
+      return given.onEmptied(id, part.text ?? '');
     const size = sizeWith(file, id, part, text);
     const set = {
       text: text === '' && isArrow(part) ? null : text,
@@ -133,6 +142,17 @@ export const usePartLine = (given: Given) => {
     );
   };
 
+  const end = () => {
+    const { text, to } = writing.now() ?? {};
+    if (to?.is === 'old' && text !== to.was)
+      for (const press of refusedBefore(
+        outboxNow().presses,
+        canvasHome(name),
+        to,
+      ))
+        throwAway(press);
+    writing.end();
+  };
   const leave = (isByKey: boolean) => {
     const typed = writing.now();
     if (!typed) return;
@@ -156,7 +176,7 @@ export const usePartLine = (given: Given) => {
       if (askOf(typed, file)) return;
       if (part && text !== (part.text ?? '')) saveOld(to.part, part, text, key);
     }
-    writing.end();
+    end();
     if (isByKey) given.toDesk();
   };
   const ask = draft && askOf(draft, file);
@@ -221,7 +241,7 @@ export const usePartLine = (given: Given) => {
             ? {
                 drop:   'let them go',
                 keep:   'put them into a new one',
-                onDrop: writing.end,
+                onDrop: end,
                 onKeep: () => {
                   const { key, text, to } = draft;
                   const kind = to.is === 'old' ? kindOf(to.part) : 'arrow';
@@ -235,7 +255,7 @@ export const usePartLine = (given: Given) => {
                     rect,
                     true,
                   );
-                  writing.end();
+                  end();
                   given.toDesk();
                 },
                 says:
@@ -247,13 +267,13 @@ export const usePartLine = (given: Given) => {
               ? {
                   drop:   'take those',
                   keep:   'keep mine',
-                  onDrop: writing.end,
+                  onDrop: end,
                   onKeep: () => {
                     const { key, text, to } = draft;
                     const part = partOf(draft, file);
                     if (to.is !== 'old' || !part) return;
                     saveOld(to.part, part, text.trimEnd(), key);
-                    writing.end();
+                    end();
                     given.toDesk();
                   },
                   says: `its words were changed while you typed: «${ partOf(draft, file)?.text ?? '' }»`,
@@ -262,7 +282,7 @@ export const usePartLine = (given: Given) => {
                 ? {
                     drop:   'let them go',
                     keep:   'try again',
-                    onDrop: writing.end,
+                    onDrop: end,
                     onKeep: () => {
                       writing.change({ refused: undefined });
                       leave(true);
@@ -274,9 +294,10 @@ export const usePartLine = (given: Given) => {
           draft.to.is === 'old'
             ? `words of the ${ kindOf(draft.to.part) }`
             : `words of the new ${ lookOf(draft, given) }`,
-        look: lookOf(draft, given),
+        isQuiet: draft.refused !== undefined,
+        look:    lookOf(draft, given),
         rect,
-        text: draft.text,
+        text:    draft.text,
       },
   };
 };
@@ -440,12 +461,12 @@ interface Given {
   drawn:     Drawn;
   file:      Parts;
   highest:   Highest;
-  /** he has a part in his hand, or a tool: no line opens by itself */
+  /** he has a part in his hand, a tool, the comment pointer or a running board: no line opens by itself */
   isBusy:    boolean;
   name:      string;
   newArrow:  ReturnType<typeof useNewArrow>;
   /** he took the last word out of a text */
-  onEmptied: (id: string) => void;
+  onEmptied: (id: string, was: string) => void;
   /** the shape he made last is in the file */
   onMade:    (id: string) => void;
   open:      ReadonlySet<string>;

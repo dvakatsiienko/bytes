@@ -134,6 +134,10 @@ it('lands with no mark over its own words and over untouched ones alone', async 
     is:  'refused',
     why: 'b2 was changed since: now it says «hers anew»',
   });
+  // nor does a text he emptied take her words along
+  expect(
+    await by('dima', { does: 'delete', part: 'b2', was: 'his' }),
+  ).toMatchObject({ is: 'refused' });
   expect(
     await by('dima', { ...say('b2', 'his too'), was: 'hers anew' } as Asked),
   ).toMatchObject({ is: 'saved' });

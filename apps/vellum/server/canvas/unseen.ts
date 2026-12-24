@@ -29,9 +29,13 @@ export const whyUnseen = async (
   changes: readonly Change[],
   { log, partsOtherThan }: History,
 ): Promise<string | undefined> => {
-  if (asked.does === 'change' && asked.was !== undefined) {
+  if (
+    (asked.does === 'change' || asked.does === 'delete') &&
+    asked.was !== undefined
+  ) {
     const { text = '' } = canvas.get(asked.part) ?? {};
-    if (text !== asked.was && text !== (asked.set.text ?? ''))
+    const his = asked.does === 'change' ? asked.set.text : null;
+    if (text !== asked.was && text !== (his ?? ''))
       return `${ asked.part } was changed since: now it says «${ oneLine(text, 80) }»`;
   }
   // his hand wins; his words say themselves what they go over

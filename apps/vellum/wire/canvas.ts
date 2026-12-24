@@ -168,7 +168,13 @@ export const canvasEdit = z.discriminatedUnion('does', [
     side:   z.enum(SIDES),
     size:   placed.size,
   }),
-  z.object({ ...seen, does: z.literal('delete'), part: partId }),
+  z.object({
+    ...seen,
+    does: z.literal('delete'),
+    part: partId,
+    /** the words he saw as he emptied it */
+    was:  z.string().optional(),
+  }),
   /** lays the whole canvas out anew, or one section, round what is pinned */
   z.object({ ...asked, does: z.literal('tidy'), part: sectionId.optional() }),
   /** draws a parts file into one level, whole or not at all; a name in it that is an id of that level means that part */

@@ -5,7 +5,7 @@ import { stepKeysOf } from '@/outbox/steps-behind.ts';
 export const isRefusedWords = (press: Press) =>
   press.refused !== undefined && Boolean(wordsIn(press)?.text.trim());
 
-/** the first of them on this drawing, once all he wrote there is answered; several on one part are one: his last words, over what he saw first */
+/** the first of them on this drawing, once all he wrote there is answered; several of them, each written over the one before, are one: his last words, over what he saw first */
 export const refusedWords = (
   presses: readonly Press[],
   home: string,
@@ -17,15 +17,10 @@ export const refusedWords = (
     const first = wordsIn(press);
     if (!first) continue;
     const { to } = first;
-    const all =
-      to.is === 'old'
-        ? mine.filter((one) => {
-            const words = wordsIn(one);
-
-            return words?.to.is === 'old' && words.to.part === to.part;
-          })
-        : [ press ];
+    let all: readonly Press[] =
+      to.is === 'old' ? onPart(mine, to.part) : [ press ];
     if (all.some(({ refused }) => refused === undefined)) continue;
+    if (to.is === 'old') all = chainFrom(all, press);
     const last = all.at(-1) ?? press;
     // he cleared them later on: that alone is told
     if (!isRefusedWords(last)) return { presses: all.slice(0, -1) };
@@ -47,6 +42,48 @@ export const refusedWords = (
   }
 
   return undefined;
+};
+
+/** the refused ones that the words he wrote now were built on: he has gone past them */
+export const refusedBefore = (
+  presses: readonly Press[],
+  home: string,
+  { part, was }: { part: string; was: string },
+): readonly Press[] => {
+  const before: Press[] = [];
+  let seen = was;
+
+  for (const press of onPart(
+    presses.filter(({ job }) => job === home),
+    part,
+  ).toReversed()) {
+    const words = wordsIn(press);
+    if (press.refused === undefined || words?.text !== seen) continue;
+    before.push(press);
+    if (words.to.is === 'old') seen = words.to.was;
+  }
+
+  return before;
+};
+
+const onPart = (presses: readonly Press[], part: string) =>
+  presses.filter((one) => {
+    const words = wordsIn(one);
+
+    return words?.to.is === 'old' && words.to.part === part;
+  });
+/** this one, and each that was written over the one before it */
+const chainFrom = (presses: readonly Press[], first: Press) => {
+  const chain = [ first ];
+
+  for (const press of presses.slice(presses.indexOf(first) + 1)) {
+    const words = wordsIn(press);
+    const last = chain.at(-1);
+    if (last && words?.to.is === 'old' && words.to.was === wordsIn(last)?.text)
+      chain.push(press);
+  }
+
+  return chain;
 };
 
 const wordsIn = (press: Press): { text: string; to: To } | undefined => {

@@ -384,7 +384,12 @@ const refused = async () => {
     await write();
     await rest(300);
 
-    for (const one of agent) await edit(one);
+    for (const one of agent) {
+      const said = JSON.stringify(await edit(one));
+      // he had it last: the agent reads it and goes on by the mark it is told
+      const { saw } = /now it is \w+~(?<saw>\w+)/u.exec(said)?.groups ?? {};
+      if (saw) await edit({ ...one, saw });
+    }
     room.ab('network', 'unroute', '**/edit');
   };
   const asked = () => until(line, (is) => is !== null && is.asks !== '');
@@ -403,9 +408,11 @@ const refused = async () => {
   await pressIn('put them into a new one');
   await settled();
   check(
-    'an agent deletes the part before his words get there: they stand in the line again, a reload too, and go into a new one',
+    'an agent deletes the part before his words get there: they stand in the line again, with no key of his taken, a reload too, and go into a new one',
     gone?.text === 'where you are now, mine' &&
       gone.asks.includes('was deleted') &&
+      // his next key may be for something else
+      !gone.isFocus &&
       !said.includes('not done') &&
       again?.text === gone.text &&
       (await withWords('where you are now, mine')).length === 1 &&
@@ -490,6 +497,46 @@ const refused = async () => {
     { homeless, landed },
   );
 
+  // his second words, still in the line, were built on ones that are refused
+  await late(async () => {
+    await reword(circle, ' b');
+    await double(middle((await look()).parts[ circle ]));
+    await until(line, (is) => is !== null);
+    await type(' c');
+  }, [{ does: 'change', part: circle, set: { text: 'x' } }]);
+  const over = await asked();
+  await pressIn('keep mine');
+  await settled();
+  await rest(1300);
+  const older = await line();
+  check(
+    'he goes on in words that are refused meanwhile: once the newer ones are kept the older never come back',
+    over?.asks.includes('«x»') &&
+      older === null &&
+      (await filed())[ circle ].text === 'the agent’s, mine too b c',
+    { older, over, text: (await filed())[ circle ].text },
+  );
+
+  const empty = async () => {
+    await until(line, (is) => is !== null);
+    await hand.js(() =>
+      document.querySelector('[data-typed] textarea').select(),
+    );
+    await tap('Backspace');
+  };
+  await late(async () => {
+    await double(middle((await open()).parts[ text ]));
+    await empty();
+    await tap('Escape');
+  }, [{ does: 'change', part: text, set: { text: 'new by clio' } }]);
+  const told = await until(notices, (is) => is.includes('not done'));
+  check(
+    'he empties a text that an agent reworded: her words stay, and it is said',
+    told.includes('now it says «new by clio»') &&
+      (await filed())[ text ]?.text === 'new by clio',
+    told,
+  );
+
   // he empties a text and goes Back with its line open
   const now = await open();
   await hand.js(() => {
@@ -500,9 +547,7 @@ const refused = async () => {
   });
   await settled();
   await double(middle(now.parts[ text ]));
-  await until(line, (is) => is !== null);
-  await hand.js(() => document.querySelector('[data-typed] textarea').select());
-  await tap('Backspace');
+  await empty();
   await hand.js(() => history.back());
   await rest(600);
   const path = await hand.js(() => location.pathname);

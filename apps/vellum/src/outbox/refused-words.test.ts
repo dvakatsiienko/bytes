@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest';
 
 import type { Press } from '@/outbox/outbox.ts';
-import { refusedWords } from '@/outbox/refused-words.ts';
+import { refusedBefore, refusedWords } from '@/outbox/refused-words.ts';
 
 const press = (place: number, body: object, more: object = {}) =>
   ({
@@ -42,6 +42,15 @@ it('gives his last words back over what he saw first, once all he wrote there is
   expect(of(one, press(2, reword('C', 'B'), { refused: undefined }))).toBe(
     undefined,
   );
+  // one he wrote over an agent's words is no word on the one before: each comes by itself
+  const apart = press(2, reword('Y', 'X'));
+  expect(of(one, apart)).toMatchObject({ gone: '1', words: { text: 'B' } });
+  // and what he wrote over a refused one takes that one along, once he is done with it
+  const goneBy = (was: string) =>
+    refusedBefore([ one, two, apart ], 'canvas/map', { part: 'b4', was })
+      .map(({ place }) => place)
+      .join(' ');
+  expect([ 'C', 'B', 'X', 'Y' ].map(goneBy)).toEqual([ '2 1', '1', '', '2' ]);
   // cleared later on: nothing comes back, and that one is told
   expect(of(one, press(2, reword(null, 'B')))).toEqual({ gone: '1' });
   expect(of(press(1, reword(null, 'A')))).toBe(undefined);

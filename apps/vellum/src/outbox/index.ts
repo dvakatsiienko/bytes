@@ -23,6 +23,10 @@ export type { JobInForce } from './in-force.ts';
 export { UnsavedPresses, unsavedOf } from './unsaved-presses';
 export { isStep, stepKeysOf } from './steps-behind.ts';
 export { partsEdited } from './parts-in-force.ts';
-export { isRefusedWords, refusedWords } from './refused-words.ts';
+export {
+  isRefusedWords,
+  refusedBefore,
+  refusedWords,
+} from './refused-words.ts';
 export type { To } from './refused-words.ts';
 export type { Press } from './outbox.ts';

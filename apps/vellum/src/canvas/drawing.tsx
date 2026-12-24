@@ -557,10 +557,10 @@ export const Drawing = (props: DrawingProps) => {
     drawn,
     file,
     highest:   props.given ?? {},
-    isBusy:    held !== undefined || tool !== undefined,
+    isBusy:    [ awake, held, props.onPoint, tool ].some(Boolean),
     name,
     newArrow,
-    onEmptied: (id) => removePart(id),
+    onEmptied: (id, was) => removePart(id, was),
     onMade:    (id) => {
       if (props.onPoint) return;
       putRef.current = id;
@@ -654,7 +654,7 @@ export const Drawing = (props: DrawingProps) => {
   const remove = () => {
     if (selected !== undefined && file.has(selected)) removePart(selected);
   };
-  const removePart = (id: string) => {
+  const removePart = (id: string, was?: string) => {
     const arrows = seen.bundles.get(seen.drawnAs(id))?.length ?? 1;
     if (arrows > 1)
       return setNote({
@@ -662,7 +662,7 @@ export const Drawing = (props: DrawingProps) => {
         says: `${ arrows } arrows run as one here: open the part they lead into to delete one`,
       });
     if (openIds) setStill({ hold: holdWithout(file, open, id, seen), openIds });
-    editDrawing(name, { does: 'delete', part: id });
+    editDrawing(name, { does: 'delete', part: id, was });
     if (isUnder(canvasPath(name))) pick(undefined);
     setNote({ says: saysGone(file, id) });
   };

@@ -1,4 +1,4 @@
-import { useEffect, useEffectEvent, useRef } from 'react';
+import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import { Button } from '@ui/kit/components/button';
 import { Textarea } from '@ui/kit/components/textarea';
 import { useViewportStore } from '@xyflow/react';
@@ -16,15 +16,16 @@ export const TypedPart = (props: TypedPartProps) => {
   const [ left, top, zoom ] = useViewportStore(({ transform }) => transform);
   const lineRef = useRef<HTMLTextAreaElement>(null);
   const saveLast = useEffectEvent(() => props.onLeave(false));
+  const [ isQuiet ] = useState(props.isQuiet);
   useEffect(() => {
     const line = lineRef.current;
     // the view is his, or on its way there: the browser must not scroll to the line by itself
-    line?.focus({ preventScroll: true });
+    if (!isQuiet) line?.focus({ preventScroll: true });
     line?.setSelectionRange(line.value.length, line.value.length);
 
     // Back, a link and a deleted drawing take the line away with no blur; a reload leaves the words in it
     return () => saveLast();
-  }, []);
+  }, [ isQuiet ]);
   const at = [ left + (x + w / 2) * zoom, top + (y + h / 2) * zoom ];
 
   return (
@@ -130,6 +131,8 @@ interface TypedPartProps {
     | undefined;
   /** false: a reload takes what he typed last */
   isKept:  boolean;
+  /** it opened by itself, and his keys may be for something else: a press leads into it */
+  isQuiet: boolean;
   /** what it is, read aloud */
   label:   string;
   look:    Look;

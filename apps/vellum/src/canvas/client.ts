@@ -124,7 +124,8 @@ type HisWork =
       part: { from: string; text?: string; to: string };
     }
   | { at: [number, number]; does: 'move'; in: string | null; part: string }
-  | { does: 'delete'; part: string }
+  /** `was`: he emptied it, and saw these words */
+  | { does: 'delete'; part: string; was?: string | undefined }
   | {
       does: 'change';
       part: string;

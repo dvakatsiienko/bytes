@@ -17,6 +17,10 @@ it('a line that goes on never begins with words of the drawing', () => {
 
   expect(more.length).toBeGreaterThan(1);
   expect(more.every((line) => /^ {4}\S/u.test(line))).toBe(true);
+  // and one of spaces alone comes to an end
+  const [ spaces = '' ] = inParts([ `moved: b1 "${ ' '.repeat(1500) }x"` ]);
+  expect(spaces.split('\n').length).toBeLessThan(6);
+  expect(spaces.endsWith('x"')).toBe(true);
 });
 
 it('cuts a long one between two items, folds a long line, and loses no letter', () => {

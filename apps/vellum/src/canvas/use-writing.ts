@@ -42,22 +42,31 @@ export const useWriting = (home: string, canWrite: boolean) => {
   useEffect(() => () => letGo(), []);
 
   return {
-    /** false when another window of his writes in it; `onKept` once words that stood elsewhere are in the line */
+    /** false when another window of his writes in it; `from`: the refused edit they stood in till now */
     begin: async (
       what: Omit<PartDraft, 'home' | 'key'>,
-      onKept?: () => void,
+      from?: { id: string; isThere: () => boolean; letGo: () => void },
     ) => {
       const key = crypto.randomUUID();
       const name =
         what.to.is === 'old'
           ? `${ home }/part/${ what.to.part }`
-          : `${ home }/new/${ key }`;
+          : `${ home }/new/${ from?.id ?? key }`;
       // words he typed there meanwhile are first
-      if (onKept && partDraftOf(name)) return false;
-      if (what.to.is !== 'old') void holdPartDraft(name);
+      if (from && partDraftOf(name)) return false;
+      if (what.to.is !== 'old' && !from) void holdPartDraft(name);
       else if (!(await holdPartDraft(name))) return false;
+      if (from && (partDraftOf(name) || !from.isThere())) {
+        letGoOfPartDraft(name);
+
+        return false;
+      }
       if (!partDraftOf(name)) keepPartDraft(name, { ...what, home, key });
-      onKept?.();
+      if (from) {
+        from.letGo();
+        // a full localStorage has room for them now
+        keepPartDraft(name, { ...what, home, key });
+      }
       open(name);
 
       return true;
