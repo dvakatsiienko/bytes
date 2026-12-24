@@ -284,6 +284,13 @@ export const Drawing = (props: DrawingProps) => {
   useEffect(() => {
     letBoardGoRef.current = letBoardGo;
   });
+  // the browser may bring this very page back, and then no board runs and the view knows it
+  useEffect(() => {
+    const handleLeave = () => letBoardGoRef.current();
+    window.addEventListener('pagehide', handleLeave);
+
+    return () => window.removeEventListener('pagehide', handleLeave);
+  }, []);
   const zoom = (isIn: boolean) => tell({ is: 'zooms', isIn });
 
   useInView(name, boardRects, theme, () => ({
