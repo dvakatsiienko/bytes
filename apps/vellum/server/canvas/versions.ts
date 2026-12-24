@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { highestOf } from '../../layout/index.ts';
 import type { Highest } from '../../layout/index.ts';
 import { jsonOf, letterOf } from '../../wire/index.ts';
-import type { CanvasPart, Kind } from '../../wire/index.ts';
+import type { Canvas, CanvasPart, Kind } from '../../wire/index.ts';
 import { writeWhole } from '../write-whole.ts';
 import { readCanvas } from './canvas-file.ts';
 
@@ -90,20 +90,39 @@ export const createVersions = (dir: string) => {
 
       return all.flat();
     },
-    /** a part as each of these drawings has it, where that is another state than `now` */
-    partsOtherThan: async (id: string, now: CanvasPart) => {
-      const line = `${ JSON.stringify(id) }: ${ jsonOf(id, now) },`;
-      const texts = await Promise.all(
-        (await numbers()).map(pathOf).map(textAt),
+    /** how a part stands in these drawings, where that is otherwise than `now`; they are read once, whatever is asked of them */
+    partsOtherThan: () => {
+      const texts = numbers().then((all) =>
+        Promise.all(
+          all.map(async (number) => {
+            const text = (await textAt(pathOf(number))) ?? '';
+            let canvas: Canvas | undefined;
+
+            return {
+              part: (id: string) => {
+                if (!canvas) {
+                  const read = readCanvas(text);
+                  canvas = read.is === 'good' ? read.canvas : new Map();
+                }
+
+                return canvas.get(id);
+              },
+              text,
+            };
+          }),
+        ),
       );
 
-      return texts.flatMap((text) => {
-        if (!text?.includes(`"${ id }"`) || text.includes(line)) return [];
-        const read = readCanvas(text);
-        const part = read.is === 'good' ? read.canvas.get(id) : undefined;
+      return async (id: string, now: CanvasPart) => {
+        const line = `${ JSON.stringify(id) }: ${ jsonOf(id, now) },`;
 
-        return part ? [ part ] : [];
-      });
+        return (await texts).flatMap(({ part, text }) => {
+          // most are the same, and to look for a line is quicker than to read them all
+          const other = text.includes(line) ? undefined : part(id);
+
+          return other ? [ other ] : [];
+        });
+      };
     },
     /** a part as the newest of all these drawings has it; of the ones put away since then, when that is said */
     partOnce: async (id: string, since = 0) => {

@@ -275,9 +275,17 @@ export const applyUndo = (
   }
 
   for (const [ id, one ] of back) {
+    if (isArrow(one) && one.from === one.to)
+      return refused(`${ id } would run from ${ one.from } to itself`);
+    const now = canvas.get(id);
     const needs = isArrow(one) ? [ one.from, one.to ] : [ one.in ];
     const lost = needs.find(
-      (need) => need !== undefined && !next.has(need) && !wasLost.has(need),
+      (need) =>
+        need !== undefined &&
+        !next.has(need) &&
+        !wasLost.has(need) &&
+        // it runs there now too
+        !(now && isArrow(now) && [ now.from, now.to ].includes(need)),
     );
     if (lost) return refused(`${ lost } is gone, and ${ id } needs it`);
   }
@@ -285,10 +293,11 @@ export const applyUndo = (
   return done(
     canvas,
     part,
-    taken.map(({ id }) => ({
+    taken.map(({ id, lost }) => ({
       after:  back.get(id),
       before: canvas.get(id),
       id,
+      ...(lost ? { lost } : {}),
     })),
   );
 };

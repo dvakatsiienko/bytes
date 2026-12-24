@@ -394,3 +394,28 @@ it('lets a part go by a dig once its arrows were read, and says what to do with 
     }),
   ).toMatchObject({ is: 'saved' });
 });
+
+it('leaves no arrow from a part to itself, and takes back a change of one that had lost its end', async () => {
+  await by('clio', { does: 'change', part: 'a1', set: { from: 'b3' } });
+  await by('codie', {
+    does: 'change',
+    part: 'a1',
+    set:  { to: 'b1' },
+    saw:  mark('a1').saw,
+  });
+  expect(await by('clio', undo)).toMatchObject({
+    why: expect.stringContaining('from b1 to itself') as string,
+  });
+  writeFileSync(file, now().replace('"to":"b1"', '"to":"b9"'));
+  const { saw } = mark('a1');
+  await by('dima', { does: 'change', part: 'a1', saw, set: { text: 'other' } });
+  expect(await by('dima', undo)).toMatchObject({ is: 'saved' });
+  expect(canvas().get('a1')).toMatchObject({ text: 'asks', to: 'b9' });
+  // a delete done again, taken back by its id
+  await by('dima', { does: 'delete', part: 'b3' });
+  await by('dima', undo);
+  const again = await by('dima', redo);
+  expect(await by('dima', { does: 'undo', edit: again.id })).toMatchObject({
+    is: 'saved',
+  });
+});

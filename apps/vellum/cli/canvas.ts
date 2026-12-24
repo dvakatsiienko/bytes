@@ -43,7 +43,7 @@ export const canvasUsage = `  ${ CANVAS }                           the drawings
                                    stood as you saw it: use the id with its mark, and an edit never goes over
                                    what dima or another agent changed since. with no mark it goes only over
                                    your own work, or what nobody touched: an answer gives no mark for what you
-                                   have not read. --as <your name> with each edit
+                                   have not read. all that give no name are one «an agent», and go over each other --as <your name> with each edit
                                    says whose it is
   ${ CANVAS } <name> new <repo>         a new one, in frame or bytes: <repo>/vellum/<name>.canvas.json
   ${ CANVAS } <name> draw <repo> <file> a new one from a parts file, laid out for you, whole or not at all; - reads the

@@ -151,7 +151,7 @@ export const createCanvasStore = ({
       if ('refused' in made) return made;
       const refused = await whyUnseen(canvas, asked, made.changes, {
         edits,
-        keptParts: versions.partsOtherThan,
+        keptParts: versions.partsOtherThan(),
       });
 
       return refused === undefined ? madeBy(made) : { refused };

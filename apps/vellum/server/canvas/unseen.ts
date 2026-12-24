@@ -34,12 +34,19 @@ export const whyUnseen = async (
   const saws = sawsOf(canvas, asked, changes);
   if (asked.by === DIMA && ![ ...saws.values() ].some(Boolean)) return undefined;
   const known = touchedIn(edits);
+  const others = new Map<string, Promise<readonly CanvasPart[]>>();
+  /** one part has many fields, and they are asked one by one */
+  const keptOf = (id: string, now: CanvasPart) => {
+    const kept = others.get(id) ?? keptParts(id, now);
+    others.set(id, kept);
+
+    return kept;
+  };
   /** the state of the part the mark is of */
   const stoodAt = async (mark: string, id: string, now: CanvasPart) =>
     [ now, ...(known.get(id)?.states ?? []) ].find(
       (state) => ownMark(id, state) === mark,
-    ) ??
-    (await keptParts(id, now)).find((state) => ownMark(id, state) === mark);
+    ) ?? (await keptOf(id, now)).find((state) => ownMark(id, state) === mark);
   /** who touched this field last, when it was not the one who asks; `since` tells which parts he knows by knowing this one */
   const otherIn = async (
     id: string,
@@ -49,7 +56,7 @@ export const whyUnseen = async (
   ) => {
     const last = known.get(id)?.fields.get(field)?.at(-1);
     if (!last) {
-      const kept = await keptParts(id, now);
+      const kept = await keptOf(id, now);
 
       return kept.some((one) => !isSameIn(field, one, now)) ? HAND : undefined;
     }
