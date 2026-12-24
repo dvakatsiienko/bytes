@@ -1,6 +1,7 @@
 import {
   landingOf,
   levelsAround,
+  onGrid,
   resizeTo,
   routesOf,
 } from '../../layout/index.ts';
@@ -130,25 +131,23 @@ const sectionByKeys = (
 
 /** the same for one he makes larger or smaller: `corner` is the point of its edge that he holds */
 const sizedIn = (
-  { parts, rects, seen }: Drawn,
+  { rects, seen }: Drawn,
   file: Parts,
   { corner, id, isEven, side }: Omit<Hand, 'drawing'> & { side: Side },
   shapes: Shapes | undefined,
 ): Held | undefined => {
   const [ part, rect ] = [ file.get(id), rects.get(id) ];
   if (!isPlaced(part) || !rect || isLevel(part)) return undefined;
-  const isSection = kindOf(id) === 'section';
-  // the top view may be drawn larger than the file has it
-  const times = isSection
-    ? 1
-    : (drawnSize(parts.get(id))?.[ 0 ] ?? 1) / part.size[ 0 ];
-  const [ w, h ] = [
-    side.includes('w') ? rect.x + rect.w - corner.x : corner.x - rect.x,
-    side.includes('n') ? rect.y + rect.h - corner.y : corner.y - rect.y,
-  ];
-  const [ wide, high ] = isSection
-    ? seen.fileAt(id, [ w, h ])
-    : [ w / times, h / times ];
+  const [ along, down ] = ([ 0, 1 ] as const).map((axis) =>
+    (kindOf(id) === 'section' ? sectionAxis : tileAxis)({
+      axis,
+      id,
+      isBefore: side.includes(axis === 0 ? 'w' : 'n'),
+      long:     axis === 0 ? rect.w : rect.h,
+      seen,
+      was:      part.size[ axis ],
+    }),
+  ) as [Axis, Axis];
   const made = resizeTo(
     file,
     id,
@@ -157,22 +156,29 @@ const sizedIn = (
       side,
       // the side he holds lands on the grid
       size: [
-        lengthTo(part.at[ 0 ], part.size[ 0 ], wide, side.includes('w')),
-        lengthTo(part.at[ 1 ], part.size[ 1 ], high, side.includes('n')),
+        lengthTo(
+          part.at[ 0 ],
+          part.size[ 0 ],
+          along.fileOf(corner.x - rect.x),
+          side.includes('w'),
+        ),
+        lengthTo(
+          part.at[ 1 ],
+          part.size[ 1 ],
+          down.fileOf(corner.y - rect.y),
+          side.includes('n'),
+        ),
       ],
     },
     shapes,
   );
   if (!made) return undefined;
-  const [ is, was ] = [ made.size, part.size ].map((size) =>
-    isSection ? seen.seenAt(id, size) : size.map((length) => length * times),
-  ) as [Pair, Pair];
-  const more = [ is[ 0 ] - was[ 0 ], is[ 1 ] - was[ 1 ] ] as const;
+  const [ wide, high ] = [ along.seenOf(made.size[ 0 ]), down.seenOf(made.size[ 1 ]) ];
   const drawnRect = {
-    h: rect.h + more[ 1 ],
-    w: rect.w + more[ 0 ],
-    x: rect.x - (side.includes('w') ? more[ 0 ] : 0),
-    y: rect.y - (side.includes('n') ? more[ 1 ] : 0),
+    h: high.long,
+    w: wide.long,
+    x: rect.x + wide.from,
+    y: rect.y + high.from,
   };
 
   return {
@@ -183,9 +189,72 @@ const sizedIn = (
     isPut:   made.size.join() !== part.size.join(),
     landing: drawnRect,
     rect:    drawnRect,
-    resize:  { side, size: made.size, stop: made.stop },
+    resize:  { isEven, side, size: made.size, stop: made.stop },
   };
 };
+
+/** a box, a circle, a text or a board: the top view may be drawn larger than the file has it */
+const tileAxis = ({ isBefore, long, seen, was }: Sized): Axis => {
+  const times = long / was;
+
+  return {
+    fileOf: (edge) => (isBefore ? long - edge : edge) / times,
+    seenOf: (is) => {
+      const now = times === 1 ? is : onGrid(is * seen.times);
+      const shown = is === was ? long : now;
+
+      return { from: isBefore ? long - shown : 0, long: shown };
+    },
+  };
+};
+
+/** a section is as large as what it holds makes it now: its edge goes to a place in it, and what stands there stays */
+const sectionAxis = ({ axis, id, isBefore, long, seen, was }: Sized): Axis => {
+  const read = (by: 'fileAt' | 'seenAt', at: number) =>
+    seen[ by ](id, axis === 0 ? [ at, 0 ] : [ 0, at ])[ axis ];
+  const base = read('seenAt', was);
+  // its title may need more, while the top view is drawn larger
+  const least = long > base ? long : 0;
+
+  return {
+    fileOf: (edge) => {
+      if (isBefore) return was - read('fileAt', edge);
+
+      return read('fileAt', edge <= least ? base + edge - long : edge);
+    },
+    seenOf: (is) => {
+      const from = isBefore ? read('seenAt', was - is) : 0;
+      const shown = isBefore ? base - from : read('seenAt', is);
+
+      return { from, long: Math.max(least, shown) };
+    },
+  };
+};
+
+interface Sized {
+  axis:     0 | 1;
+  id:       string;
+  /** he holds the side it begins at */
+  isBefore: boolean;
+  /** how long it is drawn */
+  long:     number;
+  seen:     Drawn[ 'seen' ];
+  /** and how long in the file */
+  was:      number;
+}
+
+interface Axis {
+  /** the length in the file once that side stands so far from where the part begins now */
+  fileOf: (edge: number) => number;
+  /** how a length in the file is drawn */
+  seenOf: (is: number) => Span;
+}
+
+interface Span {
+  /** from where it begins now */
+  from: number;
+  long: number;
+}
 type Pair = [number, number];
 const lengthTo = (at: number, was: number, length: number, isBefore: boolean) =>
   isBefore
@@ -330,7 +399,12 @@ export interface Held {
   /** where he sees it now */
   rect:    Rect;
   /** its size in the file once he lets go, and what kept it from going further */
-  resize?: { side: Side; size: Pair; stop: Stop | undefined };
+  resize?: {
+    isEven: boolean | undefined;
+    side:   Side;
+    size:   Pair;
+    stop:   Stop | undefined;
+  };
 }
 
 /** what is elsewhere while he holds a part */

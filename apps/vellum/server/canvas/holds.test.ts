@@ -142,6 +142,16 @@ it('holds a part for one page, until 15 s after its last sign', () => {
   expect(isHeld()).toBe(false);
   expect(holds.sign({ key: 'two', page: 'two', part: 'b2' })).toBe(true);
   holds.end('two');
+  now = 40_000;
+  expect(holds.sign({ key: 'late', page: 'one', part: 'b2' })).toBe(true);
+  now = 54_000;
+  // his edit could not be written yet
+  holds.goOn('late');
+  now = 68_000;
+  expect(isHeld()).toBe(true);
+  // the clock is set back
+  now = 5000;
+  expect(isHeld()).toBe(false);
   // one that was on its way while his edit landed
   expect(holds.sign({ key: 'two', page: 'two', part: 'b2' })).toBe(true);
   expect(isHeld()).toBe(false);

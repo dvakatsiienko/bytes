@@ -159,10 +159,12 @@ export const canvasEdit = z.discriminatedUnion('does', [
   /** by one of its sides or corners: what is not held stays, and so does what stands in a section */
   z.object({
     ...seen,
-    does: z.literal('resize'),
-    part: partId,
-    side: z.enum(SIDES),
-    size: placed.size,
+    does:   z.literal('resize'),
+    /** it keeps its shape */
+    isEven: z.literal(true).optional(),
+    part:   partId,
+    side:   z.enum(SIDES),
+    size:   placed.size,
   }),
   z.object({ ...seen, does: z.literal('delete'), part: partId }),
   /** lays the whole canvas out anew, or one section, round what is pinned */

@@ -14,7 +14,9 @@ export const createHolds = (file: string, now: () => number = Date.now) => {
   let holds = readHolds(file);
   /** a sign can come later than the edit that ended its hold */
   const over = new Set<string>();
-  const inForce = () => holds.filter(({ at }) => now() - at < LASTS_MS);
+  // a clock that was set back keeps none for longer
+  const inForce = () =>
+    holds.filter(({ at }) => Math.abs(now() - at) < LASTS_MS);
   const keep = (next: readonly Hold[]) => {
     holds = next;
     mkdirSync(dirname(file), { recursive: true });
@@ -28,6 +30,13 @@ export const createHolds = (file: string, now: () => number = Date.now) => {
 
   return {
     end,
+    /** its edit can't be written this moment, so it is his still */
+    goOn: (key: string) => {
+      if (holds.some((one) => one.key === key))
+        keep(
+          holds.map((one) => (one.key === key ? { ...one, at: now() } : one)),
+        );
+    },
     /** false when another page of his has that part */
     sign: ({ isOver, key, page, part }: HoldBody): boolean => {
       if (isOver) end(key);

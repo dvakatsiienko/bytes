@@ -110,7 +110,8 @@ export const routeCanvas = async (
       const body = await readBody(req);
       const { hold } = asked(endsHold, body);
       const landed = await store.edit(asked(canvasEdit, body));
-      if (hold !== undefined && landed.is !== 'not now') store.letGo(hold);
+      if (hold !== undefined)
+        store[ landed.is === 'not now' ? 'holdOn' : 'letGo' ](hold);
 
       return landed.is === 'not now'
         ? send(res, 503, { ...landed, error: landed.why })

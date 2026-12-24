@@ -391,6 +391,7 @@ export const createCanvasStore = ({
       }),
     /** not after what is written now: from this moment on no agent's edit goes under his hand */
     hold:      holds.sign,
+    holdOn:    holds.goOn,
     letGo:     holds.end,
     /** a part that is gone, as it was last known here; one that no drawing holds any more has no words */
     onceThere: (id: string): Promise<CanvasPart | undefined> =>

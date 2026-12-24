@@ -278,19 +278,19 @@ try {
       const one = ids[ 'a box' ];
       await open(`/${ one }`);
       const { size } = (await filed())[ one ];
-      const { se } = await handles();
-      await hand.down(se.at);
-      await hand.mouse('mouseMoved', [ se.at[ 0 ] + 100, se.at[ 1 ] + 2 ], {
+      const { e } = await handles();
+      await hand.down(e.at);
+      await hand.mouse('mouseMoved', [ e.at[ 0 ] + 100, e.at[ 1 ] ], {
         modifiers: SHIFT,
       });
       await hand.frame();
-      await hand.mouse('mouseReleased', [ se.at[ 0 ] + 100, se.at[ 1 ] + 2 ], {
+      await hand.mouse('mouseReleased', [ e.at[ 0 ] + 100, e.at[ 1 ] ], {
         modifiers: SHIFT,
       });
       await settled();
       const now = (await filed())[ one ].size;
       check(
-        '⇧ in a drag keeps the shape',
+        '⇧ in a drag keeps the shape, by the side alone too',
         now[ 0 ] > size[ 0 ] + 90 &&
           Math.abs(now[ 0 ] / now[ 1 ] - size[ 0 ] / size[ 1 ]) < 0.1,
         size,

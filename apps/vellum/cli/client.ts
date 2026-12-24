@@ -35,7 +35,8 @@ export const callUntil = async <T>(
   /** told once, as the wait begins */
   onWait: (error: NotNowError) => void = () => {},
 ): Promise<T> => {
-  const start = Date.now();
+  const began = Date.now();
+  let start = began;
   let waits: NotNowError | undefined;
 
   for (;;)
@@ -43,6 +44,9 @@ export const callUntil = async <T>(
       return await call<T>(path, body);
     } catch (error) {
       const why = error instanceof NotNowError ? error : waits;
+      // another reason has a time of its own
+      const isNew = why !== undefined && why.held !== waits?.held;
+      if (waits && isNew && Date.now() < began + MOST_MS) start = Date.now();
       // nothing was done yet, so a server that starts anew meanwhile gets the same call
       if (
         !why ||
@@ -50,7 +54,7 @@ export const callUntil = async <T>(
         Date.now() + STEP_MS > start + msFor(why)
       )
         throw error;
-      if (!waits) onWait(why);
+      if (!waits || isNew) onWait(why);
       waits = why;
       await new Promise((resolve) => {
         setTimeout(resolve, STEP_MS);
@@ -58,6 +62,8 @@ export const callUntil = async <T>(
     }
 };
 const STEP_MS = 400;
+/** with reasons that take turns too */
+const MOST_MS = 60_000;
 
 /** nothing was done, and the same call may do it in a moment */
 export class NotNowError extends Error {

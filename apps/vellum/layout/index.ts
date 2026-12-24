@@ -41,6 +41,7 @@ export {
 } from './part-size.ts';
 export type { Shapes } from './part-size.ts';
 export { boardsNamedIn, marksIn } from './parts-file.ts';
+export { onGrid } from './place-parts.ts';
 export { readOrder } from './reading-order.ts';
 export { spotOf, tidyParts } from './tidy.ts';
 export { resizeTo } from './resize.ts';

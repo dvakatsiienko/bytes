@@ -153,6 +153,22 @@ it('keeps the shape of a page, and of anything with ⇧', () => {
   expect(small.stop).toBe('words');
   expect(small.size[ 0 ] / small.size[ 1 ]).toBeCloseTo(2, 0);
   expect(small.at).toEqual([ 600 - small.size[ 0 ], 500 - small.size[ 1 ] ]);
+  // and as an edit, by one side
+  const even = applyEdit(
+    DRAWN,
+    {
+      by:     'dima',
+      does:   'resize',
+      id:     'x',
+      isEven: true,
+      part:   'b1',
+      side:   'e',
+      size:   [ 400, 100 ],
+    },
+    {},
+  );
+  if ('refused' in even) throw new Error(even.refused);
+  expect(placed(even.canvas, 'b1').size).toEqual([ 400, 200 ]);
 });
 
 it('takes back his size alone, and leaves what an agent did in the section where it is', () => {

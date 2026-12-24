@@ -475,6 +475,7 @@ export const Drawing = (props: DrawingProps) => {
               part: held.id,
               side: held.resize.side,
               size: held.resize.size,
+              ...(held.resize.isEven && { isEven: true }),
             }
           : { at: held.at, does: 'move', in: held.in, part: held.id },
         endWith(),
