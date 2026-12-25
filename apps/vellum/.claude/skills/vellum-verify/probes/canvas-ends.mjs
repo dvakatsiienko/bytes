@@ -308,6 +308,17 @@ const others = async () => {
     JSON.stringify(await arrowNow()) === kept && hisEdits() === count,
     await arrowNow(),
   );
+  const from = (await seen()).grips.from.at;
+  await hand.down(from);
+  await hand.go(middle(start[ cart ]));
+  await hand.go([ from[ 0 ] + 1, from[ 1 ] ]);
+  await hand.up();
+  await settled();
+  check(
+    'dragged away and back to where he took it, the arrow is still the one picked',
+    (await settled()).path === `/${ arrow }`,
+    (await settled()).path,
+  );
 };
 
 const drawn = async () => {

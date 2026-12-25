@@ -155,7 +155,7 @@ export const usePress = ({
     pressRef.current = undefined;
     const at = { x: event.clientX, y: event.clientY };
     hand.letGo(at);
-    ends.letGo(at);
+    if (ends.letGo(at)) return;
     if (press?.isDrawing) return pen.letGo(event);
     if (!press || press.id === ELSEWHERE) return;
     const far = Math.hypot(event.clientX - press.x, event.clientY - press.y);

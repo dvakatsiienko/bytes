@@ -74,14 +74,17 @@ export const useEnds = ({ drawing, drawn, onPut, picked, toCanvas }: Given) => {
       end && picked !== undefined ? { drawing, end, id: picked } : undefined,
     );
   };
+  /** whether it was a drag: then the release is no press on what lies there */
   const letGo = (at?: Point) => {
     const grip = gripRef.current;
     putBack();
-    if (!grip?.isHeld) return;
+    if (!grip?.isHeld) return false;
     // the last move may not be drawn yet
     const last = handOf({ ...grip, at: at ?? grip.at });
     const put = last && heldEnd(drawn, last);
     if (put) onPut(put);
+
+    return true;
   };
   // the arrow was deleted under his hand, or the drawing replaced
   const isLost = (hand ?? byKeys) !== undefined && held === undefined;
@@ -154,8 +157,12 @@ export const useEnds = ({ drawing, drawn, onPut, picked, toCanvas }: Given) => {
       if (!grip) return;
       if (event) {
         // released where nobody heard it, or a second button came down
-        if (event.buttons === 0) return letGo();
-        if (event.buttons !== 1) return putBack();
+        if (event.buttons !== 1) {
+          if (event.buttons === 0) letGo();
+          else putBack();
+
+          return;
+        }
         grip.at = pointOf(event);
         grip.isSticky = event.shiftKey;
         if (!grip.isHeld) {
