@@ -215,6 +215,34 @@ it('a dig takes the arrow of its own kind first', () => {
   ]);
 });
 
+it.each([
+  [
+    'the one that ends there, by one end alone',
+    'b91.right25 -> b92: pays',
+    [ 'pays', 'hears' ],
+  ],
+  [
+    'none of two with its words, for another place',
+    'b91.top -> b92: asks',
+    [ 'asks', 'asks', 'asks' ],
+  ],
+])('a dig that gives a place takes %s', (_, draw, all) => {
+  const { canvas } = edited(drawn('level l: all'), {
+    does: 'dig',
+    draw: `box a\nbox b\na.right25 -> b.left25: asks\na.right75 -> b.left75: ${ all[ 1 ] ?? '' }`,
+    part: 's1',
+  });
+  const dug = edited(canvas, { does: 'dig', draw, part: 's1' }).canvas;
+  expect(
+    [ ...dug.values() ].flatMap((part) => ('from' in part ? [ part.text ] : [])),
+  ).toEqual(all);
+  expect(
+    endsIn(dug)
+      .slice(0, 2)
+      .map((one) => one.split(' "')[ 0 ]),
+  ).toEqual(endsIn(canvas).map((one) => one.split(' "')[ 0 ]));
+});
+
 it('a dig that only adds a placed arrow makes room for its words, and moves nothing where no room helps', () => {
   const { canvas } = edited(drawn('level l: all'), {
     does: 'dig',

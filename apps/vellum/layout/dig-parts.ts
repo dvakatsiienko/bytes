@@ -141,8 +141,7 @@ export const digParts = (
   const arrowsLeft = [ ...next ].flatMap(([ id, part ]) =>
     isArrow(part) &&
     canvas.has(id) &&
-    own.has(part.from) &&
-    own.has(part.to) &&
+    (own.has(part.from) || own.has(part.to)) &&
     !isSaidAgain.has(id)
       ? [ id ]
       : [],
@@ -298,14 +297,18 @@ const rowsIn = (
   ]);
 };
 
-const orderIn = (parts: Parts, level: string) =>
-  readOrder(
-    [ ...parts ].flatMap(([ id, part ]) =>
-      isPlaced(part) && part.in === level ? [ spotOf([ id, part ]) ] : [],
-    ),
-  )
-    .rows.flat()
-    .join();
+/** how a level reads, and each section in it */
+const orderIn = (parts: Parts, level: string): string =>
+  [ level, ...insideOf(parts, level) ]
+    .filter((id) => kindOf(id) === 'section')
+    .map((section) =>
+      readOrder(
+        [ ...parts ].flatMap(([ id, part ]) =>
+          isPlaced(part) && part.in === section ? [ spotOf([ id, part ]) ] : [],
+        ),
+      ).rows.join(),
+    )
+    .join(' ');
 const lookOf = (part: object | undefined) =>
   part && 'look' in part ? part.look : undefined;
 const textIn = (parts: Parts, id: string) => parts.get(id)?.text;
@@ -354,16 +357,21 @@ const sameArrows = (
     const taken = new Set<string>();
     const pairs = asked
       .flatMap(([ id, one ]) => {
-        const at = placesOf(one);
-        const there = olds.filter(([ , old ]) => at && placesOf(old) === at);
+        const there = olds.filter(([ , old ]) => isWhere(one, old));
+        const alike = olds.filter(([ , old ]) => hasWordsOf(one, old));
+        // which of several with these words he moves to another place, nobody knows
+        const isMoot =
+          alike.length > 1 &&
+          there.length === 0 &&
+          Boolean(one.fromAt ?? one.toAt);
 
         return olds.map((old) => {
-          const hasWords = (one.text ?? '') === (old[ 1 ].text ?? '');
+          const hasWords = alike.includes(old);
           const isPlaced = there.length === 1 && there[ 0 ] === old;
 
           return {
             id,
-            isSafe: hasWords || isPlaced || !old[ 1 ].text,
+            isSafe: (hasWords && !isMoot) || isPlaced || !old[ 1 ].text,
             old,
             // the surest first
             rank:
@@ -385,6 +393,11 @@ const sameArrows = (
 
   return said;
 };
-const placesOf = ({ fromAt, toAt }: Arrow) =>
-  fromAt || toAt ? JSON.stringify([ fromAt, toAt ]) : '';
+/** it ends at each place this one gives */
+const isWhere = ({ fromAt, toAt }: Arrow, old: Arrow) =>
+  Boolean(fromAt ?? toAt) &&
+  (!fromAt || fromAt === old.fromAt) &&
+  (!toAt || toAt === old.toAt);
+const hasWordsOf = (one: Arrow, old: Arrow) =>
+  (one.text ?? '') === (old.text ?? '');
 type Named = readonly [id: string, arrow: Arrow];
