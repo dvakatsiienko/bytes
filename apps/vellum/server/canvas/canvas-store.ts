@@ -233,7 +233,7 @@ export const createCanvasStore = ({
       canvas,
       part,
       changes,
-      placedSince(logged, seq),
+      placedSince(canvas, logged, seq),
       undoes !== undefined,
       // his own ⌘Z takes a section back with all that is in it
       asked.by === DIMA

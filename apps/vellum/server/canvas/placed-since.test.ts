@@ -1,6 +1,7 @@
 import {
   mkdirSync,
   mkdtempSync,
+  readdirSync,
   readFileSync,
   rmSync,
   writeFileSync,
@@ -226,33 +227,90 @@ describe("an agent's undo beside what dima placed", () => {
     await saved('clio', undo);
   });
 
+  const byGit = async (change: (text: string) => string) => {
+    const store = createCanvasStore({ dir: join(root, 'store'), file });
+    await store.read();
+    const text = change(now());
+    expect(text).not.toBe(now());
+    writeFileSync(file, text);
+    await store.read();
+  };
   it('counts nothing that git changed and put back, of a part no edit ever touched', async () => {
     write(...drawing('[600,0]'));
     const edit = await saved('clio', hersRound);
-    const hers = now();
-    const store = createCanvasStore({ dir: join(root, 'store'), file });
-    const byGit = async (text: string) => {
-      writeFileSync(file, text);
-      await store.read();
-    };
-    const elsewhere = hers.replace('"at":[36,56]', '"at":[48,64]');
-    expect(elsewhere).not.toBe(hers);
-    await byGit(elsewhere);
+    await byGit((text) => text.replace('"at":[36,56]', '"at":[48,64]'));
     expect(await by('clio', { does: 'undo', edit })).toMatchObject(
       refusedFor('b3'),
     );
-    await byGit(hers);
+    await byGit((text) => text.replace('"at":[48,64]', '"at":[36,56]'));
     await saved('clio', undo);
   });
 
-  it('puts a part again into a section that was only moved', async () => {
-    write(
-      '"b1": {"at":[600,0],"size":[160,52],"text":"one"},',
-      '"s1": {"at":[0,0],"size":[80,60],"text":"s"},',
-    );
-    await saved('clio', { at: [ -4, 20 ], does: 'move', in: 's1', part: 'b1' });
+  it.each([ 'unpinned', 'pinned there' ])(
+    'counts nothing of his that git took away again: %s',
+    async (how) => {
+      write(...drawing('[600,0]'));
+      if (how === 'pinned there')
+        await saved('clio', {
+          at:   [ 36, 56 ],
+          does: 'move',
+          in:   's2',
+          part: 'b3',
+        });
+      await saved('clio', hersRound);
+      const hers = now();
+      await saved('dima', hisMove);
+      await byGit(() => hers);
+      await saved('clio', undo);
+    },
+  );
+
+  const small = [
+    '"b1": {"at":[600,0],"size":[160,52],"text":"one"},',
+    '"s1": {"at":[0,0],"size":[80,60],"text":"s"},',
+  ];
+  it.each([ 'dima', 'git' ])(
+    'puts a part again into a section that was only moved, by %s',
+    async (who) => {
+      write(...small);
+      await saved('clio', { at: [ -4, 20 ], does: 'move', in: 's1', part: 'b1' });
+      await saved('clio', undo);
+      if (who === 'git')
+        await byGit((text) => text.replace('"at":[0,0]', '"at":[0,200]'));
+      else await saved(who, { at: [ 0, 200 ], does: 'move', part: 's1' });
+      await saved('clio', redo);
+    },
+  );
+
+  it('puts none into a section that git made too small, and he moved since', async () => {
+    write(...small.map((one) => one.replace('[80,60]', '[200,100]')));
+    await saved('clio', { at: [ 20, 40 ], does: 'move', in: 's1', part: 'b1' });
     await saved('clio', undo);
+    await byGit((text) => text.replace('"size":[200,100]', '"size":[80,60]'));
     await saved('dima', { at: [ 0, 200 ], does: 'move', part: 's1' });
-    await saved('clio', redo);
+    expect(await by('clio', redo)).toMatchObject({
+      is:  'refused',
+      why: expect.stringContaining('s1 is too small for b1 since') as string,
+    });
+  });
+
+  it('takes a line of an older build, which says less, for a place given since', async () => {
+    write(...drawing('[600,0]'));
+    await saved('dima', hisMove);
+    const move = (from: string, to: string) =>
+      byGit((text) => text.replace(`"at":[${ from }]`, `"at":[${ to }]`));
+    await move('48,64', '36,56');
+    await saved('clio', hersRound);
+    await move('36,56', '60,70');
+    await move('60,70', '48,64');
+    const log = readdirSync(join(root, 'store')).find((name) =>
+      name.endsWith('.jsonl'),
+    );
+    const path = join(root, 'store', log ?? '');
+    const lines = readFileSync(path, 'utf8');
+    const old = lines.replaceAll(/,"was":\{[^}]*\}/gu, '');
+    expect(old).not.toBe(lines);
+    writeFileSync(path, old);
+    expect(await by('clio', undo)).toMatchObject(refusedFor('b3'));
   });
 });

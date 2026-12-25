@@ -2,35 +2,28 @@ import { changedIn } from '../../layout/index.ts';
 import { isPlaced } from '../../wire/index.ts';
 import type { Canvas, CanvasPart } from '../../wire/index.ts';
 import { takenBackIn } from './edit-log.ts';
-import type { Edit, EditLog } from './edit-log.ts';
+import type { Edit, EditLog, Past } from './edit-log.ts';
 import { PLACED } from './touched.ts';
 
 type Said = Pick<EditLog, 'edits' | 'past'>;
 
-/** the parts that came after this line of the log, or stand otherwise than they did then, each as it stood then: one that was put back is as it was */
+/** the parts that came after this line of the log, or stand otherwise than they did then, each as it stood then if anybody knows: one that was put back is as it was */
 export const placedSince = (
-  { edits, past }: Said,
+  canvas: Canvas,
+  said: Said,
   seq: number,
 ): ReadonlyMap<string, CanvasPart | undefined> => {
-  /** how each part stood then, and stands now */
-  const parts = new Map<string, Record<'is' | 'was', CanvasPart | undefined>>();
+  const lines = linesIn(said);
 
-  for (const { changes, seq: at } of doneIn(edits))
-    for (const { after, before, id } of changes)
-      parts.set(id, {
-        is:  after,
-        was: at <= seq ? after : (parts.get(id) ?? { was: before }).was,
-      });
+  return new Map(
+    [ ...lines ].flatMap(([ id, its ]) => {
+      const now = canvas.get(id);
+      if (!now || !its.some(({ at }) => at > seq)) return [];
+      const was = stoodAt(its, seq);
 
-  return new Map([
-    // what a hand or git did to a part is not told, only that it did
-    ...past.flatMap(({ parts: byHand, seq: at }) =>
-      at > seq ? byHand.map(({ id }) => [ id, parts.get(id)?.was ] as const) : [],
-    ),
-    ...[ ...parts ].flatMap(([ id, { is, was }]) =>
-      is && (!was || !isPlacedAs(was, is)) ? [ [ id, was ] as const ] : [],
-    ),
-  ]);
+      return was && isPlacedAs(was, now) ? [] : [ [ id, was ] as const ];
+    }),
+  );
 };
 
 /**
@@ -40,52 +33,30 @@ export const placedSince = (
  */
 export const placedByHand = (
   canvas: Canvas,
-  { edits, past }: Said,
+  said: Said,
   seq: number,
   who: string | undefined,
 ): ReadonlySet<string> => {
+  const { edits } = said;
   const done = doneIn(edits);
   const isBack = takenBackIn(done);
-  /** by the first line after this one that knows how it stood */
-  const isAsThen = (id: string, then: number) => {
-    const before = [
-      ...done.map(({ changes, seq: at }) => ({ at, parts: changes })),
-      ...past.map(({ parts, seq: at }) => ({
-        at,
-        parts: parts.map((part) => ({ before: part.was, ...part })),
-      })),
-    ]
-      .toSorted((one, other) => one.at - other.at)
-      .flatMap(({ at, parts }) =>
-        parts.flatMap((part) => (part.id === id ? [{ at, part }] : [])),
-      );
-    const next = before.find(({ at }) => at > then)?.part;
-    const last = before.findLast(
-      ({ at, part }) => at <= then && 'after' in part,
-    )?.part;
-    // a line of git from before it said how a part stood: the last edit knows
-    const was =
-      next?.before ??
-      (next && 'fields' in next && !next.isNew && last && 'after' in last
-        ? last.after
-        : undefined);
+  const lines = linesIn(said);
+  const isAsThen = (id: string, then = seq) => {
+    const was = stoodAt(lines.get(id) ?? [], then);
     const now = canvas.get(id);
 
-    return !next || (!!was && !!now && isPlacedAs(was, now));
+    return !!was && !!now && isPlacedAs(was, now);
   };
-  const byGit = past
-    .filter(({ seq: at }) => at > seq)
-    .flatMap(({ parts, seq: at }) =>
-      parts.flatMap(({ fields, id, isNew }) => {
-        if (!isNew && !fields.some((field) => PLACED.has(field))) return [];
-        const last = done.findLast(
-          (edit) =>
-            edit.seq < at && edit.changes.some((change) => change.id === id),
-        );
+  /** the last time git gave it another place */
+  const byGitAt = (its: readonly Line[]) =>
+    its.findLast((one) => 'fields' in one && isPlacing(one))?.at ?? -1;
+  const byGit = [ ...lines ].flatMap(([ id, its ]) => {
+    const at = byGitAt(its);
+    if (at <= seq) return [];
+    const last = its.findLast((one) => one.at < at && 'after' in one)?.at ?? -1;
 
-        return isAsThen(id, Math.max(seq, last?.seq ?? -1)) ? [] : [ id ];
-      }),
-    );
+    return isAsThen(id) || (last > seq && isAsThen(id, last)) ? [] : [ id ];
+  });
   /** what an undo or a redo is about in the end, and how many steps of taking back lie between */
   const rootOf = (edit: Edit, steps = 0): { root: Edit; steps: number } => {
     const taken = edits.get(edit.undoes ?? '');
@@ -97,12 +68,15 @@ export const placedByHand = (
     const { root, steps } = rootOf(edit);
     if (isBack(root) !== (steps % 2 === 1)) return [];
     const placed = isByHand(root) && root.part !== undefined ? [ root.part ] : [];
-    if (steps === 0) return placed;
+    if (steps === 0)
+      return placed.filter(
+        (id) => byGitAt(lines.get(id) ?? []) < edit.seq || !isAsThen(id),
+      );
     const pinned = edit.changes.flatMap(({ after, before, id }) =>
       isPinned(after) && !isPinned(before) ? [ id ] : [],
     );
 
-    return [ ...placed, ...pinned ].filter((id) => !isAsThen(id, seq));
+    return [ ...placed, ...pinned ].filter((id) => !isAsThen(id));
   });
 
   return new Set([
@@ -110,6 +84,42 @@ export const placedByHand = (
     ...byOthers.filter((id) => isPinned(canvas.get(id))),
   ]);
 };
+
+/** all that was said of each part, by an edit or by git, in the order of the log */
+const linesIn = ({ edits, past }: Said): ReadonlyMap<string, Line[]> =>
+  Map.groupBy(
+    [
+      ...doneIn(edits).flatMap(({ changes, seq: at }) =>
+        changes.map(({ after, before, id }): Line => ({
+          after,
+          at,
+          before,
+          id,
+        })),
+      ),
+      ...past.flatMap(({ parts, seq: at }) =>
+        parts.map((part): Line => ({ ...part, at })),
+      ),
+    ].toSorted((one, other) => one.at - other.at),
+    ({ id }) => id,
+  );
+/** how the part stood after this line of the log, by the first one that touched it since; none when it was not there, or nobody knows */
+const stoodAt = (its: readonly Line[], seq: number): CanvasPart | undefined => {
+  const next = its.find(({ at }) => at > seq);
+  if (!next) return undefined;
+  if (!('fields' in next)) return next.before;
+  if (next.was || next.isNew) return next.was;
+  // a line of git from before it said how a part stood: an edit knows, if it was the last to touch it
+  const last = its.findLast(({ at }) => at <= seq);
+
+  return last && 'after' in last ? last.after : undefined;
+};
+const isPlacing = ({ fields, isNew }: Past[ 'parts' ][ number ]) =>
+  isNew === true || fields.some((field) => PLACED.has(field));
+type Line = { at: number; id: string } & (
+  | { after: CanvasPart | undefined; before: CanvasPart | undefined }
+  | Past[ 'parts' ][ number ]
+);
 
 const doneIn = (edits: EditLog[ 'edits' ]) =>
   [ ...edits.values() ]
