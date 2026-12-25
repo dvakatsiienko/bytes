@@ -55,6 +55,53 @@ export const partBeside = (
   return found;
 };
 
+/** the arrow his keys go to from this part: one that leaves it, else one that comes */
+export const arrowAt = (
+  { parts, routes }: { parts: Parts; routes: ReadonlyMap<string, unknown> },
+  from: string,
+) => {
+  let comes: string | undefined;
+
+  for (const [ id, part ] of parts) {
+    if (!isArrow(part) || !routes.has(id)) continue;
+    if (part.from === from) return id;
+    if (part.to === from) comes ??= id;
+  }
+
+  return comes;
+};
+
+/** where each arrow is for his keys: the middle of its way */
+export const arrowSpots = (
+  routes: ReadonlyMap<string, { corners: readonly Point[] }>,
+) =>
+  new Map(
+    [ ...routes ].flatMap(([ id, { corners }]): [string, Rect][] => {
+      const spot = halfWay(corners);
+
+      return spot ? [[ id, { h: 0, w: 0, ...spot }]] : [];
+    }),
+  );
+const halfWay = (corners: readonly Point[]): Point | undefined => {
+  const pieces = corners.slice(1).map((to, index) => {
+    const from = corners[ index ] ?? to;
+
+    return { from, long: Math.hypot(to.x - from.x, to.y - from.y), to };
+  });
+  let left = pieces.reduce((sum, { long }) => sum + long, 0) / 2;
+
+  for (const { from, long, to } of pieces) {
+    if (long > 0 && left <= long)
+      return {
+        x: from.x + ((to.x - from.x) * left) / long,
+        y: from.y + ((to.y - from.y) * left) / long,
+      };
+    left -= long;
+  }
+
+  return corners[ 0 ];
+};
+
 /** how far past the edge the other begins, how far off the line it lies, and how far apart the two middles are across it */
 const aheadOf = (here: Rect, other: Rect, way: Way) => {
   const across =

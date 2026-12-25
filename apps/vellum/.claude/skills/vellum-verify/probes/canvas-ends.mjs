@@ -398,6 +398,21 @@ const keys = async () => {
     return seen();
   };
   const [ ALT, BOTH ] = [ 1, 9 ];
+  await open(`/${ list }`);
+  const onArrow = await press('Tab');
+  await settled();
+  const arrowPath = (await settled()).path;
+  await press('ArrowDown');
+  const nextPath = (await settled()).path;
+  await press('ArrowUp');
+  check(
+    'Tab goes from a picked part onto its arrow, an arrow key to the next arrow that way and back',
+    arrowPath === `/${ arrow }` &&
+      nextPath.startsWith('/a') &&
+      nextPath !== arrowPath &&
+      (await settled()).path === arrowPath,
+    { arrowPath, heard: onArrow.heard, nextPath },
+  );
   const start = await press('Tab');
   const end = await press('Tab');
   check(

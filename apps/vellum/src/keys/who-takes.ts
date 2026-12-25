@@ -215,6 +215,14 @@ const list: Taker = ({ isAgain, key }, { comments, drawing, panel }) => {
 
 const drawing: Taker = ({ hasShift, isAgain, key, on }, now) => {
   if (!now.drawing) return undefined;
+  if (key === 'Tab')
+    return on === 'page' &&
+      !hasShift &&
+      now.drawing.hasArrows &&
+      !now.pointer?.isOn &&
+      !now.tools?.tool
+      ? [ 'drawing', 'goToArrow' ]
+      : undefined;
   if (isWay(key)) return [ 'drawing', hasShift ? 'pan' : 'walk', key ];
 
   switch (key) {
@@ -337,10 +345,12 @@ export interface KeyParts {
       /** the layout picks that place again */
       freeEnd:       () => void;
       goIn:          () => void;
-      /** onto a grip of the picked arrow, or back to the arrow */
+      /** from the picked part onto the first of its arrows */
+      goToArrow:     () => void;
       /** what can be set on the picked part */
       goToPanel:     () => void;
       leavePanel:    () => void;
+      /** onto a grip of the picked arrow, or back to the arrow */
       goToEnd:       (end: 'from' | 'none' | 'to') => void;
       letBoardGo:    () => void;
       moveEnd:       (does: EndMove, way: Way) => void;
@@ -369,13 +379,15 @@ export interface KeyParts {
     };
     is: {
       /** which end of the picked arrow he is on by keys; none at all when it has no grips now */
-      end?:      'from' | 'none' | 'to' | undefined;
-      hasPanel?: boolean;
-      isAwake:   boolean;
+      end?:       'from' | 'none' | 'to' | undefined;
+      /** an arrow is on the picked part */
+      hasArrows?: boolean;
+      hasPanel?:  boolean;
+      isAwake:    boolean;
       /** he holds a part */
-      isHolding: boolean;
+      isHolding:  boolean;
       /** `covered`: away in a closed level; `words`: nothing is ever in it but words */
-      picked:    'board' | 'covered' | 'part' | 'words' | undefined;
+      picked:     'board' | 'covered' | 'part' | 'words' | undefined;
     };
   };
   keys: {

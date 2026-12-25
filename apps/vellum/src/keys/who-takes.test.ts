@@ -139,6 +139,18 @@ const STATES: Record<
     picked('words'),
     { ...CHANGES, Enter: 'drawing.reword()', '⌥Enter': 'drawing.reword()' },
   ],
+  'a part with an arrow on it': [
+    {
+      ...NOTHING,
+      drawing: { ...picked('words').drawing, hasArrows: true },
+    } as Now,
+    {
+      ...CHANGES,
+      Enter:    'drawing.reword()',
+      Tab:      'drawing.goToArrow()',
+      '⌥Enter': 'drawing.reword()',
+    },
+  ],
   'an arrow with its two grips': [
     onEnd('none'),
     {

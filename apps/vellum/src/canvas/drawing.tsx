@@ -58,6 +58,8 @@ import { edgeTypes, Heads, nodeTypes } from '@/canvas/parts';
 import { isPictured, usePictureDrawn } from '@/canvas/picture-drawn.ts';
 import type { Parts, Point } from '@/canvas/place.ts';
 import {
+  arrowAt,
+  arrowSpots,
   boxOf,
   closedOver,
   levelsHolding,
@@ -423,6 +425,9 @@ export const Drawing = (props: DrawingProps) => {
   const walk = (way: Way) => {
     if (lit !== undefined && rects.has(lit))
       return pick(partBeside(rects, lit, way) ?? lit);
+    // from an arrow to the next arrow, and there is no other way to those by keys
+    if (lit !== undefined && routes.has(lit))
+      return pick(partBeside(arrowSpots(routes), lit, way) ?? lit);
     pick(partNear(parts, rects, middleNow()));
   };
   const pan = (way: Way) => tell({ is: 'pans', way });
@@ -647,6 +652,7 @@ export const Drawing = (props: DrawingProps) => {
         y: -view.y / view.scale,
       });
   };
+  const arrowOn = lit === undefined ? undefined : arrowAt(drawn, lit);
   /** a level is as large as its title closed, and as what it holds open */
   const canSize =
     isPlaced(chosen) &&
@@ -737,6 +743,7 @@ export const Drawing = (props: DrawingProps) => {
       leavePanel: () => deskRef.current?.focus({ preventScroll: true }),
       freeEnd:    ends.free,
       goIn,
+      goToArrow:  () => pick(arrowOn),
       goToEnd:    (end) => {
         deskRef.current?.focus({ preventScroll: true });
         ends.goTo(end === 'none' ? undefined : end);
@@ -765,6 +772,7 @@ export const Drawing = (props: DrawingProps) => {
     },
     is: {
       end:       hasGrips ? (ends.on ?? 'none') : undefined,
+      hasArrows: arrowOn !== undefined && !awake,
       hasPanel:  hasGrips,
       isAwake:   awake !== undefined,
       isHolding: held !== undefined || ends.held !== undefined,
