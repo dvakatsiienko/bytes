@@ -8,7 +8,7 @@ import {
 import { ToggleGroup, ToggleGroupItem } from '@ui/kit/components/toggle-group';
 import { SettingsIcon } from 'lucide-react';
 
-import { chooseTheme, THEMES, useThemeChoice } from '@/theme';
+import { chooseTheme, THEMES, useThemeChoice } from '@/theme/index.ts';
 
 /** what is true on every page of vellum, in the head of each: today the theme alone */
 export const Settings = () => {

@@ -109,7 +109,7 @@ import type { Tool, Way } from '@/keys';
 import { useKeys } from '@/keys';
 import { isByLink, isInPlace, isSeenBefore, isUnder, leadOn } from '@/nav';
 import { isStep, outboxNow } from '@/outbox';
-import { useTheme } from '@/theme';
+import { useTheme } from '@/theme/index.ts';
 
 /**
  * A drawing to look at: pan, zoom, and one part of it selected, which the path

@@ -6,7 +6,7 @@ import { usePath } from '@/nav';
 import { CanvasList } from '@/shell/canvas-list';
 import { CanvasPage } from '@/shell/canvas-page';
 import { Loupe } from '@/shell/loupe';
-import { useTheme } from '@/theme';
+import { useTheme } from '@/theme/index.ts';
 
 /** the path says what is open: a drawing, the list of them, or a job in the loupe */
 export const Page = () => {
