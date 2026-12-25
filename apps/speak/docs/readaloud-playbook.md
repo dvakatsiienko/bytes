@@ -53,7 +53,7 @@ the build knowledge for speak: the practices, the bar, the architecture calls an
 - Azure F0 neural 0.5M a month; Cartesia 20k credits; ElevenLabs 10k credits, Starter $6 for 30k ([azure](https://azure.microsoft.com/en-us/pricing/details/cognitive-services/speech-services/), [cartesia](https://cartesia.ai/pricing), [elevenlabs](https://elevenlabs.io/pricing))
 - Gemini 3.8 Flash TTS has a free tier, its price doubles 2027-01-01; in our log it took 4.8 s and 11.4 s to first audio, then a 429 ([pricing](https://aistudio.google.com/docs/pricing), `daemon.err.log`)
 - new local engines: Phonon 31M EN (Apache-2.0, 64.5 MB, its own normalizer, in mlx-audio), Kyutai Pocket TTS v4, Fish Drama 3 (#7 on AA, open weights, ~26 GB peak: too heavy for an always-on daemon) ([phonon](https://huggingface.co/gradium/phonon-31m-en), [pocket-tts](https://github.com/kyutai-labs/pocket-tts/releases/tag/v4.0.0), [drama 3](https://huggingface.co/mlx-community/fish-audio-drama-3-4bit))
-- uk and ru: no small local model; Piper 1.8 (arm64 wheels) and HolosTTS for Ukrainian are the trials to run; kokoro has neither language ([mlx-audio readme](https://github.com/Neywa-Labs/mlx-audio), exa lane ?)
+- uk and ru, read 2026-12-25, none heard yet: HolosTTS (Ukrainian, MIT, ship only its CC0 voices), GigaEdge (Russian, MIT), Pokka Mini (uk, ru and en, Apache-2.0); Piper is at 1.9.2, its engine GPL; kokoro has neither language. the full report: frame's `docs/research/speak-voices-smart-features.md`
 
 ## the grab
 
