@@ -409,8 +409,10 @@ export const Drawing = (props: DrawingProps) => {
       openLevels(neededFor(file, target, true)),
     );
   useDeskChanges(deskRef, {
-    onAgain: reopen,
-    onSize:  () => tell({ is: 'sizes' }),
+    flowRef,
+    onAgain:  reopen,
+    onSize:   () => tell({ is: 'sizes' }),
+    onZoomed: (event) => handleMove(event),
   });
 
   /** of what he sees, on the canvas */
@@ -1024,6 +1026,7 @@ export const Drawing = (props: DrawingProps) => {
           proOptions = {{ hideAttribution: picture !== undefined }}
           selectionKeyCode = { null }
           zIndexMode = 'manual'
+          zoomActivationKeyCode = { null }
           zoomOnDoubleClick = { false }
           onInit = { (flow) => {
             flowRef.current = flow;
