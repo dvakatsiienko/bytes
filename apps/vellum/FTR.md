@@ -509,6 +509,15 @@
   - and an arrow he draws takes such a place too, where the drag begins or ends near an outline, or with `⇧`; far out a small part still has an inside, where an end is free
   - and an end in a closed level stays on its part in there, with its place, till he takes it to another part; a line says so
   - and by keys `tab` goes from a picked part onto its arrow, where the arrow keys go to the next one that way, and from the picked arrow to its start, then its end, then on; there an arrow key puts it on the next part that way, `⌥` with one goes along the outline, `⌥⇧` with one to the next of the five; `⏎`, going on, back or a reload keeps it, `esc` puts it back, `⌥⌫` frees it; each time a screen reader hears which end it is, on which part and side
+- ⬜ he gives the picked part a colour, a size of letters and a look
+  - makes: one edit by dima a press, taken back by one `⌘Z`
+  - given a part is picked: a box, a circle, a text, a section, a level or an arrow
+  - then a small panel stands beside it, over nothing of it, no mark and no card, in a narrow window at the lower edge; a part so near that it fills the window has none until he zooms out
+  - and it holds only what fits the part: five colours, none, blue, green, yellow and red, their name in letters beside them; small, normal and large letters for all but an arrow; plain, card and pill for a box; its four kinds for an arrow; a design board has no panel
+  - when he presses one, or by keys goes in with `.`, walks with the arrow keys, picks with `⏎` and is back with `esc`
+  - then it shows at once, beside whatever an agent changed meanwhile, and as not saved until it is
+  - and a part too small for its new letters or look grows as far as its words need, nothing else moves, and a line says so
+  - and a colour tints the ground of a part, the letters of a text and the line of an arrow, and is read aloud with the part's name
 - ✅ he picks the kind of an arrow, and draws a plain line
   - makes: one edit by dima a press: one way, both ways, a line with no head, or dashed
   - given an arrow is picked

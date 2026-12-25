@@ -1,7 +1,6 @@
 import { queryOptions, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import type {
-  Arrow,
   AwakeBoard,
   BoardOnCanvas,
   CanvasEntry,
@@ -14,6 +13,7 @@ import { canvasApi, canvasHome, DIMA } from '../../wire/index.ts';
 import type { EndSet } from '@/canvas/arrow-ends.ts';
 import type { NewArrow } from '@/canvas/draw-arrow.ts';
 import type { ShapeTool } from '@/canvas/draw.ts';
+import type { Wear } from '@/canvas/wear.ts';
 import { nextLapse } from '@/clock';
 import {
   api,
@@ -149,8 +149,7 @@ type HisWork =
   | {
       does: 'change';
       part: string;
-      /** null is one way */
-      set:  EndSet | { line: NonNullable<Arrow[ 'line' ]> | null };
+      set:  EndSet | Wear;
     }
   | { does: 'resize'; part: string; side: Side; size: [number, number] }
   | { does: 'redo' | 'undo' };

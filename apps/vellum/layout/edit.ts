@@ -145,10 +145,15 @@ const applyOne = (
         sizeFor('board', { board, text: String(next.text ?? '') }, shapes);
 
       const isGrown =
-        (edit.was !== undefined && 'text' in set) || 'letters' in set;
+        (edit.was !== undefined && 'text' in set) ||
+        'letters' in set ||
+        (edit.by === DIMA && 'look' in set);
       const grown =
         isGrown && !('size' in set)
-          ? sizeWithWords(canvas, id, part, titledBy(next))
+          ? sizeWithWords(canvas, id, part, {
+              ...titledBy(next),
+              ...('look' in set && { look: next.look }),
+            } as Titled)
           : undefined;
 
       const made = putPart(canvas, id, {

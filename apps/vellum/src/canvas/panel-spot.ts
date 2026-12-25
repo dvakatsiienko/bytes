@@ -8,7 +8,7 @@ import type { Rect, Size } from '@/geometry';
 export const panelSpot = (
   size: Size,
   { anchor, free, never, others }: Around,
-): Point => {
+): Point & { isClear: boolean } => {
   let best: { cost: number; spot: Point } | undefined;
   const [ least, most ] = [
     { x: free.x, y: free.y },
@@ -22,15 +22,22 @@ export const panelSpot = (
     y: anchor.y + anchor.h / 2 - size.h / 2,
   };
 
-  for (const [ across, down ] of STEPS) {
-    // from below it round to its other sides, and further out
+  // from below it round to its other sides, and further out; a large one's sides may be out of that reach
+  for (const [ x, y ] of [
+    ...STEPS.map(
+      ([ across, down ]) =>
+        [ middle.x + across * STEP, middle.y + down * STEP ] as const,
+    ),
+    ...besideOf(anchor, size, middle),
+  ]) {
     const at = {
-      x: clamp(middle.x + across * STEP, least.x, most.x),
-      y: clamp(middle.y + down * STEP, least.y, most.y),
+      x: clamp(x, least.x, most.x),
+      y: clamp(y, least.y, most.y),
     };
     const rect = { ...at, ...size };
     const far =
-      Math.hypot(at.x - middle.x, at.y - middle.y) + (down < 0 ? STEP / 2 : 0);
+      Math.hypot(at.x - middle.x, at.y - middle.y) +
+      (at.y < middle.y ? STEP / 2 : 0);
     if (best && far >= best.cost) continue;
     const cost =
       far +
@@ -42,7 +49,19 @@ export const panelSpot = (
     if (!best || cost < best.cost) best = { cost, spot: at };
   }
 
-  return best?.spot ?? middle;
+  return { ...(best?.spot ?? middle), isClear: !!best && best.cost < NEVER };
+};
+
+/** close to each of its four sides, all along it */
+const besideOf = (anchor: Rect, size: Size, middle: Point) => {
+  const [ right, below ] = [ anchor.x + anchor.w, anchor.y + anchor.h ];
+
+  return ALONG.flatMap((one) => [
+    [ middle.x + one * STEP, below + AIR ] as const,
+    [ middle.x + one * STEP, anchor.y - AIR - size.h ] as const,
+    [ right + AIR, middle.y + one * STEP ] as const,
+    [ anchor.x - AIR - size.w, middle.y + one * STEP ] as const,
+  ]);
 };
 
 const clamp = (value: number, least: number, most: number) =>
@@ -66,10 +85,11 @@ const AIR = 6;
 const NEVER = 100_000;
 /** so many square px of another part under it weigh as much as one px further off */
 const AREA = 20;
+const ALONG = Array.from({ length: 2 * REACH + 1 }, (_, one) => one - REACH);
 /** the nearest first, so the search ends early */
-const STEPS = Array.from({ length: 2 * REACH + 1 }, (_, one) => one - REACH)
-  .flatMap((x, _, all) => all.map((y) => [ x, y ] as const))
-  .toSorted((one, other) => Math.hypot(...one) - Math.hypot(...other));
+const STEPS = ALONG.flatMap((x, _, all) =>
+  all.map((y) => [ x, y ] as const),
+).toSorted((one, other) => Math.hypot(...one) - Math.hypot(...other));
 
 interface Around {
   /** what it stands beside */

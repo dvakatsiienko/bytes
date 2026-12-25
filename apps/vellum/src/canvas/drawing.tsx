@@ -106,6 +106,8 @@ import {
   lookBack,
   targetIn,
 } from '@/canvas/view.ts';
+import type { Wear } from '@/canvas/wear.ts';
+import { grownBy } from '@/canvas/wear.ts';
 import { ZoomBar } from '@/canvas/zoom-bar';
 import type { Size, View } from '@/geometry';
 import { MAX_SCALE, MIN_SCALE } from '@/geometry';
@@ -568,14 +570,27 @@ export const Drawing = (props: DrawingProps) => {
   });
   const { held } = hand;
   const chosen = selected === undefined ? undefined : file.get(selected);
-  /** the ends of an arrow, one of the many a closed level draws as one is in no hand */
-  const hasGrips =
+  /** it stands there by itself and is his to change: one of the many arrows a closed level draws as one is in no hand */
+  const isAtHand =
     chosen !== undefined &&
-    isArrow(chosen) &&
     lit === selected &&
     !seen.bundles.has(selected ?? '') &&
     !isComing(selected) &&
     ![ awake, picture, line, props.onPoint, tool, writing.draft ].some(Boolean);
+  const hasGrips = isAtHand && isArrow(chosen);
+  /** a design board has nothing to set */
+  const hasPanel = isAtHand && !('board' in chosen);
+  const wear = (set: Wear) => {
+    if (selected === undefined) return;
+    const grown = grownBy(file, drawn, selected, set);
+    if (openIds && grown) setStill({ hold: grown.hold, openIds });
+    editDrawing(name, { does: 'change', part: selected, set });
+    setNote(
+      grown?.isLarger
+        ? { of: selected, says: 'larger, so its words fit' }
+        : undefined,
+    );
+  };
   const ends = useEnds({
     drawing,
     drawn,
@@ -781,7 +796,7 @@ export const Drawing = (props: DrawingProps) => {
         // a comment stays open though its list is folded
         talk?.openComment === undefined,
       ].every(Boolean),
-      hasPanel:  hasGrips,
+      hasPanel,
       isAwake:   awake !== undefined,
       isHolding: held !== undefined || ends.held !== undefined,
       picked:
@@ -1035,21 +1050,16 @@ export const Drawing = (props: DrawingProps) => {
           { hasGrips && route ? (
             <EndGrips corners = { route.corners } on = { ends.on } />
           ) : null }
-          { hasGrips && route && !ends.held ? (
+          { hasPanel && selected !== undefined && !ends.held && !held ? (
             <PartPanel
-              arrow = { chosen }
+              id = { selected }
               isCovered = { props.isCovered === true }
               marks = { marks }
+              part = { chosen }
               rects = { rects }
               route = { route }
-              onKind = { (kind) =>
-                editDrawing(name, {
-                  does: 'change',
-                  part: selected ?? '',
-                  set:  { line: kind === 'one-way' ? null : kind },
-                })
-              }
               onLeave = { () => deskRef.current?.focus({ preventScroll: true }) }
+              onSet = { wear }
             />
           ) : null }
           { ends.held ? (

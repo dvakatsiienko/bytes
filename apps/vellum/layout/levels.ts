@@ -444,11 +444,12 @@ const seenArrows = (parts: Parts, seen: Parts) => {
     if (one && (isLed || one.isLed)) {
       one.ids.push(id);
       one.isLed = true;
-      const { fromAt, line, toAt, ...rest } = one.arrow;
+      const { colour, fromAt, line, toAt, ...rest } = one.arrow;
       const its = ledTo(part, from, to);
       // where they run otherwise the one drawn for all says nothing of it
       one.arrow = {
         ...rest,
+        ...(colour && colour === its.colour ? { colour } : {}),
         ...(fromAt && fromAt === its.fromAt ? { fromAt } : {}),
         ...(line && line === its.line ? { line } : {}),
         ...(toAt && toAt === its.toAt ? { toAt } : {}),

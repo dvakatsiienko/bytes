@@ -4,6 +4,8 @@ import { Textarea } from '@ui/kit/components/textarea';
 import { useViewportStore } from '@xyflow/react';
 import { cn } from 'cn';
 
+import { LETTERS, lettersOf } from '../../layout/index.ts';
+import type { CanvasPart } from '../../wire/index.ts';
 import { MOST_LETTERS } from '../../wire/index.ts';
 import { NOT_KEPT } from '@/drafts';
 import type { Rect } from '@/geometry';
@@ -11,7 +13,11 @@ import { onceLeft } from '@/nav';
 
 /** the words of a part while he types them, in its own place and look; never too small to be read, however far out he is */
 export const TypedPart = (props: TypedPartProps) => {
-  const { ask, look } = props;
+  const { ask, look, wears } = props;
+  const { line: lineHigh, size } = lettersOf({
+    letters: wears && 'letters' in wears ? wears.letters : undefined,
+    text:    '',
+  });
   const { h, w, x, y } = props.rect;
   const [ left, top, zoom ] = useViewportStore(({ transform }) => transform);
   const lineRef = useRef<HTMLTextAreaElement>(null);
@@ -49,6 +55,11 @@ export const TypedPart = (props: TypedPartProps) => {
       } }>
       <div
         className = { cn('flex outline-2 outline-primary', LOOKS[ look ]) }
+        data-colour = {
+          look !== 'arrow' && wears && 'colour' in wears
+            ? wears.colour
+            : undefined
+        }
         style = {{
           minHeight:     h * by,
           paddingBlock:  Math.min(10, Math.max(0, (h - 20) / 2)),
@@ -61,6 +72,11 @@ export const TypedPart = (props: TypedPartProps) => {
           maxLength = { MOST_LETTERS }
           rows = { 1 }
           value = { props.text }
+          style = {
+            size === LETTERS
+              ? {}
+              : { fontSize: size, lineHeight: `${ lineHigh }px` }
+          }
           onChange = { (event) => props.onType(event.target.value) }
           onKeyDown = { (event) => {
             if (event.repeat && !isBegunRef.current)
@@ -123,8 +139,9 @@ const LOOKS = {
   pill:   'part items-center rounded-full text-center font-medium',
   section:
     'part-section items-start rounded-[22px] font-semibold text-desk-ink',
-  text:  'items-start rounded-lg text-desk-ink outline-offset-4',
-  title: 'items-start rounded-[22px] bg-(--tray) font-semibold text-desk-ink',
+  text: 'part-text items-start rounded-lg text-desk-ink outline-offset-4',
+  title:
+    'items-start rounded-[22px] bg-(--tone-tray,var(--tray)) font-semibold text-desk-ink',
 } as const;
 export type Look = keyof typeof LOOKS;
 
@@ -151,4 +168,6 @@ interface TypedPartProps {
   onType:  (text: string) => void;
   rect:    Rect;
   text:    string;
+  /** the part whose words they are, for its colour and its letters */
+  wears?:  CanvasPart | undefined;
 }

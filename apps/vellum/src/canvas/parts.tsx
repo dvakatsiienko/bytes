@@ -27,7 +27,7 @@ import {
   TITLE,
 } from '../../layout/index.ts';
 import type { Route } from '../../layout/index.ts';
-import { kindOf } from '../../wire/index.ts';
+import { COLOURS, kindOf } from '../../wire/index.ts';
 import type { Arrow, Placed } from '../../wire/index.ts';
 
 /** how each kind of part looks. The library draws a part anew whenever anything moves, unless it is memo */
@@ -129,6 +129,7 @@ const Shape = (props: ShapeProps) => {
   return (
     <div
       className = { cn('relative flex w-full', props.className) }
+      data-colour = { 'colour' in part ? part.colour : undefined }
       data-id = { props.id }
       style = {{
         // never larger than its place, so arrows meet it; what he picked grows with its words
@@ -215,7 +216,9 @@ const Text = memo((props: NodeProps<PartNode>) => {
   const { isSelected, isTop, part } = props.data;
 
   return (
-    <Shape { ...props } className = 'items-start rounded-lg text-desk-ink'>
+    <Shape
+      { ...props }
+      className = 'part-text items-start rounded-lg text-desk-ink'>
       <Words
         height = { part.size[ 1 ] }
         id = { props.id }
@@ -368,7 +371,7 @@ const Line = memo((props: EdgeProps<ArrowEdge>) => {
   if (!data) return null;
   const { arrow, isLit, isSelected, route, z } = data;
   const { corners, words } = route;
-  const head = `url(#${ isLit ? 'head-lit' : 'head' })`;
+  const head = `url(#${ arrow.colour ? `head-${ arrow.colour }` : isLit ? 'head-lit' : 'head' })`;
 
   return (
     <>
@@ -376,6 +379,7 @@ const Line = memo((props: EdgeProps<ArrowEdge>) => {
         interactionWidth = { 20 }
         { ...(arrow.line === 'plain' ? {} : { markerEnd: head }) }
         { ...(arrow.line === 'two-way' ? { markerStart: head } : {}) }
+        data-colour = { arrow.colour }
         path = { pathOf(corners) }
         className = { cn(
           'arrow',
@@ -436,7 +440,7 @@ export const pathOf = (corners: Route[ 'corners' ]) =>
     .join('');
 const BEND = 10;
 
-/** the two heads every arrow points to: at rest, and of what is selected */
+/** the heads every arrow points to: at rest, of what is selected, and one a colour */
 export const Heads = () => {
   return (
     <svg aria-hidden className = 'absolute size-0'>
@@ -444,7 +448,8 @@ export const Heads = () => {
         { [
           [ 'head', 'fill-desk-ink' ],
           [ 'head-lit', 'fill-foreground' ],
-        ].map(([ id, fill ]) => {
+          ...COLOURS.map((one) => [ `head-${ one }`, 'fill-(--tone-line)', one ]),
+        ].map(([ id, fill, colour ]) => {
           return (
             <marker
               key = { id }
@@ -455,7 +460,11 @@ export const Heads = () => {
               orient = 'auto-start-reverse'
               refX = '9'
               refY = '5'>
-              <path className = { fill } d = 'M0 .5 10 5 0 9.5 2 5Z' />
+              <path
+                className = { fill }
+                d = 'M0 .5 10 5 0 9.5 2 5Z'
+                data-colour = { colour }
+              />
             </marker>
           );
         }) }

@@ -332,6 +332,7 @@ export const usePartLine = (given: Given) => {
             : `words of the new ${ draft.to.is === 'new' ? draft.to.kind : draft.to.line ? 'line' : 'arrow' }`,
         isQuiet: draft.refused !== undefined,
         look:    lookOf(draft, given),
+        wears:   draft.to.is === 'old' ? file.get(draft.to.part) : undefined,
         rect,
         text:    draft.text,
       },
