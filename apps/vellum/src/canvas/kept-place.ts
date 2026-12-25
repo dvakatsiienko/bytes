@@ -4,19 +4,20 @@ import type { Looking } from '@/canvas/view.ts';
 import type { View } from '@/geometry';
 import { isSeenBefore } from '@/nav';
 
-/** Where he was in a drawing as its page went, for this tab alone: a new build that loads itself gives it back. The whole is framed anew. */
+/** Where he was in a drawing as its page went, for this tab alone: a new build that loads itself gives it back. */
 export const keepPlace = (
   canvas: string,
-  { scene, shown }: Looking,
+  { isPut, scene, shown }: Looking,
   view: View,
 ) => {
   try {
-    if (shown === 'place' || shown === 'part')
+    if (shown !== 'awake')
       sessionStorage.setItem(
         KEY,
         JSON.stringify({
           canvas,
           drawing: scene.drawing,
+          isPut,
           path:    location.pathname,
           shown,
           view,
@@ -32,7 +33,7 @@ export const keepPlace = (
 export const takePlace = (
   canvas: string,
   drawing: number,
-): Pick<Kept, 'shown' | 'view'> | undefined => {
+): Pick<Kept, 'isPut' | 'shown' | 'view'> | undefined => {
   try {
     const text = sessionStorage.getItem(KEY);
     sessionStorage.removeItem(KEY);
@@ -53,8 +54,9 @@ const KEY = 'vellum-place';
 const kept = z.object({
   canvas:  z.string(),
   drawing: z.number(),
+  isPut:   z.boolean().optional(),
   path:    z.string(),
-  shown:   z.enum([ 'part', 'place' ]),
+  shown:   z.enum([ 'all', 'part', 'place' ]),
   view:    z.object({
     scale: z.number().positive(),
     x:     z.number(),

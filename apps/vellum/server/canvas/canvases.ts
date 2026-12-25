@@ -339,17 +339,22 @@ export const openCanvases = ({
     const canvas = await open(place, name);
     let ids: Ids | undefined;
     const shapes = await shapesOf(boardsNamedIn(draw ?? ''), shapeOf);
-    const isMade = await canvas.store.create(
-      (highest) => {
-        if (draw === undefined) return new Map();
-        const drawn = drawParts(draw, highest, shapes);
-        if ('refused' in drawn) throw new InputError(drawn.refused);
-        ({ ids } = drawn);
+    const isMade = await canvas.store
+      .create(
+        (highest) => {
+          if (draw === undefined) return new Map();
+          const drawn = drawParts(draw, highest, shapes);
+          if ('refused' in drawn) throw new InputError(drawn.refused);
+          ({ ids } = drawn);
 
-        return drawn.canvas;
-      },
-      () => inRepos(name).length === 0,
-    );
+          return drawn.canvas;
+        },
+        () => inRepos(name).length === 0,
+      )
+      .finally(() => {
+        // with no file it is no drawing yet, and one that git brings here later has its own store to bring along
+        if (!isIn(repo, name)) stores.delete(fileIn(place.path, name));
+      });
 
     return isMade
       ? { ...canvas, ...(ids ? { ids } : {}) }

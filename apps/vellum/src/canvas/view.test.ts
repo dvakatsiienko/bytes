@@ -263,6 +263,33 @@ it('a page that comes back shows his place, whatever its path leads to, and goes
   ).toBe(undefined);
 });
 
+it('a page that comes back shows the whole again though a part is picked, and leaves a part he let go of where it is', () => {
+  const page = pageOf(3);
+  const { scene } = page.looking();
+  const target = { least: 1, rect: { h: 9000, w: 9000, x: 0, y: 0 } };
+  const view = { scale: 1, x: -40, y: -40 };
+  const led = { is: 'shows', isInPlace: false } as const;
+  const backWith = (was: Parameters<typeof lookBack>[ 1 ]) => {
+    const back = lookBack({ ...scene, target }, was);
+    if (!back) throw new Error('nothing came back');
+    const { looking } = lookAfter(
+      back.looking,
+      led,
+      { ...scene, target },
+      view,
+    );
+
+    return { ...back, looking };
+  };
+  const whole = backWith({ shown: 'all', view });
+  expect(whole.view).toEqual(firstLook(scene, false).view);
+  expect(whole.looking.shown).toBe('all');
+  const put = backWith({ isPut: true, shown: 'part', view });
+  expect(
+    lookAfter(put.looking, { is: 'sizes' }, { ...scene, target }, view).moves,
+  ).toEqual([]);
+});
+
 it('holds an arrow by the closed levels it runs between', () => {
   const level = { level: true, size: [ 240, 72 ] };
   const file = new Map<string, CanvasPart>(

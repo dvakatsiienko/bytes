@@ -14,6 +14,7 @@ import { beforeEach, expect, it } from 'vitest';
 import { ownMark } from '../../layout/index.ts';
 import { placeOf } from '../../wire/index.ts';
 import type { Canvas, CanvasEdit, CanvasPart } from '../../wire/index.ts';
+import { openCanvasComments } from './canvas-comments.ts';
 import { readCanvas, textOf } from './canvas-file.ts';
 import { createCanvasStore } from './canvas-store.ts';
 import type { Step } from './canvas-store.ts';
@@ -617,4 +618,19 @@ it('takes back his resize alone, with an agent at work in the section since', as
   // her own last edit is hers still
   await land({ by: 'clio', does: 'undo' });
   expect((await parts()).has('b2')).toBe(false);
+});
+
+it('takes no picture any more once its folder goes elsewhere', async () => {
+  const said = mkdtempSync(join(tmpdir(), 'vellum-moves-'));
+  const { letGo, pictures } = openCanvasComments(
+    join(said, 'comments.jsonl'),
+    () => Promise.reject(new Error('nobody asks for the drawing')),
+    () => Promise.resolve(new Map()),
+    () => Promise.reject(new Error('nor for what he drew')),
+  );
+  await letGo();
+  await expect(
+    pictures.save('p.png', Buffer.from('no matter')),
+  ).rejects.toThrow('send it again');
+  expect(readdirSync(said)).toEqual([]);
 });
