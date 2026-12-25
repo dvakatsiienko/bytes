@@ -27,6 +27,8 @@ const lineSchema = z.discriminatedUnion('kind', [
   /** a second one for the same edit: the file had changed, and this is what it makes of the new one */
   z.object({
     ...line,
+    /** what the parts it took away stood in, as that was then; none in a line from before that was said */
+    around:  z.record(partId, canvasPart).optional(),
     asked:   canvasEdit,
     changes: z.array(
       z.object({
@@ -72,6 +74,8 @@ const lineSchema = z.discriminatedUnion('kind', [
         fields: z.array(z.string()),
         id:     partId,
         isNew:  z.literal(true).optional(),
+        /** as it stood before; none in a line from before that was said */
+        was:    canvasPart.optional(),
       }),
     ),
   }),
@@ -123,6 +127,7 @@ export const readEdits = async (path: string): Promise<EditLog> => {
     }
     if (said.kind === 'edit') {
       const {
+        around,
         asked,
         at,
         changes,
@@ -137,6 +142,7 @@ export const readEdits = async (path: string): Promise<EditLog> => {
       // sent again after it could not land, it comes after all that did meanwhile
       if (edits.get(asked.id)?.is === 'dropped') edits.delete(asked.id);
       edits.set(asked.id, {
+        around,
         asked,
         at,
         changes,
@@ -231,16 +237,8 @@ export const undoableFor = (
 
     return ![ ...canvas.keys() ].every((one) => own.has(one));
   };
-  const takers = Map.groupBy(
-    all.filter(
-      ({ changes, is, undoes }) =>
-        undoes !== undefined && is === 'done' && changes.length > 0,
-    ),
-    ({ undoes }) => undoes,
-  );
-  /** an undo that was taken back itself takes nothing back */
-  const isBack = (edit: Edit): boolean =>
-    takers.get(edit.asked.id)?.some((taker) => !isBack(taker)) ?? false;
+  const takers = takersIn(all);
+  const isBack = takenBackIn(all);
   /** it takes something back; one that takes back an undo is work again */
   const isUndo = ({ undoes }: Edit): boolean => {
     const taken = undoes === undefined ? undefined : edits.get(undoes);
@@ -317,6 +315,24 @@ export const undoableFor = (
     : foundAs(found);
 };
 
+/** the undos and redos of each edit, by its id */
+const takersIn = (all: readonly Edit[]) =>
+  Map.groupBy(
+    all.filter(
+      ({ changes, is, undoes }) =>
+        undoes !== undefined && is === 'done' && changes.length > 0,
+    ),
+    ({ undoes }) => undoes,
+  );
+/** whether an edit is taken back: an undo that was taken back itself takes nothing back */
+export const takenBackIn = (all: readonly Edit[]) => {
+  const takers = takersIn(all);
+  const isBack = (edit: Edit): boolean =>
+    takers.get(edit.asked.id)?.some((taker) => !isBack(taker)) ?? false;
+
+  return isBack;
+};
+
 /** an agent that gave no name to its edits says one now, and finds none */
 const yours = (by: string | undefined) => by ?? 'an agent with no name';
 const isSame = (one: CanvasPart, other: CanvasPart) =>
@@ -348,11 +364,13 @@ export interface Past {
     fields: readonly string[];
     id:     string;
     isNew?: true | undefined;
+    was?:   CanvasPart | undefined;
   }[];
   seq: number;
 }
 
 export interface NewEdit {
+  around?:  Readonly<Record<string, CanvasPart>> | undefined;
   asked:    CanvasEdit;
   changes:  readonly Change[];
   drawing?: number | undefined;

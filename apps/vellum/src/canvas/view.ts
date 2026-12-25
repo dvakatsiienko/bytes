@@ -180,24 +180,35 @@ export const firstLook = (scene: Scene, isInPlace: boolean, picture?: View) => {
   return { looking, view };
 };
 
-/** what he sees as a page comes back that he had found a place on; none when nothing of the drawing would be in his window */
+/** what he sees as a page comes back: the whole, framed anew, or where he was; none when nothing of the drawing would be in his window */
 export const lookBack = (
   scene: Scene,
-  was: { shown: 'part' | 'place'; view: View } | undefined,
-) =>
-  was && isInSight(scene, was.view)
+  was:
+    | {
+        isPut?: boolean | undefined;
+        shown:  Exclude<Shown, 'awake'>;
+        view:   View;
+      }
+    | undefined,
+) => {
+  if (!was) return undefined;
+  const view = was.shown === 'all' ? wholeOf(scene) : was.view;
+
+  return isInSight(scene, view)
     ? {
         looking: {
-          goal:      was.view,
+          goal:      view,
           hadPlace:  was.shown === 'place',
           isBack:    true,
           isInPlace: true,
+          isPut:     was.isPut,
           scene,
           shown:     was.shown,
         },
-        view: was.view,
+        view,
       }
     : undefined;
+};
 
 /** once this level is closed he is back at the whole he began with, but for a place he had found himself */
 export const isWholeAgain = (

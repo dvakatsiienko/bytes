@@ -16,7 +16,9 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, beforeAll, expect, it } from 'vitest';
 
-import { canvasApi } from '../../wire/index.ts';
+import { markedId } from '../../layout/index.ts';
+import { canvasApi, readMarked } from '../../wire/index.ts';
+import type { CanvasPart } from '../../wire/index.ts';
 import { createVellum } from './index.ts';
 
 const root = mkdtempSync(join(tmpdir(), 'vellum-joins-'));
@@ -695,5 +697,53 @@ it('tells an arrow with no words by the parts it runs between', async () => {
   expect(await saidOn('way')).toMatchObject([
     { place: { is: 'moved' } },
     { place: { is: 'here' } },
+  ]);
+});
+
+it('brings all along to a repo where a new drawing of the name was refused before', async () => {
+  await drawnAndSaid('later', 'on later');
+  git(fileOf('later'), join(root, 'later'));
+  const { status } = await call('/api/canvases', {
+    draw: 'no line of any drawing',
+    name: 'later',
+    repo: 'bytes',
+  });
+  expect(status).toBe(400);
+  git(join(root, 'later'), fileOf('later', 'bytes'));
+  expect(await commentsOn('later')).toBe(1);
+  const added = await boxOf('later', 'later-new', 'new');
+  expect(added.said).toMatchObject({ part: 'b3' });
+});
+
+it('leaves a mark where it stood when its part went and he takes back a resize from before that', async () => {
+  await make('stays', 'frame');
+  const { edit, say } = hisOn('stays');
+  await edit({
+    does: 'add',
+    kind: 'section',
+    part: { at: [ 400, 400 ], size: [ 800, 600 ], text: 'the corner' },
+  });
+  await edit(boxAt('beside it', [ 500, 80 ], { in: 's1' }));
+  await say({ at: [ 560, 100 ], in: 's1' });
+  await edit(sized(900));
+  const seen = await saidOn('stays');
+  expect(seen).toMatchObject([{ spot: { at: [ 660, 100 ] } }]);
+  // an agent that saw it, so its delete is no edit of his to take back
+  const { said } = await call(canvasApi('stays'));
+  const { parts } = said as { parts: Record<string, CanvasPart> };
+  const deleted = await call(canvasApi('stays', 'edit'), {
+    by:   'clio',
+    does: 'delete',
+    id:   'stays-gone',
+    part: 'b1',
+    saw:  readMarked(markedId(new Map(Object.entries(parts)), 'b1')).saw,
+  });
+  expect(deleted.said).toMatchObject({ is: 'saved' });
+  expect(await saidOn('stays')).toMatchObject([
+    { adrift: { part: 'b1' }, spot: { at: [ 660, 100 ] } },
+  ]);
+  await edit({ does: 'undo' });
+  expect(await saidOn('stays')).toMatchObject([
+    { adrift: { part: 'b1' }, spot: { at: [ 560, 100 ] } },
   ]);
 });

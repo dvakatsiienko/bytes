@@ -169,8 +169,9 @@ export const createVersions = (dir: string) => {
           const until = Math.floor(await time);
           // the edit's time has no part of a millisecond, and the drawing it was made on may be put away in the same one
           if (since > 0 && until <= since) return undefined;
-          const part = (await canvas()).get(id);
-          if (part) return { part, until };
+          const whole = await canvas();
+          const part = whole.get(id);
+          if (part) return { part, until, whole };
         }
 
         return undefined;

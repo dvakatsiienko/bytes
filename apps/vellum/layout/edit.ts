@@ -357,8 +357,8 @@ export const applyUndo = (
   canvas: Canvas,
   part: string | undefined,
   all: readonly Change[],
-  /** the parts that came or got another place after that edit */
-  since: ReadonlySet<string> = new Set(),
+  /** the parts that came or got another place after that edit, each as it stood then */
+  since: ReadonlyMap<string, Part | undefined> = new Map(),
   /** that edit took one back itself: all of it goes, or nothing */
   isUndo = false,
   /** the parts that another hand gave their place since: they stay where they are, and so does what they stand in */
@@ -448,6 +448,7 @@ export const applyUndo = (
         one.in !== undefined &&
         !(isPlaced(now) && now.in === one.in) &&
         since.has(one.in) &&
+        !isAsLarge(next.get(one.in), since.get(one.in)) &&
         sticksOut(next, id)
       )
         return refused(`${ one.in } is too small for ${ id } since`);
@@ -510,7 +511,7 @@ const withoutRoom = (
   canvas: Canvas,
   part: string | undefined,
   all: readonly Change[],
-  since: ReadonlySet<string>,
+  since: ReadonlyMap<string, unknown>,
 ): { refused: string } | { taken: readonly Change[] } => {
   const first = all.find(({ id }) => id === part);
   if (!first || !isPlaced(first.after)) return { taken: all };
@@ -531,7 +532,9 @@ const withoutRoom = (
     return id !== undefined && isPlaced(one) ? [ id, ...outFrom(one.in) ] : [];
   };
   const round = new Set(outFrom(section));
-  const withNew = new Set([ ...since ].flatMap((id) => outFrom(id).slice(1)));
+  const withNew = new Set(
+    [ ...since.keys() ].flatMap((id) => outFrom(id).slice(1)),
+  );
   const isCounted = all.some(({ after, before, id }) => {
     if (id === part) return false;
     const now = canvas.get(id);
@@ -636,7 +639,7 @@ export const cornerBy = ({
 const undoResize = (
   canvas: Canvas,
   { after, before, id }: Change,
-  since: ReadonlySet<string>,
+  since: ReadonlyMap<string, unknown>,
 ): Applied => {
   const now = canvas.get(id);
   if (!isPlaced(now)) return refused(`${ id } is gone since`);
@@ -683,7 +686,7 @@ const roomBack = (
   canvas: Canvas,
   next: Canvas,
   back: Canvas,
-  since: ReadonlySet<string>,
+  since: ReadonlyMap<string, unknown>,
 ): { refused: string } | { room: ReadonlyMap<string, Part> } => {
   const room = new Map<string, Part>();
 
@@ -948,6 +951,12 @@ const unlessOnAnother = (
 
   return fault ? refused(`there ${ sayFault(fault) }`) : moved;
 };
+
+/** as large as it was then, or larger */
+const isAsLarge = (now: Part | undefined, then: Part | undefined) =>
+  isPlaced(now) &&
+  isPlaced(then) &&
+  now.size.every((far, index) => far >= (then.size[ index ] ?? 0));
 
 /** it stands beside what it sits in, or over its edge */
 const sticksOut = (canvas: Canvas, id: string) => {

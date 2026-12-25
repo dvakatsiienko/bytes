@@ -6,7 +6,7 @@ import type { Markup, Tag } from './markup.ts';
  * What `put-back.ts` leaves: an element that stands where it stood with other words. It only adds to that rule and tells it nothing.
  *
  * Its parent is known, by that rule or by this one, so from the outside in and never by a child; the row in it has the same tags
- * as before; at least half of its words stand, and no other one of the row that nobody placed shares as many with it, then or now.
+ * as before; at least half of its words stand, as many as came, and no other one of the row that nobody placed shares as many with it, then or now.
  * A row that was deleted for another one with half the same words is taken for it: a comment there says what it said then.
  */
 export const withReworded = (
@@ -98,7 +98,11 @@ const rewordedIn = (
   return own.flatMap((many, index) => {
     const all = (before[ index ]?.length ?? 0) + (now[ index ]?.length ?? 0);
 
-    return many > (rivals[ index ] ?? 0) && 4 * many >= all ? [ index ] : [];
+    return many > (rivals[ index ] ?? 0) &&
+      4 * many >= all &&
+      2 * many >= (before[ index ]?.length ?? 0)
+      ? [ index ]
+      : [];
   });
 };
 
