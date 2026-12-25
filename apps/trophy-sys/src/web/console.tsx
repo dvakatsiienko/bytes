@@ -346,13 +346,18 @@ const GameList = () => {
   // toggle wiped the first row's pending mark, and clearing it on settle
   // unlocked rows whose own request was still in flight.
   const [ busyIds, setBusyIds ] = useState<ReadonlySet<string>>(new Set());
-  // The last flip that failed. Not `save.error`: that follows the newest press
-  // alone, so an older one's refusal was never shown.
-  const [ failure, setFailure ] = useState<string | null>(null);
+  // Why each title's last press was refused, by id. Kept until that title is
+  // pressed again: `save.error`, or one shared message, follows the newest press
+  // and drops the refusal of every older one.
+  const [ refusals, setRefusals ] = useState<ReadonlyMap<string, string>>(
+    new Map(),
+  );
   // Which bulk write is in flight, by the `hide` it carries, or null for none.
   const [ bulkHide, setBulkHide ] = useState<boolean | null>(null);
 
   const all = useMemo(() => games.data ?? [], [ games.data ]);
+  // Zero is an answer, so no count is printed before there is one.
+  const countPrint = (count: number) => (games.data ? count : '--');
   const hiddenIds = useMemo(
     () => all.filter((game) => game.hidden).map((game) => game.id),
     [ all ],
@@ -389,11 +394,16 @@ const GameList = () => {
   // drops those for every press but the newest, and the older row stayed locked.
   const hiddenApply = (ids: string[], hide: boolean) => {
     setBusyIds((busy) => new Set([ ...busy, ...ids ]));
-    setFailure(null);
+    setRefusals((old) => new Map([ ...old ].filter(([ id ]) => !ids.includes(id))));
 
     return save
       .mutateAsync({ hide, ids })
-      .catch((cause: Error) => setFailure(cause.message))
+      .catch((cause: Error) =>
+        setRefusals(
+          (old) =>
+            new Map([ ...old, ...ids.map((id) => [ id, cause.message ] as const) ]),
+        ),
+      )
       .finally(() =>
         setBusyIds((busy) => {
           const next = new Set(busy);
@@ -453,7 +463,7 @@ const GameList = () => {
         </span>
         <span
           className = { `tabular-nums ${ count.label === 'hidden' && count.value > 0 ? 'text-orange' : 'text-fg' }` }>
-          { count.value }
+          { countPrint(count.value) }
         </span>
       </span>
     );
@@ -471,14 +481,25 @@ const GameList = () => {
     );
   });
 
-  const error = games.error?.message ?? failure;
+  const errors = [
+    ...(games.error ? [ games.error.message ] : []),
+    ...refusalsPrint(refusals, all),
+  ];
+
+  const errorListJSX = errors.map((error) => {
+    return (
+      <Note key = { error } tone = 'error'>
+        { error }
+      </Note>
+    );
+  });
 
   return (
     <section className = 'panel flex min-h-0 flex-col'>
       <span className = 'panel-title'>
         games ·{ ' ' }
         { matched.length === all.length
-          ? all.length
+          ? countPrint(all.length)
           : `${ matched.length } / ${ all.length }` }
       </span>
 
@@ -533,9 +554,9 @@ const GameList = () => {
         </div>
       </div>
 
-      { error ? (
-        <div className = 'border-b border-line px-3 py-2'>
-          <Note tone = 'error'>{ error }</Note>
+      { errorListJSX.length > 0 ? (
+        <div className = 'flex flex-col gap-2 border-b border-line px-3 py-2'>
+          { errorListJSX }
         </div>
       ) : null }
 
@@ -578,7 +599,7 @@ const GameList = () => {
 
       <div className = 'flex flex-wrap items-center gap-3 border-t border-line px-3 py-2'>
         <p className = 'text-[12px] text-dim tabular-nums'>
-          showing { page.length } of { ordered.length }
+          showing { countPrint(page.length) } of { countPrint(ordered.length) }
         </p>
 
         { shown < ordered.length ? (
@@ -808,6 +829,17 @@ const stateTone = (isHidden: boolean, busy: boolean, byRule: boolean) => {
 
   return byRule ? 'text-green hover:text-yellow' : '';
 };
+
+/** One line per reason, so a refused bulk press is one line and not 200. */
+const refusalsPrint = (refusals: ReadonlyMap<string, string>, games: Game[]) =>
+  [ ...new Set(refusals.values()) ].map((reason) => {
+    const names = games
+      .filter((game) => refusals.get(game.id) === reason)
+      .map((game) => game.name);
+    const rest = names.length > 1 ? ` and ${ names.length - 1 } more` : '';
+
+    return `${ names[ 0 ] ?? 'a title' }${ rest }: ${ reason }`;
+  });
 
 /** Lowercased alternatives from the filter box, `|`-separated. */
 const needlesParse = (filter: string) =>

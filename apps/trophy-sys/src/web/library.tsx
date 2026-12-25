@@ -1,9 +1,9 @@
 import { useEffect, useMemo } from 'react';
 import { Outlet, useNavigate, useParams } from '@tanstack/react-router';
 
-import { CommandButton } from './components/command-button.tsx';
 import { GameList } from './components/game-list.tsx';
 import { GamePanel } from './components/game-panel.tsx';
+import { ReadFailed } from './components/read-failed.tsx';
 import {
   GAME_SORT_ORDER,
   gamesArrange,
@@ -81,12 +81,7 @@ export const LibraryEmpty = () => {
   const games = useGames();
 
   if (games.isLoadingError)
-    return (
-      <section className = 'panel grid place-content-center justify-items-center gap-3 text-dim'>
-        <p>could not read the library</p>
-        <CommandButton onClick = { () => games.refetch() }>try again</CommandButton>
-      </section>
-    );
+    return <ReadFailed what = 'the library' onRetry = { () => games.refetch() } />;
 
   return (
     <section className = 'panel grid place-items-center text-dim'>
@@ -99,7 +94,22 @@ export const LibraryGame = () => {
   // The route ID, not the URL: /library sits under the pathless `_shell`
   // layout route now, so the URL stayed put and the ID gained a segment.
   const { gameId } = useParams({ from: '/_shell/library/$gameId' });
+  const games = useGames();
   const game = useGame(gameId);
+
+  // Most reloads land here and not on the bare /library, so a list that failed
+  // beside the game is said, and asked for again, from this panel.
+  if (game.isLoadingError)
+    return (
+      <ReadFailed
+        reason = { game.error.message }
+        what = { games.isLoadingError ? 'the library' : 'this game' }
+        onRetry = { () => {
+          if (games.isLoadingError) games.refetch();
+          game.refetch();
+        } }
+      />
+    );
 
   return (
     <GamePanel error = { game.error?.message ?? null } game = { game.data ?? null } />

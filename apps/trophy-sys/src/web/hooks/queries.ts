@@ -279,10 +279,10 @@ export const useSettingsSave = () => {
  *
  * ⚠️ Both halves of that are load-bearing. Deriving in the component reads a
  * value from the last render, so two fast toggles both computed from the same
- * starting set and the second silently undid the first. And the rollback is
- * conditional, because a failure restoring its own snapshot erases every toggle
- * made after it — which is how the admin once showed rows hidden that the store
- * never held.
+ * starting set and the second silently undid the first. And a failure takes back
+ * only the rows its own press moved: restoring a snapshot of the list erases, or
+ * brings back, what other presses did — which is how the admin once showed rows
+ * hidden that the store never held.
  */
 export const useHiddenSave = () => {
   const queryClient = useQueryClient();
@@ -299,22 +299,20 @@ export const useHiddenSave = () => {
     onMutate:    async (flip) => {
       await queryClient.cancelQueries({ queryKey: ADMIN_GAMES_KEY });
 
-      const previous = queryClient.getQueryData<Game[]>(ADMIN_GAMES_KEY);
       const flipping = new Set(flip.ids);
+      // Not every id sent: a bulk press also carries rows already in that state.
+      const moved = (queryClient.getQueryData<Game[]>(ADMIN_GAMES_KEY) ?? [])
+        .filter(
+          (game) => flipping.has(game.id) && Boolean(game.hidden) !== flip.hide,
+        )
+        .map((game) => game.id);
 
-      queryClient.setQueryData<Game[]>(ADMIN_GAMES_KEY, (games) =>
-        games?.map((game) =>
-          flipping.has(game.id) ? { ...game, hidden: flip.hide } : game,
-        ),
-      );
+      hiddenPaint(queryClient, moved, flip.hide);
 
-      return { previous };
+      return { moved };
     },
-    onError: (_error, _flip, context) => {
-      // Something newer is still in flight and owns the cache now.
-      if (queryClient.isMutating({ mutationKey: HIDDEN_KEY }) > 1) return;
-      queryClient.setQueryData(ADMIN_GAMES_KEY, context?.previous);
-    },
+    onError: (_error, flip, context) =>
+      hiddenPaint(queryClient, context?.moved ?? [], !flip.hide),
     // Once, when the last queued flip is done: a refetch between two would bring
     // the waiting row back to its old state.
     onSettled: () => {
@@ -322,6 +320,19 @@ export const useHiddenSave = () => {
       appRefetch(queryClient);
     },
   });
+};
+
+/** Marks these rows in the cached list, ahead of the server's answer. */
+const hiddenPaint = (
+  queryClient: QueryClient,
+  ids: string[],
+  hidden: boolean,
+) => {
+  const painted = new Set(ids);
+
+  queryClient.setQueryData<Game[]>(ADMIN_GAMES_KEY, (games) =>
+    games?.map((game) => (painted.has(game.id) ? { ...game, hidden } : game)),
+  );
 };
 
 const HIDDEN_KEY = [ 'admin', 'hidden' ] as const;

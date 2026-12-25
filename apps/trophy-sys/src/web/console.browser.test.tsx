@@ -70,6 +70,54 @@ test('the refusal of an earlier press is shown', async () => {
     .toBeVisible();
 });
 
+test('a refusal stays through a press on another title, and goes with its own', async () => {
+  const { answer, sent } = flipsHeld();
+  appRender('/console', signedIn({ 'POST /admin/hidden': answer }));
+  const refusal = page.getByText(`${ one.name }: the store is full`, {
+    exact: false,
+  });
+
+  await hide(one).click();
+  await expect.poll(() => sent.length).toBe(1);
+  sent[ 0 ]?.reject(new Error('the store is full'));
+  await expect.element(refusal).toBeVisible();
+
+  await hide(two).click();
+  await expect.poll(() => sent.length).toBe(2);
+  sent[ 1 ]?.resolve({});
+  await expect.poll(lockedCount).toBe(1);
+  await expect.element(refusal).toBeVisible();
+
+  await hide(one).click();
+  await expect.element(refusal).not.toBeInTheDocument();
+});
+
+test('two refused presses leave both rows as they were', async () => {
+  const { answer, sent } = flipsHeld();
+  const answers = signedIn({ 'POST /admin/hidden': answer });
+  appRender('/console', answers);
+
+  await hide(one).click();
+  await hide(two).click();
+  await expect.poll(() => sent.length).toBe(1);
+  // The server is gone, so no fresh list comes to put the rows right.
+  delete answers[ 'GET /games?all=1' ];
+  sent[ 0 ]?.reject(new Error('the store is full'));
+  await expect.poll(() => sent.length).toBe(2);
+  sent[ 1 ]?.reject(new Error('the store is full'));
+
+  await expect.poll(lockedCount).toBe(1);
+  await expect.element(hide(one)).toBeVisible();
+  await expect.element(hide(two)).toBeVisible();
+  await expect
+    .element(
+      page.getByText(`${ one.name } and 1 more: the store is full`, {
+        exact: false,
+      }),
+    )
+    .toBeVisible();
+});
+
 test('nothing can be hidden in bulk until a filter names it', async () => {
   appRender('/console', signedIn({}));
   await expect.element(hide(one)).toBeVisible();
@@ -93,6 +141,9 @@ test('the list tells loading, refused and filtered to nothing apart', async () =
   appRender('/console', answers);
 
   await expect.element(page.getByText('reading the library…')).toBeVisible();
+  expect(document.body.textContent).toMatch(
+    /games · --.*matching--hidden--total--.*showing -- of --/u,
+  );
 
   slow.reject(new Error('psn is out'));
   await expect

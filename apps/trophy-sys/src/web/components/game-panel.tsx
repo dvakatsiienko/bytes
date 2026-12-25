@@ -1,4 +1,4 @@
-import { type ReactNode, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 
 import type { GameDetail, Trophy, TrophyGroup } from '../../shared/types.ts';
 import {
@@ -55,9 +55,9 @@ export const GamePanel = (props: GamePanelProps) => {
 
   if (!props.game)
     return (
-      <Shell>
-        { props.error ? `error · ${ props.error }` : 'loading trophy set…' }
-      </Shell>
+      <section className = 'panel grid place-items-center text-dim'>
+        loading trophy set…
+      </section>
     );
 
   const hasPlatinum = props.game.earned.platinum > 0;
@@ -213,13 +213,8 @@ const GroupSection = ({
   );
 };
 
-const Shell = ({ children }: { children: ReactNode }) => (
-  <section className = 'panel grid place-items-center text-dim'>
-    { children }
-  </section>
-);
-
 interface GamePanelProps {
+  /** Why the last refresh failed, while the game it read before is shown. */
   error: string | null;
   game:  GameDetail | null;
 }

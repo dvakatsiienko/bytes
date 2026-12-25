@@ -21,9 +21,14 @@ const [ first ] = games;
 if (!first) throw new Error('the fixture holds games');
 
 const healthy = (): Answers => ({
-  'GET /games':                   () => games,
-  [ `GET /games/${ first.id }` ]: () => ({ ...first, groups: [], trophies: [] }),
-  'GET /profile':                 () => ({
+  'GET /games': () => games,
+  ...Object.fromEntries(
+    games.map((game) => [
+      `GET /games/${ game.id }`,
+      () => ({ ...game, groups: [], trophies: [] }),
+    ]),
+  ),
+  'GET /profile': () => ({
     accountId:     '1',
     earned:        { bronze: 4, gold: 3, platinum: 2, silver: 1 },
     level:         300,
@@ -37,24 +42,30 @@ const healthy = (): Answers => ({
 
 const bodyText = () => document.body.textContent ?? '';
 
-test('a library that failed to load says so, and reads again on a press', async () => {
-  const answers: Answers = {};
-  appRender('/library', answers);
+test.each([ '/library', `/library/${ first.id }` ])(
+  'a failed load of %s says so, and reads again on a press',
+  async (path) => {
+    const answers: Answers = {};
+    appRender(path, answers);
 
-  await expect
-    .element(page.getByText('could not read the library'))
-    .toBeVisible();
-  expect(bodyText()).not.toContain('no titles to show');
+    await expect
+      .element(page.getByText('could not read the library'))
+      .toBeVisible();
+    expect(bodyText()).not.toContain('no titles to show');
 
-  Object.assign(answers, healthy());
-  await page.getByRole('button', { name: 'try again' }).click();
+    Object.assign(answers, healthy());
+    await page.getByRole('button', { name: 'try again' }).click();
 
-  await expect
-    .element(
-      page.getByRole('navigation').getByText(first.name, { exact: true }),
-    )
-    .toBeVisible();
-});
+    await expect
+      .element(
+        page.getByRole('navigation').getByText(first.name, { exact: true }),
+      )
+      .toBeVisible();
+    await expect
+      .element(page.getByPlaceholder('filter trophies…'))
+      .toBeVisible();
+  },
+);
 
 test.each([
   [ '/journal', 'every trophy you have earned' ],
