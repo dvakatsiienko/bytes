@@ -32,6 +32,12 @@ export const dateFormat = (iso: string | null) =>
   iso ? dayKey(new Date(iso)).replace(/-/gu, '.') : '—';
 
 /**
+ * Said beside data that is on screen while its last refresh failed. The data
+ * stays: an error screen in its place would throw away a page that is right.
+ */
+export const REFRESH_FAILED = 'could not refresh — showing the last read';
+
+/**
  * Shown wherever playtimeFormat returns its dash, so the gap reads as a known
  * limit rather than a zero or a defect.
  */
@@ -41,15 +47,20 @@ export const PLAYTIME_MISSING_HINT =
 /** `—` when the playtime name-join found no match for this title. */
 export const playtimeFormat = (seconds: number | null) => {
   if (seconds === null) return '—';
-  const hours = Math.floor(seconds / 3600);
-  const minutes = Math.round((seconds % 3600) / 60);
+  // Whole minutes first, then the split: rounded after it, 1:59:30 read «1h 60m».
+  const total = Math.round(seconds / 60);
+  const hours = Math.floor(total / 60);
+  const minutes = total % 60;
 
   return hours ? `${ hours }h ${ minutes }m` : `${ minutes }m`;
 };
 
 /** Coarser than playtimeFormat, and in hours — what an axis and a dot want. */
-export const hoursFormat = (hours: number) =>
-  hours < 1 ? `${ Math.round(hours * 60) }m` : `${ Math.round(hours) }h`;
+export const hoursFormat = (hours: number) => {
+  const minutes = Math.round(hours * 60);
+
+  return minutes < 60 ? `${ minutes }m` : `${ Math.round(hours) }h`;
+};
 
 /**
  * Two colours only. Platinum is carried by the ◆ beside the title — a metre

@@ -1,7 +1,12 @@
 import { type ReactNode, useMemo, useState } from 'react';
 
 import type { GameDetail, Trophy, TrophyGroup } from '../../shared/types.ts';
-import { barRender, GRADE_MARK, progressTone } from '../helpers/format.ts';
+import {
+  barRender,
+  GRADE_MARK,
+  progressTone,
+  REFRESH_FAILED,
+} from '../helpers/format.ts';
 import { countShare, countTotal } from '../helpers/stats.ts';
 import {
   EARNED_MODE_HINT,
@@ -48,8 +53,12 @@ export const GamePanel = (props: GamePanelProps) => {
     );
   }, [ props.game, needle, sort, earnedMode ]);
 
-  if (props.error) return <Shell>error · { props.error }</Shell>;
-  if (!props.game) return <Shell>loading trophy set…</Shell>;
+  if (!props.game)
+    return (
+      <Shell>
+        { props.error ? `error · ${ props.error }` : 'loading trophy set…' }
+      </Shell>
+    );
 
   const hasPlatinum = props.game.earned.platinum > 0;
   const share = countShare(props.game);
@@ -128,6 +137,12 @@ export const GamePanel = (props: GamePanelProps) => {
           onChange = { setEarnedMode }
         />
       </div>
+
+      { props.error && (
+        <div className = 'border-b border-line px-4 py-1 text-[12px] text-dim'>
+          { REFRESH_FAILED }
+        </div>
+      ) }
 
       { shown.length !== props.game.trophies.length && (
         <div className = 'border-b border-line px-4 py-1 text-[12px] text-dim'>

@@ -1,13 +1,15 @@
 import { Link } from '@tanstack/react-router';
 
 import type { ArchivedTrophy, Game, TrophyGrade } from '../shared/types.ts';
-import { GRADE_COLOR, GRADE_MARK } from './helpers/format.ts';
+import { GRADE_COLOR, GRADE_MARK, REFRESH_FAILED } from './helpers/format.ts';
 import {
+  ARCHIVE_BUILDING,
   countTotal,
   DAY_ROLLOVER_HOURS,
   gameLookup,
   gamingDayKey,
   GRADE_ORDER,
+  isArchiveEmpty,
   sharePercent,
   trophyOrder,
 } from './helpers/stats.ts';
@@ -21,15 +23,9 @@ export const Journal = () => {
   const archive = stats.data;
 
   if (games.isPending || stats.isPending) return <Note>reading…</Note>;
-  if (games.isError) return <Note>could not read the library</Note>;
-  if (stats.isError) return <Note>could not read the archive</Note>;
-  if (!archive?.syncedAt)
-    return (
-      <Note>
-        no trophy archive yet. open /campaign and run the scan once — the
-        journal reads the same archive.
-      </Note>
-    );
+  if (games.isLoadingError) return <Note>could not read the library</Note>;
+  if (!archive) return <Note>could not read the archive</Note>;
+  if (isArchiveEmpty(archive)) return <Note>{ ARCHIVE_BUILDING }</Note>;
 
   const days = logDays(archive.trophies, gameList);
 
@@ -90,6 +86,8 @@ export const Journal = () => {
           day, nothing hidden · a day runs to{ ' ' }
           { String(DAY_ROLLOVER_HOURS).padStart(2, '0') }:00, so a past-midnight
           trophy stays with the evening it came from
+          { (games.isRefetchError || stats.isRefetchError) &&
+            ` · ${ REFRESH_FAILED }` }
         </p>
         <div className = 'min-h-0 flex-1 overflow-y-auto'>{ dayListJSX }</div>
       </section>

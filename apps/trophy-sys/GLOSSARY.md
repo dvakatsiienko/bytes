@@ -91,7 +91,7 @@ Trophies earned of trophies defined, floored to a whole percent — the figure e
 _Avoid_: progress (that is PSN's weighted figure), percent done
 
 **Now playing**:
-The title of the newest trophy inside the sync window.
+The title of the newest trophy, when it popped within a week of the archive's last check against PSN.
 _Avoid_: current game, active title
 
 ### the places

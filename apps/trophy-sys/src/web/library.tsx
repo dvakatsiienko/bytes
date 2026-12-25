@@ -1,6 +1,7 @@
 import { useEffect, useMemo } from 'react';
 import { Outlet, useNavigate, useParams } from '@tanstack/react-router';
 
+import { CommandButton } from './components/command-button.tsx';
 import { GameList } from './components/game-list.tsx';
 import { GamePanel } from './components/game-panel.tsx';
 import {
@@ -63,7 +64,7 @@ export const Library = () => {
         platinum = { platinum }
         selectedId = { params.gameId ?? null }
         sort = { sort }
-        total = { games.data?.length ?? 0 }
+        total = { games.data?.length ?? null }
         onPlatinumChange = { setPlatinum }
         onSelect = { (gameId) =>
           navigate({ params: { gameId }, to: '/library/$gameId' })
@@ -75,9 +76,21 @@ export const Library = () => {
   );
 };
 
-/** Only reachable while the library loads, or when it arranges to nothing. */
+/** Only reachable while the library loads, fails, or arranges to nothing. */
 export const LibraryEmpty = () => {
   const games = useGames();
+
+  if (games.isLoadingError)
+    return (
+      <section className = 'panel grid place-content-center justify-items-center gap-3 text-dim'>
+        <p>could not read the library</p>
+        <CommandButton
+          disabled = { games.isFetching }
+          onClick = { () => games.refetch() }>
+          { games.isFetching ? 'trying…' : 'try again' }
+        </CommandButton>
+      </section>
+    );
 
   return (
     <section className = 'panel grid place-items-center text-dim'>

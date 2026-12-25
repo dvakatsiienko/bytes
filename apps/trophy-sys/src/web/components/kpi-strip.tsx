@@ -61,9 +61,11 @@ export const KpiStrip = (props: KpiStripProps) => {
           { tile.label }
         </span>
         <span className = 'text-lg leading-none text-fg tabular-nums'>
-          { tile.value }
+          { props.isReady ? tile.value : UNKNOWN }
         </span>
-        { tile.hint && <span className = 'text-[12px] text-dim'>{ tile.hint }</span> }
+        { props.isReady && tile.hint && (
+          <span className = 'text-[12px] text-dim'>{ tile.hint }</span>
+        ) }
       </div>
     );
   });
@@ -74,7 +76,9 @@ export const KpiStrip = (props: KpiStripProps) => {
         <span style = {{ color: GRADE_TONE[ grade ] }}>
           { grade === 'platinum' ? '◆' : '●' }
         </span>
-        <span className = 'tabular-nums'>{ grades[ grade ] }</span>
+        <span className = 'tabular-nums'>
+          { props.isReady ? grades[ grade ] : UNKNOWN }
+        </span>
       </span>
     ),
   );
@@ -99,10 +103,15 @@ export const KpiStrip = (props: KpiStripProps) => {
   );
 };
 
+/** The profile bar's dash: a zero here would be a claim. */
+const UNKNOWN = '--';
+
 const numberFormat = (value: number) =>
   value.toLocaleString('en-US').replace(/,/gu, ' ');
 
 interface KpiStripProps {
   games:    Game[];
+  /** False while either source is missing, so no figure is known yet. */
+  isReady:  boolean;
   trophies: ArchivedTrophy[];
 }
