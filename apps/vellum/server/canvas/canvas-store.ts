@@ -43,14 +43,8 @@ import {
 } from './edit-log.ts';
 import type { EditLog, NewEdit } from './edit-log.ts';
 import { createHolds } from './holds.ts';
-import {
-  cornersIn,
-  placedBy,
-  placedByHand,
-  placedSince,
-  standsIn,
-  touchedIn,
-} from './touched.ts';
+import { placedByHand, placedSince } from './placed-since.ts';
+import { cornersIn, placedBy, standsIn, touchedIn } from './touched.ts';
 import type { Corners, Pair } from './touched.ts';
 import { toldOf, whyUnseen } from './unseen.ts';
 import { createVersions } from './versions.ts';
@@ -135,7 +129,13 @@ export const createCanvasStore = ({
 
       return fields.length === 0
         ? []
-        : [{ fields, id, ...(before ? {} : { isNew: true as const }) }];
+        : [
+            {
+              fields,
+              id,
+              ...(before ? { was: before } : { isNew: true as const }),
+            },
+          ];
     });
     await logPast(log, parts);
   };

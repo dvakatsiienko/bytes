@@ -47,6 +47,11 @@ it.each([
     '<p>another first word here</p>',
   ],
   [
+    'most of its words are gone, few as there are now',
+    '<p>the login page of our app</p>',
+    '<p>the page</p>',
+  ],
+  [
     'another one of the row has as much of it',
     '<p>fix the login page</p><p>all is done now</p>',
     '<p>fix the search page</p><p>fix the other page</p>',

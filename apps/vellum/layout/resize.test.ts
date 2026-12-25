@@ -205,7 +205,15 @@ it('takes back his size alone, and leaves what an agent did in the section where
     if ('refused' in made) throw new Error(made.refused);
     ({ canvas } = made);
   }
-  const back = applyUndo(canvas, 's1', sized.changes, new Set([ 'b2', 'b4' ]));
+  const back = applyUndo(
+    canvas,
+    's1',
+    sized.changes,
+    new Map([
+      [ 'b2', undefined ],
+      [ 'b4', undefined ],
+    ]),
+  );
   if ('refused' in back) throw new Error(back.refused);
 
   for (const id of [ 'b2', 'b3', 'b4', 's2' ])

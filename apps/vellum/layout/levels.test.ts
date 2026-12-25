@@ -825,7 +825,7 @@ it.each([
     later.canvas,
     first.part,
     first.changes,
-    new Set([ later.part ?? '' ]),
+    new Map([[ later.part ?? '', undefined ]]),
   );
   const left = new Map(later.canvas);
   left.delete(first.part ?? '');
