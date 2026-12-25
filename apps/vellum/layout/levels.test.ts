@@ -404,6 +404,22 @@ it('keeps two arrows of one dig that run the same way, and one said alone in oth
       ),
     ),
   );
+  // each one it names can be taken away by the same file, and nothing moves for it
+  const twin = [ ...canvas.keys() ].find((id) => canvas.get(id)?.text === 'one');
+  const { canvas: fewer } = dug(
+    canvas,
+    's1',
+    `gone ${ twin ?? '' }\nb11 -> b12: anew\nb11 -> b12: two`,
+  );
+  expect(wordsIn(fewer)).toEqual([ 'two', 'anew' ]);
+  expect(fewer.get('b12')).toEqual(canvas.get('b12'));
+  // one line beside one that goes says nothing of the other that stays
+  expect(
+    wordsIn(dug(canvas, 's1', `gone ${ twin ?? '' }\nb11 -> b12: anew`).canvas),
+  ).toEqual([ 'two', 'anew' ]);
+  expect(dig(canvas, 's1', 'gone a99')).toMatchObject({
+    refused: 'line 1: there is no a99 in s1',
+  });
 });
 
 it('takes no dig back while a later part sits in it or ends on it', () => {

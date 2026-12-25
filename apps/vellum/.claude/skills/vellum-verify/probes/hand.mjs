@@ -73,6 +73,7 @@ export const handOn = async (ab, url) => {
   const up = (clickCount = 1) => mouse('mouseReleased', at, { clickCount });
 
   return {
+    send,
     close: () => socket.close(),
     down,
     drag:  async (from, to, steps) => {

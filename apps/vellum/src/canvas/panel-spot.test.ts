@@ -43,6 +43,21 @@ it.each<[string, Rect, readonly Rect[]]>([
   },
 );
 
+it('finds the room beside a part that is nearly as large as the window, and says when there is none', () => {
+  const large = { h: 560, w: 1400, x: 12, y: 72 };
+  const spotFor = (anchor: Rect) =>
+    panelSpot(SIZE, { anchor, free: FREE, never: [ anchor ], others: [] });
+  const at = spotFor(large);
+  expect(at.isClear).toBe(true);
+  expect(isOver({ ...at, ...SIZE }, large)).toBe(false);
+  expect(spotFor(FREE).isClear).toBe(false);
+  // the card and the bars leave a strip that is lower than itself
+  const low = { ...FREE, h: SIZE.h - 1 };
+  expect(
+    panelSpot(SIZE, { anchor: low, free: low, never: [], others: [] }).isClear,
+  ).toBe(false);
+});
+
 it('goes over another part only where nothing else is near', () => {
   const anchor = { h: 60, w: 120, x: 600, y: 400 };
   const below = { h: 80, w: 400, x: 460, y: 464 };

@@ -14,9 +14,11 @@ import { dataDirOf, reposOf } from '../server/place.ts';
 import {
   canvasApi,
   canvasPath,
+  COLOURS,
   DIMA,
   isArrow,
   isPlaced,
+  LETTER_SIZES,
   noPlace,
   readEndWord,
   readMarked,
@@ -60,6 +62,8 @@ export const canvasUsage = `  ${ CANVAS }                           the drawings
                                      you -> list: a pick             <-> both ways, -- plain, ..> dashed
                                      you.right25 -> list.top         from a quarter down its right side to the middle
                                                                      of the top; .centre aims at the true middle
+                                     box list green large: its words a colour, ${ COLOURS.join(', ') }, and letters, ${ LETTER_SIZES.join(' or ') },
+                                                                     behind the name of any but a board; you -> list red: an arrow's
                                    box, card, pill, circle, text, section, and board <name> <job>/<file>
                                      level store: the store          a section that opens and closes: closed it is one
                                                                      tile that says how much it holds
@@ -67,7 +71,7 @@ export const canvasUsage = `  ${ CANVAS }                           the drawings
                                    with a level in it at most ${ MOST_PARTS } parts stand in the top view and in each level and section
   ${ CANVAS } <name> dig <level> <file> draws a parts file into a level of it, as one edit: a name that is an id there means
                                    that part, which keeps its id and comments and moves only to make room; what the file
-                                   leaves out stays and is named; «gone b4» takes one away; an arrow may end on any id of the canvas.
+                                   leaves out stays and is named; «gone b4» or «gone a2» takes one away; an arrow may end on any id of the canvas.
                                    it prints the link that opens the level: send dima that one
   ${ CANVAS } <name> check              what reads badly in it, exit 1 when something does
   ${ CANVAS } <name> tidy [section]     lays it all out anew, or one section, in the order it is read now: ids, words and
@@ -92,8 +96,10 @@ export const canvasUsage = `  ${ CANVAS }                           the drawings
   ${ CANVAS } <name> change <id> [words]
                                    and for add and change: --size w,h; --look card|pill for a box; --board <job>/<file>
                                    for a board; --about "more words" for any but an arrow; --level yes for a section
-                                   that opens and closes; --line dashed|plain|two-way for an arrow. change alone has --from and --to
-                                   for an arrow, and takes a look, a line, a level or an about off with none
+                                   that opens and closes; --line dashed|plain|two-way for an arrow; --colour ${ COLOURS.join('|') }
+                                   for any but a board; --letters ${ LETTER_SIZES.join('|') } for any but a board and an arrow, and the
+                                   part grows with them. change alone has --from and --to for an arrow, and takes a look,
+                                   a line, a level, a colour, the letters or an about off with none
   ${ CANVAS } <name> move <id> [x,y] [--in s2|none]
                                    with no x,y it stays where it is on the screen and only its section changes, its
                                    pin goes; with one it is pinned there
@@ -536,6 +542,10 @@ const endOf = (end: 'from' | 'to', word: string | undefined) => {
   return { [ end ]: id, ...(at ? { [ `${ end }At` ]: at } : {}) };
 };
 
+/** a new part has none as it is */
+const worn = (value: string | undefined) =>
+  value === 'none' ? undefined : value;
+
 /** the edit as the server takes it; what is wrong with a value the server says, by its own rules */
 const editOf = (verb: string, rest: readonly string[], flags: Flags) => {
   const [ first = '', ...more ] = rest;
@@ -551,8 +561,9 @@ const editOf = (verb: string, rest: readonly string[], flags: Flags) => {
           part: {
             ...endOf('from', from),
             ...endOf('to', to),
-            line: flags.line,
-            text: textOf(words),
+            colour: worn(flags.colour),
+            line:   worn(flags.line),
+            text:   textOf(words),
           },
         };
       }
@@ -566,10 +577,12 @@ const editOf = (verb: string, rest: readonly string[], flags: Flags) => {
         part: {
           at:          at === undefined ? undefined : pairOf(at),
           board:       flags.board,
+          colour:      worn(flags.colour),
           in:          flags.in,
           description: flags.about,
+          letters:     worn(flags.letters),
           level:       flags.level === undefined ? undefined : isYes(flags.level),
-          look:        flags.look,
+          look:        worn(flags.look),
           size:        flags.size === undefined ? undefined : pairOf(flags.size),
           text:        words.join(' '),
         },
@@ -807,9 +820,11 @@ const FLAGS = [
   'as',
   'ask',
   'board',
+  'colour',
   'edit',
   'from',
   'in',
+  'letters',
   'level',
   'line',
   'look',
@@ -819,18 +834,27 @@ const FLAGS = [
 ] as const;
 /** what goes with words, and never with a part */
 const SPOKEN: readonly (typeof FLAGS)[ number ][] = [ 'ask', 'pick' ];
+const WORDED: readonly (typeof FLAGS)[ number ][] = [
+  'about',
+  'as',
+  'colour',
+  'edit',
+  'in',
+  'letters',
+  'size',
+];
 /** the flags of each verb, and how many words after it when they are counted; the server knows which fields a changed part has */
 const TAKEN: Record<
   string,
   { flags: readonly (typeof FLAGS)[ number ][]; words?: number }
 > = {
   add:           { flags: FLAGS.filter((one) => !SPOKEN.includes(one)) },
-  'add arrow':   { flags: [ 'as', 'edit', 'line' ] },
+  'add arrow':   { flags: [ 'as', 'colour', 'edit', 'line' ] },
   'add board':   { flags: [ 'about', 'as', 'board', 'edit', 'in', 'size' ] },
-  'add box':     { flags: [ 'about', 'as', 'edit', 'in', 'look', 'size' ] },
-  'add circle':  { flags: [ 'about', 'as', 'edit', 'in', 'size' ] },
-  'add section': { flags: [ 'about', 'as', 'edit', 'in', 'level', 'size' ] },
-  'add text':    { flags: [ 'about', 'as', 'edit', 'in', 'size' ] },
+  'add box':     { flags: [ ...WORDED, 'look' ] },
+  'add circle':  { flags: WORDED },
+  'add section': { flags: [ ...WORDED, 'level' ] },
+  'add text':    { flags: WORDED },
   check:         { flags: [], words: 0 },
   change:        {
     flags: FLAGS.filter((one) => !SPOKEN.includes(one) && one !== 'in'),

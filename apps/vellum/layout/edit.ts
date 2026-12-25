@@ -5,6 +5,7 @@ import {
   isPlaced,
   jsonOf,
   kindOf,
+  LETTER_SIZES,
   letterOf,
   numberOf,
   partId,
@@ -26,7 +27,7 @@ import { sayMost } from './draw-parts.ts';
 import { besideGrown, crowdsSeen, MOST_PARTS, openSize } from './levels.ts';
 import { goneWith } from './part-line.ts';
 import { closedSize, sizeFor, titleSize, titleTooLong } from './part-size.ts';
-import type { Shapes } from './part-size.ts';
+import type { Shapes, Titled } from './part-size.ts';
 import { EMPTY, MARGIN, TITLE } from './place-parts.ts';
 import { resizeTo, sizeWithWords } from './resize.ts';
 import { isTornOnArrow } from './routes.ts';
@@ -72,21 +73,32 @@ const heldIn = (canvas: Canvas, level: string) =>
 /** a title an agent gives a section, or a word it gives an arrow, new or anew; his own hand writes what it likes, as in a box */
 const longWords = (canvas: Canvas, edit: NewWork) => {
   if (edit.by === DIMA) return undefined;
-  if (edit.does === 'add') return tooLongFor(edit.kind, 'it', edit.part.text);
+  if (edit.does === 'add')
+    return tooLongFor(edit.kind, 'it', titledBy(edit.part));
   if (edit.does !== 'change') return undefined;
   const { text } = edit.set;
 
   return typeof text === 'string' && text !== canvas.get(edit.part)?.text
-    ? tooLongFor(kindOf(edit.part), edit.part, text)
+    ? tooLongFor(
+        kindOf(edit.part),
+        edit.part,
+        titledBy({ ...canvas.get(edit.part), ...edit.set }),
+      )
     : undefined;
 };
-const tooLongFor = (kind: Kind, name: string, text = '') => {
-  if (kind === 'section') return titleTooLong(name, text);
+const tooLongFor = (kind: Kind, name: string, part: Titled) => {
+  if (kind === 'section') return titleTooLong(name, part);
 
-  return kind === 'arrow' && isTornOnArrow(text)
+  return kind === 'arrow' && isTornOnArrow(part.text)
     ? sayFault({ is: 'word too long', parts: [ name ] })
     : undefined;
 };
+
+/** the words of a part as asked for, which nobody held to its rules yet */
+const titledBy = (asked: { letters?: unknown; text?: unknown }): Titled => ({
+  letters: LETTER_SIZES.find((one) => one === asked.letters),
+  text:    typeof asked.text === 'string' ? asked.text : '',
+});
 
 const applyOne = (
   canvas: Canvas,
@@ -132,15 +144,22 @@ const applyOne = (
         isPlaced(part) &&
         sizeFor('board', { board, text: String(next.text ?? '') }, shapes);
 
+      const isGrown =
+        (edit.was !== undefined && 'text' in set) ||
+        'letters' in set ||
+        (edit.by === DIMA && 'look' in set);
       const grown =
-        edit.was !== undefined && 'text' in set && !('size' in set)
-          ? sizeWithWords(canvas, id, part, String(next.text ?? ''))
+        isGrown && !('size' in set)
+          ? sizeWithWords(canvas, id, part, {
+              ...titledBy(next),
+              ...('look' in set && { look: next.look }),
+            } as Titled)
           : undefined;
 
       const made = putPart(canvas, id, {
         ...next,
         ...(sized && 'size' in sized ? { size: sized.size } : {}),
-        // words he typed over others: the part grows from the size it has here, whoever gave it that
+        // words he typed over others, or letters of another size: the part grows from the size it has here, whoever gave it that
         ...(grown && { size: grown }),
         ...('level' in set &&
         (next.level === true) !== isLevel(part) &&
@@ -717,7 +736,7 @@ const roomBack = (
         y < at[ 1 ] + size[ 1 ],
     );
     if (!isFull && !isOnAnother) continue;
-    const [ w, h ] = isFull ? sizeAsPlain(canvas, id, one.text ?? '') : [ 0, 0 ];
+    const [ w, h ] = isFull ? sizeAsPlain(canvas, id, one) : [ 0, 0 ];
     const size: [number, number] = [ Math.max(w, wide), Math.max(h, high) ];
 
     const beside = besideGrown(canvas, id, size);
@@ -844,7 +863,8 @@ const putNew = (
   },
   shapes: Shapes,
 ): Applied => {
-  const { at, in: section, text } = part;
+  const { at, in: section } = part;
+  const title = titledBy(part);
   if (section !== undefined && !canvas.has(section)) return missing(section);
   let { size } = part;
   if (!size) {
@@ -852,7 +872,9 @@ const putNew = (
       kind === 'section'
         ? {
             size:
-              'level' in part && part.level ? closedSize(text) : roomFor(text),
+              'level' in part && part.level
+                ? closedSize(title)
+                : roomFor(title),
           }
         : sizeFor(kind, part, shapes);
     if ('lines' in sized) return refused(tooLong('it', kind, sized.lines));
@@ -892,7 +914,7 @@ const withRoom = (
     heldIn(canvas, section) > 0
   )
     return made;
-  const [ wide, high ] = openSize(made.canvas, section, around.text);
+  const [ wide, high ] = openSize(made.canvas, section, around);
   const [ w, h ] = around.size;
   if (wide <= w && high <= h) return made;
   // a part that comes from beside it stands there no more
@@ -919,17 +941,19 @@ const sizeAsLevel = (
   id: string,
   next: Readonly<Record<string, unknown>>,
 ) => {
-  const text = String(next.text ?? '');
+  const title = titledBy(next);
 
-  return next.level === true ? closedSize(text) : sizeAsPlain(canvas, id, text);
+  return next.level === true
+    ? closedSize(title)
+    : sizeAsPlain(canvas, id, title);
 };
 const sizeAsPlain = (
   canvas: Canvas,
   id: string,
-  text: string,
+  title: Titled,
 ): [number, number] => {
-  const [ wide, high ] = openSize(canvas, id, text);
-  const [ least, low ] = roomFor(text);
+  const [ wide, high ] = openSize(canvas, id, title);
+  const [ least, low ] = roomFor(title);
 
   return [ Math.max(wide, least), Math.max(high, low) ];
 };
@@ -978,7 +1002,7 @@ const sticksOut = (canvas: Canvas, id: string) => {
 };
 
 /** a new section has room for a first part */
-export const roomFor = (title: string): [number, number] => [
+export const roomFor = (title: Titled): [number, number] => [
   Math.max(titleSize(title)[ 0 ], EMPTY[ 0 ]),
   EMPTY[ 1 ],
 ];

@@ -382,9 +382,11 @@ export const nameOf = (parts: Parts, id: string) => {
   const part = parts.get(id);
   if (!part) return id;
 
+  const colour = 'colour' in part && part.colour ? `${ part.colour } ` : '';
+
   return isArrow(part)
-    ? `${ id }, arrow from ${ part.from } to ${ part.to }${ part.text ? `: ${ part.text }` : '' }`
-    : `${ id }, ${ kindOf(id) }: ${ part.text }`;
+    ? `${ id }, ${ colour }arrow from ${ part.from } to ${ part.to }${ part.text ? `: ${ part.text }` : '' }`
+    : `${ id }, ${ colour }${ kindOf(id) }: ${ part.text }`;
 };
 
 export type Parts = ReadonlyMap<string, CanvasPart>;

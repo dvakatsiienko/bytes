@@ -3,7 +3,8 @@ import type { Arrow, CanvasPart, Placed } from '../wire/index.ts';
 import { faultsOf, sayFault } from './check.ts';
 import type { Fault } from './check.ts';
 import { insides, pinsOf, wayOut } from './kept.ts';
-import { LETTERS, SIGN, titleSize } from './part-size.ts';
+import { LETTERS, lettersOf, SIGN, titleSize } from './part-size.ts';
+import type { Titled } from './part-size.ts';
 import { MARGIN, onGrid } from './place-parts.ts';
 import type { Pair } from './place-parts.ts';
 import { isOn, routesOf } from './routes.ts';
@@ -58,6 +59,8 @@ export const seenWith = (
   const place = (section: string | undefined, larger = 1): Stretch => {
     const own = (partsIn.get(section) ?? []).map(([ id, part ]) => {
       const [ w, h ] = part.size;
+      // small letters have further to go until they can be read
+      const by = larger * Math.max(1, LETTERS / lettersOf(part).size);
       if (kindOf(id) !== 'section' || (isLevel(part) && !open.has(id)))
         return {
           id,
@@ -65,12 +68,12 @@ export const seenWith = (
           part,
           size:     (larger === 1
             ? part.size
-            : [ onGrid(w * larger), onGrid(h * larger) ]) as Pair,
+            : [ onGrid(w * by), onGrid(h * by) ]) as Pair,
         };
       const inside = place(id);
       // what it holds may be narrow, and its title is read too
-      const title = titleSize(part.text)[ 0 ] + (isLevel(part) ? SIGN : 0);
-      const least = larger === 1 ? 0 : onGrid(title * larger);
+      const title = titleSize(part)[ 0 ] + (isLevel(part) ? SIGN : 0);
+      const least = larger === 1 ? 0 : onGrid(title * by);
 
       return {
         id,
@@ -441,11 +444,12 @@ const seenArrows = (parts: Parts, seen: Parts) => {
     if (one && (isLed || one.isLed)) {
       one.ids.push(id);
       one.isLed = true;
-      const { fromAt, line, toAt, ...rest } = one.arrow;
+      const { colour, fromAt, line, toAt, ...rest } = one.arrow;
       const its = ledTo(part, from, to);
       // where they run otherwise the one drawn for all says nothing of it
       one.arrow = {
         ...rest,
+        ...(colour && colour === its.colour ? { colour } : {}),
         ...(fromAt && fromAt === its.fromAt ? { fromAt } : {}),
         ...(line && line === its.line ? { line } : {}),
         ...(toAt && toAt === its.toAt ? { toAt } : {}),
@@ -535,7 +539,7 @@ export const insideOf = (parts: Parts, section: string) => {
 };
 
 /** how large a section is that shows all it holds */
-export const openSize = (parts: Parts, id: string, title: string): Pair => {
+export const openSize = (parts: Parts, id: string, title: Titled): Pair => {
   const [ wide, high ] = titleSize(title);
   const own = heldBy(parts).get(id) ?? [];
 

@@ -3,6 +3,7 @@ import { cn } from 'cn';
 
 import type { End, HeldEnd } from '@/canvas/arrow-ends.ts';
 import type { Point } from '@/canvas/place.ts';
+import type { Rect } from '@/geometry';
 
 /** what he takes the picked arrow by, one at each end: as large on screen at every zoom, and none for a finger, which moves the drawing */
 export const EndGrips = (props: {
@@ -75,6 +76,21 @@ export const EndPoint = (props: {
       }}
     />
   );
+};
+
+/** the room the two take, in canvas px */
+export const gripsAt = (corners: readonly Point[], zoom: number): Rect[] => {
+  const [ from, to ] = [ corners.at(0), corners.at(-1) ];
+  const side = GRIP_PX / zoom;
+
+  return from && to
+    ? apart(from, to, side).map(({ at }) => ({
+        h: side,
+        w: side,
+        x: at.x - side / 2,
+        y: at.y - side / 2,
+      }))
+    : [];
 };
 
 /** on a short arrow the two stand further apart than its ends, so each can be pressed */

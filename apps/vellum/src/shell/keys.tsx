@@ -198,8 +198,8 @@ const CanvasKeys = () => {
         <Kbd>.</Kbd>
       </dt>
       <dd>
-        the kinds of a picked arrow; <Kbd>enter</Kbd> takes one, <Kbd>esc</Kbd>{ ' ' }
-        is back on it
+        the picked part’s colour, letters, look and kind; <Kbd>enter</Kbd> takes
+        one, <Kbd>esc</Kbd> is back on it
       </dd>
       <dt>
         <Kbd>⌫</Kbd>

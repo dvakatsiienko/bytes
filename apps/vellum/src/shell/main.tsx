@@ -12,13 +12,6 @@ import { RootFallback } from '@/shell/section';
 import { copyWholeLinks } from '@/words';
 import '@/theme.css';
 
-// kit themes by the .dark class; loupe follows the system, live
-const darkQuery = matchMedia('(prefers-color-scheme: dark)');
-const applyTheme = () =>
-  document.documentElement.classList.toggle('dark', darkQuery.matches);
-applyTheme();
-darkQuery.addEventListener('change', applyTheme);
-
 // a store that is blocked or gone has nothing to sweep
 sweepPictures().catch(() => {});
 guardDrops(window);

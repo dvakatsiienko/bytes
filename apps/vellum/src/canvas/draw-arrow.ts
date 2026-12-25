@@ -8,7 +8,13 @@ import {
   titleOf,
 } from '../../layout/index.ts';
 import type { Route } from '../../layout/index.ts';
-import { isArrow, kindOf, readPlace, tilesIn } from '../../wire/index.ts';
+import {
+  isArrow,
+  isPlaced,
+  kindOf,
+  readPlace,
+  tilesIn,
+} from '../../wire/index.ts';
 import type { Arrow, CanvasPart, EndPlace } from '../../wire/index.ts';
 import { isWithin } from '@/canvas/hand.ts';
 import type { Point } from '@/canvas/place.ts';
@@ -107,14 +113,11 @@ const standsIn = ({ parts, rects }: Drawn, id: string, floor: string) => {
 };
 
 const isOnTitle = ({ parts, rects }: Drawn, id: string, { x, y }: Point) => {
-  const rect = rects.get(id);
-  const title = rect && titleOf(rect, parts.get(id)?.text ?? '');
+  const [ part, rect ] = [ parts.get(id), rects.get(id) ];
+  const title = rect && isPlaced(part) && titleOf(rect, part);
 
   return (
-    title !== undefined &&
-    title.w > 0 &&
-    x <= title.x + title.w &&
-    y <= title.y + title.h
+    !!title && title.w > 0 && x <= title.x + title.w && y <= title.y + title.h
   );
 };
 const isOnRim = (rect: Rect | undefined, { x, y }: Point, slack: number) =>

@@ -44,13 +44,13 @@ export const drawParts = (
   return full === undefined ? { canvas, ids } : { refused: full };
 };
 
-/** the parts of a file with their ids and sizes and no place yet. `known` are the names that mean a part which is there already, with its words */
+/** the parts of a file with their ids and sizes and no place yet. `known` are the names that mean a part which is there already */
 export const numbered = (
   file: PartsFile,
   highest: Highest,
   shapes: Shapes,
   into?: string,
-  known: ReadonlyMap<string, string> = new Map(),
+  known: ReadonlyMap<string, CanvasPart> = new Map(),
 ) => {
   const ids = new Map<string, string>();
   const items: Numbered[] = [];
@@ -62,15 +62,23 @@ export const numbered = (
   };
   const wrong: string[] = [];
 
-  const sizeOf = (item: Item): Pick<Part, 'isTooLong' | 'size'> => {
-    const { inner, isLevel, kind, name, text: words } = item;
+  const sizeOf = (said: Item): Pick<Part, 'isTooLong' | 'size'> => {
+    const { inner, isLevel, kind, name } = said;
+    const old = known.get(name);
+    // what its line leaves out stays as it is
+    const item = {
+      ...said,
+      letters:
+        said.letters ?? (old && 'letters' in old ? old.letters : undefined),
+      text: said.isByName ? (old?.text ?? said.text) : said.text,
+    };
     // one that stands there so already stays
-    const isThere = known.get(name) === words;
+    const isThere = old?.text === item.text;
     const long =
-      kind === 'section' && !isThere ? titleTooLong(name, words) : undefined;
+      kind === 'section' && !isThere ? titleTooLong(name, item) : undefined;
     if (long !== undefined) wrong.push(`line ${ item.index + 1 }: ${ long }`);
-    if (isLevel) return { size: closedSize(words) };
-    if (kind === 'section' || inner) return { size: titleSize(words) };
+    if (isLevel) return { size: closedSize(item) };
+    if (kind === 'section' || inner) return { size: titleSize(item) };
     const sized = sizeFor(kind, item, shapes);
     if ('size' in sized) return sized;
     if (!isThere)
@@ -108,7 +116,7 @@ export const numbered = (
   const names = new Map([ ...ids ].map(([ name, id ]) => [ id, name ]));
   const abouts = new Map(file.abouts.map(({ name, text }) => [ name, text ]));
   const arrows = file.arrows.map(
-    ({ from, fromAt, line, text: words, to, toAt }) => {
+    ({ colour, from, fromAt, line, text: words, to, toAt }) => {
       const id = idFor('arrow');
       names.set(id, `the arrow from ${ from } to ${ to }`);
 
@@ -119,6 +127,7 @@ export const numbered = (
           to:   ids.get(to) ?? to,
           ...(fromAt ? { fromAt } : {}),
           ...(toAt ? { toAt } : {}),
+          ...(colour ? { colour } : {}),
           ...(line ? { line } : {}),
           ...(words ? { text: words } : {}),
         },
@@ -151,12 +160,14 @@ export const numbered = (
 
 /** all of a part but its place and its size */
 export const fieldsOf = (
-  { board, in: section, isLevel, look, text }: Numbered,
+  { board, colour, in: section, isLevel, letters, look, text }: Numbered,
   description: string | undefined,
 ) => ({
   text,
   ...(description === undefined ? {} : { description }),
   ...(section === undefined ? {} : { in: section }),
+  ...(colour ? { colour } : {}),
+  ...(letters ? { letters } : {}),
   ...(look ? { look } : {}),
   ...(board === undefined ? {} : { board }),
   ...(isLevel ? { level: true as const } : {}),

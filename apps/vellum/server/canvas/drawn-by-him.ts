@@ -122,14 +122,16 @@ const saysOf = ({ before, fields, last }: Touched): string | undefined => {
   return says.length === 0 ? undefined : says.join(', ');
 };
 const SAYS: Readonly<Record<string, string>> = {
-  at:   'moved',
-  from: 'joined anew',
-  in:   'moved',
+  at:      'moved',
+  colour:  'given another colour',
+  from:    'joined anew',
+  in:      'moved',
+  letters: 'given other letters',
   // his hand pins what it puts somewhere, and he knows of no pin
-  pin:  '',
-  size: 'made another size',
-  text: 'reworded',
-  to:   'joined anew',
+  pin:     '',
+  size:    'made another size',
+  text:    'reworded',
+  to:      'joined anew',
 };
 
 const linesOf = (

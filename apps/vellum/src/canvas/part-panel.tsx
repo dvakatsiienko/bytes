@@ -1,22 +1,26 @@
 import { useEffectEvent, useLayoutEffect, useMemo, useRef } from 'react';
-import type { ReactNode } from 'react';
+import type { KeyboardEvent, ReactNode } from 'react';
 import { ToggleGroup, ToggleGroupItem } from '@ui/kit/components/toggle-group';
 import { useViewportStore } from '@xyflow/react';
 
+import { LETTERS, lettersOf } from '../../layout/index.ts';
 import type { Route } from '../../layout/index.ts';
-import type { Arrow } from '../../wire/index.ts';
+import { COLOURS, isArrow, kindOf } from '../../wire/index.ts';
+import type { CanvasPart, LetterSize } from '../../wire/index.ts';
+import { gripsAt } from '@/canvas/end-grips';
 import { markRect, marksAt } from '@/canvas/marks';
 import type { MarksProps } from '@/canvas/marks';
 import { panelSpot } from '@/canvas/panel-spot.ts';
 import type { Point } from '@/canvas/place.ts';
+import type { Wear } from '@/canvas/wear.ts';
 import type { Rect } from '@/geometry';
 
-/** what he can set on the picked part, beside it and never over it; an arrow has its kind, each drawn as it is */
+/** what he can set on the picked part, beside it and never over it: only what such a part has */
 export const PartPanel = (props: PartPanelProps) => {
   const [ x, y, zoom ] = useViewportStore(({ transform }) => transform);
   const w = useViewportStore(({ width }) => width);
   const h = useViewportStore(({ height }) => height);
-  const { arrow, isCovered, marks, onKind, rects, route } = props;
+  const { id, isCovered, marks, part, rects, route } = props;
   // a pan moves all of it together
   const on = useMemo(() => {
     const onScreen = (one: Rect): Rect => ({
@@ -25,72 +29,115 @@ export const PartPanel = (props: PartPanelProps) => {
       x: one.x * zoom,
       y: one.y * zoom,
     });
+    const own = rects.get(id);
 
     return {
-      line:   piecesOf(route.corners).map(onScreen),
+      grips:  route ? gripsAt(route.corners, zoom).map(onScreen) : [],
+      line:   route ? piecesOf(route.corners).map(onScreen) : [],
       marks:  marks ? marksAt(marks, zoom).map(markRect) : [],
-      others: [ ...rects.values() ].map(onScreen),
-      words:  route.words && onScreen(route.words),
+      others: [ ...rects ].flatMap(([ one, rect ]) =>
+        one === id ? [] : [ onScreen(rect) ],
+      ),
+      own:   own && withHandles(onScreen(own)),
+      words: route?.words && onScreen(route.words),
     };
-  }, [ marks, rects, route, zoom ]);
+  }, [ id, marks, rects, route, zoom ]);
   const moved = (one: Rect): Rect => ({ ...one, x: one.x + x, y: one.y + y });
   const isNarrow = w < NARROW;
+  const isCardBelow = isCovered && w < CARD_BELOW;
   const free = {
-    h: h - HEAD - (isNarrow ? FOOT_NARROW : FOOT),
-    w: w - 2 * EDGE - (isCovered && !isNarrow ? CARD : 0),
+    h:
+      h -
+      HEAD -
+      (isNarrow || isCardBelow ? FOOT_NARROW : FOOT) -
+      (isCardBelow ? h * CARD_HIGH + EDGE : 0),
+    w: w - 2 * EDGE - (isCovered && !isCardBelow ? CARD : 0),
     x: EDGE,
     y: HEAD,
   };
-  const line = on.line.map(moved);
-  const anchor = [ ...(on.words ? [ moved(on.words) ] : []), ...line ]
+  const its = [ on.own, on.words, ...on.line ].flatMap((one) =>
+    one ? [ moved(one) ] : [],
+  );
+  const anchor = its
     .flatMap((one) => within(one, free) ?? [])
-    // the words, else the longest piece in sight
+    // the part or the words, else the longest piece in sight
     .toSorted((one, other) =>
-      on.words ? 0 : other.w + other.h - (one.w + one.h),
+      on.own || on.words ? 0 : other.w + other.h - (one.w + one.h),
     )[ 0 ];
-  // of an arrow that is out of sight there is nothing to stand beside
+  // of one that is out of sight there is nothing to stand beside
   if (!anchor) return null;
-  const at = panelSpot(SIZE, {
-    anchor: isNarrow ? { h: 0, w, x: 0, y: h - FOOT_NARROW } : anchor,
-    free,
-    never:  [
-      ...line,
-      ...(on.words ? [ moved(on.words) ] : []),
-      ...on.marks.map(moved),
-    ],
-    others: on.others.map(moved).filter((one) => within(one, free)),
-  });
-  const now = arrow.line ?? 'one-way';
-  const itemListJSX = KINDS.map(([ kind, says ]) => {
+  const rows = rowsFor(id, part);
+  const high = matchMedia('(pointer: coarse)').matches ? 44 : 36;
+  const at = panelSpot(
+    { h: rows.length * (high + 4) + 4, w: WIDE },
+    {
+      anchor: isNarrow ? { h: 0, w, x: 0, y: free.y + free.h } : anchor,
+      free,
+      never:  [ ...its, ...[ ...on.grips, ...on.marks ].map(moved) ],
+      others: on.others.map(moved).filter((one) => within(one, free)),
+    },
+  );
+  // so near that it fills the window, or with the card in a low one: a step out and it is back
+  if (!at.isClear) return null;
+  const rowListJSX = rows.map((groups) => {
     return (
-      <ToggleGroupItem
-        key = { kind }
-        aria-label = { says }
-        className = 'h-9 w-11 rounded-xl px-0 aria-pressed:bg-primary aria-pressed:text-primary-foreground pointer-coarse:h-11'
-        title = { says }
-        value = { kind }>
-        <KindDrawn kind = { kind } />
-      </ToggleGroupItem>
+      <div
+        key = { groups[ 0 ]?.says }
+        data-row
+        className = 'flex items-center justify-between'>
+        { groups.map((group) => {
+          return (
+            <Choices
+              key = { group.says }
+              { ...group }
+              onLeave = { props.onLeave }
+              onSet = { props.onSet }
+            />
+          );
+        }) }
+      </div>
     );
   });
 
   return (
     <Slab at = { at } onGone = { props.onLeave }>
-      <ToggleGroup
-        aria-label = 'kind of the arrow'
-        spacing = { 1 }
-        value = { [ now ] }
+      { rowListJSX }
+    </Slab>
+  );
+};
+
+/** one thing he can set, each of its choices drawn as what it is; the one it has is pressed */
+const Choices = (props: ChoicesProps) => {
+  const { all, isNamed, now, onLeave, onSet, says } = props;
+  const itemListJSX = all.map(({ drawn, name, set }) => {
+    return (
+      <ToggleGroupItem
+        key = { name }
+        aria-label = { name }
+        className = 'h-9 w-9 min-w-0 rounded-xl px-0 aria-pressed:bg-primary aria-pressed:text-primary-foreground pointer-coarse:h-11'
+        title = { name }
+        value = { name }
         onClick = { ({ detail }) => {
           // the next key after a press of his mouse is for the drawing
-          if (detail > 0) props.onLeave();
-        } }
-        onValueChange = { ([ next ]) => {
-          // none: he pressed the one it is
-          if (next !== undefined) onKind(next as Kind);
+          if (detail > 0) onLeave();
+          if (name !== now) onSet(set);
         } }>
+        { drawn }
+      </ToggleGroupItem>
+    );
+  });
+
+  return (
+    <>
+      <ToggleGroup aria-label = { says } spacing = { 1 } value = { [ now ] }>
         { itemListJSX }
       </ToggleGroup>
-    </Slab>
+      { isNamed ? (
+        <span aria-hidden className = 'w-14 pr-2 text-right text-xs'>
+          { now }
+        </span>
+      ) : null }
+    </>
   );
 };
 
@@ -111,12 +158,148 @@ const Slab = (props: SlabProps) => {
     <div
       ref = { slabRef }
       data-panel
-      className = 'slab absolute top-0 left-0 z-10 rounded-2xl p-1'
+      className = 'slab absolute top-0 left-0 z-10 flex flex-col gap-1 rounded-2xl p-1'
       style = {{
+        width:     WIDE,
         transform: `translate(${ Math.round(at.x) }px, ${ Math.round(at.y) }px)`,
-      }}>
+      }}
+      onKeyDownCapture = { handleWalk }>
       { children }
     </div>
+  );
+};
+
+/** an arrow key goes from choice to choice, over the rows too; what is in a row is one line of them */
+const handleWalk = (event: KeyboardEvent<HTMLElement>) => {
+  const way = WAYS[ event.key as keyof typeof WAYS ];
+  if (!way || event.altKey || event.ctrlKey || event.metaKey) return;
+  // the group of buttons would go round in its own row alone
+  event.preventDefault();
+  event.stopPropagation();
+  const rows = [
+    ...event.currentTarget.querySelectorAll<HTMLElement>('[data-row]'),
+  ].map((row) => [ ...row.querySelectorAll('button') ]);
+  const at = rows.findIndex((row) =>
+    row.includes(document.activeElement as HTMLButtonElement),
+  );
+  const own = rows[ at ]?.indexOf(document.activeElement as HTMLButtonElement);
+  if (own === undefined) return;
+  const middle = (one: Element | undefined) => {
+    const { left = 0, width = 0 } = one?.getBoundingClientRect() ?? {};
+
+    return left + width / 2;
+  };
+  const here = middle(rows[ at ]?.[ own ]);
+  const next =
+    way[ 1 ] === 0
+      ? rows[ at ]?.[ own + way[ 0 ] ]
+      : rows[ at + way[ 1 ] ]?.toSorted(
+          (one, other) =>
+            Math.abs(middle(one) - here) - Math.abs(middle(other) - here),
+        )[ 0 ];
+  next?.focus();
+};
+const WAYS = {
+  ArrowDown:  [ 0, 1 ],
+  ArrowLeft:  [ -1, 0 ],
+  ArrowRight: [ 1, 0 ],
+  ArrowUp:    [ 0, -1 ],
+} as const;
+
+/** what a part of this kind has to set, a row a line */
+const rowsFor = (id: string, part: CanvasPart): Choice[][] => {
+  const colour: Choice = {
+    all: [ undefined, ...COLOURS ].map((one) => ({
+      drawn: (
+        <span
+          className = { one ? 'swatch' : 'swatch swatch-none' }
+          data-colour = { one }
+        />
+      ),
+      name: one ?? 'none',
+      set:  { colour: one ?? null },
+    })),
+    isNamed: true,
+    now:     ('colour' in part && part.colour) || 'none',
+    says:    'colour',
+  };
+  if (isArrow(part))
+    return [
+      [
+        {
+          all: LINES.map(([ kind, name ]) => ({
+            drawn: <KindDrawn kind = { kind } />,
+            name,
+            set:   { line: kind === 'one-way' ? null : kind },
+          })),
+          now:
+            LINES.find(([ kind ]) => kind === (part.line ?? 'one-way'))?.[ 1 ] ??
+            '',
+          says: 'kind of the arrow',
+        },
+      ],
+      [ colour ],
+    ];
+  const letters: Choice = {
+    all: LETTERS_OF.map(([ size, name ]) => ({
+      drawn: (
+        <span
+          className = 'font-medium'
+          style = {{
+            fontSize: size
+              ? lettersOf({ letters: size, text: '' }).size
+              : LETTERS,
+          }}>
+          A
+        </span>
+      ),
+      name,
+      set: { letters: size ?? null },
+    })),
+    now:
+      LETTERS_OF.find(
+        ([ size ]) => size === ('letters' in part ? part.letters : undefined),
+      )?.[ 1 ] ?? '',
+    says: 'letters',
+  };
+  const look: Choice = {
+    all: LOOKS.map(([ one, name ]) => ({
+      drawn: <LookDrawn look = { one } />,
+      name,
+      set:   { look: one ?? null },
+    })),
+    now:
+      LOOKS.find(
+        ([ one ]) => one === ('look' in part ? part.look : undefined),
+      )?.[ 1 ] ?? '',
+    says: 'look of the box',
+  };
+
+  return [[ colour ], kindOf(id) === 'box' ? [ letters, look ] : [ letters ] ];
+};
+const LETTERS_OF: readonly (readonly [LetterSize | undefined, string])[] = [
+  [ 'small', 'small letters' ],
+  [ undefined, 'normal letters' ],
+  [ 'large', 'large letters' ],
+];
+const LOOKS = [
+  [ undefined, 'plain box' ],
+  [ 'card', 'card' ],
+  [ 'pill', 'pill' ],
+] as const;
+
+const LookDrawn = (props: { look: (typeof LOOKS)[ number ][ 0 ] }) => {
+  const { look } = props;
+
+  return (
+    <svg
+      aria-hidden
+      className = 'size-6 fill-none stroke-current'
+      strokeWidth = '1.75'
+      viewBox = '0 0 24 24'>
+      <rect height = '14' rx = { look === 'pill' ? 7 : 3 } width = '20' x = '2' y = '5' />
+      <path d = { look === 'card' ? 'M6 9.5H13M6 14H17' : 'M8 12H16' } />
+    </svg>
   );
 };
 
@@ -143,13 +326,13 @@ const KindDrawn = (props: { kind: Kind }) => {
     </svg>
   );
 };
-const KINDS = [
+const LINES = [
   [ 'one-way', 'one way' ],
   [ 'two-way', 'both ways' ],
   [ 'plain', 'a line' ],
   [ 'dashed', 'dashed' ],
 ] as const;
-type Kind = (typeof KINDS)[ number ][ 0 ];
+type Kind = (typeof LINES)[ number ][ 0 ];
 
 /** a rect round each piece of a line, with room for its heads and its grips */
 const piecesOf = (corners: readonly Point[]): Rect[] =>
@@ -174,14 +357,44 @@ const within = (one: Rect, room: Rect): Rect | undefined => {
   return w >= 0 && h >= 0 ? { h, w, x, y } : undefined;
 };
 
+/** a part with the handles round it: round a tiny one they stand further off (`size-handles.tsx`) */
+const withHandles = ({ h, w, x, y }: Rect): Rect => {
+  const [ wide, high ] = [ w, h ].map((one) => Math.max(one + 2 * HANDLES, TINY));
+
+  return {
+    h: high ?? h,
+    w: wide ?? w,
+    x: x + (w - (wide ?? w)) / 2,
+    y: y + (h - (high ?? h)) / 2,
+  };
+};
+const HANDLES = 13;
+const TINY = 62;
+
 /** of the panel, and of what stands at the edges of the window, in screen px */
-const SIZE = { h: 44, w: 196 };
+const WIDE = 252;
 const EDGE = 12;
 const HEAD = 72;
 const FOOT = 76;
 const FOOT_NARROW = 164;
 const CARD = 336;
+/** in a window that narrow the card stands below, over a higher foot, so much of the window high */
+const CARD_BELOW = 768;
+const CARD_HIGH = 0.32;
 const NARROW = 672;
+
+interface Choice {
+  all:      readonly { drawn: ReactNode; name: string; set: Wear }[];
+  /** what it has now is said beside it, in letters */
+  isNamed?: boolean;
+  now:      string;
+  says:     string;
+}
+
+interface ChoicesProps extends Choice {
+  onLeave: () => void;
+  onSet:   (set: Wear) => void;
+}
 
 interface SlabProps {
   at:       Point;
@@ -191,14 +404,16 @@ interface SlabProps {
 }
 
 interface PartPanelProps {
-  arrow:     Arrow;
+  id:        string;
   /** the card about a part stands at the right */
   isCovered: boolean;
   /** none on a picture */
   marks:     MarksProps | undefined;
-  onKind:    (kind: Kind) => void;
-  /** back to the arrow */
+  /** back to the part */
   onLeave:   () => void;
+  onSet:     (set: Wear) => void;
+  part:      CanvasPart;
   rects:     ReadonlyMap<string, Rect>;
-  route:     Route;
+  /** of an arrow alone */
+  route:     Route | undefined;
 }

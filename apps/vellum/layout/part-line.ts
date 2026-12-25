@@ -72,13 +72,15 @@ export const partLine = (
   const name = markedId(canvas, id);
   const text = part.text ? ` ${ quoted(part.text) }` : '';
   if (isArrow(part))
-    return `${ name } ${ endWord(part.from, part.fromAt) } → ${ endWord(part.to, part.toAt) }${ part.line ? ` ${ part.line }` : '' }${ text }`;
+    return `${ name } ${ endWord(part.from, part.fromAt) } → ${ endWord(part.to, part.toAt) }${ part.line ? ` ${ part.line }` : '' }${ part.colour ? ` ${ part.colour }` : '' }${ text }`;
   const more = [
     part.pin && ' pinned',
     placedByDima.has(id) && ', placed by dima',
     part.in && ` in ${ part.in }`,
     'look' in part && part.look && ` ${ part.look }`,
     isLevel(part) && ' level',
+    'colour' in part && part.colour && ` ${ part.colour }`,
+    'letters' in part && part.letters && ` ${ part.letters } letters`,
     'board' in part && ` shows ${ quoted(part.board) }`,
   ];
   const about = part.description ? `, about ${ quoted(part.description) }` : '';

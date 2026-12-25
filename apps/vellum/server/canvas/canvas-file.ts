@@ -18,12 +18,20 @@ import type { Canvas, CanvasPart as Part } from '../../wire/index.ts';
  * too, changes that line alone. No disk in here.
  */
 
-const VERSION = 3;
+const VERSION = 4;
 /** a drawing with nothing newer in it keeps the version it had, and so its bytes */
 const versionOf = (canvas: Canvas) => {
   const parts = [ ...canvas.values() ];
-  if (parts.some((part) => isArrow(part) && (part.fromAt || part.toAt)))
+  if (
+    parts.some(
+      (part) =>
+        ('colour' in part && part.colour) ||
+        ('letters' in part && part.letters),
+    )
+  )
     return VERSION;
+  if (parts.some((part) => isArrow(part) && (part.fromAt || part.toAt)))
+    return 3;
 
   return parts.some(
     (part) => isLevel(part) || (isPlaced(part) && part.description),

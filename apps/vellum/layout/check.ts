@@ -38,7 +38,7 @@ export const faultsOf = (
       isPlaced(part) &&
       part.text !== '' &&
       kindOf(id) !== 'circle'
-      ? [ [ id, titleOf(rect, part.text) ] as const ]
+      ? [ [ id, titleOf(rect, part) ] as const ]
       : [];
   });
 

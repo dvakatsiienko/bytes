@@ -2,6 +2,7 @@ import { useEffect, useEffectEvent, useMemo, useRef, useState } from 'react';
 
 import {
   applyEdit,
+  closedSize,
   landingOf,
   landingRound,
   nextId,
@@ -155,7 +156,7 @@ export const usePartLine = (given: Given) => {
     // nobody would find a text with no words again
     if (text === '' && kindOf(id) === 'text')
       return given.onEmptied(id, part.text ?? '');
-    const size = sizeWithWords(file, id, part, text);
+    const size = sizeWithWords(file, id, part, { ...lettersIn(part), text });
     const set = { text: text === '' && isArrow(part) ? null : text };
     const was = part.text ?? '';
     if (openIds && size) {
@@ -332,6 +333,7 @@ export const usePartLine = (given: Given) => {
             : `words of the new ${ draft.to.is === 'new' ? draft.to.kind : draft.to.line ? 'line' : 'arrow' }`,
         isQuiet: draft.refused !== undefined,
         look:    lookOf(draft, given),
+        wears:   draft.to.is === 'old' ? file.get(draft.to.part) : undefined,
         rect,
         text:    draft.text,
       },
@@ -446,11 +448,15 @@ const seenOf = (
     (kindOf(to.part) === 'section' && !isLevel(part))
   )
     return { ...rect, h: Math.min(rect.h, TITLE_H) };
-  const [ w, h ] = sizeWithWords(file, to.part, part, text) ?? part.size;
+  const [ w, h ] =
+    sizeWithWords(file, to.part, part, { ...lettersIn(part), text }) ??
+    part.size;
 
   return {
     ...rect,
-    h: isLevel(part) ? Math.min(rect.h, CLOSED_H) : (rect.h * h) / part.size[ 1 ],
+    h: isLevel(part)
+      ? Math.min(rect.h, closedSize({ ...lettersIn(part), text })[ 1 ])
+      : (rect.h * h) / part.size[ 1 ],
     w: isLevel(part) ? rect.w : (rect.w * w) / part.size[ 0 ],
   };
 };
@@ -466,8 +472,9 @@ const onArrow = (route: Route | undefined, text: string): Rect | undefined => {
     middle && { h, w: w + 16, x: middle.x - w / 2 - 8, y: middle.y - h / 2 }
   );
 };
+const lettersIn = (part: CanvasPart) =>
+  'letters' in part ? { letters: part.letters } : {};
 const TITLE_H = 40;
-const CLOSED_H = 72;
 
 const isSameRect = (one: Rect | undefined, { h, w, x, y }: Rect) =>
   one?.x === x && one.y === y && one.w === w && one.h === h;

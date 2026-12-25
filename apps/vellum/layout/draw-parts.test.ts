@@ -88,6 +88,11 @@ it.each([
   [ 'board a: b', 'line 1, «board a: b»: a board says which one' ],
   [ 'box a x/y.dc.html', 'line 1, «box a x/y.dc.html»: a box shows no board' ],
   [ `box a: ${ 'many words '.repeat(40) }`, 'line 1: the words of a take' ],
+  [ 'box a green pink: b', '«pink» says nothing of a box' ],
+  [ 'box a green red', '«red» says nothing of a box' ],
+  [ 'board a green: b', 'a board says which one' ],
+  [ 'board a green job/x.dc.html: b', 'a board says which one' ],
+  [ 'box a\nbox b\na -> b large', '«large» is no colour: blue' ],
   [ 'constructor a: b', 'line 1, «constructor a: b»: no part' ],
   [ `text a: ${ 'x'.repeat(4001) }`, 'its words are 4001 letters' ],
   [ 'box a\ndown', 'line 2, «down»: no part' ],
@@ -96,6 +101,31 @@ it.each([
   expect(drawParts(text)).toEqual({
     refused: expect.stringContaining(why) as string,
   });
+});
+
+it('holds the words of a full card in small letters too', () => {
+  const words =
+    'same things is long of until read and gets follow is word the then the of types however more line to kept it them it every reaches and in full he agent some same things is long of until read and gets follow is word the then the of types however more line to kept it';
+  expect(drawParts(`card a: ${ words }`)).toHaveProperty('canvas');
+  expect(drawParts(`card a small: ${ words }`)).toHaveProperty('canvas');
+});
+
+it('takes a colour and letters behind a name, in any order', () => {
+  const { canvas } = drawn(
+    [
+      'section s down red small: the shop',
+      '  pill green: a part that is called green',
+      '  text t large yellow',
+      'green -> t blue: go',
+    ].join('\n'),
+  );
+  expect(canvas.get('s1')).toMatchObject({ colour: 'red', letters: 'small' });
+  expect(canvas.get('b1')).not.toHaveProperty('colour');
+  expect(canvas.get('t1')).toMatchObject({
+    colour:  'yellow',
+    letters: 'large',
+  });
+  expect(canvas.get('a1')).toMatchObject({ colour: 'blue', text: 'go' });
 });
 
 it('gives the parts of a row one height, and an arrow room for its words', () => {

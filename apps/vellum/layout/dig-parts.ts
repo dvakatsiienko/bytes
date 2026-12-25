@@ -1,18 +1,20 @@
 import { isArrow, isLevel, isPlaced, kindOf } from '../wire/index.ts';
-import type { Arrow, CanvasPart } from '../wire/index.ts';
+import type { Arrow, CanvasPart, Placed } from '../wire/index.ts';
 import { inBestGaps } from './best-gaps.ts';
 import { isByPlace, sayFault } from './check.ts';
 import type { Fault } from './check.ts';
 import { fieldsOf, isId, numbered, sayFull } from './draw-parts.ts';
 import type { Highest, Numbered } from './draw-parts.ts';
 import { faultsSeen, insideOf } from './levels.ts';
-import { isCutAt } from './part-size.ts';
+import { boardHigh, heightFor, isCutAt } from './part-size.ts';
 import type { Shapes } from './part-size.ts';
 import { readPartsFile } from './parts-file.ts';
+import type { Item } from './parts-file.ts';
 import { MARGIN, onGrid, placeParts, TITLE } from './place-parts.ts';
 import type { Group, Pair } from './place-parts.ts';
 import { readOrder } from './reading-order.ts';
 import type { Order } from './reading-order.ts';
+import { sizeWithWords } from './resize.ts';
 import { spotOf, tidyParts } from './tidy.ts';
 
 /**
@@ -40,7 +42,7 @@ export const digParts = (
     highest,
     shapes,
     level,
-    new Map([ ...own ].map((id) => [ id, textIn(canvas, id) ?? '' ])),
+    new Map([ ...canvas ].filter(([ id ]) => own.has(id))),
   );
   if (made.refused !== undefined) return { refused: made.refused };
   const { arrows, called, group, ids, items, partsAt } = made;
@@ -49,6 +51,12 @@ export const digParts = (
   );
   const isEnd = (name: string) =>
     ids.has(name) || (isPlaced(canvas.get(name)) && !gone.has(name));
+  // one that ends on a part of the level is named in the answer, so it can be taken away here too
+  const arrowsHere = new Set(
+    [ ...canvas ].flatMap(([ id, part ]) =>
+      isArrow(part) && (own.has(part.from) || own.has(part.to)) ? [ id ] : [],
+    ),
+  );
   const wrong = [
     ...items.map((item) =>
       gone.has(item.name)
@@ -56,7 +64,7 @@ export const digParts = (
         : slipOf(canvas, own, level, item),
     ),
     ...file.gone.map(({ index, name }) =>
-      own.has(name)
+      own.has(name) || arrowsHere.has(name)
         ? undefined
         : `line ${ index + 1 }: there is no ${ name } in ${ level }`,
     ),
@@ -84,7 +92,7 @@ export const digParts = (
     )
       next.delete(id);
 
-  let isLaid = gone.size > 0;
+  let isLaid = [ ...gone ].some((id) => isPlaced(canvas.get(id)));
   const sizeWith = ({ id, kind }: Numbered, size: Pair): Pair => {
     const sized = sizesIn(group).get(id);
     if (!sized) return size;
@@ -108,29 +116,43 @@ export const digParts = (
     const said = {
       ...fieldsOf(item, abouts.get(item.name) ?? part.description),
       ...(item.isByName ? { text: part.text } : {}),
+      // a line that says none of these takes none off
+      ...worn(part, item),
       // where it sits is told by the drawing, and a move changes that
       ...(section === undefined ? {} : { in: section }),
       ...(pin ? { pin } : {}),
     };
-    // a line with its name alone says nothing new of it, nor does one with its own words; another look gives the same words other letters
-    const isSaidAnew = said.text !== part.text || lookOf(said) !== lookOf(part);
-    const sized =
-      isSaidAnew && isCutAt(item.kind, said, size)
-        ? sizeWith(item, size)
-        : size;
+    // a line with its name alone says nothing new of it, nor does one with its own words; another look or size gives the same words other letters
+    const isSaidAnew =
+      said.text !== part.text || facesIn(said) !== facesIn(part);
+    // a size that was given only grows; the one its same words had does too, till a tidy sizes a part nobody holds anew
+    const grown =
+      pin === true || said.text === part.text
+        ? larger(
+            size,
+            'board' in said
+              ? boardWith(said, size, shapes)
+              : sizeWithWords(next, item.id, part, said),
+          )
+        : undefined;
+    const sized = isSaidAnew
+      ? (grown ??
+        (isCutAt(item.kind, said, size) ? sizeWith(item, size) : size))
+      : size;
     isLaid ||= sized.join() !== size.join();
     next.set(item.id, { ...said, at, size: sized });
   }
 
   // one that ran that way is said anew, and a second one of the file is a second one
-  const said = sameArrows(arrows, next);
+  const said = sameArrows(arrows, next, canvas);
 
   for (const [ id, arrow ] of arrows) {
     const old = said.get(id);
 
-    // its ends stay where they were put, unless the file says otherwise
-    const { fromAt, toAt }: Partial<Arrow> = old?.[ 1 ] ?? {};
+    // its ends stay where they were put, and its colour, unless the file says otherwise
+    const { colour, fromAt, toAt }: Partial<Arrow> = old?.[ 1 ] ?? {};
     next.set(old?.[ 0 ] ?? id, {
+      ...(colour ? { colour } : {}),
       ...(fromAt ? { fromAt } : {}),
       ...(toAt ? { toAt } : {}),
       ...arrow,
@@ -138,13 +160,8 @@ export const digParts = (
   }
 
   const isSaidAgain = new Set([ ...said.values() ].map(([ id ]) => id));
-  const arrowsLeft = [ ...next ].flatMap(([ id, part ]) =>
-    isArrow(part) &&
-    canvas.has(id) &&
-    (own.has(part.from) || own.has(part.to)) &&
-    !isSaidAgain.has(id)
-      ? [ id ]
-      : [],
+  const arrowsLeft = [ ...arrowsHere ].filter(
+    (id) => next.has(id) && !isSaidAgain.has(id),
   );
   const fresh = without(group, own);
   const isNew = items.some(({ id }) => !own.has(id));
@@ -152,7 +169,7 @@ export const digParts = (
   const before = new Set(faultsSeen(canvas).map((one) => sayFault(one)));
   const isSaid = (id: string) =>
     textIn(next, id) !== textIn(canvas, id) ||
-    lookOf(next.get(id)) !== lookOf(canvas.get(id));
+    facesIn(next.get(id)) !== facesIn(canvas.get(id));
   // words that are too long are this dig's when it said them
   const isOld = (one: Fault) =>
     isByPlace(next, one) ||
@@ -297,6 +314,35 @@ const rowsIn = (
   ]);
 };
 
+const larger = (size: Pair, needed: Pair | undefined): Pair | undefined =>
+  needed && [ Math.max(size[ 0 ], needed[ 0 ]), Math.max(size[ 1 ], needed[ 1 ]) ];
+/** a board as wide as it is, with room for its title */
+const boardWith = (
+  said: Parameters<typeof boardHigh>[ 0 ],
+  [ w ]: Pair,
+  shapes: Shapes,
+): Pair => {
+  const shape = shapes.get(said.board ?? '');
+  const page = shape ? onGrid((w * shape[ 1 ]) / shape[ 0 ]) : 0;
+  const high = shape && boardHigh(said, w, shape);
+
+  // more lines than a new one may have still stand over its page
+  return [ w, high ?? heightFor('board', said, w).high + page ];
+};
+/** in which letters its words stand */
+const facesIn = (part: object | undefined) =>
+  JSON.stringify([
+    part && 'look' in part && part.look,
+    part && 'letters' in part && part.letters,
+  ]);
+const worn = (part: Placed, { colour, letters }: Item) => ({
+  ...(!colour && 'colour' in part && part.colour
+    ? { colour: part.colour }
+    : {}),
+  ...(!letters && 'letters' in part && part.letters
+    ? { letters: part.letters }
+    : {}),
+});
 /** how a level reads, and each section in it */
 const orderIn = (parts: Parts, level: string): string =>
   [ level, ...insideOf(parts, level) ]
@@ -309,8 +355,6 @@ const orderIn = (parts: Parts, level: string): string =>
       ).rows.join(),
     )
     .join(' ');
-const lookOf = (part: object | undefined) =>
-  part && 'look' in part ? part.look : undefined;
 const textIn = (parts: Parts, id: string) => parts.get(id)?.text;
 
 const sizesIn = ({ rows }: Group): ReadonlyMap<string, Pair> =>
@@ -337,11 +381,13 @@ export type Dug =
 
 /**
  * Which arrow of the drawing each one of the file is, among those between the same two parts: the one with its words, or with the very places
- * it gives, else one that has no words to lose. Words are written over only when the file says as many arrows as there are; with fewer nobody knows which was meant, so it is a new one.
+ * it gives, else one of its colour, or that has no words and no colour to lose. Words are written over only when the file says as many arrows as there are; with fewer nobody knows which was meant, so it is a new one.
  */
 const sameArrows = (
   arrows: readonly Named[],
   canvas: Parts,
+  /** with those the same file takes away */
+  before: Parts,
 ): ReadonlyMap<string, Named> => {
   const endsOf = ({ from, to }: Arrow) => `${ from } ${ to }`;
   const ran = Map.groupBy(
@@ -351,19 +397,25 @@ const sameArrows = (
     ([ , arrow ]) => endsOf(arrow),
   );
   const said = new Map<string, Named>();
+  const wereThere = (ends: string) =>
+    [ ...before.values() ].filter((one) => isArrow(one) && endsOf(one) === ends)
+      .length;
 
   for (const [ ends, asked ] of Map.groupBy(arrows, ([ , one ]) => endsOf(one))) {
     const olds = ran.get(ends) ?? [];
+    const isAll = asked.length >= wereThere(ends);
     const taken = new Set<string>();
     const pairs = asked
       .flatMap(([ id, one ]) => {
         const there = olds.filter(([ , old ]) => isWhere(one, old));
         const alike = olds.filter(([ , old ]) => hasWordsOf(one, old));
-        // which of several with these words he moves to another place, nobody knows
-        const isMoot =
-          alike.length > 1 &&
-          there.length === 0 &&
-          Boolean(one.fromAt ?? one.toAt);
+        // which of several with these words is to go to another place, or to get another colour, nobody knows
+        const isMoot = (old: Named) =>
+          (alike.length > 1 &&
+            there.length === 0 &&
+            Boolean(one.fromAt ?? one.toAt)) ||
+          // no words are none to know it by
+          ((alike.length > 1 || !one.text) && hasOtherColour(one, old[ 1 ]));
 
         return olds.map((old) => {
           const hasWords = alike.includes(old);
@@ -371,12 +423,17 @@ const sameArrows = (
 
           return {
             id,
-            isSafe: (hasWords && !isMoot) || isPlaced || !old[ 1 ].text,
+            isSafe:
+              (hasWords && !isMoot(old)) ||
+              isPlaced ||
+              !(old[ 1 ].text || hasOtherColour(one, old[ 1 ])),
             old,
             // the surest first
             rank:
-              4 * Number(hasWords) +
-              2 * Number(isPlaced) +
+              16 * Number(hasWords) +
+              8 * Number(isPlaced) +
+              4 * Number(one.colour === old[ 1 ].colour) +
+              2 * Number(!hasOtherColour(one, old[ 1 ])) +
               Number(one.line === old[ 1 ].line),
           };
         });
@@ -385,7 +442,7 @@ const sameArrows = (
 
     for (const { id, isSafe, old } of pairs) {
       if (said.has(id) || taken.has(old[ 0 ])) continue;
-      if (!isSafe && asked.length < olds.length) continue;
+      if (!isSafe && !isAll) continue;
       said.set(id, old);
       taken.add(old[ 0 ]);
     }
@@ -398,6 +455,9 @@ const isWhere = ({ fromAt, toAt }: Arrow, old: Arrow) =>
   Boolean(fromAt ?? toAt) &&
   (!fromAt || fromAt === old.fromAt) &&
   (!toAt || toAt === old.toAt);
+/** both have one, so it would be written over */
+const hasOtherColour = (one: Arrow, old: Arrow) =>
+  Boolean(one.colour && old.colour) && one.colour !== old.colour;
 const hasWordsOf = (one: Arrow, old: Arrow) =>
   (one.text ?? '') === (old.text ?? '');
 type Named = readonly [id: string, arrow: Arrow];

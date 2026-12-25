@@ -229,7 +229,7 @@ export const sizeOfNew = (
   text: string,
   drawn?: Pair,
 ): Pair => {
-  if (!drawn && kind === 'section') return roomFor(text);
+  if (!drawn && kind === 'section') return roomFor({ text });
   if (!drawn && kind !== 'section') {
     const sized = sizeFor(kind, { text });
     if ('size' in sized) return sized.size;

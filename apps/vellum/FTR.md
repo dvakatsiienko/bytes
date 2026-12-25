@@ -240,6 +240,13 @@
   - and the ones that wait come first, the newest first, and they alone carry the lamp
   - and a job's bare link, `/<job>`, opens the first ask that waits, else the first comment that does, else the overview; inside the job the same path is the overview
   - decision: the server holds every job, so no job is picked at its start; the logo leads here, the job's title to its overview
+- ✅ he sets the theme, for every page at once
+  - makes: his choice, kept in this browser
+  - given any page of vellum, with a gear in its head
+  - when he presses the gear and picks «light» or «dark», by mouse or by keys
+  - then every page and every open tab is so at once, the pictures of the design boards on a drawing too, and a reload shows nothing of the other one first
+  - and «by the Mac», as it is at the start, follows the Mac again; a browser that lets no page keep anything holds his choice till the tab is closed
+  - decision: a design board that runs keeps its own theme; the switch for settled asks stays by their list (dima, 2026-12-24)
 - ✅ nothing outside the jobs folder is served or written
   - given a job with a link that leads out of the jobs folder, whatever the file is called and however many links it takes, a dead one too, or a job whose `asks.json` or comments name such a path
   - then what lies behind it is neither read nor written, by the server or by the command, and where the job is read the link is named; another job's boards are fine
@@ -344,9 +351,20 @@
 - ✅ an agent says where on a part an arrow ends
   - when it writes `b1.right25 -> b2.top` in a parts file, or those two words in `add arrow`, `--from` or `--to`
   - then the file holds the side and how far along it, in percent from the left or the top, `centre` for the true middle, and each printed line says a place only where one is given
-  - and it stands through other words, a move, a tidy and a dig that says the arrow again, which of several is told by its words, or by the very places it gives; else it goes onto one with no words, and over other words only when the file says as many arrows between the two as there are: with fewer it is a new one, and the answer names those that stay; an end on another part leaves it behind, and `free a3` gives both ends back to the layout
+  - and it stands through other words, a move, a tidy and a dig that says the arrow again, which of several is told by its words, or by the very places it gives; else it goes onto one with no words, and over other words only when the file says as many arrows from the one to the other as there are: with fewer it is a new one, the answer names those that stay, and `gone a2` in the file takes one away; an end on another part leaves it behind, and `free a3` gives both ends back to the layout
+  - and a dig makes room for the words of such an arrow, by moving parts only where that mends it and keeps the order he reads; else it is named
+  - and not known yet: of several arrows with the same words, or none, one said at a new place while another of them, or a third arrow, ends there may take the first one's place; and those of a level's own edge are not named
   - and a place that is none, `b1.middle` or `b1.right140`, is refused by its line with the words that work, «b1.right 25» with how it is written, and an end dima moved meanwhile as «changed since»
   - and a drawing with no such place keeps its file byte for byte; an older vellum says of one with a place that it is newer, and never writes it
+- ✅ an agent gives a part a colour and a size of letters
+  - when it writes `box list green large: its words` or `you -> list red` in a parts file, or `--colour green`, `--letters large` with `add` and `change`
+  - then the file holds the two words, and the printed line says them: «green large letters»; `none` takes one off
+  - and there are five colours, none, blue, green, yellow and red, for any part but a board, and three sizes, small 12, normal and large 20, for any with words of its own but a board and an arrow; another word is refused with those that work
+  - and a part that is too small for its new letters grows as far as its words need, and nothing else moves; `undo` takes all of it back
+  - and a `dig` that says a part again without them leaves them as they are, measures its new words in the letters it has, and never makes one smaller that a hand placed or sized
+  - and of several arrows between the same two parts a `dig` knows one by its words, its places and its colour; one said in a third colour is a new arrow, and the others are named
+  - and a drawing with neither keeps its file byte for byte; an older vellum says of one with them that it is newer, and never writes it
+  - decision: what a colour means is the drawing's own, vellum gives it none
 - ✅ nobody goes over what they did not see
   - given two agents that printed the drawing, each id with its mark, `b4~k3f9`, which stands for the part as it was then
   - when one rewords it and the other sends its own words with the mark it has, `change b4~k3f9 …`
@@ -501,6 +519,15 @@
   - and an arrow he draws takes such a place too, where the drag begins or ends near an outline, or with `⇧`; far out a small part still has an inside, where an end is free
   - and an end in a closed level stays on its part in there, with its place, till he takes it to another part; a line says so
   - and by keys `tab` goes from a picked part onto its arrow, where the arrow keys go to the next one that way, and from the picked arrow to its start, then its end, then on; there an arrow key puts it on the next part that way, `⌥` with one goes along the outline, `⌥⇧` with one to the next of the five; `⏎`, going on, back or a reload keeps it, `esc` puts it back, `⌥⌫` frees it; with the focus outside of the drawing `tab` goes through the page as ever; each time a screen reader hears which end it is, on which part and side
+- ✅ he gives the picked part a colour, a size of letters and a look
+  - makes: one edit by dima a press, taken back by one `⌘Z`
+  - given a part is picked: a box, a circle, a text, a section, a level or an arrow
+  - then a small panel stands beside it, over nothing of it, no mark and no card, in a narrow window at the lower edge; where there is no such room, near a part that fills the window or in a low window with the card open, there is none until he zooms out or closes the card, and `.` says so
+  - and it holds only what fits the part: five colours, none, blue, green, yellow and red, their name in letters beside them; small, normal and large letters for all but an arrow; plain, card and pill for a box; its four kinds for an arrow; a design board has no panel
+  - when he presses one, or by keys goes in with `.`, walks with the arrow keys, picks with `⏎` and is back with `esc`
+  - then it shows at once, beside whatever an agent changed meanwhile, and as not saved until it is
+  - and a part too small for its new letters or look grows as far as its words need, nothing else moves, and a line says so
+  - and a colour tints the ground of a part, the letters of a text and the line of an arrow, and is read aloud with the part's name
 - ✅ he picks the kind of an arrow, and draws a plain line
   - makes: one edit by dima a press: one way, both ways, a line with no head, or dashed
   - given an arrow is picked

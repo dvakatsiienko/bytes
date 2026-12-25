@@ -1,6 +1,7 @@
 import { canvasesPath } from '../../wire/index.ts';
 import { handleLinkClick } from '@/nav';
 import { Lens } from '@/shell/lens';
+import { Settings } from '@/shell/settings';
 
 /** the head of the two lists, each with the way to the other */
 export const ListHead = (props: { shows: 'canvases' | 'jobs' }) => {
@@ -25,6 +26,7 @@ export const ListHead = (props: { shows: 'canvases' | 'jobs' }) => {
         onClick = { handleLinkClick }>
         { other }
       </a>
+      <Settings />
     </header>
   );
 };

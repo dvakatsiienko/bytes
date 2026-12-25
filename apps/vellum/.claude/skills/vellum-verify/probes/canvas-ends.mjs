@@ -750,8 +750,9 @@ const kinds = async () => {
   shoot('panel');
   check(
     'a picked arrow has its four kinds beside it, the one it is marked, and nothing of it is covered',
-    start?.isOn === 'one way' &&
-      Object.keys(start.buttons).join() === 'one way,both ways,a line,dashed' &&
+    start?.isOn === 'one way,none' &&
+      Object.keys(start.buttons).join() ===
+        'one way,both ways,a line,dashed,none,blue,green,yellow,red' &&
       start.isOver === 0 &&
       start.isWhole,
     start,
@@ -769,7 +770,8 @@ const kinds = async () => {
     await hand.up();
     await settled();
     const [ now, is ] = [ await panel(), await arrowNow() ];
-    if (is.line !== line || now.isOn !== says) byMouse.push({ is, now, says });
+    if (is.line !== line || now.isOn !== `${ says },none`)
+      byMouse.push({ is, now, says });
   }
   const pathNow = (await settled()).path;
   check(
@@ -796,7 +798,7 @@ const kinds = async () => {
   );
   check(
     'a double press on a kind is one edit: the panel and the grips stay, and no line opens',
-    twice?.isOn === 'dashed' && !typed && hisEdits() === single + 1,
+    twice?.isOn === 'dashed,none' && !typed && hisEdits() === single + 1,
     { edits: hisEdits() - single, twice, typed },
   );
   await step();

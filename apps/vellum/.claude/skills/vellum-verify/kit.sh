@@ -51,6 +51,7 @@
 #                               agent's edits, every bad end of a drag, his words selected, a part deleted, all of it taken back, a new build in a drag, what an
 #                               edit of his leaves as it was, an agent's edit that waits while he holds the part, every kind made larger and smaller, what he draws with the tools, and the words he types in a part; in
 #                               twenty parts side by side on <port> and the nineteen above, in throwaway repos
+#   theme <port>                the gear on every page: light, dark, by the Mac, over two tabs, a board's picture and the first paint; its own server
 #   links <port>                the links an agent gets for dima, and an open page older than the server's; its own server
 #   red-anchors                 the planted defects the skill names: is each line still in the code; no server
 #   agents <port>               a `wait` on a job and on a drawing whose server goes away before it heard of the print, and a long list with
@@ -792,6 +793,9 @@ case "${1:-}" in
     for part in places others drawn keys kinds; do
       in_turn; timeout 170 node "${kit}/probes/canvas-ends.mjs" $((port + ${#runs[@]})) "${part}" & runs+=($!)
     done
+    for part in rows around grounds worn sizes meanwhile; do
+      in_turn; timeout 170 node "${kit}/probes/canvas-panel.mjs" $((port + ${#runs[@]})) "${part}" & runs+=($!)
+    done
     for part in round covers long; do
       in_turn; timeout 170 node "${kit}/probes/canvas-round.mjs" $((port + ${#runs[@]})) "${part}" & runs+=($!)
     done
@@ -805,6 +809,12 @@ case "${1:-}" in
     in_turn; timeout 170 node "${kit}/probes/canvas-seen.mjs" $((port + ${#runs[@]})) & runs+=($!)
     for run in "${runs[@]}"; do wait "${run}" || fails=1; done
     exit "${fails}"
+    ;;
+
+  theme)
+    port=${2:?port}
+    (cd "${app}" && node scripts/page-build.ts --if-stale >/dev/null) || { echo 'kit: the page does not build' >&2; exit 1; }
+    timeout 170 node "${kit}/probes/theme.mjs" "${port}"
     ;;
 
   loads)

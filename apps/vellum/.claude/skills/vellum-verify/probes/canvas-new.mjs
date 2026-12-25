@@ -87,8 +87,13 @@ const open = async () => {
   hand?.close?.();
   hand = await handOn(ab, url);
   await until(
-    () => hand.js(() => [ ...document.querySelectorAll('main button') ].length),
-    (count) => count > 0,
+    () =>
+      hand.js(() =>
+        [ ...document.querySelectorAll('main button') ].some(
+          (one) => one.innerText.trim() === 'new canvas',
+        ),
+      ),
+    Boolean,
   );
   await press('new canvas');
   await hand.frame();
