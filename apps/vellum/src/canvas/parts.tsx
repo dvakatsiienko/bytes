@@ -72,7 +72,9 @@ const Words = (props: WordsProps) => {
       ) }
       style = {{
         WebkitLineClamp: isSelected ? 'none' : lines,
-        ...(size === LETTERS ? {} : { fontSize: size, lineHeight: line / own }),
+        ...(size === LETTERS && own === LETTERS
+          ? {}
+          : { fontSize: size, lineHeight: line / own }),
       }}
       // what is cut shows whole on a hover too
       onPointerEnter = { ({ currentTarget }) =>
