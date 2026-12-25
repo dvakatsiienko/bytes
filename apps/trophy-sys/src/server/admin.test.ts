@@ -52,14 +52,18 @@ test('a tampered expiry is rejected, because the expiry is what is signed', () =
   expect(sessionVerify(CONFIG, `${ extended }.${ signature }`)).toBe(false);
 });
 
-test('an expired cookie is rejected even though its signature is genuine', () => {
-  const past = Date.now() - 1000;
-  const [ , genuine ] = issue().split('.');
-  expect(genuine).toBeTruthy();
-  // The signature is not recomputed for `past`, so this only pins the clock
-  // check; the pair above pins that a forged expiry cannot survive either.
-  expect(sessionVerify(CONFIG, `${ past }.${ genuine }`)).toBe(false);
+test('a cookie this secret signed stops working once its 30 days are up', () => {
+  vi.useFakeTimers();
+  const cookie = issue();
+
+  vi.advanceTimersByTime(29 * DAY_MS);
+  expect(sessionVerify(CONFIG, cookie)).toBe(true);
+
+  vi.advanceTimersByTime(2 * DAY_MS);
+  expect(sessionVerify(CONFIG, cookie)).toBe(false);
 });
+
+const DAY_MS = 86_400_000;
 
 /**
  * `timingSafeEqual` throws a RangeError on a length mismatch, so a short
