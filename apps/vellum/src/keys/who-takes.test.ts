@@ -151,6 +151,21 @@ const STATES: Record<
       '⌥Enter': 'drawing.reword()',
     },
   ],
+  'the same with a comment on it open': [
+    {
+      ...NOTHING,
+      comments: { open: 'says' },
+      drawing:  { ...picked('words').drawing, hasArrows: true },
+    } as Now,
+    {
+      ...CHANGES,
+      '⇧a':      'comments.replay()',
+      '⇧r':      'comments.resolve()',
+      '⌥Enter':  'drawing.reword()',
+      Backspace: '·',
+      Enter:     'comments.write()',
+    },
+  ],
   'an arrow with its two grips': [
     onEnd('none'),
     {

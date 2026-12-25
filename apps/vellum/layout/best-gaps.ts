@@ -1,5 +1,4 @@
 import type { CanvasPart } from '../wire/index.ts';
-import { isChosen } from './check.ts';
 import type { Fault } from './check.ts';
 import { faultsSeen } from './levels.ts';
 import { GAPS } from './place-parts.ts';
@@ -39,9 +38,17 @@ export const inBestGaps = <Laid extends { canvas: Parts }>(
       routes = routesOf(seen);
 
       return routes;
-    }).filter((one) => !isChosen(one) && isOurs(one, laid));
+    }).filter(
+      (one) =>
+        // an arrow whose end is gone says nothing about places
+        one.is !== 'with no end' &&
+        (one.is === 'by their places' || isOurs(one, laid)),
+    );
     if (found.length > 0) {
-      const fresh = found.filter((one) => !isOld(one, laid));
+      const fresh = found.filter(
+        // a hand or an agent chose both places: other gaps may help, and it stops nothing
+        (one) => one.is !== 'by their places' && !isOld(one, laid),
+      );
       if (fresh.length === 0) spare ??= laid;
       else faults = fresh;
       // each look at a large drawing takes seconds, and the server does nothing else then

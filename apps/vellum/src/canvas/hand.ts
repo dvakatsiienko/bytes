@@ -3,6 +3,7 @@ import {
   landingOf,
   levelsAround,
   onGrid,
+  partAlone,
   resizeTo,
   routesOf,
 } from '../../layout/index.ts';
@@ -348,8 +349,9 @@ export const drawnHeld = (
     few.set(one, part);
 
     for (const end of ends) {
+      if (few.has(end)) continue;
       const [ other, at ] = [
-        parts.get(end),
+        partAlone(parts, end),
         movedRects.get(end) ?? rects.get(end),
       ];
       if (!other || !at) continue;

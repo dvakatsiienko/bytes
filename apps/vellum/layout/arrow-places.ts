@@ -28,6 +28,17 @@ const isOpen = (parts: ReadonlyMap<string, CanvasPart>, id: string) => {
 
   return false;
 };
+/** a part taken out of a drawing with nothing in it: an open level is a section then, so its corners stay */
+export const partAlone = (
+  parts: ReadonlyMap<string, CanvasPart>,
+  id: string,
+): CanvasPart | undefined => {
+  const part = parts.get(id);
+
+  return part && isLevel(part) && isOpen(parts, id)
+    ? { ...part, level: undefined }
+    : part;
+};
 const ROUND = { arrow: 0, board: 8, box: 14, text: 0 } as const;
 export type Roundness = number | 'ellipse';
 

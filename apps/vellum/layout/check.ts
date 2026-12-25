@@ -66,10 +66,6 @@ export const faultsOf = (
   ];
 };
 
-/** a hand or an agent chose both places, so it is told and stops no layout, as an arrow whose end is gone */
-export const isChosen = ({ is }: Fault) =>
-  is === 'by their places' || is === 'with no end';
-
 /** a fault as a person says it; `called` turns an id into the name the reader knows */
 export const sayFault = ({ is, parts }: Fault, called = (id: string) => id) => {
   const [ one = '', other = '' ] = parts.map(called);

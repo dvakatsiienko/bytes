@@ -1,19 +1,14 @@
 import {
   isStandingOn,
   outlineAt,
+  partAlone,
   placeNear,
   roundnessOf,
   routesOf,
   titleOf,
 } from '../../layout/index.ts';
 import type { Route } from '../../layout/index.ts';
-import {
-  isArrow,
-  isLevel,
-  kindOf,
-  readPlace,
-  tilesIn,
-} from '../../wire/index.ts';
+import { isArrow, kindOf, readPlace, tilesIn } from '../../wire/index.ts';
 import type { Arrow, CanvasPart, EndPlace } from '../../wire/index.ts';
 import { isWithin } from '@/canvas/hand.ts';
 import type { Point } from '@/canvas/place.ts';
@@ -154,15 +149,9 @@ export const wayOf = (
 
   for (const end of [ 'from', 'to' ] as const) {
     if (mouse?.end === end) continue;
-    const [ part, rect ] = [ parts.get(arrow[ end ]), rects.get(arrow[ end ]) ];
+    const [ part, rect ] = [ partAlone(parts, arrow[ end ]), rects.get(arrow[ end ]) ];
     if (!part || !rect || (mouse && isOver(mouse.at, rect))) return undefined;
-    // what an open level holds is not among these two, and its corners are a section's
-    few.set(
-      arrow[ end ],
-      isLevel(part) && !tilesIn(parts).has(arrow[ end ])
-        ? { ...part, level: undefined }
-        : part,
-    );
+    few.set(arrow[ end ], part);
     fewRects.set(arrow[ end ], rect);
   }
   if (mouse) {

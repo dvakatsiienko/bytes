@@ -559,6 +559,23 @@ const keys = async () => {
     { reloaded, wentBack },
   );
 
+  await open(`/${ cart }`);
+  await hand.js((path) => {
+    history.pushState(history.state, '', path);
+    dispatchEvent(new PopStateEvent('popstate'));
+  }, `/canvas/map/${ arrow }`);
+  await settled();
+  await press('Tab');
+  await press('ArrowDown', BOTH);
+  await hand.js(() => history.back());
+  await settled();
+  const led = [ (await arrowNow()).fromAt, (await settled()).path ];
+  check(
+    'and when a step back leads him to another part of the same drawing, where he stays',
+    led.join() === `bottom 50,/${ cart }`,
+    led,
+  );
+
   // on a closed level its end is the part in there; the picked arrow opened it
   const inside = { to: id('number one'), toAt: 'left 30' };
   await open(`/${ arrow }`);
@@ -576,7 +593,7 @@ const keys = async () => {
   const count = hisEdits();
   await press('Tab');
   const onLevel = await press('Tab');
-  await press('Backspace', ALT);
+  const freed = await press('Backspace', ALT);
   await press('ArrowRight', ALT);
   const told = await press('Enter');
   await settled();
@@ -587,8 +604,10 @@ const keys = async () => {
       still.to === inside.to &&
       still.toAt === inside.toAt &&
       hisEdits() === count &&
-      told.says.includes(`it ends in there, on ${ inside.to }`),
-    { onLevel, still, told },
+      [ freed, told ].every(({ says }) =>
+        says.includes(`it ends in there, on ${ inside.to }`),
+      ),
+    { freed, onLevel, still, told },
   );
 };
 

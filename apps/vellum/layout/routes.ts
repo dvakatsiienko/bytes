@@ -11,6 +11,7 @@ import {
   EDGE_WAYS,
   givenPoint,
   offBox,
+  partAlone,
   plainWay,
   roundnessOf,
 } from './arrow-places.ts';
@@ -143,7 +144,8 @@ export const routesAfter = (
     few.set(id, part);
 
     for (const end of joined) {
-      const [ its, rect ] = [ parts.get(end), rects.get(end) ];
+      if (few.has(end)) continue;
+      const [ its, rect ] = [ partAlone(parts, end), rects.get(end) ];
       if (!its || !rect) continue;
       few.set(end, its);
       ends.set(end, rect);

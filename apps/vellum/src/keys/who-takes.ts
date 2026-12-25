@@ -219,6 +219,7 @@ const drawing: Taker = ({ hasShift, isAgain, key, on }, now) => {
     return on === 'page' &&
       !hasShift &&
       now.drawing.hasArrows &&
+      !now.comments?.open &&
       !now.pointer?.isOn &&
       !now.tools?.tool
       ? [ 'drawing', 'goToArrow' ]

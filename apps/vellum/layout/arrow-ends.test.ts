@@ -133,6 +133,20 @@ four ..> two.left`);
   expect(endsIn(edited(canvas, { does: 'tidy' }).canvas)).toEqual(
     endsIn(canvas),
   );
+  // two lines so near only by the gap: a wider one keeps them apart
+  expect(
+    faultsSeen(
+      drawn(`box a
+box b
+next
+box c
+box d
+next
+box e
+a.right10 -> c
+a.right90 -> e`),
+    ),
+  ).toEqual([]);
   // there and back between the same two points
   const both = drawn(
     'box one\nbox two\none.right -> two.left\ntwo.left -> one.right',
@@ -155,6 +169,21 @@ it('a dig that says one of two arrows between the same parts finds it by its pla
   expect(
     again('b1.bottom -> b2.bottom: hears\nb1.top -> b2.top: asks'),
   ).toEqual(endsIn(canvas));
+  // the one that names its places is found first, wherever its line stands
+  const half = drawn(`level store: the store
+  box in
+  box by
+  in.right -> by.left: asks
+  in -> by: hears`);
+  expect(
+    endsIn(
+      edited(half, {
+        does: 'dig',
+        draw: 'b1.top -> b2: hears\nb1.right -> b2.left: asks',
+        part: 's1',
+      }).canvas,
+    ),
+  ).toEqual([ 'b1.right → b2.left "asks"', 'b1.top → b2 "hears"' ]);
 });
 
 it('meets the corner of a level as it is drawn: rounder once it is open', () => {

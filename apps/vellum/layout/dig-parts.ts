@@ -124,20 +124,30 @@ export const digParts = (
   // one that ran that way is said anew, and a second one of the file is a second one
   const ran = [ ...next ].filter(([ , part ]) => isArrow(part));
 
-  for (const [ id, arrow ] of arrows) {
-    const twins = ran.filter(
+  const take = (arrow: Arrow, isSame: (part: Arrow) => boolean) => {
+    const at = ran.findIndex(
       ([ , part ]) =>
-        isArrow(part) && part.from === arrow.from && part.to === arrow.to,
+        isArrow(part) &&
+        part.from === arrow.from &&
+        part.to === arrow.to &&
+        isSame(part),
     );
-    // of several between the two parts, the one with the places it names
-    const old =
-      twins.find(
-        ([ , part ]) =>
-          isArrow(part) &&
-          part.fromAt === arrow.fromAt &&
-          part.toAt === arrow.toAt,
-      ) ?? twins[ 0 ];
-    if (old) ran.splice(ran.indexOf(old), 1);
+
+    return at < 0 ? undefined : ran.splice(at, 1)[ 0 ];
+  };
+  // of several between the same parts each is the one with the places it names, and only then any
+  const named = new Map(
+    [ ...arrows ].map(([ id, arrow ]) => [
+      id,
+      take(
+        arrow,
+        ({ fromAt, toAt }) => fromAt === arrow.fromAt && toAt === arrow.toAt,
+      ),
+    ]),
+  );
+
+  for (const [ id, arrow ] of arrows) {
+    const old = named.get(id) ?? take(arrow, () => true);
 
     // its ends stay where they were put, unless the file says otherwise
     const { fromAt, toAt } = (old?.[ 1 ] ?? {}) as Partial<Arrow>;

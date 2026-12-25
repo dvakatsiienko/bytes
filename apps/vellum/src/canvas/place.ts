@@ -59,11 +59,13 @@ export const partBeside = (
 export const arrowAt = (
   { parts, routes }: { parts: Parts; routes: ReadonlyMap<string, unknown> },
   from: string,
+  /** with a number that is not theirs yet */
+  coming: readonly string[] = [],
 ) => {
   let comes: string | undefined;
 
   for (const [ id, part ] of parts) {
-    if (!isArrow(part) || !routes.has(id)) continue;
+    if (!isArrow(part) || !routes.has(id) || coming.includes(id)) continue;
     if (part.from === from) return id;
     if (part.to === from) comes ??= id;
   }
@@ -71,17 +73,47 @@ export const arrowAt = (
   return comes;
 };
 
-/** where each arrow is for his keys: the middle of its way */
-export const arrowSpots = (
+/** the next arrow that way, by the middle of each; of those on one spot the next by its number */
+export const arrowBeside = (
   routes: ReadonlyMap<string, { corners: readonly Point[] }>,
-) =>
-  new Map(
-    [ ...routes ].flatMap(([ id, { corners }]): [string, Rect][] => {
-      const spot = halfWay(corners);
+  id: string,
+  way: Way,
+) => {
+  const from = routes.get(id);
+  const here = from && halfWay(from.corners);
+  if (!here) return undefined;
+  const isFlat = way === 'ArrowLeft' || way === 'ArrowRight';
+  const by = way === 'ArrowRight' || way === 'ArrowDown' ? 1 : -1;
+  let isPast = false;
+  let before: string | undefined;
+  let next: string | undefined;
+  let found: string | undefined;
+  let least = Number.POSITIVE_INFINITY;
 
-      return spot ? [[ id, { h: 0, w: 0, ...spot }]] : [];
-    }),
-  );
+  for (const [ other, { corners }] of routes) {
+    if (other === id) {
+      isPast = true;
+      continue;
+    }
+    const at = halfWay(corners);
+    if (!at) continue;
+    const [ right, down ] = [ at.x - here.x, at.y - here.y ];
+    if (Math.abs(right) < 1 && Math.abs(down) < 1) {
+      if (isPast) next ??= other;
+      else before = other;
+      continue;
+    }
+    const ahead = by * (isFlat ? right : down);
+    if (ahead < 1) continue;
+    const far = ahead + 2 * Math.abs(isFlat ? down : right);
+    if (far < least) {
+      least = far;
+      found = other;
+    }
+  }
+
+  return (by > 0 ? next : before) ?? found;
+};
 const halfWay = (corners: readonly Point[]): Point | undefined => {
   const pieces = corners.slice(1).map((to, index) => {
     const from = corners[ index ] ?? to;

@@ -59,7 +59,7 @@ import { isPictured, usePictureDrawn } from '@/canvas/picture-drawn.ts';
 import type { Parts, Point } from '@/canvas/place.ts';
 import {
   arrowAt,
-  arrowSpots,
+  arrowBeside,
   boxOf,
   closedOver,
   levelsHolding,
@@ -427,7 +427,7 @@ export const Drawing = (props: DrawingProps) => {
       return pick(partBeside(rects, lit, way) ?? lit);
     // from an arrow to the next arrow, and there is no other way to those by keys
     if (lit !== undefined && routes.has(lit))
-      return pick(partBeside(arrowSpots(routes), lit, way) ?? lit);
+      return pick(arrowBeside(routes, lit, way) ?? lit);
     pick(partNear(parts, rects, middleNow()));
   };
   const pan = (way: Way) => tell({ is: 'pans', way });
@@ -535,7 +535,7 @@ export const Drawing = (props: DrawingProps) => {
     if (!arrow || !isArrow(arrow)) return;
     if (!isLeft) pick(id, true);
     if (isComing(taken)) return setNote({ of: id, says: PART_NOT_SAVED });
-    if (place && isEndInside(arrow, drawn, put))
+    if (isEndInside(arrow, drawn, put))
       return setNote({
         of:   id,
         says: `back where it was: it ends in there, on ${ nameOf(file, arrow[ put.end ]) }`,
@@ -652,7 +652,7 @@ export const Drawing = (props: DrawingProps) => {
         y: -view.y / view.scale,
       });
   };
-  const arrowOn = lit === undefined ? undefined : arrowAt(drawn, lit);
+  const arrowOn = lit === undefined ? undefined : arrowAt(drawn, lit, coming);
   /** a level is as large as its title closed, and as what it holds open */
   const canSize =
     isPlaced(chosen) &&

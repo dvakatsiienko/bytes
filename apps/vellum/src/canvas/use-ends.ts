@@ -86,6 +86,17 @@ export const useEnds = ({ drawing, drawn, onPut, picked, toCanvas }: Given) => {
 
     return true;
   };
+  // the browser led him to another place of the drawing: what waits is kept all the same
+  const left =
+    keys?.drawing === drawing && keys.id !== picked ? keys.hand : undefined;
+  const keepLeft = useEffectEvent((was: EndByKeys) => {
+    const put = heldByKeys(drawn, was);
+    setKeys(undefined);
+    if (put) onPut(put, true);
+  });
+  useLayoutEffect(() => {
+    if (left) keepLeft(left);
+  }, [ left ]);
   // the arrow was deleted under his hand, or the drawing replaced
   const isLost = (hand ?? byKeys) !== undefined && held === undefined;
   const dropLost = useEffectEvent(putBack);
