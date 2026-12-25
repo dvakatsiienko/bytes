@@ -8,7 +8,7 @@
 ## / — the loupe: the boards and the ask panel
 
 > purpose: the loupe mode: a job's live boards on one pan/zoom surface, the open asks beside them
-> pages: `/` every job · `/<job>` its boards, with the asks at the side · `/<job>/ask/<n>` one ask at its pin · `/<job>/board/<name>` one board · `/<job>/comments` the comments at the side · `/<job>/comment/<n>` one at its element
+> pages: `/` every job · `/<job>` its boards, with the asks at the side · `/<job>/ask/<n>` one ask at its pin · `/<job>/board/<name>` one board · `/<job>/comments` the comments at the side · `/<job>/comment/<n>` one at its element · no page of «not found»: any other address under a job is its overview
 > states of every page: light or dark, wide or a narrow window with the side below · «a new version is here» · a page, or a part of it, that «stopped drawing», with «try again» · the bare desk while it loads
 > states of the list of jobs: the jobs, those that wait first · a job being read, «reading it», or that «cannot be read» · none yet · «no job named …» over it, for a link to one that is not there · presses and words of a job it can't show, «not saved», with a way to throw them away · «the local server does not answer», with no job
 > states of a job: an ask opened by link · an ask with no options, for his own words · an ask whose spot is gone, or whose board is gone, with a line for his words · an ask number or a board that never was: the overview, no word of it · a board made interactive · every ask answered · no asks in this round yet · in the list, an ask not ticked, not saved, ready, sent, with the designer, applied or cleared · settled asks away, or all in the list · the panel put away · no comments yet · a comment open, or being pointed or written · «there is no comment 9 here» · presses and words not saved yet, the server gone or a press refused · «vellum cannot read the job», under the last good page or alone, with no boards folder too
@@ -112,7 +112,7 @@
   - and the tick or Enter takes them, with the pick; a second note goes under the first, each with its time
   - and words saved with no tick, by an older build or by a tick he took back, stand in the line again, his to change; what he makes of them takes their place, and what the designer has stays as it was
   - and no send takes a note with no tick, whichever press makes it; one left on an answer the designer has takes that answer back, and the designer hears «taken back» without the words
-  - and a browser with no room keeps them all the same, in its other store; when that has none either the line says so in red and the page asks before a reload
+  - and a browser with no room keeps them all the same, in its other store; when that has none either the line says so in red, «a reload loses them», and the page asks before a reload
   - and with one job open in two tabs, each shows the words last typed in the other, and the newest stay whatever is typed or closed after
   - and a line that stood in both stores shows the newer one; where nobody can tell, or he typed before the other was read, both stand in it, one under the other
   - and words that wait under one ask keep the round here when he ticks the last other one
@@ -240,7 +240,7 @@
   - then every job shows by name and round, one click from the first ask or comment in it that waits for his answer, or from its overview where only comments of his wait to be sent, and the missing one is named
   - and each shows its board that waits for him, small and drawn for real, what waits there («5 asks, 3 comments») and when it last changed
   - and the ones that wait come first, the newest first, and they alone carry the lamp
-  - and a job's bare link, `/<job>`, opens the first ask that waits, else the first comment that does, else the overview; inside the job the same path is the overview
+  - and a job's bare link, `/<job>`, opens the first ask that waits, else the first comment that waits for his answer, else the overview; inside the job the same path is the overview
   - decision: the server holds every job, so no job is picked at its start; the logo leads here, the job's title to its overview
 - ✅ he sets the theme, for every page at once
   - makes: his choice, kept in this browser
@@ -341,7 +341,7 @@
 > purpose: a picture of how something works, drawn by an agent with short commands and looked at by dima while it grows
 > pages: `/canvas` every drawing, and the line for a new one · `/canvas/<name>` a drawing · `/canvas/<name>/<part>` with a part picked · `/canvas/<name>/comments` the comments at the side · `/canvas/<name>/comment/<n>` one at its place
 > states of the list of canvases: every drawing by its name and its line, with no line for one whose file is broken, «nothing drawn yet» for an empty one · the line for a new one, open or shut · none yet: the new one alone · «there is no canvas …» over it, for a link to one that is not there · «the local server does not answer», with none
-> states of a drawing: a part of it picked, with its handles and its panel, or an arrow with its two grips · a card about the picked part · a part, an end or a new shape in his hand · words being typed in a part · a tool taken · a level open or closed · a design board as its picture, awake, or gone · the comments at the side or put away, none yet, one open, or being pointed or written · nothing drawn yet · «showing the last good drawing», once its file is gone or broken, or «nothing to show» with none before · «there is no b9 here» · changes not saved yet, or refused with the reason · an arrow with an end that is not there: named, not drawn, and nothing to press · a small link of the drawing library, «React Flow», in the corner
+> states of a drawing: a part of it picked, with its handles and its panel, or an arrow with its two grips · a card about the picked part · a part, an end or a new shape in his hand · words being typed in a part · a tool taken · a level open or closed · a design board as its picture, awake, or gone · the comments at the side or put away, none yet, one open, or being pointed or written · nothing drawn yet · «showing the last good drawing», once its file is gone or broken, or «nothing to show» with none before · «the local server does not answer» beside either of them · «no edit goes in», with the reason, over one of a newer vellum · «there is no b9 here» · changes not saved yet, or refused with the reason · an arrow with an end that is not there: named, not drawn, and nothing to press · a small link of the drawing library, «React Flow», in the corner
 
 - ✅ an agent draws with one short command a change
   - makes: `<repo>/vellum/<name>.canvas.json` in frame or bytes, a part a line, for the agent to commit
@@ -723,7 +723,7 @@
 - ✅ boards that come late
   - given an open page and a job whose boards folder is not there yet, or is taken away and made anew
   - when a board in it is saved
-  - then the page shows it within 2 s
+  - then the page shows it within 2 s; opened before that it says «vellum cannot read the job»
 - ✅ an ask never hides under an old round
   - given an ask that something was said on, whose id got another question and kept its old `round`
   - when the designer runs `vellum round`
