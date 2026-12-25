@@ -271,6 +271,10 @@ _Avoid_: anchor, port, connection point
 One of five a part or an arrow may have, by name: none, blue, green, yellow, red. What it means is the drawing's own.
 _Avoid_: tint, theme, status
 
+**Settings**:
+What is true on every page of vellum, behind the gear in the head: today the theme alone. What is set on one part stands in the panel beside it.
+_Avoid_: preferences, options
+
 **Letters**:
 How large a part's words are: small, normal or large. Normal stands in no file.
 _Avoid_: font size, text size (that is only what the panel says)

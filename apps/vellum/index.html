@@ -5,6 +5,21 @@
     <meta content="width=device-width, initial-scale=1.0" name="viewport" />
     <link href="/favicon.svg" rel="icon" type="image/svg+xml" />
     <title>vellum</title>
+    <script>
+      // src/theme, before the first paint: a page set to dark shows no light one first
+      (() => {
+        let theme;
+        try {
+          theme = localStorage.getItem('vellum:theme');
+        } catch {}
+        document.documentElement.classList.toggle(
+          'dark',
+          theme
+            ? theme === 'dark'
+            : matchMedia('(prefers-color-scheme: dark)').matches,
+        );
+      })();
+    </script>
   </head>
   <body>
     <div id="root"></div>

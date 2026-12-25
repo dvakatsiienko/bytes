@@ -30,13 +30,7 @@ import {
 import { isEndInside, setFor } from '@/canvas/arrow-ends.ts';
 import type { HeldEnd } from '@/canvas/arrow-ends.ts';
 import { AwakeSheet, BoardBar, sheetOf, useAwake } from '@/canvas/awake';
-import {
-  idsInView,
-  pictureUrl,
-  shapesOf,
-  useInView,
-  useSystemTheme,
-} from '@/canvas/boards.ts';
+import { idsInView, pictureUrl, shapesOf, useInView } from '@/canvas/boards.ts';
 import { editDrawing, useBoards } from '@/canvas/client.ts';
 import type { NewShape } from '@/canvas/draw.ts';
 import { DrawnArrow } from '@/canvas/drawn-arrow';
@@ -115,6 +109,7 @@ import type { Tool, Way } from '@/keys';
 import { useKeys } from '@/keys';
 import { isByLink, isInPlace, isSeenBefore, isUnder, leadOn } from '@/nav';
 import { isStep, outboxNow } from '@/outbox';
+import { useTheme } from '@/theme';
 
 /**
  * A drawing to look at: pan, zoom, and one part of it selected, which the path
@@ -193,7 +188,7 @@ export const Drawing = (props: DrawingProps) => {
   );
   const boards = useBoards(name, boardRects.size > 0);
   const isKept = usePartsKept();
-  const theme = useSystemTheme();
+  const theme = useTheme();
   const { awake, letGo, wake, why } = useAwake(name);
   const deskRef = useRef<HTMLElement>(null);
   const flowRef = useRef<ReactFlowInstance<PartNode, ArrowEdge>>(undefined);

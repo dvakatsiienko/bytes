@@ -47,6 +47,7 @@ import { UnfoldButton, useFold } from '@/shell/fold';
 import { Keys } from '@/shell/keys';
 import { Lens } from '@/shell/lens';
 import { errorText, Section } from '@/shell/section';
+import { Settings } from '@/shell/settings';
 import { setTab, tabTitle } from '@/shell/tab.ts';
 import { FoldedToolbar, Toolbar } from '@/shell/toolbar';
 
@@ -209,6 +210,7 @@ const Desk = (props: DeskProps) => {
             all canvases
           </a>
           <Keys shows = 'canvas' />
+          <Settings />
         </header>
         <CommentPointer
           className = '@max-2xl:top-auto @max-2xl:bottom-6 @max-2xl:z-20 @max-2xl:max-w-[45%] @max-2xl:flex-col @max-2xl:items-end'

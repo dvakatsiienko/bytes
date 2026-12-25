@@ -15,6 +15,7 @@ import { UnsavedPresses } from '@/outbox';
 import { FoldButton } from '@/shell/fold';
 import { Keys } from '@/shell/keys';
 import { Lens } from '@/shell/lens';
+import { Settings } from '@/shell/settings';
 import { UndoLines } from '@/undo';
 
 /** the panel's frame: the job's name, the way between asks and comments, the round's bar and the keys */
@@ -52,6 +53,7 @@ export const Panel = (props: PanelProps) => {
           round { props.job.round }
         </span>
         <Keys shows = { props.shows } />
+        <Settings />
         <FoldButton onFold = { props.onFold } />
       </header>
       <nav

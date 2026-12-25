@@ -93,9 +93,11 @@ const panel = () =>
         .join(),
       isOver: [
         ...document.querySelectorAll(
-          `.react-flow__node[data-id="${ picked }"], [data-size], [data-bubble], [data-about]`,
+          `.react-flow__node[data-id="${ picked }"], [data-handle], [data-bubble], [data-about]`,
         ),
-      ].filter((one) => isOver(rect(one))).length,
+      ]
+        .filter((one) => isOver(rect(one)))
+        .map(({ dataset }) => ({ ...dataset })),
       isWhole:
         own.x >= 0 &&
         own.y >= 0 &&
@@ -157,10 +159,13 @@ const rows = async () => {
         for (let step = 0; step < times; step += 1) await press(key);
         await settled();
         const there = await panel();
-        if (there && (there.isOver > 0 || !there.isWhole || there.cut > 0))
+        if (
+          there &&
+          (there.isOver.length > 0 || !there.isWhole || there.cut > 0)
+        )
           misses.push({ key, one, there });
       }
-      if (now && (now.isOver > 0 || !now.isWhole || now.cut > 0))
+      if (now && (now.isOver.length > 0 || !now.isWhole || now.cut > 0))
         misses.push({ now, one });
     }
     check(

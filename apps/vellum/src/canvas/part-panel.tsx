@@ -355,14 +355,19 @@ const within = (one: Rect, room: Rect): Rect | undefined => {
   return w >= 0 && h >= 0 ? { h, w, x, y } : undefined;
 };
 
-/** a part with the handles round it */
-const withHandles = ({ h, w, x, y }: Rect): Rect => ({
-  h: h + 2 * HANDLES,
-  w: w + 2 * HANDLES,
-  x: x - HANDLES,
-  y: y - HANDLES,
-});
-const HANDLES = 12;
+/** a part with the handles round it: round a tiny one they stand further off (`size-handles.tsx`) */
+const withHandles = ({ h, w, x, y }: Rect): Rect => {
+  const [ wide, high ] = [ w, h ].map((one) => Math.max(one + 2 * HANDLES, TINY));
+
+  return {
+    h: high ?? h,
+    w: wide ?? w,
+    x: x + (w - (wide ?? w)) / 2,
+    y: y + (h - (high ?? h)) / 2,
+  };
+};
+const HANDLES = 13;
+const TINY = 62;
 
 /** of the panel, and of what stands at the edges of the window, in screen px */
 const WIDE = 252;

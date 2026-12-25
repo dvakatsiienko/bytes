@@ -1,19 +1,10 @@
-import { useEffect, useEffectEvent, useSyncExternalStore } from 'react';
+import { useEffect, useEffectEvent } from 'react';
 
 import type { BoardOnCanvas, Theme } from '../../wire/index.ts';
 import { canvasApi } from '../../wire/index.ts';
 import { tellInView } from '@/canvas/client.ts';
 import type { Parts } from '@/canvas/place.ts';
 import type { Rect, Size, View } from '@/geometry';
-
-const darkQuery = matchMedia('(prefers-color-scheme: dark)');
-const onTheme = (onChange: () => void) => {
-  darkQuery.addEventListener('change', onChange);
-
-  return () => darkQuery.removeEventListener('change', onChange);
-};
-export const useSystemTheme = (): Theme =>
-  useSyncExternalStore(onTheme, () => (darkQuery.matches ? 'dark' : 'light'));
 
 /** where the picture of a board is; the other theme's one stands in until there is one */
 export const pictureUrl = (
