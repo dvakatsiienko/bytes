@@ -346,6 +346,9 @@ const GameList = () => {
   // toggle wiped the first row's pending mark, and clearing it on settle
   // unlocked rows whose own request was still in flight.
   const [ busyIds, setBusyIds ] = useState<ReadonlySet<string>>(new Set());
+  // The last flip that failed. Not `save.error`: that follows the newest press
+  // alone, so an older one's refusal was never shown.
+  const [ failure, setFailure ] = useState<string | null>(null);
   // Which bulk write is in flight, by the `hide` it carries, or null for none.
   const [ bulkHide, setBulkHide ] = useState<boolean | null>(null);
 
@@ -356,8 +359,8 @@ const GameList = () => {
   );
   // `|` splits the box into alternatives, which is what lets one preset stand
   // for several spellings. Each alternative is still a plain substring.
+  const needles = useMemo(() => needlesParse(filter), [ filter ]);
   const matched = useMemo(() => {
-    const needles = needlesParse(filter);
     if (needles.length === 0) return all;
 
     return all.filter((game) => {
@@ -365,7 +368,7 @@ const GameList = () => {
 
       return needles.some((needle) => name.includes(needle));
     });
-  }, [ all, filter ]);
+  }, [ all, needles ]);
 
   // `sort` is stable, so the plain order survives inside each group — and a
   // row that gets hidden moves to the top rather than resetting the view.
@@ -382,36 +385,42 @@ const GameList = () => {
   // One request carries the whole batch, so a row and 258 rows cost the same.
   // The server resolves each id against the auto-hide rule, so two fast toggles
   // compose instead of the second recomputing from a stale render.
-  const hiddenApply = (ids: string[], hide: boolean, onDone?: () => void) => {
+  // Unlocked from the promise, never from `mutate`'s own callbacks: react-query
+  // drops those for every press but the newest, and the older row stayed locked.
+  const hiddenApply = (ids: string[], hide: boolean) => {
     setBusyIds((busy) => new Set([ ...busy, ...ids ]));
-    save.mutate(
-      { hide, ids },
-      {
-        onSettled: () => {
-          setBusyIds((busy) => {
-            const next = new Set(busy);
+    setFailure(null);
 
-            for (const id of ids) next.delete(id);
+    return save
+      .mutateAsync({ hide, ids })
+      .catch((cause: Error) => setFailure(cause.message))
+      .finally(() =>
+        setBusyIds((busy) => {
+          const next = new Set(busy);
 
-            return next;
-          });
-          onDone?.();
-        },
-      },
-    );
+          for (const id of ids) next.delete(id);
+
+          return next;
+        }),
+      );
   };
 
   // The two bulk buttons get their own flag rather than the mutation's global
   // `isPending`: sharing it greyed them out whenever any single row was mid-
   // toggle, which is 257 writes that have nothing to do with them.
-  const bulkApply = (hide: boolean) => {
+  const bulkApply = async (hide: boolean) => {
     setBulkHide(hide);
-    hiddenApply(
+    await hiddenApply(
       matched.map((game) => game.id),
       hide,
-      () => setBulkHide(null),
     );
+    setBulkHide(null);
   };
+
+  // An empty filter matches the whole library, and hiding all of it has no way
+  // back: «unhide all» also unhides what was hidden by hand before.
+  const isBulkOff =
+    bulkHide !== null || needles.length === 0 || matched.length === 0;
 
   const filterSet = (value: string) => {
     setFilter(value);
@@ -462,7 +471,7 @@ const GameList = () => {
     );
   });
 
-  const error = games.error ?? save.error;
+  const error = games.error?.message ?? failure;
 
   return (
     <section className = 'panel flex min-h-0 flex-col'>
@@ -505,13 +514,11 @@ const GameList = () => {
           </div>
 
           <span className = 'ml-auto flex flex-wrap items-center gap-2'>
-            <CommandButton
-              disabled = { bulkHide !== null || matched.length === 0 }
-              onClick = { () => bulkApply(true) }>
+            <CommandButton disabled = { isBulkOff } onClick = { () => bulkApply(true) }>
               { bulkHide === true ? 'hiding…' : 'hide all matching' }
             </CommandButton>
             <CommandButton
-              disabled = { bulkHide !== null || matched.length === 0 }
+              disabled = { isBulkOff }
               onClick = { () => bulkApply(false) }>
               { bulkHide === false ? 'unhiding…' : 'unhide all matching' }
             </CommandButton>
@@ -528,7 +535,7 @@ const GameList = () => {
 
       { error ? (
         <div className = 'border-b border-line px-3 py-2'>
-          <Note tone = 'error'>{ error.message }</Note>
+          <Note tone = 'error'>{ error }</Note>
         </div>
       ) : null }
 
@@ -559,7 +566,11 @@ const GameList = () => {
             { rowListJSX.length > 0 ? (
               rowListJSX
             ) : (
-              <EmptyRow filter = { filter } onClear = { () => filterSet('') } />
+              <EmptyRow
+                filter = { filter }
+                games = { games }
+                onClear = { () => filterSet('') }
+              />
             ) }
           </tbody>
         </table>
@@ -635,20 +646,45 @@ const GameRow = (props: GameRowProps) => {
   );
 };
 
-/** The one row the table draws when nothing matched — never a bare border. */
+/** The one row the table draws with no titles in it — never a bare border. */
 const EmptyRow = (props: EmptyRowProps) => {
   return (
     <tr>
       <td className = 'px-3 py-12 text-center' colSpan = { COLUMNS.length }>
-        <p className = 'text-dim'>
-          no title matches{ ' ' }
-          <span className = 'text-fg-soft select-text'>«{ props.filter }»</span>
-        </p>
-        <CommandButton className = 'mt-3' onClick = { props.onClear }>
-          clear filter
-        </CommandButton>
+        { emptyPick(props) }
       </td>
     </tr>
+  );
+};
+
+/** Still loading, failed, or filtered to nothing — only the last is an answer. */
+const emptyPick = (props: EmptyRowProps) => {
+  if (props.games.isPending)
+    return <p className = 'text-dim'>reading the library…</p>;
+
+  if (props.games.isLoadingError)
+    return (
+      <>
+        <p className = 'text-dim'>could not read the library</p>
+        <CommandButton
+          className = 'mt-3'
+          disabled = { props.games.isFetching }
+          onClick = { () => props.games.refetch() }>
+          { props.games.isFetching ? 'trying…' : 'try again' }
+        </CommandButton>
+      </>
+    );
+
+  return (
+    <>
+      <p className = 'text-dim'>
+        no title matches{ ' ' }
+        <span className = 'text-fg-soft select-text'>«{ props.filter }»</span>
+      </p>
+      <CommandButton className = 'mt-3' onClick = { props.onClear }>
+        clear filter
+      </CommandButton>
+    </>
   );
 };
 
@@ -840,6 +876,7 @@ interface GameRowProps {
 
 interface EmptyRowProps {
   filter:  string;
+  games:   ReturnType<typeof useAdminGames>;
   onClear: () => void;
 }
 

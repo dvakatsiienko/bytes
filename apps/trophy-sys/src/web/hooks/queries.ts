@@ -51,6 +51,8 @@ export const queryClientCreate = () => {
       // Only a PSN-backed success proves the token works again: /stats and
       // /settings answer from the store with PSN down, and healing on them
       // spent a refused NPSSO exchange per stuck query on every such fetch.
+      // /games can answer from the store too, on a dead token: that costs the
+      // profile one refused refetch per library poll, and heals it for real.
       onSuccess: (_data, query) => {
         if (PSN_KEYS.has(String(query.queryKey[ 0 ])))
           client.invalidateQueries({ predicate: isNpssoDead });
@@ -291,6 +293,9 @@ export const useHiddenSave = () => {
     mutationFn: (flip: HiddenFlip) =>
       apiPost<HiddenLists>('/admin/hidden', flip),
     mutationKey: HIDDEN_KEY,
+    // One flip at a time. The server reads both lists and writes them back
+    // whole, so two flips in flight on two instances could lose one.
+    scope:       { id: 'hidden' },
     onMutate:    async (flip) => {
       await queryClient.cancelQueries({ queryKey: ADMIN_GAMES_KEY });
 
@@ -310,7 +315,12 @@ export const useHiddenSave = () => {
       if (queryClient.isMutating({ mutationKey: HIDDEN_KEY }) > 1) return;
       queryClient.setQueryData(ADMIN_GAMES_KEY, context?.previous);
     },
-    onSuccess: () => appRefetch(queryClient),
+    // Once, when the last queued flip is done: a refetch between two would bring
+    // the waiting row back to its old state.
+    onSettled: () => {
+      if (queryClient.isMutating({ mutationKey: HIDDEN_KEY }) > 1) return;
+      appRefetch(queryClient);
+    },
   });
 };
 
