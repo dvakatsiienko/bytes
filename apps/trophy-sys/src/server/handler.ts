@@ -1,6 +1,7 @@
 import type { IncomingMessage, ServerResponse } from 'node:http';
 
 import { NPSSO_INVALID } from '../shared/types.ts';
+import { errorLog, messageOf } from './error-log.ts';
 import { routeResolve } from './routes.ts';
 
 /**
@@ -72,10 +73,6 @@ const bodyRead = async (req: IncomingMessage): Promise<unknown> => {
   }
 };
 
-/** a failed store write can carry the sign-in it was saving */
-export const tokensStrip = (message: string) =>
-  message.replace(/[\w.-]{24,}/gu, '…').slice(0, 500);
-
 export const publicError = (message: string) =>
   message === NPSSO_INVALID
     ? NPSSO_INVALID
@@ -106,9 +103,10 @@ const requestHandle = async (req: IncomingMessage, res: ServerResponse) => {
     });
     res.writeHead(status, headers).end(JSON.stringify(answer));
   } catch (error) {
-    const message = error instanceof Error ? error.message : String(error);
-    console.error(`${ url.pathname }:`, tokensStrip(message));
-    res.writeHead(500).end(JSON.stringify({ error: publicError(message) }));
+    errorLog(url.pathname, error);
+    res
+      .writeHead(500)
+      .end(JSON.stringify({ error: publicError(messageOf(error)) }));
   }
 };
 

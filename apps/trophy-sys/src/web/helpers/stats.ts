@@ -33,19 +33,37 @@ export const GRADE_ORDER = [
   'platinum',
 ] as const satisfies readonly TrophyGrade[];
 /**
- * The title of the newest trophy, when it popped within a week of the
- * archive's last sync; null when nothing is that recent.
+ * The moment the archive speaks for: its last check against PSN, or the last
+ * write when it was served without one. Null while it is empty.
  *
- * Measured against `syncedAt`, never the clock: «now playing» means as of the
- * last sync, so the answer moves only when the archive does, and the same
- * archive always names the same title. A stale archive therefore still names
- * one — the daily cron keeps `syncedAt` within a day of today.
+ * ⚠️ Never `syncedAt` alone. That moves only when a trophy lands, so after a
+ * quiet month it still sat days from the last one.
+ */
+export const archiveAsOf = (archive: TrophyArchive | undefined) =>
+  archive?.checkedAt ?? archive?.syncedAt ?? null;
+
+/** Rows or a date is an archive; neither is one still being built. */
+export const isArchiveEmpty = (archive: TrophyArchive) =>
+  !archive.syncedAt && archive.trophies.length === 0;
+
+/** What /campaign and /journal both say over an empty archive. */
+export const ARCHIVE_BUILDING =
+  'building the trophy archive — it reads every title you have earned in, once. reload in a moment.';
+
+/**
+ * The title of the newest trophy, when it popped within a week of the moment
+ * the archive speaks for; null when nothing is that recent.
+ *
+ * Measured against `archiveAsOf`, never the clock: the same archive always
+ * names the same title, and one PSN has not confirmed for days claims nothing
+ * about today.
  */
 export const nowPlayingId = (archive: TrophyArchive | undefined) => {
   const newest = archive?.trophies.at(-1);
-  if (!(newest && archive?.syncedAt)) return null;
+  const asOf = archiveAsOf(archive);
+  if (!(newest && asOf)) return null;
 
-  const age = Date.parse(archive.syncedAt) - Date.parse(newest.at);
+  const age = Date.parse(asOf) - Date.parse(newest.at);
 
   return age <= NOW_PLAYING_DAYS * 86_400_000 ? newest.gameId : null;
 };

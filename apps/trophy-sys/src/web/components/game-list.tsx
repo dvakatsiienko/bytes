@@ -125,8 +125,8 @@ export const GameList = (props: GameListProps) => {
     <nav className = 'panel flex min-h-0 min-w-0 flex-col'>
       <span className = 'panel-title'>
         library ·{ ' ' }
-        { shown.length === props.total
-          ? props.total
+        { props.total === null || shown.length === props.total
+          ? (props.total ?? '--')
           : `${ shown.length } / ${ props.total }` }
       </span>
 
@@ -175,6 +175,6 @@ interface GameListProps {
   platinum:         PlatinumMode;
   selectedId:       string | null;
   sort:             GameSort;
-  /** The unarranged count, so the header can say "12 / 40". */
-  total:            number;
+  /** The unarranged count, so the header can say "12 / 40". Null while unread. */
+  total:            number | null;
 }

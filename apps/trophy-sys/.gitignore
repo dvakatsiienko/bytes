@@ -3,6 +3,7 @@
 .trophy-state.json
 .trophy-stats.json
 .trophy-hidden.json
+.trophy-library.json
 .trophy-npsso.json
 .steam-names.json
 dist/

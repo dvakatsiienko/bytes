@@ -1,5 +1,5 @@
 import { newsFetch } from './news.ts';
-import { gameDetailFetch, gamesFetch, profileFetch } from './psn.ts';
+import { gameDetailFetch, libraryFetch, profileFetch } from './psn.ts';
 import { resolverExplain, resolverInstall } from './resolver.ts';
 import { statsFetch, statsSync } from './stats.ts';
 import {
@@ -12,11 +12,12 @@ import {
 const [ command = 'games', arg ] = process.argv.slice(2);
 
 const commands: Record<string, () => Promise<unknown>> = {
-  game:         () => gameDetailFetch(String(arg)),
-  // No numeric default here on purpose: gamesFetch's own 800 is the one place
-  // that number lives. Passing 100 from here is what kept truncating the list
-  // even after the library outgrew it.
-  games:        () => (arg ? gamesFetch(Number(arg)) : gamesFetch()),
+  game:  () => gameDetailFetch(String(arg)),
+  games: async () => {
+    const { games } = await libraryFetch();
+
+    return arg ? games.slice(0, Number(arg)) : games;
+  },
   news:         () => newsFetch({ commit: false }),
   profile:      profileFetch,
   snapshot:     () => newsFetch({ commit: true }),

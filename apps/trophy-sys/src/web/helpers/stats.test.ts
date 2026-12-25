@@ -128,7 +128,17 @@ test('nothing is now playing when the newest trophy is over a week older than th
   expect(nowPlayingId(archiveAt('2026-09-28T12:00:00Z', newest))).toBe(null);
 });
 
-test('now playing is measured against the sync, never the clock', () => {
+test('a game he stopped a month ago is not now playing, though no trophy came since', () => {
+  const newest = trophy('2026-09-21T23:00:00Z', 'gold');
+  const archive = archiveAt('2026-09-21T23:05:00Z', newest);
+
+  expect(nowPlayingId(archive)).toBe('NPWR00000_00');
+  expect(nowPlayingId({ ...archive, checkedAt: '2026-10-22T12:00:00Z' })).toBe(
+    null,
+  );
+});
+
+test('now playing is measured against the archive, never the clock', () => {
   // Years before today: a clock-based rule would call this long finished.
   const newest = trophy('2020-01-05T20:00:00Z', 'gold');
 

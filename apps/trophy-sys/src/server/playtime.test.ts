@@ -1,6 +1,8 @@
 import { expect, test, vi } from 'vitest';
 
-vi.mock('./auth.ts', () => ({ authGet: () => Promise.resolve({}) }));
+vi.mock('./auth.ts', () => ({
+  psnCall: (_name: string, _field: string, call: () => unknown) => call(),
+}));
 
 vi.mock('psn-api', () => ({
   getUserPlayedGames: () =>

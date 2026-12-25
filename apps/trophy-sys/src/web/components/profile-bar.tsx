@@ -26,7 +26,7 @@ export const ProfileBar = (props: ProfileBarProps) => (
       <span className = 'text-yellow'>
         { barRender(props.profile?.levelProgress ?? 0, 16) }
       </span>
-      <span className = 'text-dim'>{ props.profile?.levelProgress ?? 0 }%</span>
+      <span className = 'text-dim'>{ props.profile?.levelProgress ?? '--' }%</span>
     </div>
 
     <div className = 'flex gap-5'>
@@ -35,7 +35,7 @@ export const ProfileBar = (props: ProfileBarProps) => (
           <div key = { key } className = 'flex items-baseline gap-1.5'>
             <span className = 'text-[12px] text-dim'>{ label }</span>
             <span className = { `${ color } text-base` }>
-              { props.profile?.earned[ key ] ?? 0 }
+              { props.profile?.earned[ key ] ?? '--' }
             </span>
           </div>
         );
@@ -44,7 +44,7 @@ export const ProfileBar = (props: ProfileBarProps) => (
 
     <div className = 'ml-auto flex items-baseline gap-2'>
       <span className = 'text-[12px] tracking-[0.2em] text-dim'>TOTAL</span>
-      <span className = 'text-base text-fg'>{ props.profile?.total ?? 0 }</span>
+      <span className = 'text-base text-fg'>{ props.profile?.total ?? '--' }</span>
     </div>
   </header>
 );

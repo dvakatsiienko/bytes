@@ -1,7 +1,12 @@
-import { type ReactNode, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 
 import type { GameDetail, Trophy, TrophyGroup } from '../../shared/types.ts';
-import { barRender, GRADE_MARK, progressTone } from '../helpers/format.ts';
+import {
+  barRender,
+  GRADE_MARK,
+  progressTone,
+  REFRESH_FAILED,
+} from '../helpers/format.ts';
 import { countShare, countTotal } from '../helpers/stats.ts';
 import {
   EARNED_MODE_HINT,
@@ -48,8 +53,12 @@ export const GamePanel = (props: GamePanelProps) => {
     );
   }, [ props.game, needle, sort, earnedMode ]);
 
-  if (props.error) return <Shell>error · { props.error }</Shell>;
-  if (!props.game) return <Shell>loading trophy set…</Shell>;
+  if (!props.game)
+    return (
+      <section className = 'panel grid place-items-center text-dim'>
+        loading trophy set…
+      </section>
+    );
 
   const hasPlatinum = props.game.earned.platinum > 0;
   const share = countShare(props.game);
@@ -129,6 +138,12 @@ export const GamePanel = (props: GamePanelProps) => {
         />
       </div>
 
+      { props.error && (
+        <div className = 'border-b border-line px-4 py-1 text-[12px] text-dim'>
+          { REFRESH_FAILED }
+        </div>
+      ) }
+
       { shown.length !== props.game.trophies.length && (
         <div className = 'border-b border-line px-4 py-1 text-[12px] text-dim'>
           showing { shown.length } of { props.game.trophies.length }
@@ -198,13 +213,8 @@ const GroupSection = ({
   );
 };
 
-const Shell = ({ children }: { children: ReactNode }) => (
-  <section className = 'panel grid place-items-center text-dim'>
-    { children }
-  </section>
-);
-
 interface GamePanelProps {
+  /** Why the last refresh failed, while the game it read before is shown. */
   error: string | null;
   game:  GameDetail | null;
 }

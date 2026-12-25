@@ -1,7 +1,8 @@
 import { expect, test } from 'vitest';
 
 import { NPSSO_INVALID } from '../shared/types.ts';
-import { publicError, tokensStrip } from './handler.ts';
+import { tokensStrip } from './error-log.ts';
+import { publicError } from './handler.ts';
 
 const TOKEN = 'eyJhbGciOiJSUzI1NiJ9.eyJzdWIiOiIxMjM0NTY3ODkwIn0.abc-DEF_123';
 

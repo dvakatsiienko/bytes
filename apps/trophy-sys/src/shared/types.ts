@@ -229,18 +229,24 @@ export interface SteamWishlistItem {
  * this instead.
  */
 export interface TrophyArchive {
+  /**
+   * When PSN's own list was last compared with this archive, new trophies or
+   * not — how fresh the page may claim to be. Set as the archive is served and
+   * never stored; absent when it went out before the comparison finished.
+   */
+  checkedAt?: string;
   /** Titles the scan could not read. A partial archive still draws.  */
-  failed:    string[];
+  failed:     string[];
   /** Titles successfully read. */
-  games:     number;
+  games:      number;
   /** Unearned trophies, kept only for titles under way. */
-  remaining: RemainingTrophy[];
-  /** null until the first sync has run. */
-  syncedAt:  string | null;
+  remaining:  RemainingTrophy[];
+  /** When trophies were last written to it, or null while it is empty. */
+  syncedAt:   string | null;
   /** Sorted oldest first. */
-  trophies:  ArchivedTrophy[];
+  trophies:   ArchivedTrophy[];
   /** Bumped when the stored shape changes; an older archive reads as empty. */
-  version:   number;
+  version:    number;
 }
 
 /**

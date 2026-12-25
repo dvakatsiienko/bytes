@@ -6,6 +6,7 @@ import {
 } from 'psn-api';
 
 import { NPSSO_INVALID } from '../shared/types.ts';
+import { errorLog, messageOf } from './error-log.ts';
 import type { RefreshGrant } from './state.ts';
 import {
   isAutoWriteSafe,
@@ -15,6 +16,7 @@ import {
   refreshGrantLoad,
   refreshGrantSave,
 } from './state.ts';
+import { timeLimit } from './time-limit.ts';
 
 interface Session {
   auth:      AuthorizationPayload;
@@ -93,8 +95,13 @@ const sessionMint = async (): Promise<Session> => {
 
   let tokens: AuthTokensResponse;
   try {
-    tokens = await exchangeAccessCodeForAuthTokens(
-      await exchangeNpssoForAccessCode(npsso),
+    const code = await timeLimit(
+      'PSN sign-in',
+      exchangeNpssoForAccessCode(npsso),
+    );
+    tokens = await timeLimit(
+      'PSN sign-in',
+      exchangeAccessCodeForAuthTokens(code),
     );
   } catch (cause) {
     // ⚠️ Only a refusal counts as a death. A timeout, a DNS failure or a PSN
@@ -108,7 +115,12 @@ const sessionMint = async (): Promise<Session> => {
     // can be compared against a measured lifetime rather than folklore.
     // Behind `isAutoWriteSafe` like the grant deaths: a local run on production
     // KV must not stamp its own refusal into the live lifetime history.
-    if (isAutoWriteSafe) await npssoDeathRecord(npsso);
+    // Caught, because the answer owed here is the refusal: a store that cannot
+    // take the record must not replace it with its own error.
+    if (isAutoWriteSafe)
+      await npssoDeathRecord(npsso).catch((unsaved: unknown) =>
+        errorLog('psn npsso death not recorded', unsaved),
+      );
     throw new Error(NPSSO_INVALID, { cause });
   }
 
@@ -142,7 +154,10 @@ const sessionRefreshOrMint = async (): Promise<Session> => {
   if (!held) return await sessionMint();
 
   const refreshed = sessionBuild(
-    await exchangeRefreshTokenForAuthTokens(held.token),
+    await timeLimit(
+      'PSN sign-in',
+      exchangeRefreshTokenForAuthTokens(held.token),
+    ),
     held,
   );
   if (refreshed) return await sessionRenewEarly(refreshed);
@@ -157,7 +172,11 @@ const sessionRefreshOrMint = async (): Promise<Session> => {
   // 📌 Behind the same guard as the grant write, and for a stronger reason: a
   // death IS the measurement, so a local run on production KV turning one PSN
   // blip into a false sample is exactly what this record must not collect.
-  if (isAutoWriteSafe) await refreshGrantDeathRecord(held);
+  // Caught for the same reason as the npsso's, and the mint below still runs.
+  if (isAutoWriteSafe)
+    await refreshGrantDeathRecord(held).catch((cause: unknown) =>
+      errorLog('psn grant death not recorded', cause),
+    );
 
   return await sessionMint();
 };
@@ -187,7 +206,7 @@ const sessionRenewEarly = async (refreshed: Session): Promise<Session> => {
     return await sessionMint();
   } catch (cause) {
     if (!(cause instanceof Error && cause.message === NPSSO_INVALID))
-      console.error('psn early re-mint failed', cause);
+      errorLog('psn early re-mint failed', cause);
 
     return refreshed;
   }
@@ -231,7 +250,7 @@ const grantPersist = async (grant: RefreshGrant) => {
   try {
     await refreshGrantSave(grant);
   } catch (cause) {
-    console.error('psn refresh grant not persisted', cause);
+    errorLog('psn refresh grant not persisted', cause);
   }
 };
 
@@ -289,6 +308,69 @@ export const authGet = async (): Promise<AuthorizationPayload> => {
 
   return fresh.auth;
 };
+
+/**
+ * Every call for PSN data goes through here. psn-api reads any answer as json
+ * and hands most refusals back as if they were data, so the shape is checked
+ * once, at the door, and a failure carries the name of the call it hit.
+ *
+ * A session PSN stopped honouring before its own end is dropped and the call
+ * asked once more. Held on to, it would fail every page until that end.
+ *
+ * Only a session with some age, though. One refused fresh is refused for
+ * another reason, and a new sign-in for every such call would be a storm of
+ * them against a rate-limited api.
+ */
+export const psnCall = async <T extends object>(
+  name: string,
+  field: keyof T,
+  call: (auth: AuthorizationPayload) => Promise<T>,
+): Promise<T> => {
+  const auth = await authGet();
+
+  try {
+    return await psnAnswer(name, field, call(auth));
+  } catch (cause) {
+    if (!SESSION_REFUSED.test(messageOf(cause))) throw cause;
+
+    // Only the refused one: a call beside this may have signed in again already.
+    if (session?.auth === auth) {
+      if (Date.now() - session.grant.refreshedAt < SESSION_YOUNG_MS)
+        throw cause;
+      session = null;
+    }
+
+    return await psnAnswer(name, field, call(await authGet()));
+  }
+};
+
+const psnAnswer = async <T extends object>(
+  name: string,
+  field: keyof T,
+  asked: Promise<T>,
+): Promise<T> => {
+  let answer: T & { error?: { message?: string } };
+  try {
+    answer = await timeLimit('PSN', asked);
+  } catch (cause) {
+    // fetch hides the socket error one level down, and `resolverExplain` reads it.
+    const root = cause instanceof Error ? (cause.cause ?? cause) : cause;
+    throw new Error(`${ name }: ${ messageOf(cause) }`, { cause: root });
+  }
+
+  if (answer[ field ] === undefined)
+    throw new Error(
+      `${ name }: ${ answer.error?.message ?? `PSN sent no ${ String(field) }` }`,
+    );
+
+  return answer;
+};
+
+const SESSION_YOUNG_MS = 5 * 60_000;
+
+/** Never a bare «token»: an html answer fails as «Unexpected token '<'». */
+const SESSION_REFUSED =
+  /(?:access|expired|invalid) token|token (?:is |has )?(?:expired|invalid)|unauthori[sz]ed/iu;
 
 /**
  * PSN hands these back as strings, and a malformed one turns into NaN that

@@ -2,7 +2,6 @@ import { type ReactNode, useMemo, useRef, useState } from 'react';
 import { MotionConfig } from 'motion/react';
 import { useNavigate } from '@tanstack/react-router';
 
-import type { TrophyArchive } from '../shared/types.ts';
 import { SETTINGS_DEFAULT } from '../shared/types.ts';
 import {
   type CircadianHour,
@@ -68,8 +67,14 @@ import {
 import { EffortLegend } from './components/chart-legend.tsx';
 import { KpiStrip } from './components/kpi-strip.tsx';
 import { SegmentedControl } from './components/segmented-control.tsx';
-import { hoursFormat } from './helpers/format.ts';
-import { nowPlayingId } from './helpers/stats.ts';
+import { hoursFormat, REFRESH_FAILED } from './helpers/format.ts';
+import {
+  ARCHIVE_BUILDING,
+  archiveAsOf,
+  dayKey,
+  isArchiveEmpty,
+  nowPlayingId,
+} from './helpers/stats.ts';
 import { useGames, useSettings, useStats } from './hooks/queries.ts';
 
 export const Campaign = () => {
@@ -160,28 +165,29 @@ export const Campaign = () => {
   };
 
   /**
-   * Every chart says which of the four states it is in rather than drawing an
-   * empty plot: still loading, failed, waiting on a scan, or ready.
+   * Which of the four states a figure is in: still loading, failed, waiting on a
+   * scan, or ready, which is null. Data already on screen outlives a failed
+   * refresh, so only a read that never arrived counts as failed.
    */
-  const gate = (chart: ReactNode, needsArchive = true) => {
-    if (games.isPending || (needsArchive && stats.isPending))
-      return <Note>reading…</Note>;
+  const waitNote = (needsArchive: boolean) => {
+    if (games.isPending || (needsArchive && stats.isPending)) return 'reading…';
 
-    if (games.isError)
-      return <Note>could not read the library · { games.error.message }</Note>;
+    if (games.isLoadingError)
+      return `could not read the library · ${ games.error.message }`;
 
-    if (needsArchive && stats.isError)
-      return <Note>could not read the archive · { stats.error.message }</Note>;
+    if (!needsArchive) return null;
 
-    if (needsArchive && !archive?.syncedAt)
-      return (
-        <Note>
-          building the trophy archive — it reads every title you have earned in,
-          once. reload in a moment.
-        </Note>
-      );
+    if (stats.isLoadingError)
+      return `could not read the archive · ${ stats.error.message }`;
 
-    return chart;
+    return !archive || isArchiveEmpty(archive) ? ARCHIVE_BUILDING : null;
+  };
+
+  /** Charts and their tables both, so neither draws zeros as if they were read. */
+  const gate = (figure: ReactNode, needsArchive = true) => {
+    const note = waitNote(needsArchive);
+
+    return note === null ? figure : <Note>{ note }</Note>;
   };
 
   /**
@@ -194,13 +200,13 @@ export const Campaign = () => {
         name = 'heatmap'
         note = 'a year of days · the right margin totals each weekday · click a day to mark its month below'
         title = 'activity'
-        table = {
+        table = { gate(
           <ChartTable
             columns = { WEEKDAY_COLUMNS }
             rowKey = { (weekday) => weekday.label }
             rows = { heatmap.weekdays }
-          />
-        }>
+          />,
+        ) }>
         { gate(
           <ContributionHeatmap
             model = { heatmap }
@@ -215,13 +221,13 @@ export const Campaign = () => {
         name = 'circadian'
         note = 'trophies by hour of day, in your local time · one spoke per hour'
         title = 'circadian'
-        table = {
+        table = { gate(
           <ChartTable
             columns = { CIRCADIAN_COLUMNS }
             rowKey = { (hour) => String(hour.hour) }
             rows = { hours }
-          />
-        }>
+          />,
+        ) }>
         { gate(<CircadianRing hours = { hours } />) }
       </ChartFrame>
     ),
@@ -230,13 +236,14 @@ export const Campaign = () => {
         name = 'effort'
         note = { effortNote(hideUntouched) }
         title = 'effort'
-        table = {
+        table = { gate(
           <ChartTable
             columns = { EFFORT_COLUMNS }
             rowKey = { (point) => point.gameId }
             rows = { points }
-          />
-        }>
+          />,
+          false,
+        ) }>
         { /* The only panel with a sibling above its chart. Without the flex
             column both claim the full body height and the scatter's x axis
             falls off the bottom edge. */ }
@@ -258,13 +265,13 @@ export const Campaign = () => {
         name = 'night-owl'
         note = 'the ring split by title, ordered by the hour each one peaked in'
         title = 'night owl'
-        table = {
+        table = { gate(
           <ChartTable
             columns = { NIGHT_OWL_COLUMNS }
             rowKey = { (row) => row.name }
             rows = { nightOwl.rows }
-          />
-        }>
+          />,
+        ) }>
         { gate(<NightOwl grid = { nightOwl } />) }
       </ChartFrame>
     ),
@@ -282,13 +289,13 @@ export const Campaign = () => {
             onChange = { setPlatinumSort }
           />
         }
-        table = {
+        table = { gate(
           <ChartTable
             columns = { PLATINUM_COLUMNS }
             rowKey = { (run) => run.gameId }
             rows = { platinums }
-          />
-        }>
+          />,
+        ) }>
         { gate(
           <BarRows
             accentId = { nowPlaying }
@@ -306,13 +313,13 @@ export const Campaign = () => {
         name = 'progression'
         note = 'trophies collected, stacked by grade · the band underneath is what each month alone brought'
         title = 'progression'
-        table = {
+        table = { gate(
           <ChartTable
             columns = { PROGRESSION_COLUMNS }
             rowKey = { (month) => month.label }
             rows = { months }
-          />
-        }>
+          />,
+        ) }>
         { gate(<TrophyProgression focusMonth = { focusMonth } months = { months } />) }
       </ChartFrame>
     ),
@@ -321,13 +328,13 @@ export const Campaign = () => {
         name = 'rarity'
         note = "earned trophies by PSN's global earn rate — not PSNProfiles' member rate, so the tiers hold different numbers than that site shows"
         title = 'rarity'
-        table = {
+        table = { gate(
           <ChartTable
             columns = { RARITY_COLUMNS }
             rowKey = { (tier) => tier.label }
             rows = { tiers }
-          />
-        }>
+          />,
+        ) }>
         { gate(
           <BarRows
             axis = { rarityBars.axis }
@@ -343,13 +350,13 @@ export const Campaign = () => {
         name = 'rarity-drift'
         note = 'are your trophies getting rarer? · the median global earn rate of what you popped each month · the line pools three months, the dots are the single ones · a falling line means rarer'
         title = 'rarity drift'
-        table = {
+        table = { gate(
           <ChartTable
             columns = { RARITY_DRIFT_COLUMNS }
             rowKey = { (month) => month.label }
             rows = { drift }
-          />
-        }>
+          />,
+        ) }>
         { gate(<RarityDrift months = { drift } />) }
       </ChartFrame>
     ),
@@ -358,13 +365,13 @@ export const Campaign = () => {
         name = 'streaks'
         note = { streakNote(streaks.current?.days ?? 0) }
         title = 'streaks'
-        table = {
+        table = { gate(
           <ChartTable
             columns = { STREAK_COLUMNS }
             rowKey = { (run) => `${ run.start }-${ run.end }` }
             rows = { streaks.runs }
-          />
-        }>
+          />,
+        ) }>
         { gate(
           <BarRows
             axis = { streakBars.axis }
@@ -389,13 +396,13 @@ export const Campaign = () => {
             onChange = { setUnfinishedSort }
           />
         }
-        table = {
+        table = { gate(
           <ChartTable
             columns = { UNFINISHED_COLUMNS }
             rowKey = { (row) => row.gameId }
             rows = { unfinished }
-          />
-        }>
+          />,
+        ) }>
         { gate(
           <BarRows
             accentId = { nowPlaying }
@@ -465,7 +472,11 @@ export const Campaign = () => {
     <MotionConfig reducedMotion = 'user'>
       <main className = 'flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto'>
         <div className = 'flex flex-wrap items-center gap-3'>
-          <span className = 'text-[12px] text-dim'>{ archiveStatus(archive) }</span>
+          <span className = 'text-[12px] text-dim'>
+            { archiveStatus(stats) }
+            { (games.isRefetchError || stats.isRefetchError) &&
+              ` · ${ REFRESH_FAILED }` }
+          </span>
           { nowPlayingName ? (
             <span className = 'text-[12px] text-orange select-text'>
               { NOW_PLAYING_MARK } now playing · { nowPlayingName }
@@ -485,7 +496,11 @@ export const Campaign = () => {
           ) }
         </div>
 
-        <KpiStrip games = { gameList } trophies = { trophies } />
+        <KpiStrip
+          games = { gameList }
+          isReady = { waitNote(true) === null }
+          trophies = { trophies }
+        />
 
         <div className = 'flex flex-col gap-4'>{ rowListJSX }</div>
       </main>
@@ -514,10 +529,16 @@ const Note = (props: { children: ReactNode }) => (
   </p>
 );
 
-const archiveStatus = (archive: TrophyArchive | undefined) => {
-  if (!archive?.syncedAt) return 'building the archive — reload in a moment';
+const archiveStatus = (stats: ReturnType<typeof useStats>) => {
+  const archive = stats.data;
+  if (!archive)
+    return stats.isError ? 'could not read the archive' : 'reading…';
 
-  return `${ archive.trophies.length } trophies from ${ archive.games } titles · fresh as of ${ archive.syncedAt.slice(0, 10) }`;
+  const asOf = archiveAsOf(archive);
+  if (!asOf || isArchiveEmpty(archive))
+    return 'building the archive — reload in a moment';
+
+  return `${ archive.trophies.length } trophies from ${ archive.games } titles · fresh as of ${ dayKey(new Date(asOf)) }`;
 };
 
 const streakNote = (current: number) =>

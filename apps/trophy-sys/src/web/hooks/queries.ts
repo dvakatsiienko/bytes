@@ -51,6 +51,8 @@ export const queryClientCreate = () => {
       // Only a PSN-backed success proves the token works again: /stats and
       // /settings answer from the store with PSN down, and healing on them
       // spent a refused NPSSO exchange per stuck query on every such fetch.
+      // /games can answer from the store too, on a dead token: that costs the
+      // profile one refused refetch per library poll, and heals it for real.
       onSuccess: (_data, query) => {
         if (PSN_KEYS.has(String(query.queryKey[ 0 ])))
           client.invalidateQueries({ predicate: isNpssoDead });
@@ -277,10 +279,10 @@ export const useSettingsSave = () => {
  *
  * ⚠️ Both halves of that are load-bearing. Deriving in the component reads a
  * value from the last render, so two fast toggles both computed from the same
- * starting set and the second silently undid the first. And the rollback is
- * conditional, because a failure restoring its own snapshot erases every toggle
- * made after it — which is how the admin once showed rows hidden that the store
- * never held.
+ * starting set and the second silently undid the first. And a failure takes back
+ * only the rows its own press moved: restoring a snapshot of the list erases, or
+ * brings back, what other presses did — which is how the admin once showed rows
+ * hidden that the store never held.
  */
 export const useHiddenSave = () => {
   const queryClient = useQueryClient();
@@ -291,27 +293,46 @@ export const useHiddenSave = () => {
     mutationFn: (flip: HiddenFlip) =>
       apiPost<HiddenLists>('/admin/hidden', flip),
     mutationKey: HIDDEN_KEY,
+    // One flip at a time. The server reads both lists and writes them back
+    // whole, so two flips in flight on two instances could lose one.
+    scope:       { id: 'hidden' },
     onMutate:    async (flip) => {
       await queryClient.cancelQueries({ queryKey: ADMIN_GAMES_KEY });
 
-      const previous = queryClient.getQueryData<Game[]>(ADMIN_GAMES_KEY);
       const flipping = new Set(flip.ids);
+      // Not every id sent: a bulk press also carries rows already in that state.
+      const moved = (queryClient.getQueryData<Game[]>(ADMIN_GAMES_KEY) ?? [])
+        .filter(
+          (game) => flipping.has(game.id) && Boolean(game.hidden) !== flip.hide,
+        )
+        .map((game) => game.id);
 
-      queryClient.setQueryData<Game[]>(ADMIN_GAMES_KEY, (games) =>
-        games?.map((game) =>
-          flipping.has(game.id) ? { ...game, hidden: flip.hide } : game,
-        ),
-      );
+      hiddenPaint(queryClient, moved, flip.hide);
 
-      return { previous };
+      return { moved };
     },
-    onError: (_error, _flip, context) => {
-      // Something newer is still in flight and owns the cache now.
+    onError: (_error, flip, context) =>
+      hiddenPaint(queryClient, context?.moved ?? [], !flip.hide),
+    // Once, when the last queued flip is done: a refetch between two would bring
+    // the waiting row back to its old state.
+    onSettled: () => {
       if (queryClient.isMutating({ mutationKey: HIDDEN_KEY }) > 1) return;
-      queryClient.setQueryData(ADMIN_GAMES_KEY, context?.previous);
+      appRefetch(queryClient);
     },
-    onSuccess: () => appRefetch(queryClient),
   });
+};
+
+/** Marks these rows in the cached list, ahead of the server's answer. */
+const hiddenPaint = (
+  queryClient: QueryClient,
+  ids: string[],
+  hidden: boolean,
+) => {
+  const painted = new Set(ids);
+
+  queryClient.setQueryData<Game[]>(ADMIN_GAMES_KEY, (games) =>
+    games?.map((game) => (painted.has(game.id) ? { ...game, hidden } : game)),
+  );
 };
 
 const HIDDEN_KEY = [ 'admin', 'hidden' ] as const;

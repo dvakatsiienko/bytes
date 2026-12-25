@@ -3,8 +3,8 @@ import { createHmac, timingSafeEqual } from 'node:crypto';
 import type { Game } from '../shared/types.ts';
 import { isNonGame } from '../shared/types.ts';
 import { sessionReset } from './auth.ts';
-import { cached } from './cache.ts';
-import { gamesFetch } from './psn.ts';
+import { errorLog } from './error-log.ts';
+import { libraryFetch } from './psn.ts';
 import {
   type FailureCounter,
   hiddenLoad,
@@ -178,7 +178,7 @@ export const loginAttempt = async (
     // A store hiccup must not refuse the one password that is right.
     await failures
       .clear()
-      .catch((cause) => console.error('login failures not cleared', cause));
+      .catch((cause: unknown) => errorLog('login failures not cleared', cause));
 
     return { kind: 'ok' };
   }
@@ -216,19 +216,15 @@ const hiddenIs = (game: Game, hidden: Set<string>, shown: Set<string>) =>
  * finished set. With a rule in play a set no longer expresses intent: leaving a
  * rule-hidden id out of it is indistinguishable from asking to show it.
  */
-export const hiddenFlip = async (
-  rawIds: unknown,
-  hide: unknown,
-  limit: number,
-) => {
+export const hiddenFlip = async (rawIds: unknown, hide: unknown) => {
   const ids = stringList(rawIds);
   if (!ids || typeof hide !== 'boolean') return null;
 
-  const [ games, hidden, shown ] = await Promise.all([
-    cached(`games:raw:${ limit }`, () => gamesFetch(limit)),
-    hiddenLoad(),
-    shownLoad(),
-  ]);
+  // The library first and the lists last, right before they are written back.
+  // Read beside the library they waited out a whole PSN read, and a flip saved
+  // in that time was overwritten by this one.
+  const { games } = await libraryFetch();
+  const [ hidden, shown ] = await Promise.all([ hiddenLoad(), shownLoad() ]);
 
   const ruled = new Set(
     games
@@ -296,20 +292,26 @@ export const npssoSet = async (value: unknown) => {
  * is the public library with the hidden ones gone.
  */
 export const gamesView = async (limit: number, all: boolean) => {
-  const [ games, hidden, shown ] = await Promise.all([
+  const [ library, hidden, shown ] = await Promise.all([
     // The unfiltered library, shared with `gameDetailFetch` so a deep link to a
     // hidden game still resolves from the same fetch.
-    cached(`games:raw:${ limit }`, () => gamesFetch(limit)),
+    libraryFetch(),
+    // Read every time, never memoised: a flip shows on the next read, on every
+    // instance.
     hiddenLoad(),
     shownLoad(),
   ]);
+  const games = library.games.slice(0, limit);
   const hiddenIds = new Set(hidden);
   const shownIds = new Set(shown);
 
-  return all
-    ? games.map((game): Game => ({
-        ...game,
-        hidden: hiddenIs(game, hiddenIds, shownIds),
-      }))
-    : games.filter((game) => !hiddenIs(game, hiddenIds, shownIds));
+  return {
+    games: all
+      ? games.map((game): Game => ({
+          ...game,
+          hidden: hiddenIs(game, hiddenIds, shownIds),
+        }))
+      : games.filter((game) => !hiddenIs(game, hiddenIds, shownIds)),
+    readAt: library.readAt,
+  };
 };

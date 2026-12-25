@@ -77,6 +77,10 @@ local run must not add its own refusal to the live history.
   `queryClientCreate` now refetches every query holding that error when a PSN-backed query
   (`profile`, `games`, `game`) succeeds — `/stats` and `/settings` answer with PSN down — and
   `useProfile` polls once a minute while it holds it, so an open tab heals with no reload.
+- **every PSN data call goes through `psnCall`** in `auth.ts`: psn-api reads any answer as json and
+  hands most refusals back as data, so the wrapper checks the shape, names the failed call, ends it
+  after 8 s and replaces a session PSN dropped before its end. the wording it reads as «dropped»
+  (`SESSION_REFUSED`) is an inference, never seen live: check it on the first real one.
 - Steam needs no session — the key is a query param. Two of its answers lie, and `steam.ts`
   guards both. A private profile returns HTTP **200** with an empty envelope, which reads as an
   empty library unless checked. And the envelope key is not always `response`:
@@ -108,8 +112,14 @@ as reporting a private profile as an empty library.
 it concurrently today, but a cron or a UI button would need a lock — two overlapping snapshots
 would let the loser's trophies resurface as "new".
 
+- **a refresh of the archive reads only titles whose stamp moved**: `trophy-sys:stats` holds, per title,
+  the `lastPlayedAt` its trophies were last read whole at. a title Sony failed on has no stamp and is
+  the only one asked for again. `x-archive-refresh: failed` on `/api/stats` means some of it did not
+  land; the log says what.
+
 Everything else the app persists rides the same `state.ts` store, one key each:
-`trophy-sys:stats`, `trophy-sys:hidden` (`string[]`), `trophy-sys:npsso` (`string`),
+`trophy-sys:stats`, `trophy-sys:library` (the last library PSN gave whole, served with its date while
+PSN gives none; a partial or empty one is never stored, an unchanged one at most once an hour), `trophy-sys:hidden` (`string[]`), `trophy-sys:npsso` (`string`),
 `trophy-sys:psn-grant` (a `RefreshGrant`), `trophy-sys:psn-grant-deaths` (one entry per grant PSN
 refused), `trophy-sys:settings` (a `Settings` object, today one field `effortHideUntouched`),
 `trophy-sys:login-failures` (the console's login throttle: an `INCR` counter shared by every

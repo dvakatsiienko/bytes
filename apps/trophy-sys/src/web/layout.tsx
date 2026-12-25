@@ -31,7 +31,7 @@ export const Layout = () => {
         </a>
       </>
     ) : (
-      (error ?? `${ games.data?.length ?? 0 } titles synced`)
+      (error ?? `${ games.data?.length ?? '--' } titles synced`)
     );
 
   return (

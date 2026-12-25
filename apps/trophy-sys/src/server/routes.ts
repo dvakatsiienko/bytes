@@ -13,7 +13,7 @@ import {
 } from './admin.ts';
 import { cacheClear, cached } from './cache.ts';
 import { newsFetch } from './news.ts';
-import { gameDetailFetch, profileFetch } from './psn.ts';
+import { gameDetailFetch, LIBRARY_SIZE, profileFetch } from './psn.ts';
 import {
   failureCounterMemory,
   hiddenLoad,
@@ -29,23 +29,15 @@ import { statsFetch, statsSync } from './stats.ts';
 const GAME_PATH = /^\/api\/games\/(?<id>[\w-]+)$/u;
 
 /**
- * 800 is PSN's page size for this endpoint, and the whole library rather than a
- * slice — a lower default silently truncated it. It also matches the key
- * gameDetailFetch caches under, so the list and any deep link share one fetch.
- */
-const LIMIT_DEFAULT = 800;
-
-/**
- * The value reaches PSN and becomes a cache key, so it is clamped rather than
- * trusted: `?limit=abc` used to pass NaN straight through, and an open range
- * let a query string mint unbounded cache entries.
+ * Cuts the one shared library and never reaches PSN. Each number used to be a
+ * full PSN read of its own, which let a loop of urls spend the owner's quota.
  */
 const limitParse = (raw: string | null) => {
   const parsed = Number(raw);
-  if (raw === null || !Number.isInteger(parsed) || parsed < 1)
-    return LIMIT_DEFAULT;
 
-  return Math.min(parsed, LIMIT_DEFAULT);
+  return raw === null || !Number.isInteger(parsed) || parsed < 1
+    ? LIBRARY_SIZE
+    : parsed;
 };
 
 export interface RouteResult {
@@ -170,16 +162,12 @@ export const routeResolve = async (
     if (path === '/api/admin/hidden' && method === 'POST') {
       if (!isStateWritable) return UNWRITABLE;
 
-      const lists = await hiddenFlip(body.ids, body.hide, LIMIT_DEFAULT);
+      const lists = await hiddenFlip(body.ids, body.hide);
       if (!lists)
         return {
           body:   { error: 'ids must be an array of strings, hide a boolean' },
           status: 400,
         };
-
-      // The library answers are memoised, and the hidden set is what they were
-      // filtered by.
-      cacheClear();
 
       return ok(lists);
     }
@@ -197,7 +185,6 @@ export const routeResolve = async (
         effortHideUntouched: body.effortHideUntouched,
       };
       await settingsSave(settings);
-      cacheClear();
 
       return ok(settings);
     }
@@ -227,8 +214,7 @@ export const routeResolve = async (
   }
   // Read without the cookie: the charts need these, and nothing here is a
   // secret — the write side is what the admin session guards.
-  if (path === '/api/settings')
-    return ok(await cached('settings', settingsLoad));
+  if (path === '/api/settings') return ok(await settingsLoad());
 
   if (path === '/api/profile') return ok(await cached('profile', profileFetch));
   if (path === '/api/news')
@@ -244,16 +230,21 @@ export const routeResolve = async (
     const all =
       url.searchParams.get('all') === '1' && adminAuthed(request) === true;
 
-    const key = all ? `games:all:${ limit }` : `games:${ limit }`;
+    const { games, readAt } = await gamesView(limit, all);
 
-    return ok(await cached(key, () => gamesView(limit, all)));
+    // How old the list is: with PSN down it is the last whole one stored.
+    return {
+      body:    games,
+      headers: { 'x-library-read-at': readAt },
+      status:  200,
+    };
   }
 
   if (path === '/api/stats') {
     // The archive refreshes itself on read, and `x-archive-refresh` says which
     // way it went — the one thing about this route that cannot be established
     // without a live deploy. See `ArchiveRefresh`.
-    const read = await cached('stats', statsFetch);
+    const read = await statsFetch();
 
     return {
       body:    read.archive,
