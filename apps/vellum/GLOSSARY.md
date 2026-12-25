@@ -1,6 +1,6 @@
 # vellum
 
-Where the designer's questions reach dima, each one pinned to an element on a live board and answered in place, and where an agent draws him how something works.
+Where the designer's questions reach dima, each one pinned to an element on a live board and answered in place, and where he and the agents draw how something works.
 
 ## Language
 
@@ -184,7 +184,7 @@ A comment whose element is not in the board any more; on a canvas its part or se
 _Avoid_: orphan, lost
 
 **Canvas**:
-A drawing an agent makes for dima, one file in a repo: parts and the arrows between them. It has a name of its own across all repos, and belongs to no job.
+A drawing an agent makes for dima, or he himself, one file in a repo: parts and the arrows between them. It has a name of its own across all repos, and belongs to no job.
 _Avoid_: board (that is a designer's artboard), diagram, map
 
 **Part**:
@@ -245,7 +245,15 @@ _Avoid_: mode, pen, brush
 
 **Handle**:
 One of the eight small squares round the picked part, by which he makes it larger or smaller: four corners, four sides.
-_Avoid_: grip, knob, resizer
+_Avoid_: grip (that is an arrow's), knob, resizer
+
+**Grip**:
+One of the two round marks at the ends of the picked arrow, by which he puts that end elsewhere.
+_Avoid_: handle (that is a part's), dot
+
+**Panel**:
+What stands at the side of a page: the asks or the comments, put away and back with `p`. **A part's panel** is the small one beside the picked part, with its colour, its letters and its look, or an arrow's kind.
+_Avoid_: sidebar, inspector, popup
 
 **Landing**:
 The place a part in his hand will take once he lets go: the nearest one that lasts, also when the levels close.
