@@ -11,8 +11,9 @@ import type { Shapes } from './part-size.ts';
 import { readPartsFile } from './parts-file.ts';
 import { MARGIN, onGrid, placeParts, TITLE } from './place-parts.ts';
 import type { Group, Pair } from './place-parts.ts';
+import { readOrder } from './reading-order.ts';
 import type { Order } from './reading-order.ts';
-import { tidyParts } from './tidy.ts';
+import { spotOf, tidyParts } from './tidy.ts';
 
 /**
  * A parts file dug into one level of a drawing. A name in it that is an id of that level means that part, so what is dug again keeps its
@@ -222,15 +223,18 @@ export const digParts = (
       isOld,
       isSaid,
     });
-    // nothing moves for a given place that no room mends
-    const isMendedBy = (parts: Parts) =>
-      bad.length === 0 ||
-      !bad.every((one) => isByPlace(next, one)) ||
-      oursIn(parts).length < bad.length;
-    if ('refused' in tidied) {
-      if (bad.length === 0 || bad.some((one) => !isByPlace(next, one)))
-        return tidied;
-    } else if (isMendedBy(tidied.canvas)) laid = tidied.canvas;
+    // it is named and stops nothing, so for that alone nothing moves that would not mend it or would change the order he reads
+    const isPlaceAlone =
+      bad.length > 0 && bad.every((one) => isByPlace(next, one));
+    if (!isPlaceAlone) {
+      if ('refused' in tidied) return tidied;
+      laid = tidied.canvas;
+    } else if (
+      'canvas' in tidied &&
+      oursIn(tidied.canvas).length < bad.length &&
+      orderIn(tidied.canvas, level) === orderIn(next, level)
+    )
+      laid = tidied.canvas;
   }
   const full = sayFull(laid, called, canvas);
   if (full !== undefined) return { refused: full };
@@ -294,6 +298,14 @@ const rowsIn = (
   ]);
 };
 
+const orderIn = (parts: Parts, level: string) =>
+  readOrder(
+    [ ...parts ].flatMap(([ id, part ]) =>
+      isPlaced(part) && part.in === level ? [ spotOf([ id, part ]) ] : [],
+    ),
+  )
+    .rows.flat()
+    .join();
 const lookOf = (part: object | undefined) =>
   part && 'look' in part ? part.look : undefined;
 const textIn = (parts: Parts, id: string) => parts.get(id)?.text;

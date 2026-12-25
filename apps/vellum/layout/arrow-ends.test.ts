@@ -229,6 +229,18 @@ it('a dig that only adds a placed arrow makes room for its words, and moves noth
 
   for (const id of [ 'b91', 'b92' ])
     expect(twice.get(id)).toEqual(canvas.get(id));
+  // the second one stands where a hand put it: the first would have to go behind it
+  const pinned = edited(canvas, {
+    at:   [ 220, 56 ],
+    does: 'move',
+    part: 'b92',
+  }).canvas;
+  const beside = edited(pinned, {
+    does: 'dig',
+    draw: 'b91.right -> b92.left: authentication',
+    part: 's1',
+  }).canvas;
+  expect(beside.get('b91')).toEqual(pinned.get('b91'));
 });
 
 it('one place an end was given stops no tidy and no drawing, and a free arrow goes round it', () => {
