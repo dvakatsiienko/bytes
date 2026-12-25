@@ -115,6 +115,7 @@ const CODES = {
   ArrowRight: 39,
   ArrowUp:    38,
   Backspace:  8,
+  '.':        190,
   Enter:      13,
   Escape:     27,
   Shift:      16,

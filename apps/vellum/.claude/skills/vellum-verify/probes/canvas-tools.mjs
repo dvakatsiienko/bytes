@@ -96,7 +96,7 @@ const first = async () => {
   await tap('Escape');
   check(
     '«?» names the letter of each tool, in sight with no scroll',
-    rows.length === 1 && rows[ 0 ].isSeen && rows[ 0 ].keys === 'rosat',
+    rows.length === 1 && rows[ 0 ].isSeen && rows[ 0 ].keys === 'rosalt',
     rows,
   );
   let at = [ 300, 200 ];

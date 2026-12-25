@@ -131,7 +131,7 @@ export const usePartLine = (given: Given) => {
     if (isByKey) newRef.current = { edit, was: selected };
   };
   const saveArrow = (
-    { from, fromAt, to, toAt }: NewArrow,
+    { from, fromAt, line, to, toAt }: NewArrow,
     text: string,
     key: string,
     isByKey: boolean,
@@ -140,6 +140,7 @@ export const usePartLine = (given: Given) => {
       from,
       to,
       ...(fromAt && { fromAt }),
+      ...(line && { line }),
       ...(toAt && { toAt }),
       ...(text !== '' && { text }),
     };
@@ -328,7 +329,7 @@ export const usePartLine = (given: Given) => {
         label:
           draft.to.is === 'old'
             ? `words of the ${ kindOf(draft.to.part) }`
-            : `words of the new ${ draft.to.is === 'new' ? draft.to.kind : 'arrow' }`,
+            : `words of the new ${ draft.to.is === 'new' ? draft.to.kind : draft.to.line ? 'line' : 'arrow' }`,
         isQuiet: draft.refused !== undefined,
         look:    lookOf(draft, given),
         rect,
@@ -345,7 +346,15 @@ export const useNewArrow = (drawn: Drawn, draft: PartDraft | undefined) => {
     const way = joins && wayBetween(drawn, joins);
     const rect = onArrow(way, '');
 
-    return way && rect && { ends: [], target: { least: READABLE, rect }, way };
+    return (
+      way &&
+      rect && {
+        ends:   [],
+        isLine: joins.line === 'plain',
+        target: { least: READABLE, rect },
+        way,
+      }
+    );
   }, [ drawn, joins ]);
 };
 

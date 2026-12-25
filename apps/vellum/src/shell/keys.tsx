@@ -194,6 +194,13 @@ const CanvasKeys = () => {
         <Kbd>⌫</Kbd> lets vellum pick
       </dd>
       <dt>
+        <Kbd>.</Kbd>
+      </dt>
+      <dd>
+        the kinds of a picked arrow; <Kbd>enter</Kbd> takes one, <Kbd>esc</Kbd>{ ' ' }
+        is back on it
+      </dd>
+      <dt>
         <Kbd>⌫</Kbd>
       </dt>
       <dd>delete the picked part</dd>

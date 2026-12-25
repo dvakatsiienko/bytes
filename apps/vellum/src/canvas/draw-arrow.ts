@@ -129,9 +129,9 @@ export const whyNone = (
   return from === to ? 'own' : undefined;
 };
 export const NO_ARROW = {
-  end:   'no arrow: there is no part where you let go of it',
-  own:   'no arrow: it goes from one part to another',
-  start: 'an arrow begins on a part',
+  end:   'there is no part where you let go of it',
+  own:   'it goes from one part to another',
+  start: 'it begins on a part',
 } as const;
 
 /** the way of an arrow, straight there and round nothing; with an end in his hand it goes to his mouse, and none is there over its own part */
@@ -178,6 +178,7 @@ export const wayBetween = (
   // in a closed level its own place is for when that is open
   const arrow = {
     from,
+    line: ends.line,
     to,
     ...(from === ends.from && ends.fromAt ? { fromAt: ends.fromAt } : {}),
     ...(to === ends.to && ends.toAt ? { toAt: ends.toAt } : {}),
@@ -204,4 +205,4 @@ export const isEnd = (
 };
 
 /** what a new arrow joins, and the places its ends have there: with none the layout picks them */
-export type NewArrow = Pick<Arrow, 'from' | 'fromAt' | 'to' | 'toAt'>;
+export type NewArrow = Pick<Arrow, 'from' | 'fromAt' | 'line' | 'to' | 'toAt'>;

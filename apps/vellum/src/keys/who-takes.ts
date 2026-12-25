@@ -30,6 +30,16 @@ const shownKeys: Taker = ({ hasCommand, isAgain, key, on }, { keys }) => {
 /** letters are words there, and every other key is the line's too */
 const line: Taker = ({ on }) => (on === 'line' ? 'its own' : undefined);
 
+/** in the panel of the picked part the arrow keys walk, and Enter picks */
+const panelOfPart: Taker = ({ hasAlt, hasCommand, key, on }) => {
+  if (on !== 'panel') return undefined;
+  if (key === 'Escape' || (key === '.' && !hasAlt && !hasCommand))
+    return [ 'drawing', 'leavePanel' ];
+
+  return isWay(key) || OWN.has(key) ? 'its own' : undefined;
+};
+const OWN = new Set([ ' ', 'Backspace', 'Delete', 'Enter', 'Tab' ]);
+
 /** a focused button or link takes Enter as its own press */
 const button: Taker = ({ key, on }) =>
   on === 'button' && key === 'Enter' ? 'its own' : undefined;
@@ -137,9 +147,14 @@ export const TOOLS = [
   [ 'circle', 'o' ],
   [ 'section', 's' ],
   [ 'arrow', 'a' ],
+  [ 'line', 'l' ],
   [ 'text', 't' ],
 ] as const;
 export type Tool = (typeof TOOLS)[ number ][ 0 ];
+/** both join two parts: a line is an arrow with no head */
+export type ArrowTool = Extract<Tool, 'arrow' | 'line'>;
+export const isArrowTool = (tool: Tool | undefined): tool is ArrowTool =>
+  tool === 'arrow' || tool === 'line';
 
 const changing: Taker = (
   { hasAlt, hasCommand, hasShift, isAgain, key },
@@ -211,6 +226,8 @@ const drawing: Taker = ({ hasShift, isAgain, key, on }, now) => {
       return [ 'drawing', 'zoom', false ];
     case 'f':
       return [ 'drawing', 'fit' ];
+    case '.':
+      return now.drawing.hasPanel ? [ 'drawing', 'goToPanel' ] : undefined;
     case 'x':
       return [ 'drawing', hasShift ? 'closeAll' : 'closeOne' ];
     case 'Backspace':
@@ -260,6 +277,7 @@ const TAKERS: readonly Taker[] = [
   holding,
   shape,
   line,
+  panelOfPart,
   button,
   command,
   tool,
@@ -294,7 +312,7 @@ export interface Press {
   isUnderHint: boolean;
   /** a letter is small, with Shift too */
   key:         string;
-  on:          'button' | 'dialog' | 'line' | 'page';
+  on:          'button' | 'dialog' | 'line' | 'page' | 'panel';
 }
 
 /** each part of a page that takes keys: how it stands, which says whether a key is for it, and what it does with one */
@@ -320,6 +338,9 @@ export interface KeyParts {
       freeEnd:       () => void;
       goIn:          () => void;
       /** onto a grip of the picked arrow, or back to the arrow */
+      /** what can be set on the picked part */
+      goToPanel:     () => void;
+      leavePanel:    () => void;
       goToEnd:       (end: 'from' | 'none' | 'to') => void;
       letBoardGo:    () => void;
       moveEnd:       (does: EndMove, way: Way) => void;
@@ -349,6 +370,7 @@ export interface KeyParts {
     is: {
       /** which end of the picked arrow he is on by keys; none at all when it has no grips now */
       end?:      'from' | 'none' | 'to' | undefined;
+      hasPanel?: boolean;
       isAwake:   boolean;
       /** he holds a part */
       isHolding: boolean;

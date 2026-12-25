@@ -1,4 +1,4 @@
-import type { EndPlace } from '../../wire/index.ts';
+import type { Arrow, EndPlace } from '../../wire/index.ts';
 import type { Press } from '@/outbox/outbox.ts';
 import { stepKeysOf } from '@/outbox/steps-behind.ts';
 
@@ -106,7 +106,7 @@ const wordsIn = (press: Press): { text: string; to: To } | undefined => {
   if (body.does !== 'add') return undefined;
   const text = body.part.text ?? '';
   if (body.kind === 'arrow') {
-    const { from, fromAt, to, toAt } = body.part;
+    const { from, fromAt, line, to, toAt } = body.part;
 
     return {
       text,
@@ -115,6 +115,7 @@ const wordsIn = (press: Press): { text: string; to: To } | undefined => {
         is: 'arrow',
         to,
         ...(fromAt && { fromAt }),
+        ...(line && { line }),
         ...(toAt && { toAt }),
       },
     };
@@ -160,6 +161,7 @@ export type To =
       from:    string;
       fromAt?: EndPlace | undefined;
       is:      'arrow';
+      line?:   Arrow[ 'line' ];
       to:      string;
       toAt?:   EndPlace | undefined;
     }

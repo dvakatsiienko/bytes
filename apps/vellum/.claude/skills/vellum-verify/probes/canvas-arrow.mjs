@@ -138,7 +138,7 @@ const drawn = async () => {
     'a drag into the room of a section ends on the section',
     [ you, shop ],
     'in',
-    () => drag(at(you), [ left + 12, top + high - 12 ]),
+    () => drag(at(you), [ left + 16, top + high - 16 ]),
   );
   await makes(
     'a drag that let go 5 px beside the part',

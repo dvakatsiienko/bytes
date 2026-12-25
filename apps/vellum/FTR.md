@@ -499,6 +499,13 @@
   - and let go further inside a part the end is free: vellum picks the place, and a line says so; over the desk or on the arrow's other part it goes back, and a line says why
   - and an arrow he draws takes such a place too, where the drag begins or ends near an outline, or with `⇧`
   - and by keys `tab` goes from the picked arrow to its start, then its end, then on; there an arrow key puts it on the next part that way, `⌥` with one goes along the outline, `⌥⇧` with one to the next of the five; `⏎` or going on keeps it, `esc` puts it back, `⌥⌫` frees it; each time a screen reader hears which end it is, on which part and side
+- ⬜ he picks the kind of an arrow, and draws a plain line
+  - makes: one edit by dima a press: one way, both ways, a line with no head, or dashed
+  - given an arrow is picked
+  - when he presses one of the four small drawings beside it, or by keys `.`, an arrow key and `⏎`
+  - then the arrow is drawn so and stays picked, its words and its ends as they were; one `⌘Z` takes it back, the one it is already changes nothing
+  - and the four stand beside the arrow at every zoom, over nothing of it and no mark, in a narrow window at the lower edge; they are away while an end is in his hand, he draws, or writes
+  - and with the line of the bar below, or `l`, he draws from part to part as with `a`, and it has no head
 - ✅ he types words in a part
   - makes: one edit by dima a line he leaves with other words, the part as large as they need
   - given a drawing open

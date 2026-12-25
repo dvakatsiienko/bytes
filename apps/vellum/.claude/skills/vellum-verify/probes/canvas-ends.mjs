@@ -1,16 +1,17 @@
 /**
- * The ends of an arrow in his hand: `node canvas-ends.mjs <port> places|others|drawn|keys [folder for pictures]`. `places`: each kind of
+ * The ends of an arrow in his hand: `node canvas-ends.mjs <port> places|others|drawn|keys|kinds [folder for pictures]`. `places`: each kind of
  * part, ten places round it, and what a move, a size and a reload make of them. `others`: to another part, ⇧, over the desk, back,
  * free, and a part deleted under his hand. `drawn`: a new arrow has a place only near an outline or with ⇧. `keys`: all of
- * it with no mouse, and what a screen reader hears. In its own temp folder.
+ * it with no mouse, and what a screen reader hears. `kinds`: the line tool, and the panel with the
+ * four kinds, by mouse and by keys, beside the arrow at every zoom. In its own temp folder.
  * Exit 1 on a miss.
  */
 import { middle, openHandRoom } from './hand-room.mjs';
 
 const port = Number(process.argv[ 2 ]);
 const [ , , , part, shots ] = process.argv;
-if (!port || ![ 'drawn', 'keys', 'others', 'places' ].includes(part)) {
-  console.error('canvas-ends: <port> places|others|drawn|keys');
+if (!port || ![ 'drawn', 'keys', 'kinds', 'others', 'places' ].includes(part)) {
+  console.error('canvas-ends: <port> places|others|drawn|keys|kinds');
   process.exit(2);
 }
 const room = await openHandRoom(port, `ends-${ part }`);
@@ -492,8 +493,203 @@ const keys = async () => {
   );
 };
 
+const kinds = async () => {
+  await open(`/${ arrow }`);
+  const edits = hisEdits();
+  const press = async (key, modifiers = 0) => {
+    // with no sign of its own Enter presses no button
+    await hand.key(
+      'keyDown',
+      key,
+      modifiers,
+      key === 'Enter' ? { text: '\r' } : {},
+    );
+    await hand.key('keyUp', key, modifiers);
+    await hand.frame();
+  };
+  const panel = () =>
+    hand.js((which) => {
+      const box = document.querySelector('[data-panel]');
+      if (!box) return undefined;
+      const rect = (node) => {
+        const { height, width, x, y } = node.getBoundingClientRect();
+
+        return { h: height, w: width, x, y };
+      };
+      const isOver = (one, other) =>
+        one.x < other.x + other.w &&
+        one.x + one.w > other.x &&
+        one.y < other.y + other.h &&
+        one.y + one.h > other.y;
+      const all = [ ...box.querySelectorAll('button') ];
+      const own = rect(box);
+      const path = document.querySelector(
+        `.react-flow__edge[data-id="${ which }"] path.arrow`,
+      );
+      const matrix = path.getScreenCTM();
+      const line = Array.from({ length: 101 }, (_, one) => {
+        const { x, y } = path
+          .getPointAtLength((path.getTotalLength() * one) / 100)
+          .matrixTransform(matrix);
+
+        return { h: 0, w: 0, x, y };
+      });
+
+      return {
+        buttons: Object.fromEntries(
+          all.map((one) => {
+            const { h, w, x, y } = rect(one);
+
+            return [ one.ariaLabel, [ x + w / 2, y + h / 2 ]];
+          }),
+        ),
+        focus: document.activeElement?.ariaLabel,
+        isOn:  all
+          .filter((one) => one.ariaPressed === 'true')
+          .map((one) => one.ariaLabel)
+          .join(),
+        isOver: [
+          ...line,
+          ...[
+            ...document.querySelectorAll(
+              `[data-bubble], [data-end], .react-flow__renderer [data-words][data-id="${ which }"]`,
+            ),
+          ].map(rect),
+        ].filter((one) => isOver(own, one)).length,
+        isWhole:
+          own.x >= 0 &&
+          own.y >= 0 &&
+          own.x + own.w <= innerWidth &&
+          own.y + own.h <= innerHeight,
+        own,
+      };
+    }, arrow);
+  const start = await panel();
+  shoot('panel');
+  check(
+    'a picked arrow has its four kinds beside it, the one it is marked, and nothing of it is covered',
+    start?.isOn === 'one way' &&
+      Object.keys(start.buttons).join() === 'one way,both ways,a line,dashed' &&
+      start.isOver === 0 &&
+      start.isWhole,
+    start,
+  );
+  const wanted = [
+    [ 'both ways', 'two-way' ],
+    [ 'a line', 'plain' ],
+    [ 'dashed', 'dashed' ],
+    [ 'one way', undefined ],
+  ];
+  const byMouse = [];
+
+  for (const [ says, line ] of wanted) {
+    await hand.down((await panel()).buttons[ says ]);
+    await hand.up();
+    await settled();
+    const [ now, is ] = [ await panel(), await arrowNow() ];
+    if (is.line !== line || now.isOn !== says) byMouse.push({ is, now, says });
+  }
+  const pathNow = (await settled()).path;
+  check(
+    'each by a press of the mouse is in the file and marked, and the arrow stays picked',
+    byMouse.length === 0 && hisEdits() === edits + 4 && pathNow === `/${ arrow }`,
+    byMouse.slice(0, 1),
+  );
+  const back = [];
+
+  for (const line of [ 'dashed', 'plain', 'two-way', undefined ]) {
+    await step();
+    if ((await arrowNow()).line !== line) back.push(line);
+  }
+  check('one ⌘Z takes back each', back.length === 0, back);
+  await press('.');
+  const inside = await panel();
+  await press('ArrowRight');
+  await press('ArrowRight');
+  const walked = await panel();
+  const sent = hisEdits();
+  await press('Enter');
+  await settled();
+  const byKeys = await arrowNow();
+  await press('Escape');
+  const out = await hand.js(() =>
+    document.activeElement?.matches('[data-drawing]'),
+  );
+  check(
+    'by keys: . goes into it, arrows walk, Enter picks, Esc is back on the arrow',
+    inside.focus === 'one way' &&
+      walked.focus === 'a line' &&
+      sent === hisEdits() - 1 &&
+      byKeys.line === 'plain' &&
+      out === true &&
+      (await settled()).path === `/${ arrow }`,
+    { byKeys, inside: inside.focus, out, walked: walked.focus },
+  );
+  await step();
+  const misses = [];
+
+  for (const [ w, h ] of [
+    [ 1440, 900 ],
+    [ 390, 844 ],
+  ]) {
+    ab('set', 'viewport', String(w), String(h));
+    await open(`/${ arrow }`);
+
+    for (const [ key, times ] of [
+      [ 'f', 1 ],
+      [ '-', 6 ],
+      [ '+', 14 ],
+    ]) {
+      for (let one = 0; one < times; one += 1) await press(key);
+      await settled();
+      const now = await panel();
+      shoot(
+        `panel-${ w }-${ key === '-' ? 'far' : key === '+' ? 'near' : 'whole' }`,
+      );
+      // near in, all of it may be out of the window
+      if (now && (now.isOver > 0 || !now.isWhole)) misses.push({ key, now, w });
+    }
+  }
+  check(
+    'near in and far out, in a wide window and a narrow one, it covers nothing of the arrow and stands whole in the window',
+    misses.length === 0,
+    misses.slice(0, 2),
+  );
+  ab('set', 'viewport', '1440', '900');
+  const { parts } = await open();
+  const before = Object.keys(await filed());
+  await press('l');
+  await hand.drag(middle(parts[ cart ]), middle(parts[ note ]));
+  await hand.frame();
+  await press('Escape');
+  await settled();
+  const all = await filed();
+  const made = Object.keys(all).find((one) => !before.includes(one));
+  check(
+    'l draws a line from part to part, with no head and no places',
+    JSON.stringify(all[ made ]) ===
+      JSON.stringify({ from: cart, line: 'plain', to: note }),
+    all[ made ],
+  );
+  await step();
+  await open(`/${ cart }`);
+  await press('l');
+
+  for (let one = 0; one < 2; one += 1) await press('ArrowUp');
+  await press('Enter');
+  await press('Escape');
+  await settled();
+  const last = await filed();
+  const byKey = Object.keys(last).find((one) => !before.includes(one));
+  check(
+    'and by keys alone, from the picked part to the one he walks to',
+    last[ byKey ]?.line === 'plain' && last[ byKey ].from === cart,
+    last[ byKey ],
+  );
+};
+
 try {
-  await { drawn, keys, others, places }[ part ]();
+  await { drawn, keys, kinds, others, places }[ part ]();
   check(
     'nothing an agent asked for was refused',
     room.told.length === 0,

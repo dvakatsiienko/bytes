@@ -13,9 +13,8 @@ import { spreadPoints } from '@/geometry';
 import { openInPlace } from '@/nav';
 import { plainWords } from '@/words';
 
-/** the comments on a drawing, each where it was said: on a part's corner, on an arrow, on an empty spot */
-export const Marks = memo((props: MarksProps) => {
-  const zoom = useViewportStore(({ transform }) => transform[ 2 ]);
+/** where each mark stands, in px of the screen from the canvas's own corner: on a part's corner, on an arrow, on an empty spot; a list is one mark for all of those */
+export const marksAt = (props: MarksProps, zoom: number) => {
   const groups = new Map<string, CommentView[]>();
 
   for (const comment of props.comments) {
@@ -81,12 +80,29 @@ export const Marks = memo((props: MarksProps) => {
     return marks;
   });
   const spots = spreadPoints(placed, STEP);
-  const markListJSX = placed.map(({ mark, x, y }, index) => {
-    const spot = spots[ index ] ?? { x, y };
+
+  return placed.map(({ mark, ...own }, index) => {
+    const { x, y } = spots[ index ] ?? own;
+
+    return { mark, x, y };
+  });
+};
+/** what of the screen a mark covers: it stands on its spot */
+export const markRect = ({ x, y }: Point): Rect => ({
+  h: BUBBLE_PX,
+  w: BUBBLE_PX,
+  x,
+  y: y - BUBBLE_PX,
+});
+
+/** the comments on a drawing, each where it was said */
+export const Marks = memo((props: MarksProps) => {
+  const zoom = useViewportStore(({ transform }) => transform[ 2 ]);
+  const markListJSX = marksAt(props, zoom).map(({ mark, x, y }) => {
     const style = {
-      left:          spot.x / zoom,
+      left:          x / zoom,
       pointerEvents: 'all',
-      top:           spot.y / zoom,
+      top:           y / zoom,
     } as const;
     if (Array.isArray(mark)) {
       // from the open one on, and round again: each has its turn
@@ -261,7 +277,7 @@ const markAt = (
   return rect && { x: rect.x + rect.w, y: rect.y };
 };
 
-interface MarksProps {
+export interface MarksProps {
   /** the places before he took hold of a side of a section: what is said in its room stands still */
   before:      ReadonlyMap<string, Rect> | undefined;
   comments:    readonly CommentView[];

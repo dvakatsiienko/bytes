@@ -52,6 +52,7 @@ import {
   useOpenLevels,
 } from '@/canvas/open-levels.ts';
 import { usePartsKept } from '@/canvas/part-drafts.ts';
+import { PartPanel } from '@/canvas/part-panel';
 import type { ArrowEdge, PartNode } from '@/canvas/parts';
 import { edgeTypes, Heads, nodeTypes } from '@/canvas/parts';
 import { isPictured, usePictureDrawn } from '@/canvas/picture-drawn.ts';
@@ -723,10 +724,15 @@ export const Drawing = (props: DrawingProps) => {
     does: {
       closeAll,
       closeOne,
-      fit:     () => tell({ is: 'fits' }),
-      freeEnd: ends.free,
+      fit:       () => tell({ is: 'fits' }),
+      goToPanel: () =>
+        deskRef.current
+          ?.querySelector<HTMLElement>('[data-panel] [aria-pressed=true]')
+          ?.focus(),
+      leavePanel: () => deskRef.current?.focus({ preventScroll: true }),
+      freeEnd:    ends.free,
       goIn,
-      goToEnd: (end) => {
+      goToEnd:    (end) => {
         deskRef.current?.focus({ preventScroll: true });
         ends.goTo(end === 'none' ? undefined : end);
       },
@@ -754,6 +760,7 @@ export const Drawing = (props: DrawingProps) => {
     },
     is: {
       end:       hasGrips ? (ends.on ?? 'none') : undefined,
+      hasPanel:  hasGrips,
       isAwake:   awake !== undefined,
       isHolding: held !== undefined || ends.held !== undefined,
       picked:
@@ -872,6 +879,17 @@ export const Drawing = (props: DrawingProps) => {
       note.of === `comment ${ talk?.openComment }`);
   const isSaid = isNoted ? note.says : undefined;
   const { shape } = pen;
+  const marks = talk && {
+    before:      held?.resize && rects,
+    comments:    talk.comments,
+    home:        canvasHome(name),
+    isAway,
+    open,
+    openComment: talk.openComment,
+    rects:       rectsNow,
+    routes:      routesNow,
+    seen,
+  };
   const arrow = pen.arrow ?? newArrow;
   const closed = held?.closed ?? shape?.closed;
   const says = closed
@@ -976,19 +994,7 @@ export const Drawing = (props: DrawingProps) => {
           onMove = { handleMove }
           onMoveStart = { handleMove }>
           <Background color = 'var(--desk-dot)' gap = { 22 } size = { 2.2 } />
-          { talk ? (
-            <Marks
-              before = { held?.resize && rects }
-              comments = { talk.comments }
-              home = { canvasHome(name) }
-              isAway = { isAway }
-              open = { open }
-              openComment = { talk.openComment }
-              rects = { rectsNow }
-              routes = { routesNow }
-              seen = { seen }
-            />
-          ) : null }
+          { marks ? <Marks { ...marks } /> : null }
           { held ? <HeldPlace held = { held } /> : null }
           { shape && shape.closed === undefined ? (
             <>
@@ -1007,6 +1013,23 @@ export const Drawing = (props: DrawingProps) => {
           ) : null }
           { hasGrips && route ? (
             <EndGrips corners = { route.corners } on = { ends.on } />
+          ) : null }
+          { hasGrips && route && !ends.held ? (
+            <PartPanel
+              arrow = { chosen }
+              isCovered = { props.isCovered === true }
+              marks = { marks }
+              rects = { rects }
+              route = { route }
+              onKind = { (kind) =>
+                editDrawing(name, {
+                  does: 'change',
+                  part: selected ?? '',
+                  set:  { line: kind === 'one-way' ? null : kind },
+                })
+              }
+              onLeave = { () => deskRef.current?.focus({ preventScroll: true }) }
+            />
           ) : null }
           { ends.held ? (
             <>

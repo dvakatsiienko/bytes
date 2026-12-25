@@ -12,7 +12,7 @@ import type { Drawn } from '@/canvas/view.ts';
 export const DrawnArrow = (props: { arrow: Arrow; drawn: Drawn }) => {
   const { parts, rects } = props.drawn;
   const zoom = useViewportStore(({ transform }) => transform[ 2 ]);
-  const { ends, points = [], way } = props.arrow;
+  const { ends, isLine, points = [], way } = props.arrow;
   const ringListJSX = ends.map((id) => {
     const rect = rects.get(id);
 
@@ -52,7 +52,7 @@ export const DrawnArrow = (props: { arrow: Arrow; drawn: Drawn }) => {
           <path
             className = 'arrow arrow-lit fill-none'
             d = { pathOf(way.corners) }
-            markerEnd = 'url(#head-lit)'
+            markerEnd = { isLine ? undefined : 'url(#head-lit)' }
           />
         </svg>
       ) : null }

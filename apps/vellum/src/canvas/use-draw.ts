@@ -15,6 +15,7 @@ import type { Stroke } from '@/canvas/use-stroke.ts';
 import type { Drawn } from '@/canvas/view.ts';
 import type { Rect } from '@/geometry';
 import type { Tool } from '@/keys';
+import { isArrowTool } from '@/keys';
 
 /** his pen: what he draws with the tool that is on, by mouse or by keys */
 export const useDraw = (given: Given) => {
@@ -42,7 +43,7 @@ export const useDraw = (given: Given) => {
         ? { x: from.x + now.x - corner.x, y: from.y + now.y - corner.y }
         : from;
 
-    return kind === 'arrow' ? undefined : shapeOf(kind, at, to, into ?? null);
+    return isArrowTool(kind) ? undefined : shapeOf(kind, at, to, into ?? null);
   };
   const shape = useMemo(
     () => (stroke?.to && isThere(stroke) ? ofStroke(stroke) : undefined),
@@ -62,8 +63,9 @@ export const useDraw = (given: Given) => {
       tool &&
       pen.begin(event, tool, (at, px) => {
         const section = sectionAt(drawn, '', at);
-        const part =
-          tool === 'arrow' ? endAt(drawn, at, NEAR_PX * px) : undefined;
+        const part = isArrowTool(tool)
+          ? endAt(drawn, at, NEAR_PX * px)
+          : undefined;
 
         return {
           corner: section === undefined ? undefined : drawn.rects.get(section),
@@ -78,12 +80,12 @@ export const useDraw = (given: Given) => {
     isDrawing: stroke !== undefined,
     letGo:     (event: PointerEvent) => {
       const done = pen.letGo(event);
-      if (done?.kind === 'arrow') arrow.letGo(done);
+      if (done && isArrowTool(done.kind)) arrow.letGo(done);
       else if (done && isThere(done)) make(ofStroke(done));
     },
     /** with no mouse: a shape in the middle of what he sees, an arrow by the part he picked */
     place: (sight: Rect) => {
-      if (tool === 'arrow') arrow.take();
+      if (isArrowTool(tool)) arrow.take();
       else if (tool)
         make(
           shapeOf(

@@ -1,6 +1,7 @@
 import { queryOptions, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import type {
+  Arrow,
   AwakeBoard,
   BoardOnCanvas,
   CanvasEntry,
@@ -145,7 +146,12 @@ type HisWork =
       set:  { text: string | null };
       was:  string;
     }
-  | { does: 'change'; part: string; set: EndSet }
+  | {
+      does: 'change';
+      part: string;
+      /** null is one way */
+      set:  EndSet | { line: NonNullable<Arrow[ 'line' ]> | null };
+    }
   | { does: 'resize'; part: string; side: Side; size: [number, number] }
   | { does: 'redo' | 'undo' };
 

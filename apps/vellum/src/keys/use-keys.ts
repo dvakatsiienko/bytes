@@ -82,5 +82,7 @@ const placeOf = (target: EventTarget | null): Press[ 'on' ] => {
   if (target.closest('[role=dialog]')) return 'dialog';
   if (isTyping(target)) return 'line';
 
+  if (target.closest('[data-panel]')) return 'panel';
+
   return target.closest('a, button') ? 'button' : 'page';
 };
