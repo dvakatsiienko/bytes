@@ -308,7 +308,11 @@ const others = async () => {
     JSON.stringify(await arrowNow()) === kept && hisEdits() === count,
     await arrowNow(),
   );
-  const from = (await seen()).grips.from.at;
+  // half of a grip lies on its part
+  const grip = (await seen()).grips.from.at;
+  const from = grip.map(
+    (one, axis) => one + 7 * Math.sign(middle(start[ you ])[ axis ] - one),
+  );
   await hand.down(from);
   await hand.go(middle(start[ cart ]));
   await hand.go([ from[ 0 ] + 1, from[ 1 ] ]);

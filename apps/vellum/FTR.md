@@ -491,7 +491,7 @@
   - and it ends on a closed level as on one part; in the room of a section on the section, but from a part in it on its title or its edge alone; up to 8 px beside a part is still that part
   - and let go over the desk, over its own part or begun on the desk it is gone, and a line says why; `esc` drops the arrow under his mouse, then the tool
   - and words he typed on it stay through a reload; when a part it joins is deleted meanwhile he is asked, and can put them into a text
-- ⬜ he puts an end of an arrow where he wants it
+- ✅ he puts an end of an arrow where he wants it
   - makes: one edit by dima, with the part and the place on it: a side and how far along it, or its middle
   - given an arrow is picked, with a round grip at each end
   - when he drags a grip along a part's outline or to another part
@@ -501,7 +501,7 @@
   - and an arrow he draws takes such a place too, where the drag begins or ends near an outline, or with `⇧`; far out a small part still has an inside, where an end is free
   - and an end in a closed level stays on its part in there, with its place, till he takes it to another part; a line says so
   - and by keys `tab` goes from a picked part onto its arrow, where the arrow keys go to the next one that way, and from the picked arrow to its start, then its end, then on; there an arrow key puts it on the next part that way, `⌥` with one goes along the outline, `⌥⇧` with one to the next of the five; `⏎`, going on, back or a reload keeps it, `esc` puts it back, `⌥⌫` frees it; each time a screen reader hears which end it is, on which part and side
-- ⬜ he picks the kind of an arrow, and draws a plain line
+- ✅ he picks the kind of an arrow, and draws a plain line
   - makes: one edit by dima a press: one way, both ways, a line with no head, or dashed
   - given an arrow is picked
   - when he presses one of the four small drawings beside it, or by keys `.`, an arrow key and `⏎`
