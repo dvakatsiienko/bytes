@@ -433,6 +433,14 @@ export const applyUndo = (
   if ('refused' in given) return { ...given, isInWay: true };
   const { room } = given;
   const made = new Set(taken.map(({ id }) => id));
+  const aside = [ ...room ].flatMap(([ id, after ]) => {
+    const before = canvas.get(id);
+
+    return made.has(id) || before === after ? [] : [{ after, before, id }];
+  });
+  const pushed = handIn(canvas, aside, byHand);
+  if (pushed !== undefined)
+    return { ...refused(`${ pushed } was put in its way since`), isInWay: true };
 
   return done(canvas, part, [
     ...taken.map(({ id, lost }) => ({
@@ -441,11 +449,7 @@ export const applyUndo = (
       id,
       ...(lost ? { lost } : {}),
     })),
-    ...[ ...room ].flatMap(([ id, after ]) => {
-      const before = canvas.get(id);
-
-      return made.has(id) || before === after ? [] : [{ after, before, id }];
-    }),
+    ...aside,
   ]);
 };
 

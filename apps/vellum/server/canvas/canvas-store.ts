@@ -119,8 +119,12 @@ export const createCanvasStore = ({
     );
     const parts = others.flatMap(([ id, part, before ]) => {
       const about = known.get(id);
+      const byGitAt = logged.past.findLast(({ parts: its }) =>
+        its.some((one) => one.id === id),
+      )?.seq;
       const ours = [
-        about && standsIn(about),
+        // once git had it otherwise, it is git too that puts it back
+        about && (about.last > (byGitAt ?? -1) ? standsIn(about) : undefined),
         ...open.map((change) => (change.id === id ? change.after : undefined)),
       ].filter((state) => state !== undefined);
       const fields = (before ? changedIn(before, part) : fieldsIn(part)).filter(
@@ -310,7 +314,8 @@ export const createCanvasStore = ({
         return { held: made.held, is: 'not now', why };
       }
       if ('refused' in made) {
-        await logDropped(log, id, made.refused);
+        if (made.meant) await logRefused(log, made.meant, made.refused);
+        else await logDropped(log, id, made.refused);
 
         return { is: 'refused', why: made.refused };
       }

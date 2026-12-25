@@ -895,6 +895,20 @@ it.each<[string, Record<string, CanvasPart>]>([
     expect(plain.get(id)).toEqual(part);
 });
 
+it('says that each of two pinned parts has to go, when each is in the way by itself', () => {
+  const his = { pin: true, size: [ 60, 52 ], text: 'his' } as const;
+  const plain = { does: 'change', id: 'c', part: 's1', set: { level: null } };
+  const both = new Map<string, CanvasPart>([
+    ...TILE,
+    [ 'b8', { at: [ 280, 0 ], ...his, size: [ 60, 52 ] }],
+    [ 'b9', { at: [ 280, 80 ], ...his, size: [ 60, 52 ] }],
+  ]);
+  expect(applyEdit(both, plain as NewWork, highest)).toEqual({
+    refused:
+      's1 needs the room where b8, b9 stand, and what a hand put in its place stays there: move them all, or free b8, and b9',
+  });
+});
+
 it('grows no section that hangs out of its own onto a part a hand put beside that one', () => {
   const canvas = new Map<string, CanvasPart>([
     [ 's9', { at: [ 0, 0 ], size: [ 300, 100 ], text: 'around' }],

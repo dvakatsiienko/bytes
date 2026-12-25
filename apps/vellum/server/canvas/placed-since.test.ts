@@ -314,3 +314,82 @@ describe("an agent's undo beside what dima placed", () => {
     expect(await by('clio', undo)).toMatchObject(refusedFor('b3'));
   });
 });
+
+it('moves no part along that git put back at the very place he gave it', async () => {
+  const lines = (b2: string) => [
+    '"b1": {"at":[0,0],"size":[120,52],"text":"one"},',
+    `"b2": {"at":${ b2 },"size":[120,52],"text":"in it"},`,
+    '"s1": {"at":[0,300],"size":[400,300],"text":"a section"},',
+  ];
+  write(...lines('[36,56],"in":"s1"'));
+  const older = now();
+  await by('dima', { at: [ 36, 160 ], does: 'move', in: 's1', part: 'b2' });
+  const his =
+    now()
+      .split('\n')
+      .find((line) => line.includes('"b2"')) ?? '';
+  writeFileSync(file, older);
+  await by('clio', { at: [ 600, 300 ], does: 'move', in: null, part: 's1' });
+  writeFileSync(
+    file,
+    now()
+      .split('\n')
+      .map((line) => (line.includes('"b2"') ? his : line))
+      .join('\n'),
+  );
+  const before = now();
+  expect(await by('clio', undo)).toMatchObject({
+    is:  'refused',
+    why: expect.stringContaining('b2 was changed since') as string,
+  });
+  expect(now()).toBe(before);
+});
+
+/** a section that an agent made a level, and git then put a part into the room it had */
+const besideLevel = async () => {
+  write(
+    '"b1": {"at":[36,56],"in":"s1","size":[120,52],"text":"in"},',
+    '"b2": {"at":[236,56],"in":"s1","size":[120,52],"text":"in too"},',
+    '"b3": {"at":[900,0],"size":[120,52],"text":"beside"},',
+    '"s1": {"at":[0,0],"size":[600,300],"text":"a section"},',
+  );
+  await by('clio', { does: 'change', part: 's1', set: { level: true } });
+  const at = isPlaced(canvas().get('s1')) && canvas().get('s1');
+  const right = at && isPlaced(at) ? at.at[ 0 ] + at.size[ 0 ] + 24 : 0;
+
+  return now()
+    .split('\n')
+    .map((line) =>
+      line.includes('"b3"')
+        ? `"b3": {"at":[${ right },0],"size":[120,52],"text":"beside"},`
+        : line,
+    )
+    .join('\n');
+};
+
+it('pushes no part aside that git put into its room since', async () => {
+  writeFileSync(file, await besideLevel());
+  const before = now();
+  expect(await by('clio', undo)).toMatchObject({
+    is:  'refused',
+    why: expect.stringContaining('b3 was put in its way since') as string,
+  });
+  expect(now()).toBe(before);
+});
+
+it('means the same step again when the part came in its way just as it landed', async () => {
+  const then = await besideLevel();
+  count += 1;
+  const store = createCanvasStore({
+    dir:    join(root, 'store'),
+    file,
+    onStep: (step) => {
+      if (step === 'after the log') writeFileSync(file, then);
+    },
+  });
+  expect(
+    await store.edit({ by: 'clio', does: 'undo', id: `e${ count }` }),
+  ).toMatchObject({ is: 'refused' });
+  await by('dima', { at: [ 900, 0 ], does: 'move', in: null, part: 'b3' });
+  expect(await by('clio', undo)).toMatchObject({ is: 'saved', part: 's1' });
+});

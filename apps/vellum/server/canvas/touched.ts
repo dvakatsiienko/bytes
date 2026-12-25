@@ -30,6 +30,7 @@ const noteHand = (known: Map<string, Known>, { parts, seq: at }: Past) => {
     const isMade = isNew === true;
     const one = known.get(id) ?? {
       fields: new Map(),
+      last:   DRAWN,
       made:   isMade ? at : DRAWN,
       steps:  [],
     };
@@ -55,10 +56,12 @@ const noteEdit = (
     const isAside = taken !== undefined && !isAbout(taken, id);
     const one: Known = known.get(id) ?? {
       fields: new Map(),
+      last:   at,
       made:   before ? DRAWN : at,
       steps:  [],
     };
     known.set(id, one);
+    one.last = at;
     if (before) one.steps.push({ by: undefined, isHand: true, state: before });
     one.steps.push({ by: edit.asked.by, isHand: false, state: after });
     if (!after) continue;
@@ -202,6 +205,8 @@ export interface Touch {
 
 export interface Known {
   fields: Map<string, readonly Touch[]>;
+  /** where in the log the last edit of it stands, -1 with none */
+  last:   number;
   /** where in the log it was made, -1 when a parts file drew it */
   made:   number;
   /** how it stood, one after another, and who made it stand so; no state once it was gone */
