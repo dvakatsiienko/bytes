@@ -1,21 +1,21 @@
 import { isLevel, isPlaced, kindOf } from '../wire/index.ts';
 import type { CanvasPart, Placed, Side } from '../wire/index.ts';
 import { boardHigh, closedSize, heightFor, titleSize } from './part-size.ts';
-import type { Shapes } from './part-size.ts';
+import type { Shapes, Titled } from './part-size.ts';
 import { GRID, MARGIN, onGrid, TITLE } from './place-parts.ts';
 import type { Pair } from './place-parts.ts';
 
-/** the size a part needs with these words in it; none where it has it. A board's is its page's */
+/** the size a part needs with these words in it, in letters of this size; none where it has it. A board's is its page's */
 export const sizeWithWords = (
   parts: Parts,
   id: string,
   part: CanvasPart,
-  text: string,
+  words: Titled,
 ): Pair | undefined => {
   if (!isPlaced(part) || 'board' in part) return undefined;
   const size = isLevel(part)
-    ? closedSize(text)
-    : resizeTo(new Map(parts).set(id, { ...part, text }), id, {
+    ? closedSize(words)
+    : resizeTo(new Map(parts).set(id, { ...part, ...words }), id, {
         side: kindOf(id) === 'text' ? 'e' : 'se',
         size: part.size,
       })?.size;
@@ -183,7 +183,7 @@ const sectionTo = (
       ? was - Math.max(0, from - before[ axis ])
       : Math.min(was, to + MARGIN);
   }) as Pair;
-  const title = Math.min(part.size[ 0 ], titleSize(part.text)[ 0 ]);
+  const title = Math.min(part.size[ 0 ], titleSize(part)[ 0 ]);
   const least: Pair = [ Math.max(title, leasts[ 0 ]), leasts[ 1 ] ];
   const isTitle = title > leasts[ 0 ];
   const made = isEven

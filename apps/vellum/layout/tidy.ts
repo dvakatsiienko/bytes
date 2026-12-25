@@ -136,9 +136,7 @@ const tidyOnce = (
   const partOf = ([ id, part ]: Named): Part => {
     const kind = kindOf(id);
     if (kind === 'section') {
-      const [ w, h ] = isLevel(part)
-        ? closedSize(part.text)
-        : titleSize(part.text);
+      const [ w, h ] = isLevel(part) ? closedSize(part) : titleSize(part);
 
       return {
         id,

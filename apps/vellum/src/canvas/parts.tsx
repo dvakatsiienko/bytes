@@ -18,6 +18,7 @@ import {
   largestLetters,
   LEAST_SEEN,
   LETTERS,
+  lettersOf,
   LINE,
   saysBoard,
   sidePad,
@@ -34,9 +35,10 @@ import type { Arrow, Placed } from '../../wire/index.ts';
 const Words = (props: WordsProps) => {
   const { beside = 0, height, id, isSelected, isTop, part } = props;
   const [ w ] = part.size;
-  const size = useTopSize(isTop, () => {
+  const { line, size: own } = lettersOf(part);
+  const size = useTopSize(isTop, own, () => {
     // no higher than the part, with a little air, and no larger than leaves the words whole
-    const most = Math.max(LETTERS, ((height - 8) * LETTERS) / LINE);
+    const most = Math.max(own, ((height - 8) * own) / line);
 
     return largestLetters(
       kindOf(id),
@@ -48,7 +50,7 @@ const Words = (props: WordsProps) => {
   // so many whole lines fit; the rest is cut with an ellipsis, and shows once the part is selected
   const lines = Math.max(
     1,
-    Math.floor((height - 2 * TEXT_PAD) / ((LINE * size) / LETTERS)),
+    Math.floor((height - 2 * TEXT_PAD) / ((line * size) / own)),
   );
 
   // an agent may say it anew under a mouse that rests on it
@@ -70,9 +72,7 @@ const Words = (props: WordsProps) => {
       ) }
       style = {{
         WebkitLineClamp: isSelected ? 'none' : lines,
-        ...(size > LETTERS
-          ? { fontSize: size, lineHeight: LINE / LETTERS }
-          : {}),
+        ...(size === LETTERS ? {} : { fontSize: size, lineHeight: line / own }),
       }}
       // what is cut shows whole on a hover too
       onPointerEnter = { ({ currentTarget }) =>
@@ -83,12 +83,18 @@ const Words = (props: WordsProps) => {
   );
 };
 /** in the top view of a drawing with levels the words never get too small to be read, however far out he is */
-const useTopSize = (isTop: boolean | undefined, mostOf: () => number) => {
+const useTopSize = (
+  isTop: boolean | undefined,
+  own: number,
+  mostOf: () => number,
+) => {
+  // large ones stay larger than the rest
+  const share = Math.max(1, own / LETTERS);
   const wanted = useViewportStore(({ transform }) =>
-    isTop ? Math.max(LETTERS, Math.ceil(LEAST_SEEN / transform[ 2 ])) : LETTERS,
+    isTop ? Math.max(own, Math.ceil((LEAST_SEEN / transform[ 2 ]) * share)) : own,
   );
 
-  return wanted === LETTERS ? LETTERS : Math.min(wanted, mostOf());
+  return wanted === own ? own : Math.min(wanted, mostOf());
 };
 /** the room at each side of a part's words, in canvas px */
 const sidePadOf = (id: string, w: number) =>

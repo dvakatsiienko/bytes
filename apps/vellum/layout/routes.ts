@@ -26,8 +26,9 @@ import {
 } from './arrows.ts';
 import type { Point, Rect } from './arrows.ts';
 import { floorsIn } from './grounds.ts';
-import { LINE, sidePad, TEXT_PAD } from './part-size.ts';
-import { linesOf, widthOf } from './words-width.ts';
+import { lettersOf, sidePad, TEXT_PAD, titleWide } from './part-size.ts';
+import type { Titled } from './part-size.ts';
+import { linesOf } from './words-width.ts';
 
 /**
  * How every arrow of a drawing runs and where its words stand: the page draws just this, and the command judges it. It is
@@ -187,6 +188,7 @@ const signOf = (
     'look' in part && part.look,
     // one others stand on has a title in the arrows' way, and any may be one
     kindOf(id) === 'section' && isLevel(part),
+    'letters' in part && part.letters,
     part.text,
   ]);
 };
@@ -243,7 +245,7 @@ const layDesk = (parts: Parts, rects: ReadonlyMap<string, Rect>): Desk => {
     for (const edge of edgesOf(rect)) edges.add(edge);
     const part = parts.get(id);
     if (isPlaced(part) && part.text !== '' && kindOf(id) !== 'circle')
-      solids.add({ ...titleOf(rect, part.text), id: `${ id } title` });
+      solids.add({ ...titleOf(rect, part), id: `${ id } title` });
   }
 
   return {
@@ -263,12 +265,12 @@ export const edgesOf = ({ h, w, x, y }: Rect): Rect[] => [
 ];
 
 /** where a section's title stands, as the page draws it */
-export const titleOf = ({ w, x, y }: Rect, title: string): Rect => {
+export const titleOf = ({ w, x, y }: Rect, part: Titled): Rect => {
   const pad = sidePad(w);
 
   return {
-    h: LINE,
-    w: Math.min(widthOf(title, 'title'), w - 2 * pad),
+    h: lettersOf(part).line,
+    w: Math.min(titleWide(part), w - 2 * pad),
     x: x + pad,
     y: y + TEXT_PAD,
   };

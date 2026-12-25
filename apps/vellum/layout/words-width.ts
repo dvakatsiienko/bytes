@@ -8,6 +8,13 @@ export const FACES = {
   plain:  { size: 14, weight: 400 },
   strong: { size: 14, weight: 500 },
   title:  { size: 14, weight: 600 },
+
+  'large plain':  { size: 20, weight: 400 },
+  'large strong': { size: 20, weight: 500 },
+  'large title':  { size: 20, weight: 600 },
+  'small plain':  { size: 12, weight: 400 },
+  'small strong': { size: 12, weight: 500 },
+  'small title':  { size: 12, weight: 600 },
 } as const;
 
 /** words on one line, in canvas px; the page never needs more */
@@ -124,12 +131,9 @@ const tableOf = (face: Face) =>
           );
       }),
   );
-const TABLES = {
-  arrow:  tableOf('arrow'),
-  plain:  tableOf('plain'),
-  strong: tableOf('strong'),
-  title:  tableOf('title'),
-};
+const TABLES = Object.fromEntries(
+  (Object.keys(FACES) as Face[]).map((face) => [ face, tableOf(face) ]),
+) as Record<Face, ReturnType<typeof tableOf>>;
 
 export type Face = keyof typeof FACES;
 export type Lines = readonly { face: Face; text: string }[];

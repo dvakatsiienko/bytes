@@ -67,8 +67,8 @@ it('takes an edit of its own page by the same call and the same rules as the com
     part: 'b1',
   });
   const before = readFileSync(fileOf('map'));
-  expect(await add('e2', { ...good, colour: 'red' })).toMatchObject({
-    said:   { error: expect.stringContaining('colour') as string },
+  expect(await add('e2', { ...good, shade: 'red' })).toMatchObject({
+    said:   { error: expect.stringContaining('shade') as string },
     status: 400,
   });
   expect(await add('e3', { ...good, in: 's9' })).toMatchObject({

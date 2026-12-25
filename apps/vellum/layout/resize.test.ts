@@ -109,6 +109,36 @@ it('makes a text as high as its lines', () => {
   expect(high(120)).toEqual([ 120, 80 ]);
 });
 
+it.each([ 'b1', 'c1', 't1', 's1', 's3', 's9' ])(
+  'grows %s for large letters as far as its words need, and moves nothing else',
+  (id) => {
+    const canvas = new Map(DRAWN).set('s9', {
+      at:    [ 2000, 400 ],
+      level: true,
+      size:  [ 240, 72 ],
+      text:  'all that the shop has and does',
+    });
+    const to = (from: Canvas, letters: string | null) => {
+      const made = applyEdit(
+        from,
+        { does: 'change', id: 'x', part: id, set: { letters } },
+        {},
+      );
+      if ('refused' in made) throw new Error(made.refused);
+      expect(made.changes.map((one) => one.id)).toEqual([ id ]);
+      const part = placed(made.canvas, id);
+      expect(isCutAt(kindOf(id), part, part.size)).toBe(false);
+
+      return made;
+    };
+    const large = to(canvas, 'large');
+    expect(placed(large.canvas, id).at).toEqual(placed(canvas, id).at);
+    const back = applyUndo(large.canvas, id, large.changes);
+    expect('canvas' in back && back.canvas).toEqual(canvas);
+    to(to(large.canvas, null).canvas, 'small');
+  },
+);
+
 it('says what it stops at', () => {
   const stopOf = (id: string, side: Side, size: [number, number]) =>
     resizeTo(DRAWN, id, { side, size }, PAGES)?.stop;

@@ -388,6 +388,25 @@ it.each([
   });
 });
 
+it('keeps a colour and letters where a dig says none, and grows a part for new ones', () => {
+  const canvas = drawn(
+    'level l: all\n  box one green: some words to read\n  box two\n  one -> two red',
+  );
+  const kept = dug(canvas, 's1', 'box b1: other words\nb1 -> b2').canvas;
+  expect(kept.get('b1')).toMatchObject({
+    colour: 'green',
+    text:   'other words',
+  });
+  expect(kept.get('a1')).toMatchObject({ colour: 'red' });
+  const large = dug(
+    canvas,
+    's1',
+    'box b1 blue large: some words to read',
+  ).canvas;
+  expect(large.get('b1')).toMatchObject({ colour: 'blue', letters: 'large' });
+  expect(faultsSeen(large)).toEqual([]);
+});
+
 it('keeps two arrows of one dig that run the same way, and says one anew that was there', () => {
   const canvas = dug(nested(), 's1', 'b11 -> b12: one\nb11 -> b12: two').canvas;
   const wordsIn = (parts: Parts) =>

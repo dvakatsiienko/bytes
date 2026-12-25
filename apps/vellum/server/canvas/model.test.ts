@@ -105,6 +105,24 @@ it('changes one line of the file for any part that comes or goes', () => {
   }
 });
 
+it('leaves the file of a drawing byte for byte the same without a colour, and an older vellum the rest', () => {
+  const before = nested();
+  const dress = (
+    canvas: Canvas,
+    part: string,
+    set: Record<string, string | null>,
+  ) => edit(canvas, { does: 'change', part, set }).canvas;
+  const worn = dress(dress(before, 'b1', { colour: 'green' }), 'a1', {
+    colour: 'red',
+  });
+  expect(textOf(worn)).toContain('"version": 4');
+  expect(readCanvas(textOf(worn))).toEqual({ canvas: worn, is: 'good' });
+  const bare = dress(dress(worn, 'b1', { colour: null }), 'a1', {
+    colour: null,
+  });
+  expect(textOf(bare)).toBe(textOf(before));
+});
+
 it('never gives a number again, of a part that is gone or that only an arrow still names', () => {
   const add = (canvas: Canvas, highest = {}) =>
     edit(
@@ -158,8 +176,23 @@ it.each<[string, Asked, string]>([
   ],
   [
     'a field no part has',
-    { does: 'change', part: 'b1', set: { colour: 'red' } },
+    { does: 'change', part: 'b1', set: { shade: 'red' } },
+    'shade',
+  ],
+  [
+    'a colour of its own',
+    { does: 'change', part: 'b1', set: { colour: 'orange' } },
     'colour',
+  ],
+  [
+    'letters of no size there is',
+    { does: 'change', part: 'b1', set: { letters: 'huge' } },
+    'letters',
+  ],
+  [
+    'letters on an arrow',
+    { does: 'change', part: 'a1', set: { letters: 'large' } },
+    'letters',
   ],
 ])('refuses %s by name', (_what, asked, why) => {
   expect(() => edit(nested(), asked)).toThrow(why);

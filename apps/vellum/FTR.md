@@ -347,6 +347,14 @@
   - and it stands through other words, a move, a tidy and a dig that says the arrow again; an end on another part leaves it behind, and `free a3` gives both ends back to the layout
   - and a place that is none, `b1.middle` or `b1.right140`, is refused by its line with the words that work, and an end dima moved meanwhile as «changed since»
   - and a drawing with no such place keeps its file byte for byte; an older vellum says of one with a place that it is newer, and never writes it
+- ⬜ an agent gives a part a colour and a size of letters
+  - when it writes `box list green large: its words` or `you -> list red` in a parts file, or `--colour green`, `--letters large` with `add` and `change`
+  - then the file holds the two words, and the printed line says them: «green large letters»; `none` takes one off
+  - and there are five colours, none, blue, green, yellow and red, for any part but a board, and three sizes, small 12, normal and large 20, for any with words of its own but a board and an arrow; another word is refused with those that work
+  - and a part that is too small for its new letters grows as far as its words need, and nothing else moves; `undo` takes all of it back
+  - and a `dig` that says a part again without them leaves them as they are
+  - and a drawing with neither keeps its file byte for byte; an older vellum says of one with them that it is newer, and never writes it
+  - decision: what a colour means is the drawing's own, vellum gives it none
 - ✅ nobody goes over what they did not see
   - given two agents that printed the drawing, each id with its mark, `b4~k3f9`, which stands for the part as it was then
   - when one rewords it and the other sends its own words with the mark it has, `change b4~k3f9 …`

@@ -1,5 +1,5 @@
 import { isArrow, isLevel, isPlaced, kindOf } from '../wire/index.ts';
-import type { Arrow, CanvasPart } from '../wire/index.ts';
+import type { Arrow, CanvasPart, Placed } from '../wire/index.ts';
 import { inBestGaps } from './best-gaps.ts';
 import { sayFault } from './check.ts';
 import type { Fault } from './check.ts';
@@ -9,6 +9,7 @@ import { faultsSeen, insideOf } from './levels.ts';
 import { isCutAt } from './part-size.ts';
 import type { Shapes } from './part-size.ts';
 import { readPartsFile } from './parts-file.ts';
+import type { Item } from './parts-file.ts';
 import { MARGIN, onGrid, placeParts, TITLE } from './place-parts.ts';
 import type { Group, Pair } from './place-parts.ts';
 import type { Order } from './reading-order.ts';
@@ -107,12 +108,15 @@ export const digParts = (
     const said = {
       ...fieldsOf(item, abouts.get(item.name) ?? part.description),
       ...(item.isByName ? { text: part.text } : {}),
+      // a line that says none of these takes none off
+      ...worn(part, item),
       // where it sits is told by the drawing, and a move changes that
       ...(section === undefined ? {} : { in: section }),
       ...(pin ? { pin } : {}),
     };
-    // a line with its name alone says nothing new of it, nor does one with its own words; another look gives the same words other letters
-    const isSaidAnew = said.text !== part.text || lookOf(said) !== lookOf(part);
+    // a line with its name alone says nothing new of it, nor does one with its own words; another look or size gives the same words other letters
+    const isSaidAnew =
+      said.text !== part.text || facesIn(said) !== facesIn(part);
     const sized =
       isSaidAnew && isCutAt(item.kind, said, size)
         ? sizeWith(item, size)
@@ -149,9 +153,10 @@ export const digParts = (
   for (const [ id, arrow ] of arrows) {
     const old = said.get(id);
 
-    // its ends stay where they were put, unless the file says otherwise
-    const { fromAt, toAt } = (old?.[ 1 ] ?? {}) as Partial<Arrow>;
+    // its ends stay where they were put, and its colour, unless the file says otherwise
+    const { colour, fromAt, toAt } = (old?.[ 1 ] ?? {}) as Partial<Arrow>;
     next.set(old?.[ 0 ] ?? id, {
+      ...(colour ? { colour } : {}),
       ...(fromAt ? { fromAt } : {}),
       ...(toAt ? { toAt } : {}),
       ...arrow,
@@ -164,7 +169,7 @@ export const digParts = (
   const before = new Set(faultsSeen(canvas).map((one) => sayFault(one)));
   const isSaid = (id: string) =>
     textIn(next, id) !== textIn(canvas, id) ||
-    lookOf(next.get(id)) !== lookOf(canvas.get(id));
+    facesIn(next.get(id)) !== facesIn(canvas.get(id));
   // words that are too long are this dig's when it said them
   const isOld = (one: Fault) =>
     one.is === 'by their places' ||
@@ -295,8 +300,20 @@ const rowsIn = (
   ]);
 };
 
-const lookOf = (part: object | undefined) =>
-  part && 'look' in part ? part.look : undefined;
+/** in which letters its words stand */
+const facesIn = (part: object | undefined) =>
+  JSON.stringify([
+    part && 'look' in part && part.look,
+    part && 'letters' in part && part.letters,
+  ]);
+const worn = (part: Placed, { colour, letters }: Item) => ({
+  ...(!colour && 'colour' in part && part.colour
+    ? { colour: part.colour }
+    : {}),
+  ...(!letters && 'letters' in part && part.letters
+    ? { letters: part.letters }
+    : {}),
+});
 const textIn = (parts: Parts, id: string) => parts.get(id)?.text;
 
 const sizesIn = ({ rows }: Group): ReadonlyMap<string, Pair> =>

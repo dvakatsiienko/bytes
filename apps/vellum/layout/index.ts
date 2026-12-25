@@ -41,6 +41,7 @@ export {
   boardTitleHigh,
   largestLetters,
   LETTERS,
+  lettersOf,
   LINE,
   hasLineUnder,
   saysBoard,

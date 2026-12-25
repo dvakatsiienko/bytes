@@ -155,7 +155,7 @@ export const usePartLine = (given: Given) => {
     // nobody would find a text with no words again
     if (text === '' && kindOf(id) === 'text')
       return given.onEmptied(id, part.text ?? '');
-    const size = sizeWithWords(file, id, part, text);
+    const size = sizeWithWords(file, id, part, { ...lettersIn(part), text });
     const set = { text: text === '' && isArrow(part) ? null : text };
     const was = part.text ?? '';
     if (openIds && size) {
@@ -446,7 +446,9 @@ const seenOf = (
     (kindOf(to.part) === 'section' && !isLevel(part))
   )
     return { ...rect, h: Math.min(rect.h, TITLE_H) };
-  const [ w, h ] = sizeWithWords(file, to.part, part, text) ?? part.size;
+  const [ w, h ] =
+    sizeWithWords(file, to.part, part, { ...lettersIn(part), text }) ??
+    part.size;
 
   return {
     ...rect,
@@ -466,6 +468,8 @@ const onArrow = (route: Route | undefined, text: string): Rect | undefined => {
     middle && { h, w: w + 16, x: middle.x - w / 2 - 8, y: middle.y - h / 2 }
   );
 };
+const lettersIn = (part: CanvasPart) =>
+  'letters' in part ? { letters: part.letters } : {};
 const TITLE_H = 40;
 const CLOSED_H = 72;
 

@@ -1,7 +1,7 @@
-import type { Kind } from '../wire/index.ts';
+import type { Kind, LetterSize } from '../wire/index.ts';
 import { GRID, onGrid } from './place-parts.ts';
 import { FACES, linesOf, widthOf } from './words-width.ts';
-import type { Lines } from './words-width.ts';
+import type { Face, Lines } from './words-width.ts';
 
 /** how large a part is, by its words alone: as wide as they read well in, and as high as their lines */
 
@@ -14,16 +14,17 @@ export const sizeFor = (
   const shape = kind === 'board' && shapes.get(part.board ?? '');
   if (shape) return aroundPage(wordsOf(kind, part), shape);
   const words = wordsOf(kind, part);
+  const { line } = lettersOf(part);
   const pad = kind === 'text' ? 0 : PAD;
   const most = kind === 'text' ? Number.POSITIVE_INFINITY : MOST_LINES;
   const fill = (wide: number) => linesOf(words, wide - 2 * pad);
   // a few lines in a narrow part before one long one, and no word on two lines while a wider part holds it
   const wide =
-    WIDTHS.find((width) => {
+    WIDTHS.map((width) => widthFor(width, part)).find((width) => {
       const { isBroken, lines } = fill(width);
 
       return !isBroken && lines <= words.length + EASY_LINES;
-    }) ?? WIDEST;
+    }) ?? widthFor(WIDEST, part);
   const { isBroken, lines } = fill(wide);
   if (lines > most) return { lines };
   let w = wide;
@@ -34,12 +35,17 @@ export const sizeFor = (
     w = less;
   }
   // the line that says what a board is
-  const high = (lines + (kind === 'board' && !saysBoard(part) ? 1 : 0)) * LINE;
+  const high = (lines + (kind === 'board' && !saysBoard(part) ? 1 : 0)) * line;
   if (kind === 'text') return { size: [ w, high + 2 * TEXT_PAD ] };
-  if (kind === 'circle') return { size: aroundWords(w, words.length, fill) };
+  if (kind === 'circle')
+    return { size: aroundWords(part, w, words.length, fill) };
 
   return { size: [ w, high + 2 * PAD ] };
 };
+
+/** larger letters read well in a part that is wider by as much */
+const widthFor = (width: number, part: Titled) =>
+  onGrid((width * lettersOf(part).size) / LETTERS);
 
 /** a design board has its page's own shape under its title, the whole of it */
 const aroundPage = (
@@ -65,58 +71,65 @@ const PAGE = [ 320, 480 ] as const;
 /** the words over a whole drawing: as few lines as `most` lets them have */
 export const overAll = (part: Worded, most: number): [number, number] => {
   const words = wordsOf('text', part);
-  const wide = Math.min(most, WIDEST_OVER_ALL);
+  const wide = Math.min(most, widthFor(WIDEST_OVER_ALL, part));
   const { lines } = linesOf(words, wide);
   let w = wide;
 
   while (w > NARROWEST && linesOf(words, w - GRID).lines === lines) w -= GRID;
 
-  return [ w, lines * LINE + 2 * TEXT_PAD ];
+  return [ w, lines * lettersOf(part).line + 2 * TEXT_PAD ];
 };
 /** a longer line is hard to read */
 const WIDEST_OVER_ALL = 720;
 
 /** the least a section takes, by its title; what it holds makes it larger */
-export const titleSize = (text: string): [number, number] => [
-  onGrid(widthOf(text, 'title') + 2 * PAD),
+export const titleSize = (part: Titled): [number, number] => [
+  onGrid(titleWide(part) + 2 * PAD),
   0,
 ];
+/** a title on its one line */
+export const titleWide = (part: Titled) =>
+  widthOf(part.text, faceOf('title', part));
 
 /** why a section or a level can't have this title: it stands on one line, and makes its section that wide */
-export const titleTooLong = (name: string, text: string) => {
-  const wide = widthOf(text, 'title');
+export const titleTooLong = (name: string, part: Titled) => {
+  const wide = titleWide(part);
+  const most = widthFor(WIDEST_TITLE, part);
 
-  return wide > WIDEST_TITLE
-    ? `the title of ${ name } takes ${ wide } px, and one holds ${ WIDEST_TITLE }, some 45 letters: say less, and the rest in its about`
+  return wide > most
+    ? `the title of ${ name } takes ${ wide } px, and one holds ${ most }, some 45 letters: say less, and the rest in its about`
     : undefined;
 };
 
 const WIDEST_TITLE = 360;
 
 /** a closed level is a tile: its title, and under it how much it holds */
-export const closedSize = (text: string): [number, number] => [
-  Math.max(onGrid(titleSize(text)[ 0 ] + SIGN), 240),
-  72,
+export const closedSize = (part: Titled): [number, number] => [
+  Math.max(onGrid(titleSize(part)[ 0 ] + SIGN), 240),
+  52 + lettersOf(part).line,
 ];
 /** beside the title of a level stands the sign that opens or closes it: its room, the wider of the two */
 export const SIGN = 40;
 
 /** a circle's words stand inside its curve, corners and all; a wider one fills its lines anew. `own` lines the words have themselves */
 const aroundWords = (
+  part: Titled,
   least: number,
   own: number,
   fill: (wide: number) => { lines: number; widest: number },
 ): [number, number] => {
+  const { line } = lettersOf(part);
+  const most = widthFor(WIDEST, part);
   let w = least;
-  let h = fill(w).lines * LINE + 2 * PAD;
+  let h = fill(w).lines * line + 2 * PAD;
 
   for (;;) {
     const { lines, widest: seen } = fill(w);
     // the page's own letters are a little narrower, so a line that goes on in the next may be as long as the room
     const widest = lines > own ? w - 2 * PAD : seen;
-    if ((widest / w) ** 2 + ((lines * LINE) / h) ** 2 <= 1) return [ w, h ];
+    if ((widest / w) ** 2 + ((lines * line) / h) ** 2 <= 1) return [ w, h ];
     h += GRID;
-    if (w < WIDEST) w += GRID;
+    if (w < most) w += GRID;
   }
 };
 
@@ -126,7 +139,8 @@ export const heightFor = (kind: Kind, part: Worded, w: number) => {
   const wide = w - 2 * (kind === 'text' ? 0 : sidePad(w));
   const { isBroken, lines, widest: seen } = linesOf(words, wide);
   const own = kind === 'board' && !saysBoard(part) ? 1 : 0;
-  const high = (lines + own) * LINE + 2 * TEXT_PAD;
+  const { line } = lettersOf(part);
+  const high = (lines + own) * line + 2 * TEXT_PAD;
   if (kind !== 'circle') return { high, isBroken };
   // its words stand inside its curve; a line that goes on in the next may be as long as the room
   const widest = lines > words.length ? wide : seen;
@@ -134,7 +148,7 @@ export const heightFor = (kind: Kind, part: Worded, w: number) => {
   return {
     high: Math.max(
       high,
-      onGrid((lines * LINE) / Math.sqrt(1 - (widest / w) ** 2)),
+      onGrid((lines * line) / Math.sqrt(1 - (widest / w) ** 2)),
     ),
     isBroken,
   };
@@ -173,14 +187,17 @@ export const isCutAt = (
   if (kind === 'section')
     return (
       part.text.includes('\n') ||
-      widthOf(part.text, 'title') > w - 2 * pad - (part.level ? SIGN : 0)
+      titleWide(part) > w - 2 * pad - (part.level ? SIGN : 0)
     );
-  const most = Math.max(1, Math.floor((h - 2 * TEXT_PAD) / LINE));
+  const most = Math.max(
+    1,
+    Math.floor((h - 2 * TEXT_PAD) / lettersOf(part).line),
+  );
 
   return linesOf(wordsOf(kind, part), w - 2 * pad).lines > most;
 };
 
-/** the largest letters, up to `most`, in which a room still holds all of a part's words; the page's own size where none does */
+/** the largest letters, up to `most`, in which a room still holds all of a part's words; its own size where none does */
 export const largestLetters = (
   kind: Kind,
   part: Worded,
@@ -189,38 +206,54 @@ export const largestLetters = (
 ) => {
   const words = wordsOf(kind, part);
 
-  for (let size = Math.floor(most); size > LETTERS; size -= 1) {
-    const scale = LETTERS / size;
-    const lines = Math.max(1, Math.floor((h * scale) / LINE));
+  const { line, size: own } = lettersOf(part);
+
+  for (let size = Math.floor(most); size > own; size -= 1) {
+    const scale = own / size;
+    const lines = Math.max(1, Math.floor((h * scale) / line));
     if (linesOf(words, w * scale).lines <= lines) return size;
   }
 
-  return LETTERS;
+  return own;
 };
+/** the size of a part's letters where it names none, and how high one line of them is */
 export const LETTERS = FACES.plain.size;
+export const LINE = 20;
+const SIZES = {
+  large: { line: 28, size: FACES[ 'large plain' ].size },
+  small: { line: 16, size: FACES[ 'small plain' ].size },
+} as const satisfies Record<LetterSize, object>;
+export const lettersOf = ({ letters }: Titled) =>
+  letters ? SIZES[ letters ] : { line: LINE, size: LETTERS };
+const faceOf = (
+  face: 'plain' | 'strong' | 'title',
+  { letters }: Titled,
+): Face => (letters ? `${ letters } ${ face }` : face);
 
 /** its own words tell what it is, so no line under them has to */
 export const saysBoard = ({ board = '', text }: Worded) =>
   /\bboard\b/iu.test(text || board);
 
 /** a part's words in the letters the page gives them */
-const wordsOf = (kind: Kind, { board = '', look, text }: Worded): Lines => {
-  const lines = (text || board).split('\n');
+const wordsOf = (kind: Kind, part: Worded): Lines => {
+  const { board = '', look, text } = part;
+  const faceAt = (index: number) => {
+    if (kind === 'text') return 'plain';
+    if (kind === 'section') return 'title';
+    if (look !== 'card') return 'strong';
 
-  return lines.map((line, index) => {
-    if (kind === 'text') return { face: 'plain', text: line };
-    if (kind === 'section') return { face: 'title', text: line };
-    if (look !== 'card') return { face: 'strong', text: line };
+    return index === 0 ? 'title' : 'plain';
+  };
 
-    return { face: index === 0 ? 'title' : 'plain', text: line };
-  });
+  return (text || board)
+    .split('\n')
+    .map((line, index) => ({ face: faceOf(faceAt(index), part), text: line }));
 };
 
-/** what the page sets beside words, less in a narrow part, above and under them, and how high one line of them is */
+/** what the page sets beside words, less in a narrow part, and above and under them */
 const PAD = 16;
 export const sidePad = (w: number) => Math.min(PAD, w / 5);
 export const TEXT_PAD = 10;
-export const LINE = 20;
 const NARROWEST = 120;
 const WIDEST = 320;
 const WIDTHS = [ 200, 240, 280 ];
@@ -228,13 +261,18 @@ const WIDTHS = [ 200, 240, 280 ];
 const EASY_LINES = 2;
 export const MOST_LINES = 6;
 
+/** what of a section says how much room its title takes */
+export interface Titled {
+  letters?: LetterSize | undefined;
+  text:     string;
+}
+
 /** what of a part says how many words it has, and in which letters */
-interface Worded {
+interface Worded extends Titled {
   board?: string | undefined;
   /** a section that opens and closes */
   level?: boolean | undefined;
   look?:  string | undefined;
-  text:   string;
 }
 /** how wide and how high the page of each design board is, by the words that name it; none for one that is not there */
 export type Shapes = ReadonlyMap<string, readonly [number, number]>;

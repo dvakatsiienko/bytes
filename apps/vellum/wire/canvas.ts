@@ -30,6 +30,16 @@ export const MOST_LETTERS = 4000;
 export const MOST_BOARD = 400;
 const words = z.string().max(MOST_LETTERS);
 
+/** what a colour means is the drawing's own */
+export const COLOURS = [ 'blue', 'green', 'yellow', 'red' ] as const;
+export type Colour = (typeof COLOURS)[ number ];
+/** beside the normal ones, which no part names */
+export const LETTER_SIZES = [ 'small', 'large' ] as const;
+export type LetterSize = (typeof LETTER_SIZES)[ number ];
+const colour = z.enum(COLOURS).optional();
+/** how a part with words of its own looks, none where it is as always */
+const dressed = { colour, letters: z.enum(LETTER_SIZES).optional() };
+
 /** what a part is about, for the panel beside the drawing */
 const description = words.min(1).optional();
 
@@ -49,6 +59,7 @@ const placed = {
 /** every field a part may have; one that is not here makes the file broken, so a slip is named and never dropped */
 export const partShapes = {
   arrow: z.strictObject({
+    colour,
     from:   partId,
     /** where on that part a hand or an agent put the end; none leaves it to the layout */
     fromAt: endPlace.optional(),
@@ -65,15 +76,17 @@ export const partShapes = {
   }),
   box: z.strictObject({
     ...placed,
+    ...dressed,
     look: z.enum([ 'card', 'pill' ]).optional(),
   }),
-  circle:  z.strictObject(placed),
+  circle:  z.strictObject({ ...placed, ...dressed }),
   section: z.strictObject({
     ...placed,
+    ...dressed,
     /** it opens and closes: its size is the closed one, and what it holds stands in it as it does once it is open */
     level: z.literal(true).optional(),
   }),
-  text: z.strictObject(placed),
+  text: z.strictObject({ ...placed, ...dressed }),
 } as const satisfies Record<Kind, z.ZodType>;
 
 export const canvasPart = z.union(Object.values(partShapes));

@@ -1,4 +1,6 @@
 import {
+  COLOURS,
+  LETTER_SIZES,
   MOST_BOARD,
   MOST_LETTERS,
   noPlace,
@@ -6,7 +8,13 @@ import {
   readEndWord,
   readMarked,
 } from '../wire/index.ts';
-import type { Arrow, EndPlace, Kind } from '../wire/index.ts';
+import type {
+  Arrow,
+  Colour,
+  EndPlace,
+  Kind,
+  LetterSize,
+} from '../wire/index.ts';
 
 /**
  * A parts file: a drawing as an agent writes it by hand, a line a part, with no place and no size.
@@ -15,14 +23,14 @@ import type { Arrow, EndPlace, Kind } from '../wire/index.ts';
  *     box asks: writes the questions
  *     card log: the log\nevery word you say
  *   next
- *   circle look: look again
+ *   circle look green large: look again
  *   level store: the store
  *     box log: a line a word
- *   asks -> look: one command
+ *   asks -> look red: one command
  *   asks.right25 -> log.top
  *
  * A part with no words of its own goes by its name. What stands further in sits in the section above it. Parts stand in the order of their lines, side by side, or with
- * `down` one under the other, and `next` begins a new row or column. An arrow may say where on a part it ends, on a side and how far along it in percent, or on its `centre`. A `level` is a section that opens and closes: what it holds is away until dima opens it, and `about` under a part says more of it. `down` alone on the first line turns the whole drawing.
+ * `down` one under the other, and `next` begins a new row or column. An arrow may say where on a part it ends, on a side and how far along it in percent, or on its `centre`. Behind its name a part may have a colour and a size of letters, and an arrow a colour. A `level` is a section that opens and closes: what it holds is away until dima opens it, and `about` under a part says more of it. `down` alone on the first line turns the whole drawing.
  */
 
 /** what it says, or its first wrong line */
@@ -58,12 +66,16 @@ export const readPartsFile = (
     const far = line.length - line.trimStart().length;
     const arrow = ARROW.exec(said)?.groups;
     if (arrow) {
-      const { from = '', sign = '', to = '', words } = arrow;
+      const { colour: said, from = '', sign = '', to = '', words } = arrow;
       const kind = LINES[ sign as keyof typeof LINES ];
+      const colour = COLOURS.find((one) => one === said);
+      if (said !== undefined && !colour)
+        return refused(index, `«${ said }» is no colour: ${ COLOURS.join(', ') }`);
       arrows.push({
         from,
         index,
         to,
+        ...(colour ? { colour } : {}),
         ...(kind ? { line: kind } : {}),
         ...(words ? { text: wordsOf(words) } : {}),
       });
@@ -129,7 +141,20 @@ export const readPartsFile = (
         index,
         `no part and no arrow: a part is «box name: its words», of ${ Object.keys(KINDS).join(', ') }; an arrow is «one -> other: its words», of ${ Object.keys(LINES).join(', ') }; more of a part is «about name: its words»`,
       );
-    const { board, flow } = part;
+    const more = part.more ?? '';
+    const board = more.includes('/') ? more : undefined;
+    const worn =
+      board === undefined
+        ? wornIn(more)
+        : { colour: undefined, flow: undefined };
+    if (typeof worn === 'string')
+      return refused(
+        index,
+        kind === 'board'
+          ? NO_BOARD
+          : `«${ worn }» says nothing of a ${ part.kind }: behind its name stands a colour, ${ COLOURS.join(', ') }, and a size of letters, ${ LETTER_SIZES.join(' or ') }, one of each`,
+      );
+    const { colour, flow, letters } = worn;
     const name = plain(part.name ?? '');
     const { words = name } = part;
     const before = names.get(name);
@@ -140,9 +165,7 @@ export const readPartsFile = (
     if ((board === undefined) === (kind === 'board'))
       return refused(
         index,
-        kind === 'board'
-          ? 'a board says which one it shows: «board name job/file.dc.html: its words»'
-          : `a ${ part.kind } shows no board`,
+        kind === 'board' ? NO_BOARD : `a ${ part.kind } shows no board`,
       );
     if (board !== undefined && board.length > MOST_BOARD)
       return refused(
@@ -158,6 +181,8 @@ export const readPartsFile = (
       text: wordsOf(words),
       ...(part.words !== undefined ? {} : { isByName: true }),
       ...(board === undefined ? {} : { board }),
+      ...(colour ? { colour } : {}),
+      ...(letters ? { letters } : {}),
       ...(part.kind === 'card' || part.kind === 'pill'
         ? { look: part.kind }
         : {}),
@@ -239,9 +264,36 @@ const LINES = {
 } as const satisfies Record<string, Arrow[ 'line' ]>;
 const NOTE = /^(?<what>about|gone) +(?<name>[^\s:]+)(?:: *(?<words>.*))?$/u;
 const ARROW =
-  /^(?<from>[^\s:]+) +(?<sign>->|\.\.>|--|<->) +(?<to>[^\s:]+?)(?:: *(?<words>.*))?$/u;
+  /^(?<from>[^\s:]+) +(?<sign>->|\.\.>|--|<->) +(?<to>[^\s:]+?)(?: +(?<colour>[^\s:]+))?(?:: *(?<words>.*))?$/u;
 const PART =
-  /^(?<kind>[a-z]+) +(?<name>[^\s:]+)(?: +(?:(?<flow>down|across)|(?<board>[^\s:]+\/[^:]+?)))?(?:: *(?<words>.*))?$/u;
+  /^(?<kind>[a-z]+) +(?<name>[^\s:]+)(?: +(?<more>[^:]+?))?(?:: *(?<words>.*))?$/u;
+
+const NO_BOARD =
+  'a board says which one it shows: «board name job/file.dc.html: its words»';
+
+/** what stands behind a part's name, each word at most once of its kind; or the word that says nothing */
+const wornIn = (more: string): Worn | string => {
+  const worn: Worn = {};
+
+  for (const word of more.split(/\s+/u)) {
+    if (word === '') continue;
+    const colour = COLOURS.find((one) => one === word);
+    const letters = LETTER_SIZES.find((one) => one === word);
+    const flow = ([ 'across', 'down' ] as const).find((one) => one === word);
+    if (colour && !worn.colour) worn.colour = colour;
+    else if (letters && !worn.letters) worn.letters = letters;
+    else if (flow && !worn.flow) worn.flow = flow;
+    else return word;
+  }
+
+  return worn;
+};
+
+interface Worn {
+  colour?:  Colour | undefined;
+  flow?:    'across' | 'down' | undefined;
+  letters?: LetterSize | undefined;
+}
 
 const tooMany = (words: string) =>
   `its words are ${ words.length } letters, and one part holds ${ MOST_LETTERS }`;
@@ -295,6 +347,7 @@ export interface Tree {
 }
 export interface Item {
   board?:    string;
+  colour?:   Colour;
   index:     number;
   /** what a section holds */
   inner?:    Tree;
@@ -302,6 +355,7 @@ export interface Item {
   isByName?: boolean;
   isLevel?:  boolean;
   kind:      Exclude<Kind, 'arrow'>;
+  letters?:  LetterSize;
   look?:     'card' | 'pill';
   name:      string;
   text:      string;
