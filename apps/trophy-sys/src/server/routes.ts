@@ -262,6 +262,12 @@ export const routeResolve = async (
     };
   }
 
+  const isOwnerWrite =
+    method === 'POST' &&
+    (path === '/api/stats/sync' || path === '/api/snapshot');
+  if (isOwnerWrite && adminAuthed(request) !== true)
+    return { body: { error: 'not signed in' }, status: 401 };
+
   if (path === '/api/stats/sync' && method === 'POST') {
     if (!isStateWritable) {
       return {

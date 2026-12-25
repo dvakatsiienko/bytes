@@ -392,6 +392,7 @@ const scanRun = async (): Promise<TrophyArchive> => {
   const trophies: ArchivedTrophy[] = [];
   const remaining: RemainingTrophy[] = [];
   const failed: string[] = [];
+  const failedIds = new Set<string>();
 
   await pooled(games, async (game) => {
     try {
@@ -404,6 +405,7 @@ const scanRun = async (): Promise<TrophyArchive> => {
       // the whole fan-out.
       const reason = error instanceof Error ? error.message : String(error);
       failed.push(`${ game.id }: ${ reason }`);
+      failedIds.add(game.id);
     }
   });
 
@@ -413,6 +415,15 @@ const scanRun = async (): Promise<TrophyArchive> => {
     throw new Error(
       `read no trophies from ${ games.length } titles — the archive is left alone`,
     );
+
+  // a game Sony did not answer for keeps the rows it had
+  const last = failedIds.size > 0 ? await statsLoad() : null;
+  if (last?.version === ARCHIVE_VERSION) {
+    trophies.push(...last.trophies.filter((row) => failedIds.has(row.gameId)));
+    remaining.push(
+      ...last.remaining.filter((row) => failedIds.has(row.gameId)),
+    );
+  }
 
   trophies.sort((a, b) => a.at.localeCompare(b.at));
 
