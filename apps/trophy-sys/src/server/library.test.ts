@@ -8,10 +8,16 @@ import type * as state from './state.ts';
  * the routes over them are real.
  */
 
-const sony = vi.hoisted(() => ({ isDown: false, isPlaytimeDown: false }));
+const sony = vi.hoisted(() => ({
+  isDown:         false,
+  isPlaytimeDown: false,
+  /** Full pages of owned games before Sony fails, or null for one empty page. */
+  ownedPages:     null as number | null,
+}));
 
 const store = vi.hoisted(() => ({
   hidden:  [] as string[],
+  isDown:  false,
   library: null as state.StoredLibrary | null,
 }));
 
@@ -27,8 +33,27 @@ const title = vi.hoisted(() => (name: string, id: string) => ({
 }));
 
 vi.mock('psn-api', () => ({
-  getPurchasedGames: () =>
-    Promise.resolve({ data: { purchasedTitlesRetrieve: { games: [] } } }),
+  getPurchasedGames: async (_auth: unknown, page: { start: number }) => {
+    if (sony.ownedPages !== null && page.start >= sony.ownedPages * 100)
+      throw new Error('html, not json');
+
+    return {
+      data: {
+        purchasedTitlesRetrieve: {
+          games: Array.from(
+            { length: sony.ownedPages ? 100 : 0 },
+            (_, index) => ({
+              image:     { url: '' },
+              name:      `Owned ${ page.start + index }`,
+              platform:  'PS5',
+              productId: `EP-${ index }`,
+              titleId:   `PPSA${ page.start + index }`,
+            }),
+          ),
+        },
+      },
+    };
+  },
   getUserPlayedGames: () =>
     sony.isPlaytimeDown
       ? Promise.reject(new Error('html, not json'))
@@ -63,8 +88,12 @@ vi.mock('./state.ts', async (original) => ({
     store.hidden = ids;
   },
   isAutoWriteSafe: true,
-  libraryLoad:     async () => store.library,
-  librarySave:     async (library: state.StoredLibrary) => {
+  libraryLoad:     async () => {
+    if (store.isDown) throw new Error('quota');
+
+    return store.library;
+  },
+  librarySave: async (library: state.StoredLibrary) => {
     store.library = library;
   },
   shownLoad: async () => [],
@@ -86,7 +115,9 @@ beforeEach(() => {
   cacheClear();
   sony.isDown = false;
   sony.isPlaytimeDown = false;
+  sony.ownedPages = null;
   store.hidden = [];
+  store.isDown = false;
   store.library = null;
   vi.mocked(getUserTitles).mockClear();
   vi.spyOn(console, 'error').mockImplementation(() => undefined);
@@ -100,6 +131,16 @@ test('a failed playtime list costs the hours, not the library', async () => {
   sony.isPlaytimeDown = true;
   const { games } = await libraryFetch();
   expect(games[ 0 ]).toMatchObject({ name: 'Sifu', playSeconds: null });
+});
+
+test('an owned list cut short is served, and does not replace the stored one', async () => {
+  await libraryFetch();
+  const { library } = store;
+
+  cacheClear();
+  sony.ownedPages = 1;
+  expect((await libraryFetch()).games).toHaveLength(102);
+  expect(store.library).toBe(library);
 });
 
 test('with Sony down the last whole library is served, with its date', async () => {
@@ -118,11 +159,15 @@ test('with Sony down the last whole library is served, with its date', async () 
   });
 });
 
-test('with Sony down and nothing stored, the failure is what is answered', async () => {
-  sony.isDown = true;
+test.each([ false, true ])(
+  "with Sony down and nothing to serve, Sony's failure is what is answered (store down: %s)",
+  async (isStoreDown) => {
+    sony.isDown = true;
+    store.isDown = isStoreDown;
 
-  await expect(libraryFetch()).rejects.toThrow('html, not json');
-});
+    await expect(libraryFetch()).rejects.toThrow('html, not json');
+  },
+);
 
 const signedIn = () => {
   const config = adminConfig();

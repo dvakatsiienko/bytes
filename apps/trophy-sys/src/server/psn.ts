@@ -141,7 +141,7 @@ export const LIBRARY_SIZE = 800;
 
 /** `isWhole` is false when an optional half — owned games, hours — was missing. */
 const libraryRead = async () => {
-  let isWhole = true;
+  let isPlaytimeRead = true;
   const [{ trophyTitles }, played, purchased ] = await Promise.all([
     psnCall('trophy list', 'trophyTitles', (auth) =>
       getUserTitles(auth, 'me', { limit: LIBRARY_SIZE }),
@@ -149,7 +149,7 @@ const libraryRead = async () => {
     // One column of the list, so its failure costs that column and no more.
     playtimeFetch().catch((cause: unknown): PlayIndex => {
       errorLog('playtime unavailable', cause);
-      isWhole = false;
+      isPlaytimeRead = false;
 
       return { byName: new Map(), byNamePlatform: new Map() };
     }),
@@ -158,9 +158,8 @@ const libraryRead = async () => {
     // like owning nothing extra, which is the bug this whole path exists to fix.
     purchasedFetch().catch((cause: unknown) => {
       errorLog('purchased library unavailable', cause);
-      isWhole = false;
 
-      return [];
+      return { isWhole: false, titles: [] };
     }),
   ]);
 
@@ -190,10 +189,10 @@ const libraryRead = async () => {
   // the 15 most recent ones.
   const games = [
     ...withTrophies,
-    ...unplayedBuild(purchased, withTrophies, played),
+    ...unplayedBuild(purchased.titles, withTrophies, played),
   ];
 
-  return { games, isWhole };
+  return { games, isWhole: isPlaytimeRead && purchased.isWhole };
 };
 
 export interface Library extends StoredLibrary {
@@ -220,9 +219,14 @@ export const libraryFetch = (): Promise<Library> =>
 
       return { games, isStale: false, readAt };
     } catch (cause) {
-      const last = await libraryLoad();
+      errorLog('library unavailable', cause);
+      // A store that fails here too must not put its error in place of PSN's.
+      const last = await libraryLoad().catch((unread: unknown) => {
+        errorLog('last library not read', unread);
+
+        return null;
+      });
       if (!last) throw cause;
-      errorLog('library unavailable, serving the last one', cause);
 
       return { ...last, isStale: true };
     }

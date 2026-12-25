@@ -60,11 +60,7 @@ const steamGet = async <T>(
   for (const [ name, value ] of Object.entries(params))
     url.searchParams.set(name, value);
 
-  const reply = await timeLimit('steam', fetch(url));
-  const body = (await reply.json().catch(() => ({}))) as Record<
-    string,
-    Partial<T>
-  >;
+  const { body, reply } = await timeLimit('steam', bodyFetch<T>(url));
   const payload = body[ envelope ] ?? {};
 
   return {
@@ -73,6 +69,17 @@ const steamGet = async <T>(
     payload,
     status:  reply.status,
   };
+};
+
+/** The body too: a stalled one hangs as well as a stalled connection does. */
+const bodyFetch = async <T>(url: URL) => {
+  const reply = await fetch(url);
+  const body = (await reply.json().catch(() => ({}))) as Record<
+    string,
+    Partial<T>
+  >;
+
+  return { body, reply };
 };
 
 const privacyError = (what: string) =>

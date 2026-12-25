@@ -127,6 +127,34 @@ test('a game Sony no longer lists keeps its trophies through a full rescan', asy
   expect(archive.games).toBe(2);
 });
 
+test('a rescan Sony answers short keeps the longer list, and asks again', async () => {
+  sony.undated.add('B');
+  await statsSync();
+  // Two trophies counted, one sent.
+  sony.undated.clear();
+  sony.late.add('B');
+  store.archive?.trophies.push({
+    at:     PLAYED_AT,
+    gameId: 'B',
+    grade:  'bronze',
+    name:   'second',
+    rarity: 10,
+  });
+
+  await statsSync();
+
+  expect(storedGames()).toStrictEqual([ 'A', 'B', 'B' ]);
+  expect(await askedNext()).toStrictEqual([ 'B' ]);
+});
+
+test('a rescan that reads nothing is an error, and leaves the archive alone', async () => {
+  await statsSync();
+  sony.broken.add('A').add('B');
+
+  await expect(statsSync()).rejects.toThrow('read no trophies');
+  expect(storedGames()).toStrictEqual([ 'A', 'B' ]);
+});
+
 test('one title Sony never answers for leaves the others settled', async () => {
   sony.broken.add('B');
 

@@ -56,6 +56,10 @@ const EMPTY: StoredArchive = {
   version:   ARCHIVE_VERSION,
 };
 
+/** An archive of another shape reads as none, and is rebuilt. */
+const storedPick = (stored: StoredArchive | null) =>
+  stored?.version === ARCHIVE_VERSION ? stored : EMPTY;
+
 const earnedCount = (game: Game) =>
   game.earned.bronze +
   game.earned.silver +
@@ -185,8 +189,7 @@ export const statsFetch = async () => {
 };
 
 const archiveRead = async (): Promise<ArchiveRead> => {
-  const stored = await statsLoad();
-  const archive = stored?.version === ARCHIVE_VERSION ? stored : EMPTY;
+  const archive = storedPick(await statsLoad());
 
   // No refresh while a full scan is mid-flight: that scan is about to replace
   // every row, and its answer has to be the one kept.
@@ -278,16 +281,23 @@ const deltaRun = async (archive: StoredArchive): Promise<ArchiveRead> => {
  */
 const unstampedDrift = (archive: StoredArchive, played: Game[]) => {
   const writtenAt = archive.syncedAt ? Date.parse(archive.syncedAt) : 0;
-  const storedRows = new Map<string, number>();
-
-  for (const trophy of archive.trophies)
-    storedRows.set(trophy.gameId, (storedRows.get(trophy.gameId) ?? 0) + 1);
+  const stored = rowsCount(archive);
 
   return played.filter(
     (game) =>
       Date.parse(game.lastPlayedAt) > writtenAt ||
-      earnedCount(game) !== (storedRows.get(game.id) ?? 0),
+      earnedCount(game) !== (stored.get(game.id) ?? 0),
   );
+};
+
+/** How many trophies the archive holds of each title. */
+const rowsCount = (archive: StoredArchive) => {
+  const counts = new Map<string, number>();
+
+  for (const { gameId } of archive.trophies)
+    counts.set(gameId, (counts.get(gameId) ?? 0) + 1);
+
+  return counts;
 };
 
 /** Every title but the ones still owed a read, stamped as the library has it. */
@@ -299,70 +309,93 @@ const stampsBuild = (played: Game[], owed: ReadonlySet<string>) =>
   );
 
 /**
- * Re-reads the given titles and merges them into the archive. It never throws:
- * whatever arrived is served, and `hasFailed` says something did not land.
+ * Reads the given titles and merges them into the archive — the one writer of
+ * its rows, for the refresh and the full rescan both. It never throws: a title
+ * PSN fails on, or no longer lists, keeps the rows it has.
+ *
+ * `played` is every title with a trophy in the library, for the stamps. Null
+ * when nothing arrived, so there is nothing to save.
  */
-const deltaApply = async (
+const titlesMerge = async (
   archive: StoredArchive,
   played: Game[],
-  drifted: Game[],
-): Promise<{ archive: StoredArchive; hasFailed: boolean }> => {
-  const refreshed: { game: Game; rows: TrophyRows }[] = [];
-  // Until a title proves it was read whole. It keeps the rows it has, gets no
-  // stamp, and is the only one the next read asks for again.
-  const owed = new Set(drifted.map((game) => game.id));
-  const misses: string[] = [];
+  asked: Game[],
+): Promise<{ failed: string[]; merged: StoredArchive | null }> => {
+  const stored = rowsCount(archive);
+  const replace: { gameId: string; rows: TrophyRows }[] = [];
+  // Until a title proves it was read whole. It gets no stamp, so it is the only
+  // one the next read asks for again.
+  const owed = new Set(asked.map((game) => game.id));
+  // The reason travels with the id: a run that lost 14 titles used to report 14
+  // ids and nothing about why, so diagnosing meant re-running the fan-out.
+  const failed: string[] = [];
 
-  await pooled(drifted, async (game) => {
+  await pooled(asked, async (game) => {
     try {
       const set = await trophiesFetch(game);
-      refreshed.push({ game, rows: rowsBuild(game, set) });
+      const rows = rowsBuild(game, set);
 
       // Fewer than the library counts means PSN's two endpoints disagree, and
       // the rest is still on its way.
       const earned = set.trophies.filter((trophy) => trophy.earned).length;
       if (earned >= earnedCount(game)) owed.delete(game.id);
-      else misses.push(`${ game.id }: ${ earned } of ${ earnedCount(game) } sent`);
+      else failed.push(`${ game.id }: ${ earned } of ${ earnedCount(game) } sent`);
+
+      // The shrink guard: a title gives up its stored rows only to a whole read
+      // or a longer one, and never to an empty one — its own library entry says
+      // it has earned trophies.
+      const isLonger = rows.trophies.length >= (stored.get(game.id) ?? 0);
+      if (rows.trophies.length > 0 && (isLonger || !owed.has(game.id)))
+        replace.push({ gameId: game.id, rows });
     } catch (cause) {
-      misses.push(`${ game.id }: ${ messageOf(cause) }`);
+      failed.push(`${ game.id }: ${ messageOf(cause) }`);
     }
   });
 
   // One line however many: on a bad day all of them fail for the same reason.
-  if (misses.length)
+  if (failed.length)
     console.error(
-      `archive: ${ misses.length } of ${ drifted.length } titles not read whole, first ${ misses[ 0 ] }`,
+      `archive: ${ failed.length } of ${ asked.length } titles not read whole, first ${ failed[ 0 ] }`,
     );
 
-  // The shrink guard: a title only gives up its stored rows to rows that
-  // actually arrived. PSN answering with an empty set for a title its own
-  // library says has earned trophies is a contradiction, not an erasure.
-  const replace = refreshed.filter((entry) => entry.rows.trophies.length > 0);
+  if (owed.size === asked.length && replace.length === 0)
+    return { failed, merged: null };
 
-  if (owed.size === drifted.length && replace.length === 0)
-    return { archive, hasFailed: true };
-
-  const replaced = new Set(replace.map((entry) => entry.game.id));
+  const replaced = new Set(replace.map((entry) => entry.gameId));
   const trophies = archive.trophies.filter((row) => !replaced.has(row.gameId));
   const remaining = archive.remaining.filter(
     (row) => !replaced.has(row.gameId),
   );
 
-  for (const entry of replace) {
-    trophies.push(...entry.rows.trophies);
-    remaining.push(...entry.rows.remaining);
+  for (const { rows } of replace) {
+    trophies.push(...rows.trophies);
+    remaining.push(...rows.remaining);
   }
 
   trophies.sort((a, b) => a.at.localeCompare(b.at));
 
-  const merged: StoredArchive = {
-    ...archive,
-    games:    new Set(trophies.map((row) => row.gameId)).size,
-    remaining,
-    stamps:   stampsBuild(played, owed),
-    syncedAt: new Date().toISOString(),
-    trophies,
+  return {
+    failed,
+    merged: {
+      failed,
+      games:    new Set(trophies.map((row) => row.gameId)).size,
+      remaining,
+      stamps:   stampsBuild(played, owed),
+      syncedAt: new Date().toISOString(),
+      trophies,
+      version:  ARCHIVE_VERSION,
+    },
   };
+};
+
+/** The merge as a read asks for it: whatever arrived is served, saved or not. */
+const deltaApply = async (
+  archive: StoredArchive,
+  played: Game[],
+  drifted: Game[],
+): Promise<{ archive: StoredArchive; hasFailed: boolean }> => {
+  const { failed, merged } = await titlesMerge(archive, played, drifted);
+  if (!merged) return { archive, hasFailed: true };
 
   // Served either way — a local run still gets fresh data, it just refetches it
   // each time the 60s cache lapses rather than persisting to someone else's
@@ -374,7 +407,7 @@ const deltaApply = async (
       isSaved = false;
     });
 
-  return { archive: merged, hasFailed: owed.size > 0 || !isSaved };
+  return { archive: merged, hasFailed: failed.length > 0 || !isSaved };
 };
 
 /** How many titles one request will wait for before answering stale instead. */
@@ -426,67 +459,24 @@ const deltaSync = (archive: StoredArchive): Promise<ArchiveRead> => {
 };
 
 /**
- * The full fan-out. Titles with nothing earned are skipped outright: they cost
- * two PSN calls each and contribute no rows. A title that throws is recorded
- * rather than aborting the run, because a partial archive still draws every
- * chart.
+ * The full fan-out: every title with a trophy, whatever its stamp says. Unlike
+ * a refresh somebody asked for this one, so a run that read nothing and a store
+ * that will not take the result are both errors.
  */
 const scanRun = async (): Promise<StoredArchive> => {
   const library = await libraryFetch();
   const games = library.games.filter((game) => earnedCount(game) > 0);
+  const stored = storedPick(await statsLoad());
 
-  const trophies: ArchivedTrophy[] = [];
-  const remaining: RemainingTrophy[] = [];
-  const failed: string[] = [];
-  const failedIds = new Set<string>();
-
-  await pooled(games, async (game) => {
-    try {
-      const rows = rowsBuild(game, await trophiesFetch(game));
-      trophies.push(...rows.trophies);
-      remaining.push(...rows.remaining);
-    } catch (error) {
-      // The reason travels with the id: a run that lost 14 titles used to
-      // report 14 ids and nothing about why, so diagnosing meant re-running
-      // the whole fan-out.
-      failed.push(`${ game.id }: ${ messageOf(error) }`);
-      failedIds.add(game.id);
-    }
-  });
-
-  // Overwriting a good archive with nothing is the one unrecoverable outcome
-  // here, so a run that read no trophies at all fails instead of saving.
-  if (games.length && trophies.length === 0)
+  const { merged } = await titlesMerge(stored, games, games);
+  if (!merged)
     throw new Error(
       `read no trophies from ${ games.length } titles — the archive is left alone`,
     );
 
-  // Only a game read just now gives up its stored rows. One Sony did not answer
-  // for keeps them, and so does one it no longer lists: he still earned those.
-  const readIds = new Set(
-    games.filter((game) => !failedIds.has(game.id)).map((game) => game.id),
-  );
-  const last = await statsLoad();
-  if (last?.version === ARCHIVE_VERSION) {
-    trophies.push(...last.trophies.filter((row) => !readIds.has(row.gameId)));
-    remaining.push(...last.remaining.filter((row) => !readIds.has(row.gameId)));
-  }
+  await statsSave(merged);
 
-  trophies.sort((a, b) => a.at.localeCompare(b.at));
-
-  const archive: StoredArchive = {
-    failed,
-    games:    new Set(trophies.map((row) => row.gameId)).size,
-    remaining,
-    stamps:   stampsBuild(games, failedIds),
-    syncedAt: new Date().toISOString(),
-    trophies,
-    version:  ARCHIVE_VERSION,
-  };
-
-  await statsSave(archive);
-
-  return archive;
+  return merged;
 };
 
 /**

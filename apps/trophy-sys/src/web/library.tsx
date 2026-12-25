@@ -84,11 +84,7 @@ export const LibraryEmpty = () => {
     return (
       <section className = 'panel grid place-content-center justify-items-center gap-3 text-dim'>
         <p>could not read the library</p>
-        <CommandButton
-          disabled = { games.isFetching }
-          onClick = { () => games.refetch() }>
-          { games.isFetching ? 'trying…' : 'try again' }
-        </CommandButton>
+        <CommandButton onClick = { () => games.refetch() }>try again</CommandButton>
       </section>
     );
 

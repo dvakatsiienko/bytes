@@ -2,8 +2,8 @@
 const CALL_LIMIT_MS = 8000;
 
 /**
- * Neither service's client takes an abort signal, so a stuck call is left
- * behind rather than cancelled: whoever asked gets a named error in time.
+ * psn-api takes no abort signal, so a stuck call is left behind rather than
+ * cancelled: whoever asked gets a named error in time.
  */
 export const timeLimit = async <T>(
   name: string,

@@ -666,11 +666,8 @@ const emptyPick = (props: EmptyRowProps) => {
     return (
       <>
         <p className = 'text-dim'>could not read the library</p>
-        <CommandButton
-          className = 'mt-3'
-          disabled = { props.games.isFetching }
-          onClick = { () => props.games.refetch() }>
-          { props.games.isFetching ? 'trying…' : 'try again' }
+        <CommandButton className = 'mt-3' onClick = { () => props.games.refetch() }>
+          try again
         </CommandButton>
       </>
     );

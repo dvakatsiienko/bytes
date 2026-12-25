@@ -2,6 +2,7 @@ import type { PurchasedGame } from 'psn-api';
 import { getPurchasedGames } from 'psn-api';
 
 import { psnCall } from './auth.ts';
+import { errorLog } from './error-log.ts';
 
 /**
  * The owned library, which is a different thing from the trophy library.
@@ -50,8 +51,7 @@ const PAGE_MAX = 20;
 /**
  * Throws only on the first page. A later page failing yields the titles
  * already read rather than nothing — a partial owned library is still more
- * library than the trophy list alone, and the caller degrades on an empty
- * result anyway.
+ * library than the trophy list alone — and `isWhole` says it stopped early.
  */
 const pageFetch = async (start: number) => {
   const { data } = await psnCall('owned games', 'data', (auth) =>
@@ -62,7 +62,10 @@ const pageFetch = async (start: number) => {
   return games;
 };
 
-export const purchasedFetch = async (): Promise<PurchasedTitle[]> => {
+export const purchasedFetch = async (): Promise<{
+  isWhole: boolean;
+  titles:  PurchasedTitle[];
+}> => {
   const titles: PurchasedTitle[] = [];
 
   for (let page = 0; page < PAGE_MAX; page += 1) {
@@ -76,8 +79,9 @@ export const purchasedFetch = async (): Promise<PurchasedTitle[]> => {
       games = await pageFetch(start);
     } catch (cause) {
       if (page === 0) throw cause;
-      console.error(`purchased library: page at ${ start } failed`, cause);
-      break;
+      errorLog(`purchased library: page at ${ start } failed`, cause);
+
+      return { isWhole: false, titles };
     }
 
     for (const game of games)
@@ -92,5 +96,5 @@ export const purchasedFetch = async (): Promise<PurchasedTitle[]> => {
     if (games.length < PAGE_SIZE) break;
   }
 
-  return titles;
+  return { isWhole: true, titles };
 };
