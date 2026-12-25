@@ -147,7 +147,6 @@ const common = (one: Rect, other: Rect): Rect => {
 
 /** the long side of a picture; a larger one is made smaller by whoever looks at it, and its words go */
 const MOST_PX = 2400;
-/** a part's words */
 /** round all that is shown, and round one part */
 const AIR = 48;
 const NEIGHBOURS = 240;

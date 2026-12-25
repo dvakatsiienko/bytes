@@ -133,7 +133,7 @@ export const digParts = (
   }
 
   // one that ran that way is said anew, and a second one of the file is a second one
-  const said = sameArrows(arrows, next);
+  const said = sameArrows(arrows, next, canvas);
 
   for (const [ id, arrow ] of arrows) {
     const old = said.get(id);
@@ -360,6 +360,8 @@ export type Dug =
 const sameArrows = (
   arrows: readonly Named[],
   canvas: Parts,
+  /** with those the same file takes away */
+  before: Parts,
 ): ReadonlyMap<string, Named> => {
   const endsOf = ({ from, to }: Arrow) => `${ from } ${ to }`;
   const ran = Map.groupBy(
@@ -369,9 +371,13 @@ const sameArrows = (
     ([ , arrow ]) => endsOf(arrow),
   );
   const said = new Map<string, Named>();
+  const wereThere = (ends: string) =>
+    [ ...before.values() ].filter((one) => isArrow(one) && endsOf(one) === ends)
+      .length;
 
   for (const [ ends, asked ] of Map.groupBy(arrows, ([ , one ]) => endsOf(one))) {
     const olds = ran.get(ends) ?? [];
+    const isAll = asked.length >= wereThere(ends);
     const taken = new Set<string>();
     const pairs = asked
       .flatMap(([ id, one ]) => {
@@ -403,7 +409,7 @@ const sameArrows = (
 
     for (const { id, isSafe, old } of pairs) {
       if (said.has(id) || taken.has(old[ 0 ])) continue;
-      if (!isSafe && asked.length < olds.length) continue;
+      if (!isSafe && !isAll) continue;
       said.set(id, old);
       taken.add(old[ 0 ]);
     }

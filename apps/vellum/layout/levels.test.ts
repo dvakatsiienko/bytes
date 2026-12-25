@@ -432,6 +432,10 @@ it('keeps two arrows of one dig that run the same way, and one said alone in oth
   );
   expect(wordsIn(fewer)).toEqual([ 'two', 'anew' ]);
   expect(fewer.get('b12')).toEqual(canvas.get('b12'));
+  // one line beside one that goes says nothing of the other that stays
+  expect(
+    wordsIn(dug(canvas, 's1', `gone ${ twin ?? '' }\nb11 -> b12: anew`).canvas),
+  ).toEqual([ 'two', 'anew' ]);
   expect(dig(canvas, 's1', 'gone a99')).toMatchObject({
     refused: 'line 1: there is no a99 in s1',
   });
