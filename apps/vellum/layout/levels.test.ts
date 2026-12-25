@@ -407,17 +407,22 @@ it('keeps a colour and letters where a dig says none, and grows a part for new o
   expect(faultsSeen(large)).toEqual([]);
 });
 
-it('keeps two arrows of one dig that run the same way, and says one anew that was there', () => {
+it('keeps two arrows of one dig that run the same way, and one said alone in other words is a new one, the others named', () => {
   const canvas = dug(nested(), 's1', 'b11 -> b12: one\nb11 -> b12: two').canvas;
   const wordsIn = (parts: Parts) =>
     [ ...parts.values() ].flatMap((part) =>
       'to' in part && part.from === 'b11' ? [ part.text ] : [],
     );
   expect(wordsIn(canvas)).toEqual([ 'one', 'two' ]);
-  expect(wordsIn(dug(canvas, 's1', 'b11 -> b12: anew').canvas)).toEqual([
-    'anew',
-    'two',
-  ]);
+  const { canvas: more, dug: told } = dug(canvas, 's1', 'b11 -> b12: anew');
+  expect(wordsIn(more)).toEqual([ 'one', 'two', 'anew' ]);
+  expect(told?.left).toEqual(
+    expect.arrayContaining(
+      [ ...canvas ].flatMap(([ id, part ]) =>
+        'to' in part && part.from === 'b11' ? [ id ] : [],
+      ),
+    ),
+  );
 });
 
 it('takes no dig back while a later part sits in it or ends on it', () => {
