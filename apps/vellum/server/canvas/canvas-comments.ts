@@ -47,6 +47,7 @@ import {
   unsentOf,
   writeComments,
 } from '../comments/index.ts';
+import type { CommentPictures } from '../comments/index.ts';
 import { BrokenFileError, InputError } from '../errors.ts';
 import { createTurns } from '../turns.ts';
 import { writeWhole } from '../write-whole.ts';
@@ -78,9 +79,14 @@ export const openCanvasComments = (
 
       return work();
     });
-  const pictures = openCommentPictures((name) =>
+  const kept = openCommentPictures((name) =>
     commentPictureIn(dirname(path), name),
   );
+  // one on its way as the store goes elsewhere would make the old folder again
+  const pictures: CommentPictures = {
+    ...kept,
+    save: (name, bytes) => inTurn(() => kept.save(name, bytes)),
+  };
   /** what the empty spots of these held to, and is gone */
   const goneFrom = (
     comments: readonly { near?: Near | undefined }[],

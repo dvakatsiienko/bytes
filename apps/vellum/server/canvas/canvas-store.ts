@@ -350,14 +350,28 @@ export const createCanvasStore = ({
           changes.map((change) => [ change.id, { ...change, at, seq }] as const),
         ),
     );
-    const known = new Map<number, Corners>();
-    const cornersAt = (seq: number) => {
+    const known = new Map<Canvas | number, Corners>();
+    /** the corners as they were after that line of the log, or in a drawing that was kept then */
+    const cornersAt = (seq: number, kept?: Canvas) => {
+      const its = [ ...edits ].filter(([ , edit ]) => edit.seq <= seq);
+      const then = () =>
+        new Map([
+          ...now,
+          ...its
+            .filter(([ , { is }]) => is === 'done')
+            .toSorted(([ , one ], [ , other ]) => one.seq - other.seq)
+            .flatMap(([ , { changes }]) =>
+              changes.flatMap(({ after, id }) =>
+                after ? [ [ id, after ] as const ] : [],
+              ),
+            ),
+        ]);
       const corners =
-        known.get(seq) ??
-        cornersIn(now, {
-          edits: new Map([ ...edits ].filter(([ , edit ]) => edit.seq <= seq)),
+        known.get(kept ?? seq) ??
+        cornersIn(kept ?? (seq === Infinity ? now : then()), {
+          edits: new Map(its),
         });
-      known.set(seq, corners);
+      known.set(kept ?? seq, corners);
 
       return corners;
     };
@@ -375,7 +389,7 @@ export const createCanvasStore = ({
       cornersAt,
       once,
     }: {
-      cornersAt: (seq: number) => Corners;
+      cornersAt: (seq: number, kept?: Canvas) => Corners;
       once:      ReturnType<typeof versions.partsOnce>;
     },
   ): Promise<Once | undefined> => {
@@ -390,9 +404,13 @@ export const createCanvasStore = ({
         .filter(({ at }) => kept && Date.parse(at) <= kept.until)
         .map(({ seq }) => seq);
       const until = kept ? Math.max(-1, ...seqs) : (last?.seq ?? -1);
-      const [ is, was ] = [ Infinity, until ].map(
-        (seq) => cornersAt(seq).get(section) ?? ([ 0, 0 ] as const),
-      ) as [Pair, Pair];
+      const [ is, was ] = [
+        cornersAt(Infinity),
+        cornersAt(until, kept?.whole),
+      ].map((corners) => corners.get(section) ?? ([ 0, 0 ] as const)) as [
+        Pair,
+        Pair,
+      ];
 
       return { by: [ is[ 0 ] - was[ 0 ], is[ 1 ] - was[ 1 ] ], part };
     }
