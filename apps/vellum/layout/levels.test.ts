@@ -2,7 +2,7 @@ import { expect, it } from 'vitest';
 
 import { textOf } from '../server/canvas/canvas-file.ts';
 import { isPlaced } from '../wire/index.ts';
-import type { CanvasEdit, CanvasPart } from '../wire/index.ts';
+import type { CanvasEdit, CanvasPart, Placed } from '../wire/index.ts';
 import { rectsOf } from './arrows.ts';
 import { faultsOf } from './check.ts';
 import { drawParts } from './draw-parts.ts';
@@ -406,6 +406,77 @@ it('keeps a colour and letters where a dig says none, and grows a part for new o
   expect(large.get('b1')).toMatchObject({ colour: 'blue', letters: 'large' });
   expect(faultsSeen(large)).toEqual([]);
 });
+
+it.each([
+  [ 'large letters', 'box b1 large' ],
+  [
+    'them with its words',
+    'box b1 large: the words he put on one line of this box, and it was as wide as they are',
+  ],
+  [ 'them with more words', `box b1 large: ${ 'some more words '.repeat(9) }` ],
+  [ 'more words alone', `box b1: ${ 'some more words '.repeat(12) }` ],
+  [ 'another look', `card b1 large: ${ 'some more words '.repeat(9) }` ],
+])(
+  'keeps the size he gave a part, or a larger one, in a dig that says %s',
+  (_what, draw) => {
+    const his = {
+      at:   [ 36, 56 ],
+      in:   's1',
+      pin:  true,
+      size: [ 520, 60 ],
+      text: 'the words he put on one line of this box, and it was as wide as they are',
+    } as const;
+    const canvas = new Map<string, CanvasPart>([
+      ...TILE,
+      [ 'b1', { ...his, at: [ 36, 56 ], size: [ 520, 60 ] }],
+    ]);
+    const after = dug(canvas, 's1', draw).canvas;
+    const [ w = 0, h = 0 ] = (after.get('b1') as Placed).size;
+    expect(w).toBeGreaterThanOrEqual(520);
+    expect(h).toBeGreaterThanOrEqual(60);
+    expect((after.get('b1') as Placed).at).toEqual(his.at);
+    expect(faultsSeen(after)).toEqual([]);
+  },
+);
+
+it('measures new words of a part in the letters it has', () => {
+  const canvas = drawn('level l: all\n  box one small: few');
+  const words = 'some short words '.repeat(16).trim();
+  const [ named, bare ] = [ 'box b1 small', 'box b1' ].map((line) =>
+    dug(canvas, 's1', `${ line }: ${ words }`).canvas.get('b1'),
+  );
+  expect(
+    dig(drawn('level l: all\n  box one: few'), 's1', `box b1: ${ words }`),
+  ).toMatchObject({
+    refused: expect.stringContaining('a box holds 6') as string,
+  });
+  expect(bare).toEqual(named);
+});
+
+it.each([
+  [ 'its own', 'b1 -> b2 red', [ 'blue', 'red' ]],
+  [ 'both, turned round', 'b1 -> b2 red\nb1 -> b2 blue', [ 'blue', 'red' ]],
+  [ 'a third', 'b1 -> b2 green', [ 'blue', 'red', 'green' ]],
+  [
+    'two others, so all are meant',
+    'b1 -> b2 green\nb1 -> b2 yellow',
+    [ 'green', 'yellow' ],
+  ],
+  [ 'its own and a third', 'b1 -> b2 green\nb1 -> b2 red', [ 'green', 'red' ]],
+])(
+  'knows an arrow with no words by its colour, in a dig that says %s',
+  (_what, draw, colours) => {
+    const canvas = drawn(
+      'level l: all\n  box one\n  box two\n  one -> two blue\n  one -> two red',
+    );
+    const after = dug(canvas, 's1', draw).canvas;
+    expect(
+      [ ...after.values() ].flatMap((part) =>
+        'to' in part ? [ part.colour ] : [],
+      ),
+    ).toEqual(colours);
+  },
+);
 
 it('keeps two arrows of one dig that run the same way, and one said alone in other words is a new one, the others named', () => {
   const canvas = dug(nested(), 's1', 'b11 -> b12: one\nb11 -> b12: two').canvas;

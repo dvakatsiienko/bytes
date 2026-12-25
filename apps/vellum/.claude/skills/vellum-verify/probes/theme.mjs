@@ -125,11 +125,18 @@ const run = async () => {
   const isBare = inTab(
     () => document.querySelector('#root').childElementCount === 0,
   );
+  // a word nobody set is no choice, here as in the page itself
+  ab('set', 'media', 'dark');
+  inTab(() => localStorage.setItem('vellum:theme', 'sepia'));
+  ab('reload');
+  const isOdd = inTab(looks).isDark;
+  inTab(() => localStorage.removeItem('vellum:theme'));
+  ab('set', 'media', 'light');
   ab('network', 'unroute');
   check(
     'the first paint after a reload is as he set it, before any script of the page',
-    isBare && bare.join() === 'true,false,false',
-    { bare, isBare },
+    isBare && isOdd && bare.join() === 'true,false,false',
+    { bare, isBare, isOdd },
   );
   await open();
   const before = await pictured();
@@ -189,6 +196,54 @@ const run = async () => {
       );
     }
   ab('set', 'viewport', '1440', '900');
+
+  await open();
+  await hand.send('Page.enable');
+  const { identifier } = await hand.send(
+    'Page.addScriptToEvaluateOnNewDocument',
+    {
+      source:
+        "Object.defineProperty(window, 'localStorage', { get() { throw new DOMException('denied', 'SecurityError'); } })",
+    },
+  );
+  const blocked = [];
+
+  for (const path of [ '/', '/canvas' ]) {
+    await hand.send('Page.navigate', { url: `${ url }${ path }` });
+    const now = await until(
+      () =>
+        hand.js(() => ({
+          hasGear: !!document.querySelector('header [aria-label=settings]'),
+          isLost:  document.body.innerText.includes('stopped drawing'),
+        })),
+      ({ hasGear, isLost }) => hasGear || isLost,
+    );
+    await hand.js(() =>
+      document.querySelector('header [aria-label=settings]')?.click(),
+    );
+    await rest(200);
+    await hand.js(() =>
+      [ ...document.querySelectorAll('[data-slot=popover-content] button') ]
+        .find(({ innerText }) => innerText === 'light')
+        ?.click(),
+    );
+    await rest(200);
+    blocked.push({
+      ...now,
+      isLight: await hand.js(
+        () => !document.documentElement.classList.contains('dark'),
+      ),
+      path,
+    });
+  }
+  await hand.send('Page.removeScriptToEvaluateOnNewDocument', { identifier });
+  check(
+    'with the browser\u2019s storage blocked both lists still draw, and a theme picked there holds in its tab',
+    blocked.every(
+      ({ hasGear, isLight, isLost }) => hasGear && isLight && !isLost,
+    ),
+    blocked,
+  );
 
   // two tabs: one is told, the other follows
   await open();

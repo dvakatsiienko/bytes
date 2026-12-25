@@ -305,6 +305,29 @@ try {
     told,
   );
 
+  // what the line of a refusal offers is taken by an add as by a change
+  await vellum([ 'canvas', 'bare', 'new', 'frame' ]);
+  const none = [ '--colour', 'none' ];
+  const adds = [
+    [ 'box', 'one', ...none, '--letters', 'none', '--look', 'none' ],
+    [ 'box', 'two' ],
+    [ 'arrow', 'b1', 'b2', ...none, '--line', 'none' ],
+  ];
+  const plain = [];
+
+  for (const args of adds)
+    plain.push(await vellum([ 'canvas', 'bare', 'add', ...args ]));
+  const nones = readFileSync(
+    join(root, 'frame/vellum/bare.canvas.json'),
+    'utf8',
+  );
+  check(
+    'an add with `none` for a colour, the letters, a look or a line has none of them',
+    plain.every(({ code }) => code === 0) &&
+      !/colour|letters|look|line|none/u.test(nones),
+    { nones, plain },
+  );
+
   // git renames a drawing with a comment on it, and the agent is told by the command alone what to do
   const drawing = join(root, 'frame/vellum/before.canvas.json');
   const drawn = [

@@ -44,13 +44,13 @@ export const drawParts = (
   return full === undefined ? { canvas, ids } : { refused: full };
 };
 
-/** the parts of a file with their ids and sizes and no place yet. `known` are the names that mean a part which is there already, with its words */
+/** the parts of a file with their ids and sizes and no place yet. `known` are the names that mean a part which is there already */
 export const numbered = (
   file: PartsFile,
   highest: Highest,
   shapes: Shapes,
   into?: string,
-  known: ReadonlyMap<string, string> = new Map(),
+  known: ReadonlyMap<string, CanvasPart> = new Map(),
 ) => {
   const ids = new Map<string, string>();
   const items: Numbered[] = [];
@@ -62,10 +62,18 @@ export const numbered = (
   };
   const wrong: string[] = [];
 
-  const sizeOf = (item: Item): Pick<Part, 'isTooLong' | 'size'> => {
-    const { inner, isLevel, kind, name, text: words } = item;
+  const sizeOf = (said: Item): Pick<Part, 'isTooLong' | 'size'> => {
+    const { inner, isLevel, kind, name } = said;
+    const old = known.get(name);
+    // what its line leaves out stays as it is
+    const item = {
+      ...said,
+      letters:
+        said.letters ?? (old && 'letters' in old ? old.letters : undefined),
+      text: said.isByName ? (old?.text ?? said.text) : said.text,
+    };
     // one that stands there so already stays
-    const isThere = known.get(name) === words;
+    const isThere = old?.text === item.text;
     const long =
       kind === 'section' && !isThere ? titleTooLong(name, item) : undefined;
     if (long !== undefined) wrong.push(`line ${ item.index + 1 }: ${ long }`);

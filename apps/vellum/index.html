@@ -14,7 +14,7 @@
         } catch {}
         document.documentElement.classList.toggle(
           'dark',
-          theme
+          theme === 'dark' || theme === 'light'
             ? theme === 'dark'
             : matchMedia('(prefers-color-scheme: dark)').matches,
         );

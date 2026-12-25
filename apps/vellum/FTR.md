@@ -245,7 +245,7 @@
   - given any page of vellum, with a gear in its head
   - when he presses the gear and picks «light» or «dark», by mouse or by keys
   - then every page and every open tab is so at once, the pictures of the design boards on a drawing too, and a reload shows nothing of the other one first
-  - and «by the Mac», as it is at the start, follows the Mac again
+  - and «by the Mac», as it is at the start, follows the Mac again; a browser that lets no page keep anything holds his choice till the tab is closed
   - decision: a design board that runs keeps its own theme; the switch for settled asks stays by their list (dima, 2026-12-24)
 - ✅ nothing outside the jobs folder is served or written
   - given a job with a link that leads out of the jobs folder, whatever the file is called and however many links it takes, a dead one too, or a job whose `asks.json` or comments name such a path
@@ -361,7 +361,8 @@
   - then the file holds the two words, and the printed line says them: «green large letters»; `none` takes one off
   - and there are five colours, none, blue, green, yellow and red, for any part but a board, and three sizes, small 12, normal and large 20, for any with words of its own but a board and an arrow; another word is refused with those that work
   - and a part that is too small for its new letters grows as far as its words need, and nothing else moves; `undo` takes all of it back
-  - and a `dig` that says a part again without them leaves them as they are
+  - and a `dig` that says a part again without them leaves them as they are, measures its new words in the letters it has, and never makes one smaller that a hand placed or sized
+  - and of several arrows between the same two parts a `dig` knows one by its words, its places and its colour; one said in a third colour is a new arrow, and the others are named
   - and a drawing with neither keeps its file byte for byte; an older vellum says of one with them that it is newer, and never writes it
   - decision: what a colour means is the drawing's own, vellum gives it none
 - ✅ nobody goes over what they did not see
@@ -521,7 +522,7 @@
 - ✅ he gives the picked part a colour, a size of letters and a look
   - makes: one edit by dima a press, taken back by one `⌘Z`
   - given a part is picked: a box, a circle, a text, a section, a level or an arrow
-  - then a small panel stands beside it, over nothing of it, no mark and no card, in a narrow window at the lower edge; a part so near that it fills the window has none until he zooms out
+  - then a small panel stands beside it, over nothing of it, no mark and no card, in a narrow window at the lower edge; a part so near that it fills the window has none until he zooms out, and `.` says so
   - and it holds only what fits the part: five colours, none, blue, green, yellow and red, their name in letters beside them; small, normal and large letters for all but an arrow; plain, card and pill for a box; its four kinds for an arrow; a design board has no panel
   - when he presses one, or by keys goes in with `.`, walks with the arrow keys, picks with `⏎` and is back with `esc`
   - then it shows at once, beside whatever an agent changed meanwhile, and as not saved until it is

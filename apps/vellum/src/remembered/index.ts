@@ -5,8 +5,14 @@ export const createRemembered = (prefix: string) => {
   const unkept = new Map<string, string>();
   const listeners = new Set<() => void>();
   const keyOf = (name: string) => `${ prefix }:${ name }`;
-  const read = (name: string) =>
-    unkept.get(name) ?? localStorage.getItem(keyOf(name)) ?? '';
+  const read = (name: string) => {
+    try {
+      return unkept.get(name) ?? localStorage.getItem(keyOf(name)) ?? '';
+    } catch {
+      // blocked, not only full: it throws at a look too
+      return '';
+    }
+  };
   const onChange = (tell: () => void) => {
     listeners.add(tell);
     window.addEventListener('storage', tell);

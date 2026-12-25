@@ -198,10 +198,16 @@ const Box = memo((props: NodeProps<PartNode>) => {
 });
 
 const Circle = memo((props: NodeProps<PartNode>) => {
-  const { isSelected, isTop, part } = props.data;
+  const { isGround, isSelected, isTop, part } = props.data;
 
   return (
-    <Shape { ...props } className = 'part items-center rounded-[50%] text-center'>
+    <Shape
+      { ...props }
+      className = { cn(
+        'part items-center rounded-[50%] text-center',
+        // words with no ground of their own are read on it
+        isGround && 'colour' in part && part.colour && 'part-ground',
+      ) }>
       <Words
         className = 'font-medium'
         height = { part.size[ 1 ] }

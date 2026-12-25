@@ -14,6 +14,7 @@ import { MARGIN, onGrid, placeParts, TITLE } from './place-parts.ts';
 import type { Group, Pair } from './place-parts.ts';
 import { readOrder } from './reading-order.ts';
 import type { Order } from './reading-order.ts';
+import { sizeWithWords } from './resize.ts';
 import { spotOf, tidyParts } from './tidy.ts';
 
 /**
@@ -41,7 +42,7 @@ export const digParts = (
     highest,
     shapes,
     level,
-    new Map([ ...own ].map((id) => [ id, textIn(canvas, id) ?? '' ])),
+    new Map([ ...canvas ].filter(([ id ]) => own.has(id))),
   );
   if (made.refused !== undefined) return { refused: made.refused };
   const { arrows, called, group, ids, items, partsAt } = made;
@@ -124,9 +125,14 @@ export const digParts = (
     // a line with its name alone says nothing new of it, nor does one with its own words; another look or size gives the same words other letters
     const isSaidAnew =
       said.text !== part.text || facesIn(said) !== facesIn(part);
+    // a size that was given, or that its same words had, only grows
+    const grown =
+      pin === true || said.text === part.text
+        ? sizeWithWords(next, item.id, part, said)
+        : undefined;
     const sized =
       isSaidAnew && isCutAt(item.kind, said, size)
-        ? sizeWith(item, size)
+        ? (grown ?? sizeWith(item, size))
         : size;
     isLaid ||= sized.join() !== size.join();
     next.set(item.id, { ...said, at, size: sized });
@@ -355,7 +361,7 @@ export type Dug =
 
 /**
  * Which arrow of the drawing each one of the file is, among those between the same two parts: the one with its words, or with the very places
- * it gives, else one that has no words to lose. Words are written over only when the file says as many arrows as there are; with fewer nobody knows which was meant, so it is a new one.
+ * it gives, else one of its colour, or that has no words and no colour to lose. Words are written over only when the file says as many arrows as there are; with fewer nobody knows which was meant, so it is a new one.
  */
 const sameArrows = (
   arrows: readonly Named[],
@@ -383,11 +389,11 @@ const sameArrows = (
       .flatMap(([ id, one ]) => {
         const there = olds.filter(([ , old ]) => isWhere(one, old));
         const alike = olds.filter(([ , old ]) => hasWordsOf(one, old));
-        // which of several with these words he moves to another place, nobody knows
-        const isMoot =
+        // which of several with these words is to go to another place, or to get another colour, nobody knows
+        const isMoot = (old: Named) =>
           alike.length > 1 &&
-          there.length === 0 &&
-          Boolean(one.fromAt ?? one.toAt);
+          ((there.length === 0 && Boolean(one.fromAt ?? one.toAt)) ||
+            hasOtherColour(one, old[ 1 ]));
 
         return olds.map((old) => {
           const hasWords = alike.includes(old);
@@ -395,12 +401,16 @@ const sameArrows = (
 
           return {
             id,
-            isSafe: (hasWords && !isMoot) || isPlaced || !old[ 1 ].text,
+            isSafe:
+              (hasWords && !isMoot(old)) ||
+              isPlaced ||
+              !(old[ 1 ].text || hasOtherColour(one, old[ 1 ])),
             old,
             // the surest first
             rank:
-              4 * Number(hasWords) +
-              2 * Number(isPlaced) +
+              8 * Number(hasWords) +
+              4 * Number(isPlaced) +
+              2 * Number(one.colour === old[ 1 ].colour) +
               Number(one.line === old[ 1 ].line),
           };
         });
@@ -422,6 +432,9 @@ const isWhere = ({ fromAt, toAt }: Arrow, old: Arrow) =>
   Boolean(fromAt ?? toAt) &&
   (!fromAt || fromAt === old.fromAt) &&
   (!toAt || toAt === old.toAt);
+/** both have one, so it would be written over */
+const hasOtherColour = (one: Arrow, old: Arrow) =>
+  Boolean(one.colour && old.colour) && one.colour !== old.colour;
 const hasWordsOf = (one: Arrow, old: Arrow) =>
   (one.text ?? '') === (old.text ?? '');
 type Named = readonly [id: string, arrow: Arrow];

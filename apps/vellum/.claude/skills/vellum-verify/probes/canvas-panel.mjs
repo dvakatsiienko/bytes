@@ -1,6 +1,6 @@
 /**
- * What he sets on a picked part: `node canvas-panel.mjs <port> rows|worn|sizes|meanwhile [folder for pictures]`. `rows`: each kind of part has its
- * own rows, whole in the window and over nothing of the part and no mark, at three zooms, wide and narrow; what closes it. `worn`: each
+ * What he sets on a picked part: `node canvas-panel.mjs <port> rows|around|grounds|worn|sizes|meanwhile [folder for pictures]`. `rows`: each kind of part has its
+ * own rows, whole in the window and over nothing of the part and no mark, at three zooms, wide and narrow; what closes it. `around`: off the card and the grips, and `.` with no room for it. `grounds`: plain words on a box and a circle of each colour can be read. `worn`: each
  * choice by mouse and by keys, large letters and back with no word cut, one ⌘Z each. `sizes`: a long text, a box, a
  * section's and a level's title to large and back, the page, the file and the command of one mind. `meanwhile`: an agent rewords and moves
  * the part, and the server dies under his press. In its own temp folder. Exit 1 on a miss.
@@ -12,8 +12,13 @@ import { openHandRoom, same } from './hand-room.mjs';
 
 const port = Number(process.argv[ 2 ]);
 const [ , , , part, shots ] = process.argv;
-if (!port || ![ 'meanwhile', 'rows', 'sizes', 'worn' ].includes(part)) {
-  console.error('canvas-panel: <port> rows|worn|sizes|meanwhile');
+if (
+  !port ||
+  ![ 'around', 'grounds', 'meanwhile', 'rows', 'sizes', 'worn' ].includes(part)
+) {
+  console.error(
+    'canvas-panel: <port> rows|around|grounds|worn|sizes|meanwhile',
+  );
   process.exit(2);
 }
 const room = await openHandRoom(port, `panel-${ part }`);
@@ -98,7 +103,7 @@ const panel = () =>
         .join(),
       isOver: [
         ...document.querySelectorAll(
-          `.react-flow__node[data-id="${ picked }"], [data-handle], [data-bubble], [data-about]`,
+          `.react-flow__node[data-id="${ picked }"], [data-handle], [data-end], [data-bubble], [data-about]`,
         ),
       ]
         .filter((one) => isOver(rect(one)))
@@ -197,6 +202,146 @@ const rows = async () => {
     'Esc goes on to what is around it, a press outside and a tool close it',
     stepped !== undefined && outside === undefined && tool === undefined,
     { outside, stepped, tool },
+  );
+};
+
+/** the card, the grips and a part that leaves no room: where the panel stands then */
+const around = async () => {
+  await edit({
+    does: 'change',
+    part: ok,
+    set:  { description: 'more words about it. '.repeat(120) },
+  });
+  // the part goes down behind the card a step at a time
+  ab('set', 'viewport', '700', '900');
+  await pick(ok);
+  const hasCard = () => hand.js(() => !!document.querySelector('[data-about]'));
+  if (!(await hasCard())) await press('p');
+  await settled();
+  await hand.go([ 40, 300 ], 1);
+  const cards = [];
+
+  for (let step = 0; step < 14; step += 1) {
+    cards.push({
+      hasCard: await hasCard(),
+      ...(await panel()),
+    });
+    await hand.wheel(0, -40);
+    await settled();
+  }
+  const seen = cards.filter(({ isOver }) => isOver);
+  check(
+    'at 700 px it keeps off the card, wherever its part stands',
+    seen.length > 4 &&
+      seen.every(({ hasCard, isOver }) => hasCard && isOver.length === 0),
+    cards.map(({ hasCard, isOver }) => ({ hasCard, isOver })),
+  );
+  ab('set', 'viewport', '1440', '900');
+  await pick(arrow);
+  await hand.go([ 720, 450 ], 1);
+  const far = [];
+
+  for (let step = 0; step < 14; step += 1) {
+    await hand.wheel(0, 40, 2);
+    const { zoom } = await settled();
+    const now = await panel();
+    if (now) far.push({ isOver: now.isOver, zoom });
+  }
+  check(
+    'however far out it keeps off the two grips of an arrow',
+    far.length > 5 && far.every(({ isOver }) => isOver.length === 0),
+    far,
+  );
+  await pick(list);
+
+  for (let step = 0; step < 14; step += 1) await press('+');
+  await settled();
+  const filling = await panel();
+  await press('.');
+  const answer = await hand.js(
+    () => document.querySelector('output.slab')?.innerText,
+  );
+  check(
+    '`.` on a part that fills the window says why no panel comes',
+    filling === undefined && /zoom out/u.test(answer),
+    { answer, filling },
+  );
+};
+
+/** the least contrast of words with what they are read on */
+const contrast = (words, ground) =>
+  hand.js(
+    (...ids) => {
+      const lightOf = (color) => {
+        const pen = document.createElement('canvas').getContext('2d');
+        pen.fillStyle = color;
+        pen.fillRect(0, 0, 1, 1);
+        const [ r, g, b ] = [ ...pen.getImageData(0, 0, 1, 1).data ].map((one) => {
+          const part = one / 255;
+
+          return part <= 0.040_45
+            ? part / 12.92
+            : ((part + 0.055) / 1.055) ** 2.4;
+        });
+
+        return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+      };
+      const [ words, under ] = ids.map((one) =>
+        document.querySelector(`.react-flow__node[data-id="${ one }"] [data-id]`),
+      );
+      const [ low, high ] = [
+        lightOf(getComputedStyle(words).color),
+        lightOf(getComputedStyle(under).backgroundColor),
+      ].toSorted((one, other) => one - other);
+
+      return Math.round(((high + 0.05) / (low + 0.05)) * 100) / 100;
+    },
+    words,
+    ground,
+  );
+/** a plain text on a round part and on a box, in each colour */
+const grounds = async () => {
+  const on = [ ok, you ];
+  const texts = [];
+
+  for (const part of on) {
+    await edit({ does: 'change', part, set: { size: [ 400, 300 ] } });
+    const [ x, y ] = (await filed())[ part ].at;
+    await edit({
+      // an agent's is refused there
+      by:   'dima',
+      does: 'add',
+      kind: 'text',
+      part: { at: [ x + 140, y + 60 ], text: `plain on ${ part }` },
+    });
+    texts.push(
+      Object.entries(await filed()).find(
+        ([ , { text }]) => text === `plain on ${ part }`,
+      )[ 0 ],
+    );
+  }
+  await open();
+  const low = [];
+
+  for (const theme of [ 'light', 'dark' ]) {
+    ab('set', 'media', theme);
+
+    for (const colour of [ 'blue', 'green', 'yellow', 'red' ]) {
+      for (const part of on)
+        await edit({ does: 'change', part, set: { colour } });
+      await settled();
+
+      for (const [ index, part ] of on.entries()) {
+        const is = await contrast(texts[ index ], part);
+        if (!(is >= 4.5)) low.push({ colour, is, part, theme });
+      }
+    }
+  }
+  ab('set', 'media', 'light');
+  check(
+    'a plain text on a circle and on a box of each colour reads at 4.5:1, light and dark',
+    low.length === 0,
+    low,
   );
 };
 
@@ -441,7 +586,7 @@ const meanwhile = async () => {
 };
 
 try {
-  await { meanwhile, rows, sizes, worn }[ part ]();
+  await { around, grounds, meanwhile, rows, sizes, worn }[ part ]();
   check(
     'nothing an agent asked for was refused',
     room.told.length === 0,

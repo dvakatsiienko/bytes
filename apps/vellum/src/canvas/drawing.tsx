@@ -68,6 +68,7 @@ import {
 import { KEYS_OF } from '@/canvas/press.ts';
 import type { Press } from '@/canvas/press.ts';
 import {
+  NO_PANEL,
   NOT_SAVED,
   NOTHING_INSIDE,
   PART_NOT_SAVED,
@@ -750,10 +751,13 @@ export const Drawing = (props: DrawingProps) => {
       closeAll,
       closeOne,
       fit:       () => tell({ is: 'fits' }),
-      goToPanel: () =>
-        deskRef.current
-          ?.querySelector<HTMLElement>('[data-panel] [aria-pressed=true]')
-          ?.focus(),
+      goToPanel: () => {
+        const now = deskRef.current?.querySelector<HTMLElement>(
+          '[data-panel] [aria-pressed=true]',
+        );
+        if (now) now.focus();
+        else if (selected) setNote({ of: selected, says: NO_PANEL });
+      },
       leavePanel: () => deskRef.current?.focus({ preventScroll: true }),
       freeEnd:    ends.free,
       goIn,

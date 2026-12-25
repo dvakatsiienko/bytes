@@ -7,6 +7,7 @@ import { LETTERS, lettersOf } from '../../layout/index.ts';
 import type { Route } from '../../layout/index.ts';
 import { COLOURS, isArrow, kindOf } from '../../wire/index.ts';
 import type { CanvasPart, LetterSize } from '../../wire/index.ts';
+import { gripsAt } from '@/canvas/end-grips';
 import { markRect, marksAt } from '@/canvas/marks';
 import type { MarksProps } from '@/canvas/marks';
 import { panelSpot } from '@/canvas/panel-spot.ts';
@@ -31,6 +32,7 @@ export const PartPanel = (props: PartPanelProps) => {
     const own = rects.get(id);
 
     return {
+      grips:  route ? gripsAt(route.corners, zoom).map(onScreen) : [],
       line:   route ? piecesOf(route.corners).map(onScreen) : [],
       marks:  marks ? marksAt(marks, zoom).map(markRect) : [],
       others: [ ...rects ].flatMap(([ one, rect ]) =>
@@ -47,7 +49,7 @@ export const PartPanel = (props: PartPanelProps) => {
     h:
       h -
       HEAD -
-      (isNarrow ? FOOT_NARROW : FOOT) -
+      (isNarrow || isCardBelow ? FOOT_NARROW : FOOT) -
       (isCardBelow ? h * CARD_HIGH + EDGE : 0),
     w: w - 2 * EDGE - (isCovered && !isCardBelow ? CARD : 0),
     x: EDGE,
@@ -71,7 +73,7 @@ export const PartPanel = (props: PartPanelProps) => {
     {
       anchor: isNarrow ? { h: 0, w, x: 0, y: free.y + free.h } : anchor,
       free,
-      never:  [ ...its, ...on.marks.map(moved) ],
+      never:  [ ...its, ...[ ...on.grips, ...on.marks ].map(moved) ],
       others: on.others.map(moved).filter((one) => within(one, free)),
     },
   );
@@ -376,7 +378,7 @@ const HEAD = 72;
 const FOOT = 76;
 const FOOT_NARROW = 164;
 const CARD = 336;
-/** in a window that narrow the card stands below, so much of the window high */
+/** in a window that narrow the card stands below, over a higher foot, so much of the window high */
 const CARD_BELOW = 768;
 const CARD_HIGH = 0.32;
 const NARROW = 672;

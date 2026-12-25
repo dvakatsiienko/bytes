@@ -542,6 +542,10 @@ const endOf = (end: 'from' | 'to', word: string | undefined) => {
   return { [ end ]: id, ...(at ? { [ `${ end }At` ]: at } : {}) };
 };
 
+/** a new part has none as it is */
+const worn = (value: string | undefined) =>
+  value === 'none' ? undefined : value;
+
 /** the edit as the server takes it; what is wrong with a value the server says, by its own rules */
 const editOf = (verb: string, rest: readonly string[], flags: Flags) => {
   const [ first = '', ...more ] = rest;
@@ -557,8 +561,8 @@ const editOf = (verb: string, rest: readonly string[], flags: Flags) => {
           part: {
             ...endOf('from', from),
             ...endOf('to', to),
-            colour: flags.colour,
-            line:   flags.line,
+            colour: worn(flags.colour),
+            line:   worn(flags.line),
             text:   textOf(words),
           },
         };
@@ -573,12 +577,12 @@ const editOf = (verb: string, rest: readonly string[], flags: Flags) => {
         part: {
           at:          at === undefined ? undefined : pairOf(at),
           board:       flags.board,
-          colour:      flags.colour,
+          colour:      worn(flags.colour),
           in:          flags.in,
           description: flags.about,
-          letters:     flags.letters,
+          letters:     worn(flags.letters),
           level:       flags.level === undefined ? undefined : isYes(flags.level),
-          look:        flags.look,
+          look:        worn(flags.look),
           size:        flags.size === undefined ? undefined : pairOf(flags.size),
           text:        words.join(' '),
         },

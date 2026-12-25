@@ -147,8 +147,9 @@ const common = (one: Rect, other: Rect): Rect => {
 
 /** the long side of a picture; a larger one is made smaller by whoever looks at it, and its words go */
 const MOST_PX = 2400;
-/** round all that is shown, and round one part */
+/** round all that is shown */
 const AIR = 48;
+/** round one part */
 const NEIGHBOURS = 240;
 
 type Parts = ReadonlyMap<string, CanvasPart>;
