@@ -60,7 +60,12 @@ export const inBestGaps = <Laid extends { canvas: Parts }>(
       [ ...routes.values() ].filter(({ isLoop }) => isLoop).length +
       MANY_ARROWS * (found.length - bad.length);
     if (!best || loops < best.loops) best = { laid, loops };
-    if (loops === 0 || routes.size > MANY_ARROWS) break;
+    if (
+      loops === 0 ||
+      (found.length === 0 && routes.size > MANY_ARROWS) ||
+      routes.size * (index + 1) > MOST_ROUTED
+    )
+      break;
   }
 
   const laid = best?.laid ?? spare;

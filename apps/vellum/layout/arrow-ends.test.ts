@@ -132,6 +132,11 @@ it.each([ 'a.right 25 -> b', 'b ..> a.right 25%: asks' ])(
 it.each([
   [ 'the one whose words it says more of', 'asks more', [ 'asks more', 'hears' ]],
   [ 'none of two that say something else', 'pays', [ 'asks', 'hears', 'pays' ]],
+  [
+    'only the one it names, beside a new one',
+    'asks\nb91 -> b92: pays',
+    [ 'asks', 'hears', 'pays' ],
+  ],
 ])('a dig says anew %s', (_, words, all) => {
   const { canvas } = edited(drawn('level l: all'), {
     does: 'dig',
@@ -152,6 +157,36 @@ it.each([
   expect(
     [ ...dug.values() ].flatMap((part) => ('from' in part ? [ part.text ] : [])),
   ).toEqual(all);
+});
+
+it('says of a place apart from its part that it is none, and reads a long line at once', () => {
+  expect(drawParts('box a\nbox b\na.right 250 -> b')).toMatchObject({
+    refused: expect.stringContaining('«right250» is no place on a') as string,
+  });
+  const since = performance.now();
+  drawParts(`box a\nbox b\n${ 'a.right'.repeat(20_000) } -> b c`);
+  expect(performance.now() - since).toBeLessThan(200);
+});
+
+it('looks for room beside a placed arrow in a large drawing too', () => {
+  const many = Array.from(
+    { length: 160 },
+    (_, one) => `${ one % 16 === 0 ? 'next\n' : '' }box p${ one }: ${ one }`,
+  );
+  const arrows = many.flatMap((_, one) =>
+    one % 16 === 15 ? [] : [ `p${ one } -> p${ one + 1 }` ],
+  );
+  const canvas = drawn(
+    [
+      ...many,
+      ...arrows,
+      ...arrows.slice(0, 20).map((arrow) => arrow.replace('->', '..>')),
+      'next\nbox a\nbox b\na.right50 -> b.left50: asks for the whole list',
+    ].join('\n'),
+  );
+  expect(
+    faultsSeen(canvas).filter(({ is }) => is === 'words on another'),
+  ).toEqual([]);
 });
 
 it('a dig takes the arrow of its own kind first', () => {

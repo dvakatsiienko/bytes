@@ -581,6 +581,11 @@ const keys = async () => {
 
   // gone from the page, or from the arrow, with an end that waits
   await open(`/${ arrow }`);
+  // on a page just opened `tab` begins at its top, whatever is picked
+  const goIn = () =>
+    hand.js(() => document.querySelector('[data-drawing]').focus());
+  const outside = await press('Tab');
+  await goIn();
   await press('Tab');
   await press('ArrowDown', BOTH);
   await hand.js(() => location.reload());
@@ -611,8 +616,10 @@ const keys = async () => {
   const wentBack = await arrowNow();
   check(
     'an end that waits is kept when he loads the page anew, and when he goes back in the browser',
-    reloaded.fromAt === 'bottom 50' && wentBack.fromAt === 'left 50',
-    { reloaded, wentBack },
+    outside.isOn === undefined &&
+      reloaded.fromAt === 'bottom 50' &&
+      wentBack.fromAt === 'left 50',
+    { outside, reloaded, wentBack },
   );
 
   await open(`/${ cart }`);
@@ -621,6 +628,7 @@ const keys = async () => {
     dispatchEvent(new PopStateEvent('popstate'));
   }, `/canvas/map/${ arrow }`);
   await settled();
+  await goIn();
   await press('Tab');
   await press('ArrowDown', BOTH);
   await hand.js(() => history.back());

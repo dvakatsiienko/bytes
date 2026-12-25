@@ -346,8 +346,8 @@ const sameArrows = (
     for (const { alike, id, old } of pairs) {
       if (said.has(id) || taken.has(old[ 0 ])) continue;
       const [ words, noWords ] = alike;
-      // with more of them there than the file says, one in other words is a new one, and theirs stay
-      if (!words && !noWords && olds.length > asked.length) continue;
+      // one alone may get other words; among several nobody knows which was meant, so theirs stay and this is a new one
+      if (!words && !noWords && pairs.length > 1) continue;
       said.set(id, old);
       taken.add(old[ 0 ]);
     }
