@@ -558,7 +558,7 @@ export const besideGrown = (
   const pins = pinsOf(parts, held);
   const moved = new Map<string, Placed>();
   const noRoom = (stay: readonly string[], pinned: readonly string[]) => ({
-    refused: `${ id } needs the room where ${ stay.join(', ') } ${ stay.length > 1 ? 'stand' : 'stands' }, and ${ wayOut(parts, [ ...new Set(pinned) ]) }`,
+    refused: `${ id } needs the room where ${ stay.join(', ') } ${ stay.length > 1 ? 'stand' : 'stands' }, and ${ wayOut(parts, [ ...new Set(pinned) ], true) }`,
   });
   let [ grown, is ] = [ id, size ];
 

@@ -17,8 +17,8 @@ export const pinsOf = (parts: Parts, inside = insides(parts)) => {
   return pins;
 };
 
-/** what gives the room that these parts hold: a pin is taken off the part that has it, and not off the section round it */
-export const wayOut = (parts: Parts, ids: readonly string[]) => {
+/** what gives the room that these parts hold: a pin is taken off the part that has it, and not off the section round it. `isAll`: each of them stands in the way by itself, so one alone gives no room */
+export const wayOut = (parts: Parts, ids: readonly string[], isAll = false) => {
   const pins = pinsOf(parts);
   const isRound = (id: string) =>
     ids.some((one) => one !== id && isAround(parts, one, id));
@@ -36,7 +36,13 @@ export const wayOut = (parts: Parts, ids: readonly string[]) => {
   const [ only ] = held;
   const isAlone = held.length === 1;
 
-  return `what a hand put in its place stays there: move ${ isAlone ? only : 'one of them' }, or free ${ isAlone && frees[ 0 ] === only ? 'it' : frees.join(', or ') }`;
+  const move = isAlone ? only : isAll ? 'them all' : 'one of them';
+  const free =
+    isAlone && frees[ 0 ] === only
+      ? 'it'
+      : frees.join(isAll ? ', and ' : ', or ');
+
+  return `what a hand put in its place stays there: move ${ move }, or free ${ free }`;
 };
 
 const isAround = (parts: Parts, id: string, section: string) => {
