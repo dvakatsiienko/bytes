@@ -101,7 +101,7 @@ Saved and not handed over yet, ticked or not; only the ticked ones go.
 _Avoid_: pending, queued
 
 **Ask states**:
-open (a pick with no tick, or an answer taken back, included) → answered (ticked: not sent, then sent) → read (a `wait` printed it for the designer) → applied (its board changed); any ask can be reopened. An ask whose round was cleared is «cleared»: neither open nor answered.
+open (a pick with no tick, or an answer taken back, included) → answered (ticked: not sent, then sent) → the designer has it (a `wait` printed it) → applied (its board changed); any ask can be reopened. An ask whose round was cleared is «cleared»: neither open nor answered.
 
 **Clearing**:
 Moving a finished round's file to the Trash, by `vellum clear` or by hand. A round stays while it holds a reply the designer was not given, or an open ask with replies.
@@ -160,7 +160,7 @@ A comment with a word or an act of dima's that no handover carried and no agent 
 _Avoid_: unread, pending
 
 **Standing**:
-Where dima's last word on a comment is, in a word or two on its row: not sent; sent, not read yet; the designer has it; clio is on it; waiting for clio. Nothing stands there once it is his turn.
+Where dima's last word on a comment is, in a word or two on its row: not sent; sent, not read yet, or on a drawing not read yet; the designer has it; read by clio; clio is on it; waiting for clio. On one that asks «ticked» or «replay» stands before it, or «not ticked». Nothing stands there once it is his turn.
 _Avoid_: state, status
 
 **Listening**:

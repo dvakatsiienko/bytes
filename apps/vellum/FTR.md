@@ -267,7 +267,8 @@
   - and many bubbles stand side by side, each opened by one click with the view unmoved; a board zoomed far out shows their count
   - and words typed when the server is down go by themselves once it is back; words in a line whose page went away are kept, said beside the asks too, and saved by one press; none is saved twice
   - and with one comment open in two tabs, the words are the tab's he types them in: the other saves none of them when it goes elsewhere or is closed, and they stand under «typed and not saved» once that tab is gone
-  - decision: no button saves a comment, the line does as he leaves it; «send 1 comment» in the bar is for the designer alone (dima, 2026-11-22: «I want to leave a large amount of comments everywhere randomly»)
+  - and no button saves it; «send 1 comment» in the bar gives it to the designer
+  - decision: no send button (dima, 2026-11-22: «I want to leave a large amount of comments everywhere randomly»)
 - ✅ the comment list
   - given comments on a job
   - when dima opens `/<job>/comments`, or one by its link `/<job>/comment/<n>`
@@ -276,7 +277,7 @@
   - and `r` resolves the open one
   - and after Enter on an answer to one that waited for him, or a resolve, the next one that waits for him opens by itself
   - and one an agent resolved stays until he opened it and left it, or pressed «seen all»; the resolved ones show again on demand
-  - and one with a word of his says where that is, in a word or two: not sent; sent, not read yet; the designer has it; clio is on it; waiting for clio
+  - and one with a word of his says where that is, in a word or two: not sent; sent, not read yet, or on a drawing not read yet; the designer has it; read by clio; clio is on it; waiting for clio; and not saved yet, while the server has not got it. On one that asks «ticked» or «replay» stands before it, or «not ticked» with words of his alone
   - and a comment begins with its topic, the words that opened it, in the largest letters of the list, three lines of them until it is open; its number stands in its mark, drawn as on the board, and on a canvas it is the same
   - and what it is on stands last, small, as the link to it: the element as he would name it, «reset button in footer», its board, «moved» or «gone», and where his word is; a name too long loses its middle on screen, and is copied and read aloud whole
   - decision: the number in the mark and the mark in the first line, so nothing stands empty under it; no line of help under the answer; tick and replay side by side under the line, one look, the tick lit only when its tap sends the round (dima, 2026-12-23)
@@ -681,7 +682,7 @@
   - when he presses the send button, or the last tick sends the round
   - then `vellum wait` prints each of them whole beside the answers, as it was when he sent it, once, and names the ones another agent resolved meanwhile
   - and a second `wait` started beside one that still runs prints a comment both handovers took once, with the newest
-  - and one line of the designer's block names the comments another agent answered or resolved since; his answer to the designer's own question stays «not sent» and goes whole, whoever spoke after it, and no other agent can claim it
+  - and two lines of the designer's block name the comments another agent resolved since, and those it answered, which wait for dima now; his answer to the designer's own question stays «not sent» and goes whole, whoever spoke after it, and no other agent can claim it
   - and with no open ask the button sends the comments alone, is solid and says «send 3 comments», and the tab counts them; before the press it says how many are not sent; one an agent answered or resolved first is not counted until he speaks again
   - decision: only his press or the last tick sends, an agent that lists them sends nothing (clio, 2026-12-22)
 - ✅ any agent reads and answers the comments
