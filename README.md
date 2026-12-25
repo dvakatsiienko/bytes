@@ -131,3 +131,7 @@ bun install
 bun run dev:trophy-sys   # or any dev:<app>
 bun run badges:sync      # redraw the badges above
 ```
+
+## ⚖️ licence
+
+[MIT](LICENSE), except **speak**: [GPL-3.0](apps/speak/LICENSE), © 2026 Dima Vakatsiienko.
