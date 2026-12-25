@@ -317,3 +317,19 @@ it('takes a drawing for a renamed one by its words, never by the arrows that eve
   expect(isAkin(shop, three('list', 'cart', 'thanks'))).toBe(true);
   expect(isAkin(shop, three('wake', 'eat', 'sleep'))).toBe(false);
 });
+
+it('takes a drawing for a renamed one by its words, never by the arrows that every drawing has', () => {
+  const three = (...words: string[]) =>
+    drawn(
+      ...words.map(
+        (text, index) =>
+          `"b${ index + 1 }": {"at":[${ index * 300 },0],"size":[240,72],"text":"${ text }"},`,
+      ),
+      '"a1": {"from":"b1","to":"b2"},',
+      '"a2": {"from":"b2","to":"b3"},',
+      '"a3": {"from":"b3","to":"b1"},',
+    );
+  const shop = three('list', 'cart', 'pay');
+  expect(isAkin(shop, three('list', 'cart', 'thanks'))).toBe(true);
+  expect(isAkin(shop, three('wake', 'eat', 'sleep'))).toBe(false);
+});
