@@ -85,6 +85,8 @@ export const Header = (props: HeaderProps) => {
         </PopoverTrigger>
         <PopoverContent
           align = 'end'
+          // clear of the header's 23 px round end: the right inward corner needs its straight edge to curve into
+          alignOffset = { 34 }
           aria-label = 'settings'
           className = { `dark float w-auto gap-0 overflow-visible rounded-[16px] rounded-t-none border border-t-0 border-pill-line bg-pill p-3 text-pill-ink ring-0 ${ inwardCornersClass }` }
           // the trigger sits 7 px above the header's outer edge; 6 lays the popover over the header's 1 px bottom border, so
@@ -125,9 +127,9 @@ const capClass =
 
 // the popover hangs off the header's lower edge: two 16 px corners curve inward where they meet. each is 17 px square
 // over the popover's own side border, and draws that border's 1 px line round its curve into the header's bottom
-// border, so the edge runs as one line
+// border, so the edge runs as one line. a narrow window has no straight edge left for them, so they go
 const inwardCornersClass =
-  'relative before:pointer-events-none before:absolute before:top-0 before:-left-[17px] before:size-[17px] before:bg-[radial-gradient(circle_at_0_100%,transparent_16px,var(--color-pill-line)_16.5px,var(--color-pill-line)_17px,transparent_17.5px),radial-gradient(circle_at_0_100%,transparent_16px,var(--color-pill)_16.5px)] after:pointer-events-none after:absolute after:top-0 after:-right-[17px] after:size-[17px] after:bg-[radial-gradient(circle_at_100%_100%,transparent_16px,var(--color-pill-line)_16.5px,var(--color-pill-line)_17px,transparent_17.5px),radial-gradient(circle_at_100%_100%,transparent_16px,var(--color-pill)_16.5px)]';
+  'relative max-[599px]:before:hidden max-[599px]:after:hidden before:pointer-events-none before:absolute before:top-0 before:-left-[17px] before:size-[17px] before:bg-[radial-gradient(circle_at_0_100%,transparent_16px,var(--color-pill-line)_16.5px,var(--color-pill-line)_17px,transparent_17.5px),radial-gradient(circle_at_0_100%,transparent_16px,var(--color-pill)_16.5px)] after:pointer-events-none after:absolute after:top-0 after:-right-[17px] after:size-[17px] after:bg-[radial-gradient(circle_at_100%_100%,transparent_16px,var(--color-pill-line)_16.5px,var(--color-pill-line)_17px,transparent_17.5px),radial-gradient(circle_at_100%_100%,transparent_16px,var(--color-pill)_16.5px)]';
 
 export const pillButtonClass =
   'h-8 rounded-full border border-pill-line px-3.5 text-sm text-pill-ink hover:bg-pill-hover disabled:opacity-50';
