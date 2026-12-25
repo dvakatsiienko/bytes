@@ -422,13 +422,8 @@
 }
 /* a tool is in his hand: the press draws, whatever lies there */
 .drawing[data-tool]
-  :is(
-    .react-flow__pane,
-    .react-flow__node,
-    .react-flow__edge,
-    [data-id],
-    span
-  ) {
+  :is(.react-flow__pane, .react-flow__node, .react-flow__edge, [data-id], span),
+.drawing[data-tool] .react-flow__pane::before {
   cursor: crosshair;
 }
 .drawing[data-in-hand],
