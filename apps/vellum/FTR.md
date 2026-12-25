@@ -4,6 +4,7 @@
 - given/when/then lines are sixth sense's exit lines
 - makes: lines name what a feature leaves behind — a file, a take, a clipboard item
 - decision: lines record a choice and its reason
+- held against the app on 2026-12-25, not proven whole: walked twice, from «typed words are never lost» up to «his own pictures with his words», and from «what went comes back» to the end; the rest once. the second walk found 27 more wrong lines in 302
 
 ## / — the loupe: the boards and the ask panel
 
