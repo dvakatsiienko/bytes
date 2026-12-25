@@ -130,12 +130,21 @@ it.each([ 'a.right 25 -> b', 'b ..> a.right 25%: asks' ])(
 );
 
 it.each([
-  [ 'the one whose words it says more of', 'asks more', [ 'asks more', 'hears' ]],
+  [
+    'both, when it says as many as there are',
+    'queries\nb91 -> b92: listens',
+    [ 'queries', 'listens' ],
+  ],
   [ 'none of two that say something else', 'pays', [ 'asks', 'hears', 'pays' ]],
   [
-    'only the one it names, beside a new one',
-    'asks\nb91 -> b92: pays',
-    [ 'asks', 'hears', 'pays' ],
+    'the other one, beside the one it names',
+    'hears\nb91 -> b92: pays',
+    [ 'pays', 'hears' ],
+  ],
+  [
+    'both and one more',
+    'queries\nb91 -> b92: listens\nb91 -> b92: pays',
+    [ 'queries', 'listens', 'pays' ],
   ],
 ])('a dig says anew %s', (_, words, all) => {
   const { canvas } = edited(drawn('level l: all'), {
@@ -204,6 +213,22 @@ it('a dig takes the arrow of its own kind first', () => {
     canvas.get('a91'),
     { ...canvas.get('a92'), text: 'asks' },
   ]);
+});
+
+it('a dig that only adds a placed arrow makes room for its words, and moves nothing where no room helps', () => {
+  const { canvas } = edited(drawn('level l: all'), {
+    does: 'dig',
+    draw: 'box a\nbox b',
+    part: 's1',
+  });
+  const dig = (draw: string) =>
+    edited(canvas, { does: 'dig', draw, part: 's1' }).canvas;
+  expect(faultsSeen(dig('b91.right -> b92.left: authentication'))).toEqual([]);
+  const twice = dig('b91.right -> b92.left\nb91.right ..> b92.left');
+  expect(faultsSeen(twice)).toHaveLength(1);
+
+  for (const id of [ 'b91', 'b92' ])
+    expect(twice.get(id)).toEqual(canvas.get(id));
 });
 
 it('one place an end was given stops no tidy and no drawing, and a free arrow goes round it', () => {

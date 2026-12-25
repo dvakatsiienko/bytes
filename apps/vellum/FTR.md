@@ -344,7 +344,7 @@
 - ✅ an agent says where on a part an arrow ends
   - when it writes `b1.right25 -> b2.top` in a parts file, or those two words in `add arrow`, `--from` or `--to`
   - then the file holds the side and how far along it, in percent from the left or the top, `centre` for the true middle, and each printed line says a place only where one is given
-  - and it stands through other words, a move, a tidy and a dig that says the arrow again, which of several is told by its words, then its line; when none of several says anything like it, it is a new one, and all of them stay; an end on another part leaves it behind, and `free a3` gives both ends back to the layout
+  - and it stands through other words, a move, a tidy and a dig that says the arrow again, which of several is told by its words, or by the very places it gives; else it goes onto one with no words, and over other words only when the file says as many arrows between the two as there are: with fewer it is a new one, and the answer names those that stay; an end on another part leaves it behind, and `free a3` gives both ends back to the layout
   - and a place that is none, `b1.middle` or `b1.right140`, is refused by its line with the words that work, «b1.right 25» with how it is written, and an end dima moved meanwhile as «changed since»
   - and a drawing with no such place keeps its file byte for byte; an older vellum says of one with a place that it is newer, and never writes it
 - ✅ nobody goes over what they did not see

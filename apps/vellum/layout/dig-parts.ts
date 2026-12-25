@@ -136,6 +136,16 @@ export const digParts = (
     });
   }
 
+  const isSaidAgain = new Set([ ...said.values() ].map(([ id ]) => id));
+  const arrowsLeft = [ ...next ].flatMap(([ id, part ]) =>
+    isArrow(part) &&
+    canvas.has(id) &&
+    own.has(part.from) &&
+    own.has(part.to) &&
+    !isSaidAgain.has(id)
+      ? [ id ]
+      : [],
+  );
   const fresh = without(group, own);
   const isNew = items.some(({ id }) => !own.has(id));
   const isEmpty = [ ...own ].every((id) => gone.has(id));
@@ -148,6 +158,11 @@ export const digParts = (
     isByPlace(next, one) ||
     (before.has(sayFault(one)) &&
       !(one.is.startsWith('word') && isSaid(one.parts[ 0 ] ?? '')));
+
+  /** one it brings: what comes of a given place too, which only stops nothing */
+  const isOurs = (one: Fault) =>
+    isByPlace(next, one) ? !before.has(sayFault(one)) : !isOld(one);
+  const oursIn = (parts: Parts) => faultsSeen(parts).filter(isOurs);
 
   /** the new parts from this corner of the level on */
   const withNew = (gap: Pair, corner: Pair) => {
@@ -167,20 +182,18 @@ export const digParts = (
     return new Map([ ...next, ...partsAt(moved) ]);
   };
   let laid: Parts = next;
+  const bad = isNew || isLaid ? [] : oursIn(next);
   if (isNew && isEmpty) {
     const best = inBestGaps(
       (gap) => ({ canvas: withNew(gap, [ MARGIN, TITLE ]) }),
-      {
-        isOurs: (one) =>
-          isByPlace(next, one) ? !before.has(sayFault(one)) : !isOld(one),
-      },
+      { isOurs },
     );
     if ('faults' in best)
       return {
         refused: `${ level } can't be laid out well: ${ best.faults.map((one) => sayFault(one, called)).join('; ') }`,
       };
     laid = best.laid.canvas;
-  } else if (isNew || isLaid || faultsSeen(next).some((one) => !isOld(one))) {
+  } else if (isNew || isLaid || bad.length > 0) {
     const under = Math.max(
       TITLE,
       ...[ ...next.values() ].flatMap((part) =>
@@ -209,17 +222,27 @@ export const digParts = (
       isOld,
       isSaid,
     });
-    if ('refused' in tidied) return tidied;
-    laid = tidied.canvas;
+    // nothing moves for a given place that no room mends
+    const isMendedBy = (parts: Parts) =>
+      bad.length === 0 ||
+      !bad.every((one) => isByPlace(next, one)) ||
+      oursIn(parts).length < bad.length;
+    if ('refused' in tidied) {
+      if (bad.length === 0 || bad.some((one) => !isByPlace(next, one)))
+        return tidied;
+    } else if (isMendedBy(tidied.canvas)) laid = tidied.canvas;
   }
   const full = sayFull(laid, called, canvas);
   if (full !== undefined) return { refused: full };
 
   return {
     canvas: laid,
-    left:   [ ...own ].filter(
-      (id) => !gone.has(id) && !items.some((item) => item.id === id),
-    ),
+    left:   [
+      ...[ ...own ].filter(
+        (id) => !gone.has(id) && !items.some((item) => item.id === id),
+      ),
+      ...arrowsLeft,
+    ],
     made: items.flatMap(({ id, name }) => (own.has(id) ? [] : [{ id, name }])),
   };
 };
@@ -297,9 +320,12 @@ export type Dug =
     }
   | { refused: string };
 
-/** which arrow of the drawing each one of the file is */
+/**
+ * Which arrow of the drawing each one of the file is, among those between the same two parts: the one with its words, or with the very places
+ * it gives, else one that has no words to lose. Words are written over only when the file says as many arrows as there are; with fewer nobody knows which was meant, so it is a new one.
+ */
 const sameArrows = (
-  arrows: readonly (readonly [id: string, arrow: Arrow])[],
+  arrows: readonly Named[],
   canvas: Parts,
 ): ReadonlyMap<string, Named> => {
   const endsOf = ({ from, to }: Arrow) => `${ from } ${ to }`;
@@ -315,22 +341,31 @@ const sameArrows = (
     const olds = ran.get(ends) ?? [];
     const taken = new Set<string>();
     const pairs = asked
-      .flatMap(([ id, arrow ]) =>
-        olds.map((old) => ({ alike: alikeOf(arrow, old[ 1 ]), id, old })),
-      )
-      .toSorted((one, other) => {
-        const at = one.alike.findIndex(
-          (by, index) => by !== other.alike[ index ],
-        );
+      .flatMap(([ id, one ]) => {
+        const at = placesOf(one);
+        const there = olds.filter(([ , old ]) => at && placesOf(old) === at);
 
-        return at < 0 ? 0 : (other.alike[ at ] ?? 0) - (one.alike[ at ] ?? 0);
-      });
+        return olds.map((old) => {
+          const hasWords = (one.text ?? '') === (old[ 1 ].text ?? '');
+          const isPlaced = there.length === 1 && there[ 0 ] === old;
 
-    for (const { alike, id, old } of pairs) {
+          return {
+            id,
+            isSafe: hasWords || isPlaced || !old[ 1 ].text,
+            old,
+            // the surest first
+            rank:
+              4 * Number(hasWords) +
+              2 * Number(isPlaced) +
+              Number(one.line === old[ 1 ].line),
+          };
+        });
+      })
+      .toSorted((one, other) => other.rank - one.rank);
+
+    for (const { id, isSafe, old } of pairs) {
       if (said.has(id) || taken.has(old[ 0 ])) continue;
-      const [ words, noWords ] = alike;
-      // one alone may get other words; among several nobody knows which was meant, so theirs stay and this is a new one
-      if (!words && !noWords && pairs.length > 1) continue;
+      if (!isSafe && asked.length < olds.length) continue;
       said.set(id, old);
       taken.add(old[ 0 ]);
     }
@@ -338,29 +373,6 @@ const sameArrows = (
 
   return said;
 };
-/** how sure it is that the one of the file is that one, the surest first: its words, then that no words get lost, its line, its places */
-const alikeOf = (one: Arrow, old: Arrow) =>
-  [
-    likeWords(one.text ?? '', old.text ?? ''),
-    Number(!old.text),
-    Number(one.line === old.line),
-    Number(one.fromAt === old.fromAt && one.toAt === old.toAt),
-  ] as const;
-/** 1 for the same words, 0 for others; between them the share of the letter pairs both have */
-const likeWords = (one: string, other: string) => {
-  if (one === other) return 1;
-  const [ mine, its ] = [ pairsIn(one), pairsIn(other) ];
-  const both = [ ...mine ].filter((two) => its.has(two)).length;
-  const share = (2 * both) / (mine.size + its.size || 1);
-
-  return share < ALIKE ? 0 : Math.min(share, 0.99);
-};
-const pairsIn = (text: string) =>
-  new Set(
-    Array.from(
-      text.toLowerCase().slice(1),
-      (letter, index) => `${ text.toLowerCase()[ index ] }${ letter }`,
-    ),
-  );
-const ALIKE = 0.3;
+const placesOf = ({ fromAt, toAt }: Arrow) =>
+  fromAt || toAt ? JSON.stringify([ fromAt, toAt ]) : '';
 type Named = readonly [id: string, arrow: Arrow];
