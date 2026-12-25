@@ -27,7 +27,7 @@ import {
   isPlaced,
   kindOf,
 } from '../../wire/index.ts';
-import { setFor } from '@/canvas/arrow-ends.ts';
+import { isEndInside, setFor } from '@/canvas/arrow-ends.ts';
 import type { HeldEnd } from '@/canvas/arrow-ends.ts';
 import { AwakeSheet, BoardBar, sheetOf, useAwake } from '@/canvas/awake';
 import {
@@ -524,13 +524,18 @@ export const Drawing = (props: DrawingProps) => {
     if (says) setNote({ of: held.id, says });
     setPut({});
   };
-  const handleEnd = (put: HeldEnd) => {
+  const handleEnd = (put: HeldEnd, isLeft = false) => {
     const { id, place, taken, why } = put;
     const arrow = file.get(id);
     if (!arrow || !isArrow(arrow)) return;
-    pick(id, true);
+    if (!isLeft) pick(id, true);
     if (isComing(taken)) return setNote({ of: id, says: PART_NOT_SAVED });
-    const set = setFor(arrow, put);
+    if (place && isEndInside(arrow, drawn, put))
+      return setNote({
+        of:   id,
+        says: `back where it was: it ends in there, on ${ nameOf(file, arrow[ put.end ]) }`,
+      });
+    const set = setFor(arrow, drawn, put);
     if (set)
       editDrawing(name, { does: 'change', part: id, set }, { hold: endWith() });
     if (why) setNote({ of: id, says: why });

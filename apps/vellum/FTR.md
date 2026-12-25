@@ -402,6 +402,7 @@
 - ✅ what reads badly is named
   - when an agent runs `vellum canvas <name> check`
   - then each fault stands in a line with its parts, «a1 runs behind b4», «the words of b3 are cut», and a sound drawing says that nothing reads badly
+  - and two arrows that lie on each other by the places their ends were given are named too, and stop no tidy and no drawing
   - and the answer to a single edit names what reads badly round the part, and what the edit made worse anywhere; the edit is saved all the same
 - ✅ a drawing begins with the whole, and goes deeper where he asks
   - makes: a section that is a level, `level` in a parts file or `--level yes`; the file holds it closed
@@ -497,8 +498,9 @@
   - then the part it would take has a ring, a dot stands on the very point, and the end stays there however the parts move and grow
   - and with `⇧` held it keeps to the nearest of five, shown as dots: the middle of each side and the part's own
   - and let go further inside a part the end is free: vellum picks the place, and a line says so; over the desk or on the arrow's other part it goes back, and a line says why
-  - and an arrow he draws takes such a place too, where the drag begins or ends near an outline, or with `⇧`
-  - and by keys `tab` goes from the picked arrow to its start, then its end, then on; there an arrow key puts it on the next part that way, `⌥` with one goes along the outline, `⌥⇧` with one to the next of the five; `⏎` or going on keeps it, `esc` puts it back, `⌥⌫` frees it; each time a screen reader hears which end it is, on which part and side
+  - and an arrow he draws takes such a place too, where the drag begins or ends near an outline, or with `⇧`; far out a small part still has an inside, where an end is free
+  - and an end in a closed level stays on its part in there, with its place, till he takes it to another part; a line says so
+  - and by keys `tab` goes from the picked arrow to its start, then its end, then on; there an arrow key puts it on the next part that way, `⌥` with one goes along the outline, `⌥⇧` with one to the next of the five; `⏎`, going on, back or a reload keeps it, `esc` puts it back, `⌥⌫` frees it; each time a screen reader hears which end it is, on which part and side
 - ⬜ he picks the kind of an arrow, and draws a plain line
   - makes: one edit by dima a press: one way, both ways, a line with no head, or dashed
   - given an arrow is picked

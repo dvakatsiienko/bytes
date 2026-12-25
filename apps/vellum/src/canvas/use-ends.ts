@@ -93,6 +93,10 @@ export const useEnds = ({ drawing, drawn, onPut, picked, toCanvas }: Given) => {
     letGo();
     goTo(undefined);
   });
+  // the drawing goes for another place of the page: he is not led back to the arrow
+  const leaveNow = useEffectEvent(() => {
+    if (byKeys && held) onPut(held, true);
+  });
   const stickNow = useEffectEvent((isSticky: boolean) => {
     const grip = gripRef.current;
     if (!grip || grip.isSticky === isSticky) return;
@@ -107,13 +111,16 @@ export const useEnds = ({ drawing, drawn, onPut, picked, toCanvas }: Given) => {
       if (event.key === 'Shift') stickNow(event.type === 'keydown');
     };
     window.addEventListener('blur', handleBlur);
+    window.addEventListener('pagehide', handleBlur);
     window.addEventListener('keydown', handleKey, true);
     window.addEventListener('keyup', handleKey, true);
 
     return () => {
       window.removeEventListener('blur', handleBlur);
+      window.removeEventListener('pagehide', handleBlur);
       window.removeEventListener('keydown', handleKey, true);
       window.removeEventListener('keyup', handleKey, true);
+      leaveNow();
     };
   }, []);
 
@@ -200,7 +207,8 @@ interface Grip {
 interface Given {
   drawing:  number;
   drawn:    Drawn;
-  onPut:    (held: HeldEnd) => void;
+  /** `isLeft`: he is somewhere else by now */
+  onPut:    (held: HeldEnd, isLeft?: boolean) => void;
   /** the arrow whose two grips are there to be taken */
   picked:   string | undefined;
   /** a place in the window, on the canvas */

@@ -125,11 +125,19 @@ export const digParts = (
   const ran = [ ...next ].filter(([ , part ]) => isArrow(part));
 
   for (const [ id, arrow ] of arrows) {
-    const same = ran.findIndex(
+    const twins = ran.filter(
       ([ , part ]) =>
         isArrow(part) && part.from === arrow.from && part.to === arrow.to,
     );
-    const [ old ] = same < 0 ? [] : ran.splice(same, 1);
+    // of several between the two parts, the one with the places it names
+    const old =
+      twins.find(
+        ([ , part ]) =>
+          isArrow(part) &&
+          part.fromAt === arrow.fromAt &&
+          part.toAt === arrow.toAt,
+      ) ?? twins[ 0 ];
+    if (old) ran.splice(ran.indexOf(old), 1);
 
     // its ends stay where they were put, unless the file says otherwise
     const { fromAt, toAt } = (old?.[ 1 ] ?? {}) as Partial<Arrow>;
@@ -149,8 +157,9 @@ export const digParts = (
     lookOf(next.get(id)) !== lookOf(canvas.get(id));
   // words that are too long are this dig's when it said them
   const isOld = (one: Fault) =>
-    before.has(sayFault(one)) &&
-    !(one.is.startsWith('word') && isSaid(one.parts[ 0 ] ?? ''));
+    one.is === 'by their places' ||
+    (before.has(sayFault(one)) &&
+      !(one.is.startsWith('word') && isSaid(one.parts[ 0 ] ?? '')));
 
   /** the new parts from this corner of the level on */
   const withNew = (gap: Pair, corner: Pair) => {

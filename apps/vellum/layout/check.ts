@@ -9,6 +9,7 @@ import {
   edgesOf,
   isAlong,
   isOn,
+  isOneSide,
   linesIn,
   routesOf,
   titleOf,
@@ -65,6 +66,10 @@ export const faultsOf = (
   ];
 };
 
+/** a hand or an agent chose both places, so it is told and stops no layout, as an arrow whose end is gone */
+export const isChosen = ({ is }: Fault) =>
+  is === 'by their places' || is === 'with no end';
+
 /** a fault as a person says it; `called` turns an id into the name the reader knows */
 export const sayFault = ({ is, parts }: Fault, called = (id: string) => id) => {
   const [ one = '', other = '' ] = parts.map(called);
@@ -72,6 +77,7 @@ export const sayFault = ({ is, parts }: Fault, called = (id: string) => id) => {
   return {
     'behind a part':      `${ one } runs behind ${ other }`,
     'on another arrow':   `${ one } lies on ${ other }`,
+    'by their places':    `${ one } and ${ other } lie on each other, by the places their ends were given`,
     'on each other':      `${ one } and ${ other } lie on each other`,
     'on a section':       `${ one } lies on ${ other } and is not in it`,
     'out of its section': `${ one } sticks out of ${ other }`,
@@ -184,11 +190,19 @@ const arrowFaults = (
           .filter(
             (other) =>
               !areFork(other.arrow, arrow) &&
-              pieces.some((piece) =>
-                other.pieces.some((one) => isAlong(piece, one)),
-              ),
+              !isOneSide(other.arrow, arrow) &&
+              liesOn(pieces, other.pieces),
           )
           .map((other) => fault('on another arrow', id, other.id)),
+        // of many by their places each is named once
+        ...runs
+          .slice(0, index)
+          .filter(
+            (other) =>
+              isOneSide(other.arrow, arrow) && liesOn(pieces, other.pieces),
+          )
+          .slice(0, 1)
+          .map((other) => fault('by their places', other.id, id)),
         ...(isApart && pieces.reduce((sum, { h, w }) => sum + h + w, 0) < SEEN
           ? [ fault('too short', id) ]
           : []),
@@ -200,6 +214,8 @@ const arrowFaults = (
     }),
   ];
 };
+const liesOn = (one: readonly Rect[], other: readonly Rect[]) =>
+  one.some((piece) => other.some((its) => isAlong(piece, its)));
 /** a shorter arrow is all head */
 const SEEN = 24;
 
@@ -225,6 +241,7 @@ export interface Fault {
     | 'behind a part'
     | 'on a section'
     | 'on another arrow'
+    | 'by their places'
     | 'on each other'
     | 'out of its section'
     | 'over a title'

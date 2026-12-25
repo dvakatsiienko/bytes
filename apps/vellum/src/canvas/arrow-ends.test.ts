@@ -39,7 +39,7 @@ const hold = (x: number, y: number, more: Partial<EndInHand> = {}) => {
   });
   if (!held) throw new Error('nothing in his hand');
 
-  return { held, set: setFor(ARROW, held) };
+  return { held, set: setFor(ARROW, drawn, held) };
 };
 
 it.each([
@@ -92,9 +92,28 @@ it('goes with his mouse, says why it goes back, and shows five points while ⇧ 
   ]);
 });
 
+it('an end in a closed level stays on its part there, with its place, whatever he does to it on the level', () => {
+  const inside: Arrow = { from: 'b1', to: 'b4', toAt: 'left 20' };
+  const closed = drawnWith(new Map(FILE).set('a1', inside), new Set());
+  const put = (x: number, y: number) => {
+    const held = heldEnd(closed, {
+      at:       { x, y },
+      end:      'to',
+      id:       'a1',
+      isSticky: false,
+      px:       1,
+    });
+
+    return held && [ held.taken, setFor(inside, closed, held) ];
+  };
+  expect(put(100, 336)).toEqual([ 's1', undefined ]);
+  expect(put(100, 299)).toEqual([ 's1', undefined ]);
+  expect(put(450, 303)).toEqual([ 'b3', { to: 'b3', toAt: 'top 25' }]);
+});
+
 it('takes the other end alike, and nothing once the arrow is gone', () => {
   const { held } = hold(103, 310, { end: 'from' });
-  expect(setFor(ARROW, held)).toEqual({ from: 's1', fromAt: null });
+  expect(setFor(ARROW, drawn, held)).toEqual({ from: 's1', fromAt: null });
   const without = drawnWith(
     new Map([ ...FILE ].filter(([ id ]) => id !== 'a1')),
     new Set(),

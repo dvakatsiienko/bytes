@@ -96,12 +96,30 @@ const endedOn = (
   place: EndPlace | undefined,
 ): Arrow => ({ ...arrow, [ end ]: part, [ `${ end }At` ]: place });
 
+/** it ends on a part in this closed level, and keeps its place there for when that is open */
+export const isEndInside = (
+  arrow: Arrow,
+  { parts }: Drawn,
+  { end, id, taken }: Pick<HeldEnd, 'end' | 'id' | 'taken'>,
+) => {
+  const seen = parts.get(id);
+
+  return (
+    seen !== undefined &&
+    isArrow(seen) &&
+    seen[ end ] === taken &&
+    arrow[ end ] !== taken
+  );
+};
+
 /** what of the arrow in the file is another one with that end; none when it is as it was */
 export const setFor = (
   arrow: Arrow,
-  { end, place, taken }: Pick<HeldEnd, 'end' | 'place' | 'taken'>,
+  drawn: Drawn,
+  put: Pick<HeldEnd, 'end' | 'id' | 'place' | 'taken'>,
 ): EndSet | undefined => {
-  if (taken === undefined) return undefined;
+  const { end, place, taken } = put;
+  if (taken === undefined || isEndInside(arrow, drawn, put)) return undefined;
   const isThere = arrow[ end ] === taken;
   const its = end === 'from' ? arrow.fromAt : arrow.toAt;
   if (isThere && its === place) return undefined;

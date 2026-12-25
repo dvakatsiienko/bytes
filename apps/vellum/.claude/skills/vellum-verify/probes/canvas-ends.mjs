@@ -15,7 +15,8 @@ if (!port || ![ 'drawn', 'keys', 'kinds', 'others', 'places' ].includes(part)) {
   process.exit(2);
 }
 const room = await openHandRoom(port, `ends-${ part }`);
-const { ab, check, edit, filed, hand, hisEdits, id, open, settled } = room;
+const { ab, call, check, edit, filed, hand, hisEdits, id, open, settled } =
+  room;
 const [ COMMAND, SHIFT ] = [ 4, 8 ];
 const [ you, ok, note, shop, list, cart, store ] = [
   'where you are now',
@@ -491,6 +492,74 @@ const keys = async () => {
     past.isOn === undefined && focus,
     { focus, past },
   );
+
+  // gone from the page, or from the arrow, with an end that waits
+  await open(`/${ arrow }`);
+  await press('Tab');
+  await press('ArrowDown', BOTH);
+  await hand.js(() => location.reload());
+  await room.rest(300);
+  await open();
+  const reloaded = await arrowNow();
+  const pressOn = async (at) => {
+    await hand.down(at);
+    await hand.up();
+    await settled();
+  };
+  const onLine = () =>
+    hand.js((which) => {
+      const path = document.querySelector(
+        `.react-flow__edge[data-id="${ which }"] path.arrow`,
+      );
+      const { x, y } = path
+        .getPointAtLength(path.getTotalLength() * 0.3)
+        .matrixTransform(path.getScreenCTM());
+
+      return [ x, y ];
+    }, arrow);
+  await pressOn(await onLine());
+  await press('Tab');
+  await press('ArrowLeft', BOTH);
+  await hand.js(() => history.back());
+  await room.rest(400);
+  const wentBack = await arrowNow();
+  check(
+    'an end that waits is kept when he loads the page anew, and when he goes back in the browser',
+    reloaded.fromAt === 'bottom 50' && wentBack.fromAt === 'left 50',
+    { reloaded, wentBack },
+  );
+
+  // on a closed level its end is the part in there; the picked arrow opened it
+  const inside = { to: id('number one'), toAt: 'left 30' };
+  await open(`/${ arrow }`);
+  await call('/map/edit', {
+    by:   'dima',
+    does: 'change',
+    id:   'inside',
+    part: arrow,
+    set:  inside,
+  });
+  await settled();
+  await press('x', 8);
+  await settled();
+  await pressOn(await onLine());
+  const count = hisEdits();
+  await press('Tab');
+  const onLevel = await press('Tab');
+  await press('Backspace', ALT);
+  await press('ArrowRight', ALT);
+  const told = await press('Enter');
+  await settled();
+  const still = await arrowNow();
+  check(
+    'an end in a closed level stays on its part there, with its place, and a line says so',
+    onLevel.heard.includes(`on ${ store }`) &&
+      still.to === inside.to &&
+      still.toAt === inside.toAt &&
+      hisEdits() === count &&
+      told.says.includes(`it ends in there, on ${ inside.to }`),
+    { onLevel, still, told },
+  );
 };
 
 const kinds = async () => {
@@ -626,6 +695,18 @@ const kinds = async () => {
     { byKeys, inside: inside.focus, out, walked: walked.focus },
   );
   await step();
+  await press('.');
+  await press('r');
+  const taken = await hand.js(() => [
+    document.querySelector('[data-panel]') === null,
+    document.activeElement?.matches('[data-drawing]'),
+  ]);
+  check(
+    'a tool taken by its letter from in there takes the panel away, and the keys are the drawing’s',
+    taken.join() === 'true,true',
+    taken,
+  );
+  await press('Escape');
   const misses = [];
 
   for (const [ w, h ] of [

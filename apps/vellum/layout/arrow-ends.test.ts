@@ -2,10 +2,12 @@ import { expect, it } from 'vitest';
 
 import { readCanvas, textOf } from '../server/canvas/canvas-file.ts';
 import type { CanvasPart } from '../wire/index.ts';
+import { roundnessOf } from './arrow-places.ts';
+import { sayFault } from './check.ts';
 import { drawParts } from './draw-parts.ts';
 import { applyEdit, applyUndo } from './edit.ts';
 import type { NewWork } from './edit.ts';
-import { seenWith } from './levels.ts';
+import { faultsSeen, seenWith } from './levels.ts';
 import { partLine } from './part-line.ts';
 
 const FILE = `level store: the store
@@ -112,6 +114,59 @@ it('keeps the places through words, a move, a tidy and a dig, and frees one arro
     toAt: 'top 20',
   });
   expect(seenIn(join(led.canvas, {}))).not.toHaveProperty('toAt');
+});
+
+it('names arrows that lie on each other from one given point, and lays them out all the same', () => {
+  const canvas = drawn(`box one
+next
+box two
+box three
+box four
+one -> two.left
+three -> two.left
+four ..> two.left`);
+  const says = () => faultsSeen(canvas).map((one) => sayFault(one));
+  expect(says()).toEqual([
+    'a1 and a2 lie on each other, by the places their ends were given',
+    'a1 and a3 lie on each other, by the places their ends were given',
+  ]);
+  expect(endsIn(edited(canvas, { does: 'tidy' }).canvas)).toEqual(
+    endsIn(canvas),
+  );
+  // there and back between the same two points
+  const both = drawn(
+    'box one\nbox two\none.right -> two.left\ntwo.left -> one.right',
+  );
+  expect(endsIn(edited(both, { does: 'tidy' }).canvas)).toEqual(endsIn(both));
+});
+
+it('a dig that says one of two arrows between the same parts finds it by its places', () => {
+  const canvas = drawn(`level store: the store
+  box in
+  box by
+  in.top -> by.top: asks
+  in.bottom -> by.bottom: hears`);
+  const again = (draw: string) =>
+    endsIn(edited(canvas, { does: 'dig', draw, part: 's1' }).canvas);
+  expect(again('b1.bottom -> b2.bottom: hears it')).toEqual([
+    'b1.top → b2.top "asks"',
+    'b1.bottom → b2.bottom "hears it"',
+  ]);
+  expect(
+    again('b1.bottom -> b2.bottom: hears\nb1.top -> b2.top: asks'),
+  ).toEqual(endsIn(canvas));
+});
+
+it('meets the corner of a level as it is drawn: rounder once it is open', () => {
+  const closed = drawn('level store: the store');
+  const open = edited(closed, {
+    does: 'dig',
+    draw: 'box in',
+    part: 's1',
+  }).canvas;
+  expect([ roundnessOf(closed, 's1'), roundnessOf(open, 's1') ]).toEqual([
+    14, 22,
+  ]);
 });
 
 it('leaves the place of an end behind with its part', () => {

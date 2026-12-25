@@ -1,4 +1,5 @@
 import type { CanvasPart } from '../wire/index.ts';
+import { isChosen } from './check.ts';
 import type { Fault } from './check.ts';
 import { faultsSeen } from './levels.ts';
 import { GAPS } from './place-parts.ts';
@@ -38,9 +39,7 @@ export const inBestGaps = <Laid extends { canvas: Parts }>(
       routes = routesOf(seen);
 
       return routes;
-    })
-      // an arrow whose end is gone says nothing about places
-      .filter((one) => one.is !== 'with no end' && isOurs(one, laid));
+    }).filter((one) => !isChosen(one) && isOurs(one, laid));
     if (found.length > 0) {
       const fresh = found.filter((one) => !isOld(one, laid));
       if (fresh.length === 0) spare ??= laid;

@@ -62,7 +62,7 @@ const after = (keys: string) => {
   }
   const held = heldByKeys(drawn, now);
 
-  return held && setFor(ARROW, held);
+  return held && setFor(ARROW, drawn, held);
 };
 
 it.each([

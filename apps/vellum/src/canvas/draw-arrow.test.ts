@@ -23,6 +23,7 @@ const FILE = new Map<string, CanvasPart>([
   [ 'b3', at(16, 50, 100, 52, { in: 's1' }) ],
   [ 's2', at(800, 400, 240, 72, { level: true, text: 'closed' }) ],
   [ 'b4', at(1064, 400, 120, 72) ],
+  [ 's3', at(0, 1000, 2800, 300, { text: 'a wide section' }) ],
 ]);
 const drawn = drawnWith(FILE, new Set());
 
@@ -55,9 +56,15 @@ it.each([
   [ 'with ⇧ near its middle', 'b4', [ 1130, 440 ], true, 'centre' ],
   [ 'with ⇧ near a side', 'b4', [ 1080, 430 ], true, 'left 50' ],
   [ 'with ⇧ and no part', 'b9', [ 0, 0 ], true, undefined ],
+  [ 'on a wide top, between two percents', 's3', [ 1246, 1000 ], false, 'top 44' ],
 ] as const)(
   'an end let go %s has its place',
   (_, id, [ x, y ], isSticky, place) => {
     expect(placeAt(drawn, id, { x, y }, 8, isSticky)).toBe(place);
   },
 );
+
+it('far out a small part still has an inside, where an end is free', () => {
+  expect(placeAt(drawn, 'b4', { x: 1124, y: 440 }, 40)).toBeUndefined();
+  expect(placeAt(drawn, 'b4', { x: 1124, y: 370 }, 40)).toBe('top 50');
+});

@@ -1,4 +1,5 @@
-import { useMemo } from 'react';
+import { useEffectEvent, useLayoutEffect, useMemo, useRef } from 'react';
+import type { ReactNode } from 'react';
 import { ToggleGroup, ToggleGroupItem } from '@ui/kit/components/toggle-group';
 import { useViewportStore } from '@xyflow/react';
 
@@ -74,12 +75,7 @@ export const PartPanel = (props: PartPanelProps) => {
   });
 
   return (
-    <div
-      data-panel
-      className = 'slab absolute top-0 left-0 z-10 rounded-2xl p-1'
-      style = {{
-        transform: `translate(${ Math.round(at.x) }px, ${ Math.round(at.y) }px)`,
-      }}>
+    <Slab at = { at } onGone = { props.onLeave }>
       <ToggleGroup
         aria-label = 'kind of the arrow'
         spacing = { 1 }
@@ -94,6 +90,32 @@ export const PartPanel = (props: PartPanelProps) => {
         } }>
         { itemListJSX }
       </ToggleGroup>
+    </Slab>
+  );
+};
+
+const Slab = (props: SlabProps) => {
+  const slabRef = useRef<HTMLDivElement>(null);
+  const { at, children } = props;
+  const goneWithFocus = useEffectEvent(props.onGone);
+  // a tool he takes by its letter, or a pan, takes the panel away under his keys
+  useLayoutEffect(() => {
+    const slab = slabRef.current;
+
+    return () => {
+      if (slab?.contains(document.activeElement)) goneWithFocus();
+    };
+  }, []);
+
+  return (
+    <div
+      ref = { slabRef }
+      data-panel
+      className = 'slab absolute top-0 left-0 z-10 rounded-2xl p-1'
+      style = {{
+        transform: `translate(${ Math.round(at.x) }px, ${ Math.round(at.y) }px)`,
+      }}>
+      { children }
     </div>
   );
 };
@@ -160,6 +182,13 @@ const FOOT = 76;
 const FOOT_NARROW = 164;
 const CARD = 336;
 const NARROW = 672;
+
+interface SlabProps {
+  at:       Point;
+  children: ReactNode;
+  /** it went away with the focus in it */
+  onGone:   () => void;
+}
 
 interface PartPanelProps {
   arrow:     Arrow;

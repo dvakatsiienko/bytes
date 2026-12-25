@@ -1,4 +1,4 @@
-import { EDGES, isLevel, kindOf, readPlace } from '../wire/index.ts';
+import { EDGES, isLevel, isPlaced, kindOf, readPlace } from '../wire/index.ts';
 import type { CanvasPart, Edge, EndPlace } from '../wire/index.ts';
 import type { Point, Rect } from './arrows.ts';
 
@@ -17,9 +17,16 @@ export const roundnessOf = (
   if (kind === 'circle') return 'ellipse';
   if (part && 'look' in part && part.look)
     return part.look === 'pill' ? Infinity : 18;
-  if (kind === 'section') return isLevel(part) ? 14 : 22;
+  if (kind === 'section') return isLevel(part) && !isOpen(parts, id) ? 14 : 22;
 
   return ROUND[ kind ];
+};
+/** in what is drawn a closed level holds nothing */
+const isOpen = (parts: ReadonlyMap<string, CanvasPart>, id: string) => {
+  for (const part of parts.values())
+    if (isPlaced(part) && part.in === id) return true;
+
+  return false;
 };
 const ROUND = { arrow: 0, board: 8, box: 14, text: 0 } as const;
 export type Roundness = number | 'ellipse';
@@ -69,7 +76,7 @@ const partOfRay = (
   return (half + Math.sqrt(Math.max(0, half * half - square * rest))) / square;
 };
 
-/** the place on the outline that is nearest to a point, and how far that is; `sticky`: one of the four middles and the true middle alone */
+/** the place on the outline that is nearest to a point, and how far the outline itself is; `sticky`: one of the four middles and the true middle alone */
 export const placeNear = (
   rect: Rect,
   roundness: Roundness,
@@ -90,10 +97,22 @@ export const placeNear = (
       const far = farFrom(at);
       if (far < best.far) best = { at, far, place: `${ edge } ${ share }` };
     }
+  const read = readPlace(best.place);
+  if (isSticky || read.is === 'centre') return best;
+  // a percent of a wide part is many px
+  const beside = BETWEEN.map((by) =>
+    farFrom(
+      outlineAt(rect, roundness, {
+        edge:  read.edge,
+        share: Math.min(100, Math.max(0, read.share + by)),
+      }),
+    ),
+  );
 
-  return best;
+  return { ...best, far: Math.min(best.far, ...beside) };
 };
 const SHARES = Array.from({ length: 101 }, (_, share) => share);
+const BETWEEN = Array.from({ length: 41 }, (_, step) => step / 20 - 1);
 
 /** the point an end is given, if it is on a side */
 export const givenPoint = (end: PlacedEnd): Point | undefined => {
@@ -182,6 +201,7 @@ export const plainWay = (
 const STUBS = [
   [ 20, 8, 0 ],
   [ 10, 4, 100 ],
+  [ 4, 1, 200 ],
 ] as const;
 /** a side is left only for a way so much better: more than the two turns that one px can add */
 const STAYS = 100;

@@ -667,7 +667,7 @@ const edit = async (name: string, verb: string, asked: Asked) => {
       if (part === undefined && also.length === 0) {
         console.log(
           verb === 'free'
-            ? `nothing is pinned in ${ what }`
+            ? `nothing is pinned in ${ what }, and no arrow's end has a place there`
             : verb === 'dig'
               ? `${ what } holds all of it already`
               : `${ what } is tidy already${ verb === 'tidy' && parts ? faultsNear(before, parts, asked.part as string | undefined) : '' }${ his }`,

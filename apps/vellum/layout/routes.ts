@@ -315,6 +315,20 @@ export const areFork = (one: Arrow, other: Arrow) =>
   (one.from === other.from) !== (one.to === other.to) &&
   one.line === other.line;
 
+/** both were given a place on one side of a part, or one of them its centre: no layout can keep them apart there */
+export const isOneSide = (one: Arrow, other: Arrow) =>
+  givenOf(one).some(([ part, side ]) =>
+    givenOf(other).some(
+      ([ its, at ]) =>
+        its === part && (at === side || at === 'centre' || side === 'centre'),
+    ),
+  );
+const givenOf = ({ from, fromAt, to, toAt }: Arrow) =>
+  [
+    [ from, fromAt ],
+    [ to, toAt ],
+  ].flatMap(([ part, place ]) => (place ? [[ part, place.split(' ')[ 0 ] ]] : []));
+
 /** the shortest way with few turns, over the lines that run beside parts; none when the ends are walled in */
 const findWay = (
   desk: Desk,

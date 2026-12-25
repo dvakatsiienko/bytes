@@ -7,7 +7,13 @@ import {
   titleOf,
 } from '../../layout/index.ts';
 import type { Route } from '../../layout/index.ts';
-import { isArrow, kindOf, readPlace, tilesIn } from '../../wire/index.ts';
+import {
+  isArrow,
+  isLevel,
+  kindOf,
+  readPlace,
+  tilesIn,
+} from '../../wire/index.ts';
 import type { Arrow, CanvasPart, EndPlace } from '../../wire/index.ts';
 import { isWithin } from '@/canvas/hand.ts';
 import type { Point } from '@/canvas/place.ts';
@@ -55,7 +61,7 @@ export const endAt = (
 
   return isRoom ? undefined : floor?.id;
 };
-/** the place it takes there: only near an outline, or with ⇧, and none further inside, where the layout picks it */
+/** the place it takes there: only near an outline, or with ⇧, and none further inside, where the layout picks it; a part that is small on the screen has an inside too */
 export const placeAt = (
   { parts, rects }: Drawn,
   id: string,
@@ -66,8 +72,11 @@ export const placeAt = (
   const rect = rects.get(id);
   if (!rect) return undefined;
   const { far, place } = placeNear(rect, roundnessOf(parts, id), at, isSticky);
+  const near = isOver(at, rect)
+    ? Math.min(slack, Math.min(rect.w, rect.h) / 4)
+    : slack;
 
-  return isSticky || far <= slack ? place : undefined;
+  return isSticky || far <= near ? place : undefined;
 };
 /** where on the canvas that place is */
 export const pointIn = (
@@ -147,7 +156,13 @@ export const wayOf = (
     if (mouse?.end === end) continue;
     const [ part, rect ] = [ parts.get(arrow[ end ]), rects.get(arrow[ end ]) ];
     if (!part || !rect || (mouse && isOver(mouse.at, rect))) return undefined;
-    few.set(arrow[ end ], part);
+    // what an open level holds is not among these two, and its corners are a section's
+    few.set(
+      arrow[ end ],
+      isLevel(part) && !tilesIn(parts).has(arrow[ end ])
+        ? { ...part, level: undefined }
+        : part,
+    );
     fewRects.set(arrow[ end ], rect);
   }
   if (mouse) {
