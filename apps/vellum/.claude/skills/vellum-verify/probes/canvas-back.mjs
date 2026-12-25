@@ -113,6 +113,11 @@ try {
   await settled();
   await tap('x');
   const isFree = await until(async () => !(await isOld()), 12);
+  // the new page is there before its drawing is
+  await until(
+    () => hand.js(() => document.querySelector('.react-flow__node') !== null),
+    5,
+  );
   await settled();
   check(
     'it waits while the rest stands aside for a part he put beside an open level, and loads once that is closed',
