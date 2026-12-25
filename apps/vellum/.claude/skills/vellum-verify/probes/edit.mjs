@@ -370,6 +370,12 @@ if (part === 'given') {
       ),
     };
   });
+  // it stands under a long note, which may reach out of the window
+  js(() =>
+    [ ...document.querySelectorAll('aside [data-open] ol button') ]
+      .at(-1)
+      ?.scrollIntoView({ block: 'center' }),
+  );
   await pressButton('edit');
   await rest(300);
   const box = js((sel) => {
