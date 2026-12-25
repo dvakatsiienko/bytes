@@ -3,7 +3,7 @@ import { expect, it } from 'vitest';
 import { EDGES } from '../wire/index.ts';
 import type { CanvasPart, Edge } from '../wire/index.ts';
 import { outlineAt, placeNear } from './arrow-places.ts';
-import { rectsOf, routesAfter, routesOf } from './index.ts';
+import { faultsOf, rectsOf, routesAfter, routesOf, sayFault } from './index.ts';
 
 const SIZE = [ 120, 60 ] as [number, number];
 const drawn = (
@@ -109,6 +109,47 @@ it('goes round what stands between, and keeps its ends', () => {
   expect([ way[ 0 ], way.at(-1) ]).toEqual([
     { x: 120, y: 30 },
     { x: 400, y: 30 },
+  ]);
+});
+
+it.each([
+  [ 'round one corner', [ 160, 30 ], 'right 20', 'top 20', 3 ],
+  [ 'round the other', [ 140, 66 ], 'bottom 0', 'left 20', 3 ],
+] as [string, [number, number], string, string, number][])(
+  'turns no more than it needs where two parts stand near: %s',
+  (_, at, fromAt, toAt, corners) => {
+    expect(wayIn(drawn(at, { fromAt, toAt }))).toHaveLength(corners);
+  },
+);
+
+it.each([ undefined, 'asks' ])(
+  'goes from a section to a part right behind its edge as straight as in his hand, with the words «%s»',
+  (text) => {
+    for (const x of [ 20, 24, 30 ]) {
+      const canvas = new Map<string, CanvasPart>([
+        [ 's1', { at: [ 0, 0 ], size: [ 300, 200 ], text: 'all' }],
+        [ 'b1', { at: [ x, 60 ], in: 's1', size: SIZE, text: 'one' }],
+        [
+          'a1',
+          {
+            from:   's1',
+            fromAt: 'left 50',
+            to:     'b1',
+            toAt:   'left 50',
+            ...(text && { text }),
+          },
+        ],
+      ]);
+      expect(wayIn(canvas)).toEqual(wayIn(canvas, true));
+    }
+  },
+);
+
+it('says so when no way out of a place is left', () => {
+  const canvas = drawn([ 120, 0 ], { fromAt: 'right 50', toAt: 'left 50' });
+  expect(faultsOf(canvas).map((one) => sayFault(one))).toEqual([
+    'a1 runs behind b1',
+    'a1 runs behind b2',
   ]);
 });
 

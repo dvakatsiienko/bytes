@@ -43,9 +43,9 @@ const hold = (x: number, y: number, more: Partial<EndInHand> = {}) => {
 };
 
 it.each([
-  [ 'along the same part', [ 600, 25 ], {}, { toAt: 'right 25' }],
+  [ 'along the same part', [ 600, 25 ], {}, { to: 'b2', toAt: 'right 25' }],
   [ 'where it was', [ 402, 20 ], {}, undefined ],
-  [ 'further inside the same part', [ 500, 50 ], {}, { toAt: null }],
+  [ 'further inside the same part', [ 500, 50 ], {}, { to: 'b2', toAt: null }],
   [ 'on the edge of another', [ 450, 303 ], {}, { to: 'b3', toAt: 'top 25' }],
   [ 'inside another', [ 500, 350 ], {}, { to: 'b3', toAt: null }],
   [
@@ -63,9 +63,12 @@ it.each([
   [ 'on a closed level', [ 100, 299 ], {}, { to: 's1', toAt: 'top 50' }],
   [ 'over the desk', [ 300, 200 ], {}, undefined ],
   [ 'on its other part', [ 100, 50 ], {}, undefined ],
-] as const)('an end let go %s changes just that', (_, [ x, y ], more, set) => {
-  expect(hold(x, y, more).set).toEqual(set);
-});
+] as const)(
+  'an end let go %s changes just that, and a place always says its part',
+  (_, [ x, y ], more, set) => {
+    expect(hold(x, y, more).set).toEqual(set);
+  },
+);
 
 it('goes with his mouse, says why it goes back, and shows five points while ⇧ is down', () => {
   const far = hold(300, 200).held;

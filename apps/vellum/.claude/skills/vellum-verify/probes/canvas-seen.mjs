@@ -78,7 +78,7 @@ const watched = () =>
 const handleAt = (side) =>
   hand.js((side) => {
     const { height, width, x, y } = document
-      .querySelector(`[data-size=${ side }]`)
+      .querySelector(`[data-handle=${ side }]`)
       .getBoundingClientRect();
 
     return [ x + width / 2, y + height / 2 ];
@@ -332,7 +332,7 @@ try {
     const at = [ left + w / 2, top + h / 2 ];
     const isOver = await hand.js(
       ([ x, y ]) =>
-        document.elementFromPoint(x, y)?.closest('[data-size]') !== null,
+        document.elementFromPoint(x, y)?.closest('[data-handle]') !== null,
       at,
     );
     await hand.down(at);

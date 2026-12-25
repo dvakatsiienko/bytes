@@ -22,7 +22,14 @@ import type { EndMove, Way } from '@/keys';
  * His hand on one end of an arrow, from the press to where he lets go. Like a part in his hand it is kept by where the mouse is, so a
  * view that moves under it leaves it there. By keys he is on an end first, and what they made of it waits until he keeps it.
  */
-export const useEnds = ({ drawing, drawn, onPut, picked, toCanvas }: Given) => {
+export const useEnds = ({
+  drawing,
+  drawn,
+  onHeld,
+  onPut,
+  picked,
+  toCanvas,
+}: Given) => {
   const gripRef = useRef<Grip>(undefined);
   const [ hand, setHand ] = useState<EndInHand & { drawing: number }>();
   const [ keys, setKeys ] = useState<OnEnd>();
@@ -180,6 +187,7 @@ export const useEnds = ({ drawing, drawn, onPut, picked, toCanvas }: Given) => {
           const { at, from } = grip;
           if (Math.hypot(at.x - from.x, at.y - from.y) < SLOP) return;
           grip.isHeld = true;
+          onHeld();
           // from here on it is heard outside of the window too
           event.currentTarget.setPointerCapture(event.pointerId);
         }
@@ -225,6 +233,8 @@ interface Grip {
 interface Given {
   drawing:  number;
   drawn:    Drawn;
+  /** a drag of one begins */
+  onHeld:   () => void;
   /** `isLeft`: he is somewhere else by now */
   onPut:    (held: HeldEnd, isLeft?: boolean) => void;
   /** the arrow whose two grips are there to be taken */

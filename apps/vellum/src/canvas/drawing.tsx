@@ -594,6 +594,8 @@ export const Drawing = (props: DrawingProps) => {
   const ends = useEnds({
     drawing,
     drawn,
+    // what was said of the last drop is over
+    onHeld: () => setNote(undefined),
     onPut:  handleEnd,
     picked: hasGrips ? selected : undefined,
     toCanvas,

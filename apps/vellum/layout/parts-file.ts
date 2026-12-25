@@ -64,6 +64,12 @@ export const readPartsFile = (
     const said = line.trim();
     if (said === '') continue;
     const far = line.length - line.trimStart().length;
+    const apart = PLACE_APART.exec(said)?.groups;
+    if (apart)
+      return refused(
+        index,
+        `a place is one word with its part: ${ apart.end }${ apart.share }`,
+      );
     const arrow = ARROW.exec(said)?.groups;
     if (arrow) {
       const { colour: said, from = '', sign = '', to = '', words } = arrow;
@@ -265,6 +271,9 @@ const LINES = {
 const NOTE = /^(?<what>about|gone) +(?<name>[^\s:]+)(?:: *(?<words>.*))?$/u;
 const ARROW =
   /^(?<from>[^\s:]+) +(?<sign>->|\.\.>|--|<->) +(?<to>[^\s:]+?)(?: +(?<colour>[^\s:]+))?(?:: *(?<words>.*))?$/u;
+/** `x.right 25 -> y`: as its file has it, and no word here */
+const PLACE_APART =
+  /^(?=[^:]* (?:->|\.\.>|--|<->) )[^:]*?(?<end>[^\s:]+\.(?:top|right|bottom|left)) +(?<share>\d+)[\d.,]*%?(?=[\s:]|$)/u;
 const PART =
   /^(?<kind>[a-z]+) +(?<name>[^\s:]+)(?: +(?<more>[^:]+?))?(?:: *(?<words>.*))?$/u;
 

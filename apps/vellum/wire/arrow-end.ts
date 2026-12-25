@@ -39,7 +39,8 @@ export const readEndWord = (
   word: string,
 ): { at: EndPlace | undefined; part: string; said: string } | undefined => {
   const { part, said } =
-    /^(?<part>.+)\.(?<said>[^.]*)$/u.exec(word)?.groups ?? {};
+    (AT_END.exec(word) ?? /^(?<part>.+)\.(?<said>[^.]*)$/u.exec(word))
+      ?.groups ?? {};
   if (part === undefined || said === undefined) return undefined;
   const at = said.replace(
     /^(?<edge>[a-z]+?)(?<share>\d*)$/u,
@@ -49,5 +50,10 @@ export const readEndWord = (
 
   return { at: isEndPlace(at) ? at : undefined, part, said };
 };
+/** a side with any number behind it, `right12.5` too, so what is wrong with it can be said */
+const AT_END = new RegExp(
+  `^(?<part>.+)\\.(?<said>(?:${ EDGES.join('|') }) ?[\\d.,]+%?)$`,
+  'u',
+);
 export const noPlace = (part: string, said: string) =>
-  `«${ said }» is no place on ${ part }: an arrow ends on a side and how far along it, in percent, like ${ part }.right25 or ${ part }.top, or on ${ part }.centre`;
+  `«${ said }» is no place on ${ part }: an arrow ends on a side and how far along it, in whole percent, like ${ part }.right25 or ${ part }.top, or on ${ part }.centre`;

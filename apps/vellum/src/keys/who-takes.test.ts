@@ -144,7 +144,6 @@ const STATES: Record<
     {
       ...CHANGES,
       Enter:    'drawing.reword()',
-      Tab:      'drawing.goToEnd(from)',
       '⌥Enter': 'drawing.reword()',
     },
   ],
@@ -405,6 +404,12 @@ describe('who has which key on a drawing', () => {
       tab({ drawing: { ...drawing, hasArrows: false } }),
       tab({ pointer: { isOn: true } }),
     ]).toEqual([ '·', '·', '·', '·' ]);
+    // from the arrow on it goes to its ends, and from outside through the page all the same
+    const onArrow = { drawing: onEnd('none').drawing };
+    expect([ tab(onArrow), tab(onArrow, false) ]).toEqual([
+      'drawing.goToEnd(from)',
+      '·',
+    ]);
   });
 
   it('Esc puts a link’s hint away, and nothing under it', () => {

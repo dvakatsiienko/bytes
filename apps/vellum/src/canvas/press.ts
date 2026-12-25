@@ -20,7 +20,7 @@ export const idAt = (target: EventTarget) => {
 export const partUnder = ({ clientX, clientY }: PointerEvent) => {
   const under = document
     .elementsFromPoint(clientX, clientY)
-    .find((one) => !one.closest('[data-size], [data-end]'));
+    .find((one) => !one.closest('[data-handle], [data-end]'));
 
   return under && idAt(under);
 };

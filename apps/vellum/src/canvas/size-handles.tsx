@@ -25,7 +25,7 @@ export const SizeHandles = (props: { rect: Rect }) => {
           <span
             key = { side }
             className = 'pointer-events-auto absolute -mt-3 -ml-3 grid size-6 place-items-center after:size-2.5 after:rounded-[3px] after:border-2 after:border-primary after:bg-background hover:after:bg-primary'
-            data-size = { side }
+            data-handle = { side }
             title = { side === 'se' ? 'drag, or ⌥⇧ with an arrow key' : undefined }
             style = {{
               cursor: CURSORS[ side ],

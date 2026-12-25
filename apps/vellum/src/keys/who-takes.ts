@@ -67,12 +67,13 @@ const command: Taker = (press, now) => {
 
 /** he is on an end of the picked arrow: the arrow keys move that, and Tab goes from the one to the other and on */
 const arrowEnd: Taker = (press, { drawing: canvas }) => {
-  const { hasAlt, hasCommand, hasShift, isAgain, key, on } = press;
+  const { hasAlt, hasCommand, hasShift, isAgain, isInDrawing, key, on } = press;
   if (!canvas?.end || on !== 'page' || hasCommand) return undefined;
   const { end, isHolding } = canvas;
   if (key === 'Tab') {
-    // his mouse has one, and there is no way from it
-    if (hasAlt || (end === 'none' && (hasShift || isHolding))) return undefined;
+    // his mouse has one, and there is no way from it; from outside of the drawing it goes through the page
+    if (hasAlt || (end === 'none' && (hasShift || isHolding || !isInDrawing)))
+      return undefined;
     const next = hasShift ? BEFORE[ end ] : AFTER[ end ];
 
     return next ? [ 'drawing', 'goToEnd', next ] : 'its own';

@@ -1,4 +1,5 @@
 import type { CanvasPart } from '../wire/index.ts';
+import { isByPlace } from './check.ts';
 import type { Fault } from './check.ts';
 import { faultsSeen } from './levels.ts';
 import { GAPS } from './place-parts.ts';
@@ -41,8 +42,8 @@ export const inBestGaps = <Laid extends { canvas: Parts }>(
     })
       // an arrow whose end is gone says nothing about places
       .filter((one) => one.is !== 'with no end' && isOurs(one, laid));
-    // a hand or an agent chose the places that bring two on each other: a wider gap may part them, and they stop nothing
-    const bad = found.filter(({ is }) => is !== 'by their places');
+    // a wider gap may still mend it
+    const bad = found.filter((one) => !isByPlace(laid.canvas, one));
     if (bad.length > 0) {
       const fresh = bad.filter((one) => !isOld(one, laid));
       if (fresh.length === 0) spare ??= laid;

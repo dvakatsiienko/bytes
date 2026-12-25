@@ -92,6 +92,12 @@ export const routesOf = (
       const next = { corners, ...(words ? { words } : {}) };
       route ??= next;
       if (words?.isFree === false) continue;
+      // between places that were given it takes no more turns than it needs, for its words neither
+      if (
+        (asked.from.place ?? asked.to.place) &&
+        corners.length > route.corners.length + 1
+      )
+        continue;
       route = {
         ...next,
         ...(corners.length > route.corners.length + 2 ? { isLoop: true } : {}),
@@ -106,9 +112,17 @@ export const routesOf = (
     routes.set(asked.id, route);
   };
 
-  // the straight ones first: no other arrow bends them
+  // an end that was put in its place can't make room for another arrow, so the others go round these
   for (const asked of arrows)
-    if (asked.direct.length === 2 && isClear(desk, asked, asked.direct))
+    if (asked.from.place ?? asked.to.place) take(asked);
+
+  // then the straight ones: no other arrow bends them
+  for (const asked of arrows)
+    if (
+      !routes.has(asked.id) &&
+      asked.direct.length === 2 &&
+      isClear(desk, asked, asked.direct)
+    )
       take(asked);
 
   for (const asked of arrows) if (!routes.has(asked.id)) take(asked);
@@ -277,8 +291,14 @@ export const titleOf = ({ w, x, y }: Rect, part: Titled): Rect => {
 };
 
 /** the way as it is meets nothing it should go round */
-const isClear = (desk: Desk, asked: Asked, corners: readonly Point[]) =>
-  linesIn(offBox(corners, asked)).every((line) => {
+const isClear = (desk: Desk, asked: Asked, corners: readonly Point[]) => {
+  // from a place on a section to a part right behind it there is no room but along its edge
+  const own =
+    asked.from.place || asked.to.place
+      ? [ asked.from, asked.to ].flatMap(edgesOf)
+      : [];
+
+  return linesIn(offBox(corners, asked)).every((line) => {
     const { from, id: _, to } = asked;
     const isEnd = ({ id }: Solid) =>
       id === asked.arrow.from || id === asked.arrow.to;
@@ -293,12 +313,22 @@ const isClear = (desk: Desk, asked: Asked, corners: readonly Point[]) =>
         .every((words) => !isOn(line, words, WORDS_CLEAR)) &&
       desk.edges
         .near(line, OFF_EDGE)
-        .every((edge) => !isAlong(line, edge, OFF_EDGE)) &&
+        .every(
+          (edge) =>
+            !isAlong(line, edge, OFF_EDGE) ||
+            (own.some((one) => isSame(one, edge)) && !isAlong(line, edge)),
+        ) &&
       desk.lines
         .near(line, APART)
         .every((other) => isFork(other, asked.arrow) || !isAlong(line, other))
     );
   });
+};
+const isSame = (one: Rect, other: Rect) =>
+  one.x === other.x &&
+  one.y === other.y &&
+  one.w === other.w &&
+  one.h === other.h;
 
 /** one of the two ends lies in the other, so the arrow runs inside it */
 const holds = (end: Rect, from: Rect, to: Rect) => {

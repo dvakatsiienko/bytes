@@ -146,9 +146,14 @@ export const offBox = (
     const end = index === 0 ? from : index === last ? to : undefined;
     const next = corners[ index === 0 ? 1 : index - 1 ];
 
-    return end?.place && next ? sideOn(end, at, next) : at;
+    return end?.place && next && !isInBox(next, end)
+      ? sideOn(end, at, next)
+      : at;
   });
 };
+/** it goes to a part in there, and leaves no box */
+const isInBox = ({ x, y }: Point, box: Rect) =>
+  x > box.x && x < box.x + box.w && y > box.y && y < box.y + box.h;
 const sideOn = ({ h, w, x, y }: Rect, at: Point, next: Point): Point => {
   if (next.x === at.x)
     return {
@@ -208,11 +213,11 @@ export const plainWay = (
 
   return best.corners;
 };
-/** how long it leaves its part straight, how near it comes to the two, and what that costs: where they stand close a short one saves turns */
+/** how long it leaves its part straight, how near it comes to the two, and what that costs: less than the two turns that a short one saves where they stand close */
 const STUBS = [
   [ 20, 8, 0 ],
-  [ 10, 4, 100 ],
-  [ 4, 1, 200 ],
+  [ 10, 4, 60 ],
+  [ 4, 1, 130 ],
 ] as const;
 /** a side is left only for a way so much better: more than the two turns that one px can add */
 const STAYS = 100;

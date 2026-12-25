@@ -91,7 +91,8 @@ export const canvasUsage = `  ${ CANVAS }                           the drawings
                                    words that begin like 1,200 go in quotes with the rest
   ${ CANVAS } <name> add arrow <from> <to> [words]
                                    b1.right25 b2.centre say where on a part it ends, here and in --from and --to;
-                                   with the part alone the layout picks the end
+                                   with the part alone the layout picks the end; a change to the part it is on
+                                   already leaves its place, and free <id> takes that off
   ${ CANVAS } <name> change <id> [words]
                                    and for add and change: --size w,h; --look card|pill for a box; --board <job>/<file>
                                    for a board; --about "more words" for any but an arrow; --level yes for a section
