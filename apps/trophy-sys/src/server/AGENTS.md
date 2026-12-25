@@ -95,7 +95,7 @@ as reporting a private profile as an empty library.
   `trophy-sys:baseline` when KV credentials exist, and in `.trophy-state.json` otherwise. The file
   fallback keeps `bun run dev` and the CLI working with no store attached; `/api/health` reports
   which backend is live as `stateBackend`.
-- `newsFetch({ commit })` diffs live earnings against the baseline. **Only `POST /api/snapshot` and
+- `newsFetch({ commit })` diffs live earnings against the baseline. **Only `POST /api/snapshot` (the owner's sign-in alone, as `POST /api/stats/sync`) and
   `bun run trophies snapshot` write it** — `/api/news` is read-only on purpose, so reading the feed
   never destroys the diff you were about to look at.
 - Empty baseline = seed mode: no "new" trophies are reported, the snapshot just records what

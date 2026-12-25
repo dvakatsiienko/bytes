@@ -1,5 +1,6 @@
 import type { IncomingMessage, ServerResponse } from 'node:http';
 
+import { NPSSO_INVALID } from '../shared/types.ts';
 import { routeResolve } from './routes.ts';
 
 /**
@@ -71,6 +72,15 @@ const bodyRead = async (req: IncomingMessage): Promise<unknown> => {
   }
 };
 
+/** a failed store write can carry the sign-in it was saving */
+export const tokensStrip = (message: string) =>
+  message.replace(/[\w.-]{24,}/gu, '…').slice(0, 500);
+
+export const publicError = (message: string) =>
+  message === NPSSO_INVALID
+    ? NPSSO_INVALID
+    : 'could not read this right now, try again in a minute';
+
 const requestHandle = async (req: IncomingMessage, res: ServerResponse) => {
   const url = new URL(req.url ?? '/', 'http://localhost');
   res.setHeader('content-type', 'application/json');
@@ -96,11 +106,9 @@ const requestHandle = async (req: IncomingMessage, res: ServerResponse) => {
     });
     res.writeHead(status, headers).end(JSON.stringify(answer));
   } catch (error) {
-    res.writeHead(500).end(
-      JSON.stringify({
-        error: error instanceof Error ? error.message : String(error),
-      }),
-    );
+    const message = error instanceof Error ? error.message : String(error);
+    console.error(`${ url.pathname }:`, tokensStrip(message));
+    res.writeHead(500).end(JSON.stringify({ error: publicError(message) }));
   }
 };
 

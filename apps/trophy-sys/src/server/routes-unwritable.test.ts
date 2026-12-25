@@ -50,13 +50,13 @@ const post = (path: string, body: unknown = null, cookie?: string) =>
   });
 
 test('a snapshot refuses with 501 instead of scanning PSN first', async () => {
-  const result = await post('/api/snapshot');
+  const result = await post('/api/snapshot', null, signedIn.cookie);
   expect(result.status).toBe(501);
   expect(String((result.body as { error: string }).error)).toMatch(MENTIONS_KV);
 });
 
 test('a stats sync refuses with 501', async () => {
-  const result = await post('/api/stats/sync');
+  const result = await post('/api/stats/sync', null, signedIn.cookie);
   expect(result.status).toBe(501);
 });
 
@@ -97,10 +97,13 @@ test('a read-only admin route still answers while the store is unwritable', asyn
   expect(session.body).toStrictEqual({ authed: true });
 });
 
-test('an unsigned request is turned away before the store is consulted', async () => {
-  const result = await post('/api/admin/hidden', { ids: [] });
-  expect(result.status).toBe(401);
-});
+test.each([ '/api/admin/hidden', '/api/stats/sync', '/api/snapshot' ])(
+  'an unsigned write to %s is turned away before the store is consulted',
+  async (path) => {
+    const result = await post(path, { ids: [] });
+    expect(result.status).toBe(401);
+  },
+);
 
 /**
  * The unconfigured deploy, the other shut-by-default case: a missing admin var
