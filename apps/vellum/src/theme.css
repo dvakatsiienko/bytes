@@ -332,7 +332,7 @@
 /* the five colours of a drawing: a ground for words, a tray for what stands in it, and a line or letters on the desk.
    each holds 4.5:1 with what is read on it, in both themes */
 [data-colour='blue'] {
-  --tone: #b9d3fb;
+  --tone: #bbd5fb;
   --tone-line: #123a86;
   --tone-tray: #adc2e8;
 }
@@ -373,6 +373,11 @@
 }
 .part[data-colour] {
   background: var(--tone);
+}
+/* others stand on it, and words with no ground of their own too, so it is as dark as a section */
+.part-ground[data-colour] {
+  --muted-foreground: var(--desk-ink);
+  background: var(--tone-tray);
 }
 .part-text[data-colour] {
   color: var(--tone-line);

@@ -144,7 +144,8 @@ export const readPartsFile = (
         `no part and no arrow: a part is «box name: its words», of ${ Object.keys(KINDS).join(', ') }; an arrow is «one -> other: its words», of ${ Object.keys(LINES).join(', ') }; more of a part is «about name: its words»`,
       );
     const more = part.more ?? '';
-    const board = more.includes('/') ? more : undefined;
+    // a board's file is all that stands behind its name
+    const board = /^\S*\//u.test(more) ? more : undefined;
     const worn =
       board === undefined
         ? wornIn(more)

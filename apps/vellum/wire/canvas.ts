@@ -36,9 +36,16 @@ export type Colour = (typeof COLOURS)[ number ];
 /** beside the normal ones, which no part names */
 export const LETTER_SIZES = [ 'small', 'large' ] as const;
 export type LetterSize = (typeof LETTER_SIZES)[ number ];
-const colour = z.enum(COLOURS).optional();
+const colour = z
+  .enum(COLOURS, { error: `one of ${ COLOURS.join(', ') }, or none` })
+  .optional();
+const letters = z
+  .enum(LETTER_SIZES, {
+    error: `one of ${ LETTER_SIZES.join(', ') }, or none for normal ones`,
+  })
+  .optional();
 /** how a part with words of its own looks, none where it is as always */
-const dressed = { colour, letters: z.enum(LETTER_SIZES).optional() };
+const dressed = { colour, letters };
 
 /** what a part is about, for the panel beside the drawing */
 const description = words.min(1).optional();

@@ -351,7 +351,9 @@
 - ✅ an agent says where on a part an arrow ends
   - when it writes `b1.right25 -> b2.top` in a parts file, or those two words in `add arrow`, `--from` or `--to`
   - then the file holds the side and how far along it, in percent from the left or the top, `centre` for the true middle, and each printed line says a place only where one is given
-  - and it stands through other words, a move, a tidy and a dig that says the arrow again, which of several is told by its words, or by the very places it gives; else it goes onto one with no words, and over other words only when the file says as many arrows between the two as there are: with fewer it is a new one, and the answer names those that stay; an end on another part leaves it behind, and `free a3` gives both ends back to the layout
+  - and it stands through other words, a move, a tidy and a dig that says the arrow again, which of several is told by its words, or by the very places it gives; else it goes onto one with no words, and over other words only when the file says as many arrows from the one to the other as there are: with fewer it is a new one, the answer names those that stay, and `gone a2` in the file takes one away; an end on another part leaves it behind, and `free a3` gives both ends back to the layout
+  - and a dig makes room for the words of such an arrow, by moving parts only where that mends it and keeps the order he reads; else it is named
+  - and not known yet: of several arrows with the same words, or none, one said at a new place while another of them, or a third arrow, ends there may take the first one's place; and those of a level's own edge are not named
   - and a place that is none, `b1.middle` or `b1.right140`, is refused by its line with the words that work, «b1.right 25» with how it is written, and an end dima moved meanwhile as «changed since»
   - and a drawing with no such place keeps its file byte for byte; an older vellum says of one with a place that it is newer, and never writes it
 - ✅ an agent gives a part a colour and a size of letters

@@ -37,6 +37,7 @@ import { JobList } from '@/shell/job-list';
 import { Leader } from '@/shell/leader';
 import { Panel } from '@/shell/panel';
 import { errorText, Section } from '@/shell/section';
+import { Settings } from '@/shell/settings';
 import { setTab, tabTitle } from '@/shell/tab.ts';
 import { Surface } from '@/surface';
 
@@ -61,7 +62,12 @@ export const Loupe = (props: { target: JobRoute }) => {
         <div
           className = 'slab flex max-w-lg flex-col gap-2 rounded-3xl p-7'
           role = 'alert'>
-          <h1 className = 'text-xl font-semibold'>vellum cannot read the job</h1>
+          <div className = 'flex items-center justify-between gap-3'>
+            <h1 className = 'text-xl font-semibold'>
+              vellum cannot read the job
+            </h1>
+            <Settings />
+          </div>
           <p className = 'font-mono text-xs wrap-anywhere text-muted-foreground select-all'>
             { errorText(job.error) }
           </p>

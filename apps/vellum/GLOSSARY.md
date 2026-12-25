@@ -277,7 +277,7 @@ _Avoid_: preferences, options
 
 **Letters**:
 How large a part's words are: small, normal or large. Normal stands in no file.
-_Avoid_: font size, text size (that is only what the panel says)
+_Avoid_: font size, text size
 
 **Loose arrow**:
 An arrow with an end that is not there. It stays in the file and is named, not drawn.

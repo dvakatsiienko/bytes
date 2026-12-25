@@ -798,7 +798,7 @@ const kinds = async () => {
   );
   check(
     'a double press on a kind is one edit: the panel and the grips stay, and no line opens',
-    twice?.isOn === 'dashed' && !typed && hisEdits() === single + 1,
+    twice?.isOn === 'dashed,none' && !typed && hisEdits() === single + 1,
     { edits: hisEdits() - single, twice, typed },
   );
   await step();

@@ -4,6 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 import {
+  lettersOf,
   levelsFor,
   linesIn,
   rectsOf,
@@ -56,7 +57,26 @@ export const takePicture = async (
     await browse(session, [ 'close' ]).catch(() => undefined);
   }
 
-  return { file, letters: Math.round(LETTERS_PX * zoom * sharp) };
+  // the least of what it shows
+  const isSmall = [ ...rectsOf(parts) ].some(([ one, rect ]) => {
+    const part = parts.get(one);
+
+    return (
+      part &&
+      'letters' in part &&
+      part.letters === 'small' &&
+      rect.x < x + w &&
+      rect.x + rect.w > x &&
+      rect.y < y + h &&
+      rect.y + rect.h > y
+    );
+  });
+  const { size } = lettersOf({
+    letters: isSmall ? 'small' : undefined,
+    text:    '',
+  });
+
+  return { file, letters: Math.round(size * zoom * sharp) };
 };
 
 /** what the picture shows, on the canvas's own ground */
@@ -128,7 +148,6 @@ const common = (one: Rect, other: Rect): Rect => {
 /** the long side of a picture; a larger one is made smaller by whoever looks at it, and its words go */
 const MOST_PX = 2400;
 /** a part's words */
-const LETTERS_PX = 14;
 /** round all that is shown, and round one part */
 const AIR = 48;
 const NEIGHBOURS = 240;

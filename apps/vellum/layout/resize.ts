@@ -13,12 +13,17 @@ export const sizeWithWords = (
   words: Titled,
 ): Pair | undefined => {
   if (!isPlaced(part) || 'board' in part) return undefined;
-  const size = isLevel(part)
+  const needed = isLevel(part)
     ? closedSize(words)
     : resizeTo(new Map(parts).set(id, { ...part, ...words }), id, {
         side: kindOf(id) === 'text' ? 'e' : 'se',
         size: part.size,
       })?.size;
+  // his hand may leave a section narrower than its title; words said anew are whole
+  const size: Pair | undefined =
+    needed && kindOf(id) === 'section'
+      ? [ Math.max(needed[ 0 ], titleSize(words)[ 0 ]), needed[ 1 ] ]
+      : needed;
 
   return size && size.join() !== part.size.join() ? size : undefined;
 };

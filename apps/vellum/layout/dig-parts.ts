@@ -50,6 +50,12 @@ export const digParts = (
   );
   const isEnd = (name: string) =>
     ids.has(name) || (isPlaced(canvas.get(name)) && !gone.has(name));
+  // one that ends on a part of the level is named in the answer, so it can be taken away here too
+  const arrowsHere = new Set(
+    [ ...canvas ].flatMap(([ id, part ]) =>
+      isArrow(part) && (own.has(part.from) || own.has(part.to)) ? [ id ] : [],
+    ),
+  );
   const wrong = [
     ...items.map((item) =>
       gone.has(item.name)
@@ -57,7 +63,7 @@ export const digParts = (
         : slipOf(canvas, own, level, item),
     ),
     ...file.gone.map(({ index, name }) =>
-      own.has(name)
+      own.has(name) || arrowsHere.has(name)
         ? undefined
         : `line ${ index + 1 }: there is no ${ name } in ${ level }`,
     ),
@@ -85,7 +91,7 @@ export const digParts = (
     )
       next.delete(id);
 
-  let isLaid = gone.size > 0;
+  let isLaid = [ ...gone ].some((id) => isPlaced(canvas.get(id)));
   const sizeWith = ({ id, kind }: Numbered, size: Pair): Pair => {
     const sized = sizesIn(group).get(id);
     if (!sized) return size;
@@ -143,13 +149,8 @@ export const digParts = (
   }
 
   const isSaidAgain = new Set([ ...said.values() ].map(([ id ]) => id));
-  const arrowsLeft = [ ...next ].flatMap(([ id, part ]) =>
-    isArrow(part) &&
-    canvas.has(id) &&
-    (own.has(part.from) || own.has(part.to)) &&
-    !isSaidAgain.has(id)
-      ? [ id ]
-      : [],
+  const arrowsLeft = [ ...arrowsHere ].filter(
+    (id) => next.has(id) && !isSaidAgain.has(id),
   );
   const fresh = without(group, own);
   const isNew = items.some(({ id }) => !own.has(id));

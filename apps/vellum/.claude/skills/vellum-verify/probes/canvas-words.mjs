@@ -128,7 +128,8 @@ try {
   const off = [];
 
   for (const [ key, widths ] of Object.entries(LETTERS)) {
-    const [ face, first ] = key.split(' ');
+    const cut = key.lastIndexOf(' ');
+    const [ face, first ] = [ key.slice(0, cut), key.slice(cut + 1) ];
     const from = Number.parseInt(first, 16);
     const known = widths.split(' ').map(Number);
     const seen = await widthsOn(
@@ -166,11 +167,13 @@ try {
         });
     }
     ratios.sort((a, b) => a.ratio - b.ratio);
+    // letters that move together, as in «AVATAR», do it by their size
+    const isFar = ({ face, ratio, spare }) =>
+      ratio < 0.9 && spare > (8 * FACES[ face ].size) / 14;
     check(
-      `${ name }: 40 lines in four faces need no more than the table says, and at most a tenth less, or 8 px on a short one (${ ratios[ 0 ].ratio.toFixed(3) } to ${ ratios.at(-1).ratio.toFixed(3) })`,
-      ratios.at(-1).ratio <= 1 &&
-        ratios.every(({ ratio, spare }) => ratio >= 0.9 || spare <= 8),
-      ratios[ 0 ],
+      `${ name }: 40 lines in every face need no more than the table says, and at most a tenth less, or 8 px of 14 px letters on a short one (${ ratios[ 0 ].ratio.toFixed(3) } to ${ ratios.at(-1).ratio.toFixed(3) })`,
+      ratios.at(-1).ratio <= 1 && !ratios.some(isFar),
+      ratios.find(isFar) ?? ratios[ 0 ],
       ratios.at(-1),
     );
   }

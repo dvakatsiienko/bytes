@@ -91,6 +91,7 @@ it.each([
   [ 'box a green pink: b', '«pink» says nothing of a box' ],
   [ 'box a green red', '«red» says nothing of a box' ],
   [ 'board a green: b', 'a board says which one' ],
+  [ 'board a green job/x.dc.html: b', 'a board says which one' ],
   [ 'box a\nbox b\na -> b large', '«large» is no colour: blue' ],
   [ 'constructor a: b', 'line 1, «constructor a: b»: no part' ],
   [ `text a: ${ 'x'.repeat(4001) }`, 'its words are 4001 letters' ],
@@ -100,6 +101,13 @@ it.each([
   expect(drawParts(text)).toEqual({
     refused: expect.stringContaining(why) as string,
   });
+});
+
+it('holds the words of a full card in small letters too', () => {
+  const words =
+    'same things is long of until read and gets follow is word the then the of types however more line to kept it them it every reaches and in full he agent some same things is long of until read and gets follow is word the then the of types however more line to kept it';
+  expect(drawParts(`card a: ${ words }`)).toHaveProperty('canvas');
+  expect(drawParts(`card a small: ${ words }`)).toHaveProperty('canvas');
 });
 
 it('takes a colour and letters behind a name, in any order', () => {

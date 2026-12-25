@@ -2,6 +2,7 @@ import { useEffect, useEffectEvent, useMemo, useRef, useState } from 'react';
 
 import {
   applyEdit,
+  closedSize,
   landingOf,
   landingRound,
   nextId,
@@ -453,7 +454,9 @@ const seenOf = (
 
   return {
     ...rect,
-    h: isLevel(part) ? Math.min(rect.h, CLOSED_H) : (rect.h * h) / part.size[ 1 ],
+    h: isLevel(part)
+      ? Math.min(rect.h, closedSize({ ...lettersIn(part), text })[ 1 ])
+      : (rect.h * h) / part.size[ 1 ],
     w: isLevel(part) ? rect.w : (rect.w * w) / part.size[ 0 ],
   };
 };
@@ -472,7 +475,6 @@ const onArrow = (route: Route | undefined, text: string): Rect | undefined => {
 const lettersIn = (part: CanvasPart) =>
   'letters' in part ? { letters: part.letters } : {};
 const TITLE_H = 40;
-const CLOSED_H = 72;
 
 const isSameRect = (one: Rect | undefined, { h, w, x, y }: Rect) =>
   one?.x === x && one.y === y && one.w === w && one.h === h;

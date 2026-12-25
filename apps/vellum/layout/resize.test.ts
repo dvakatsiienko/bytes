@@ -109,15 +109,22 @@ it('makes a text as high as its lines', () => {
   expect(high(120)).toEqual([ 120, 80 ]);
 });
 
-it.each([ 'b1', 'c1', 't1', 's1', 's3', 's9' ])(
+it.each([ 'b1', 'c1', 't1', 's1', 's3', 's8', 's9' ])(
   'grows %s for large letters as far as its words need, and moves nothing else',
   (id) => {
-    const canvas = new Map(DRAWN).set('s9', {
-      at:    [ 2000, 400 ],
-      level: true,
-      size:  [ 240, 72 ],
-      text:  'all that the shop has and does',
-    });
+    const canvas = new Map(DRAWN)
+      .set('s9', {
+        at:    [ 2000, 400 ],
+        level: true,
+        size:  [ 240, 72 ],
+        text:  'all that the shop has and does',
+      })
+      // as wide as its title, as a layout makes it
+      .set('s8', {
+        at:   [ 2400, 400 ],
+        size: [ 224, 100 ],
+        text: 'all that the shop has and does',
+      });
     const to = (from: Canvas, letters: string | null) => {
       const made = applyEdit(
         from,

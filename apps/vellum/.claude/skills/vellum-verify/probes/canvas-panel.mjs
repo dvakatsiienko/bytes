@@ -1,8 +1,8 @@
 /**
  * What he sets on a picked part: `node canvas-panel.mjs <port> rows|worn|sizes|meanwhile [folder for pictures]`. `rows`: each kind of part has its
  * own rows, whole in the window and over nothing of the part and no mark, at three zooms, wide and narrow; what closes it. `worn`: each
- * choice by mouse and by keys, large letters and back with no word cut, one ⌘Z each. `sizes`: a long text, a box and a
- * level's title to large and back, the page, the file and the command of one mind. `meanwhile`: an agent rewords and moves
+ * choice by mouse and by keys, large letters and back with no word cut, one ⌘Z each. `sizes`: a long text, a box, a
+ * section's and a level's title to large and back, the page, the file and the command of one mind. `meanwhile`: an agent rewords and moves
  * the part, and the server dies under his press. In its own temp folder. Exit 1 on a miss.
  */
 import { spawnSync } from 'node:child_process';
@@ -320,6 +320,7 @@ const sizes = async () => {
   for (const [ one, text ] of [
     [ note, LONG.repeat(4).trim() ],
     [ list, LONG.repeat(2).trim() ],
+    [ shop, 'the shop and all the cakes that it has today' ],
     [ store, 'the store with all that lies in it and waits' ],
   ])
     await edit({ does: 'change', part: one, set: { text } });
@@ -327,12 +328,13 @@ const sizes = async () => {
   for (const [ one, what, around ] of [
     [ note, 'a long text', []],
     [ list, 'a box', [ shop ]],
+    [ shop, 'a section’s title', []],
     [ store, 'a level’s title', []],
   ]) {
     await pick(one);
     const before = await filed();
     // an agent's words may be longer than the part: his press mends that
-    const wasSaid = isCutSaid(one);
+    const wasSaid = one === shop || isCutSaid(one);
     const edits = hisEdits();
     const misses = wasSaid
       ? []

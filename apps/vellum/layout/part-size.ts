@@ -24,7 +24,7 @@ export const sizeFor = (
       const { isBroken, lines } = fill(width);
 
       return !isBroken && lines <= words.length + EASY_LINES;
-    }) ?? widthFor(WIDEST, part);
+    }) ?? widestFor(part);
   const { isBroken, lines } = fill(wide);
   if (lines > most) return { lines };
   let w = wide;
@@ -46,6 +46,9 @@ export const sizeFor = (
 /** larger letters read well in a part that is wider by as much */
 const widthFor = (width: number, part: Titled) =>
   onGrid((width * lettersOf(part).size) / LETTERS);
+
+/** small ones are wider for their size, so words that filled the widest part still do in as many lines */
+const widestFor = (part: Titled) => Math.max(WIDEST, widthFor(WIDEST, part));
 
 /** a design board has its page's own shape under its title, the whole of it */
 const aroundPage = (
@@ -119,7 +122,7 @@ const aroundWords = (
   fill: (wide: number) => { lines: number; widest: number },
 ): [number, number] => {
   const { line } = lettersOf(part);
-  const most = widthFor(WIDEST, part);
+  const most = widestFor(part);
   let w = least;
   let h = fill(w).lines * line + 2 * PAD;
 
