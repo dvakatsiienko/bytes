@@ -104,7 +104,7 @@ _Avoid_: pending, queued
 open (a pick with no tick, or an answer taken back, included) → answered (ticked: not sent, then sent) → the designer has it (a `wait` printed it) → applied (its board changed); any ask can be reopened. An ask whose round was cleared is «cleared»: neither open nor answered.
 
 **Clearing**:
-Moving a finished round's file to the Trash, by `vellum clear` or by hand. A round stays while it holds a reply the designer was not given, an open ask with replies, an answer he touched again later and has not sent anew, or a line nobody can read.
+Moving a finished round's file to the Trash, by `vellum clear` or by hand. `vellum clear` keeps a round while it holds a reply the designer was not given, an open ask with replies, an answer he touched again later and has not sent anew, or a line nobody can read; a file deleted by hand is gone with all in it.
 _Avoid_: archive, reset
 
 **Ring**:

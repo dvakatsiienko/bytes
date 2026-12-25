@@ -112,7 +112,7 @@
   - and the tick or Enter takes them, with the pick; a second note goes under the first, each with its time
   - and words saved with no tick, by an older build or by a tick he took back, stand in the line again, his to change; what he makes of them takes their place, and what the designer has stays as it was
   - and no send takes a note with no tick, whichever press makes it; one left on an answer the designer has takes that answer back, and the designer hears «taken back» without the words
-  - and a browser with no room keeps them all the same, in its other store; when that has none either the line says so in red, «a reload loses them», and the page asks before a reload
+  - and a browser with no room keeps them all the same, in its other store; a known limit, where words can go: when that has none either the line says so in red, «a reload loses them», and the page asks before a reload
   - and with one job open in two tabs, each shows the words last typed in the other, and the newest stay whatever is typed or closed after
   - and a line that stood in both stores shows the newer one; where nobody can tell, or he typed before the other was read, both stand in it, one under the other
   - and words that wait under one ask keep the round here when he ticks the last other one
@@ -715,7 +715,7 @@
   - given three rounds, one of them holding a reply the designer was not given
   - when it runs `vellum clear`
   - then that round stays, by name, the other finished one is gone, its asks read «cleared» and count nowhere, a round whose ask is still open and holds his replies stays too, as does one with a line that cannot be read, and one with an answer he touched again in a later round and has not sent anew, and the next `wait` still prints what was not given
-  - and a round's file that dima deletes by hand is gone with all in it, a reply no `wait` printed too: its asks read «cleared»
+  - a known limit, where words can go: a round's file that dima deletes by hand is gone with all in it, a reply no `wait` printed too: its asks read «cleared»
   - decision: a file per round, so clearing is as easy as deleting a file; no button on the page (dima, 2026-12-22)
 - ✅ `asks.json` stays the designer's
   - given a save of his in the very moment that `vellum round`, `vellum clear` or the import of an old job writes there

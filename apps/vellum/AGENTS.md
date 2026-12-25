@@ -12,7 +12,7 @@ Two things live in it: the **loupe**, the designer's asks on a design job's boar
 
 ## The authorities — read before changing
 
-- **`PRODUCT.md`** — the want, the users, the v1 cut and its out list. impeccable's file.
+- **`PRODUCT.md`** — the want, the users, the cut of today and its out list. impeccable's file.
 - **`FTR.md` + `GLOSSARY.md`** — every feature with its check, and the words they use. Read your
   section before changing what the app does.
 - **`DESIGN.md`** — the look. impeccable's file: never hand-edit it.
