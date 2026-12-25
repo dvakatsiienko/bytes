@@ -127,7 +127,7 @@ const KINDS = [
   [ 'plain', 'a line' ],
   [ 'dashed', 'dashed' ],
 ] as const;
-export type Kind = (typeof KINDS)[ number ][ 0 ];
+type Kind = (typeof KINDS)[ number ][ 0 ];
 
 /** a rect round each piece of a line, with room for its heads and its grips */
 const piecesOf = (corners: readonly Point[]): Rect[] =>
