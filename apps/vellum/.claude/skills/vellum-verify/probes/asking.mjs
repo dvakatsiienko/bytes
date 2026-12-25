@@ -144,7 +144,7 @@ const command = (name) =>
   }, name);
 const inLine = () =>
   js(() => document.querySelector('[data-line*="/reply/"]').focus());
-const SEND = isCanvas ? 'call an agent' : 'send …';
+const SEND = isCanvas ? 'wake an agent' : 'send …';
 const handedOver = async () =>
   (await (await fetch(api)).json()).unsent === 0 ||
   (await (await fetch(api)).json()).unsentComments === 0;
@@ -179,7 +179,7 @@ await open(first);
 const back = row(first);
 check(
   'his tick and his words are there after a reload',
-  back.tick?.startsWith('ready') &&
+  back.tick?.startsWith(isCanvas ? 'ticked' : 'ready') &&
     back.line === '' &&
     (await of(first)).words.filter(({ by }) => by === 'dima').length === 1,
   back,

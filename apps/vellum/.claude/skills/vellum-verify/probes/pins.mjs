@@ -203,15 +203,15 @@ check(
 // an ask with no pin takes his answer as a comment that stays with it
 edit(main, (html) => html.replace('id="ask-8"', 'id="was-8"'));
 await at('/ask/8');
-await until(words, (text) => text.includes('target moved'));
+await until(words, (text) => text.includes('its spot is gone'));
 ab('focus', 'aside [data-open] textarea');
 type('as wide ');
 // the designer pins it again under his hands, and takes the pin off once more: his keys stay in the line
 edit(main, (html) => html.replace('id="was-8"', 'id="ask-8"'));
-await until(words, (text) => !text.includes('target moved'));
+await until(words, (text) => !text.includes('its spot is gone'));
 type('as 2 ');
 edit(main, (html) => html.replace('id="ask-8"', 'id="was-8"'));
-await until(words, (text) => text.includes('target moved'));
+await until(words, (text) => text.includes('its spot is gone'));
 type('rows');
 const { answer: early } = (await view()).asks.find(({ id }) => id === 'ask-8');
 key('Enter');

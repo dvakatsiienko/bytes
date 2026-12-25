@@ -403,6 +403,9 @@ const LETTER = /\p{L}/u;
 const ALMOST_WORDS = 4;
 /** the share of words that must stay for a changed text to be the same text */
 const ALMOST = 0.6;
+/** a letter or a number alone is a mark, «x» or «3», and tells nothing */
+export const hasWords = ({ text }: Pick<Part, 'text'>) =>
+  /\p{L}{2}|\p{Lo}/u.test(text);
 /** wrappers a designer adds and drops without a thought */
 const PLAIN = new Set([ 'div', 'span', 'x-dc' ]);
 const SECTIONS = new Set([

@@ -18,6 +18,7 @@ export const TickButton = (props: TickButtonProps) => {
     tap: press,
   });
   const label = (() => {
+    if (isTicked && props.isRead) return 'ticked';
     if (isSent) return 'sent';
     if (isTicked) return 'ready';
 
@@ -73,6 +74,8 @@ export interface TickButtonProps {
   /** there is something to say yes to */
   canTick:    boolean;
   className?: string;
+  /** no send takes it: an agent reads it as it stands there */
+  isRead?:    boolean;
   /** the line that says why the tick is off */
   hintId:     string;
   /** what a hold is about: once it changes, the hold ends */

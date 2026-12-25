@@ -29,6 +29,7 @@ import { closedSize, sizeFor, titleSize } from './part-size.ts';
 import type { Shapes } from './part-size.ts';
 import { MARGIN, TITLE } from './place-parts.ts';
 import { resizeTo, sizeWithWords } from './resize.ts';
+import { takenIn } from './take-in.ts';
 import { spotFor, tidyParts, tooLong } from './tidy.ts';
 
 /**
@@ -78,9 +79,15 @@ const applyOne = (
       if (!partId.safeParse(id).success)
         return refused(`${ id } is past the last number a part can have`);
 
-      return edit.kind === 'arrow'
-        ? putPart(canvas, id, edit.part)
-        : putNew(canvas, id, edit, shapes);
+      if (edit.kind === 'arrow') return putPart(canvas, id, edit.part);
+      const made = putNew(canvas, id, edit, shapes);
+
+      return 'refused' in made || edit.kind !== 'section' || !edit.takes
+        ? made
+        : done(canvas, id, [
+            ...made.changes,
+            ...takenIn(made.canvas, id, edit.takes),
+          ]);
     }
     case 'change': {
       const { part: id, set } = edit;

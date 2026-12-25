@@ -119,9 +119,9 @@ _Avoid_: dot, badge, highlight
 Six random letters and digits on each element of a board, in the board's own file (`data-vellum`), written by `vellum round` and never shown. The element keeps it for life, so a comment finds it again.
 _Avoid_: id, stamp, key
 
-**Target moved**:
+**Spot gone**:
 The state of an ask whose pin is gone from its board's current revision. The ask is locked until the designer pins it again: it takes no answer and is left out of every count and handover. An answer ticked before that is **stuck**: it goes with the next send after the pin is back, and the designer is told by name. An ask whose board left the canvas is locked the same way, «board gone».
-_Avoid_: broken, stale (alone)
+_Avoid_: target moved, broken, stale (alone)
 
 **Topic**:
 The words that opened a comment. They stand first in the list, larger than all else; what the comment is on stands last.
@@ -160,11 +160,11 @@ A comment with a word or an act of dima's that no handover carried and no agent 
 _Avoid_: unread, pending
 
 **Standing**:
-Where dima's last word on a comment is, in a word or two on its row: not sent, sent, read by the designer, clio is on it, waiting for clio. Nothing stands there once it is his turn.
+Where dima's last word on a comment is, in a word or two on its row: not sent; sent, not read yet; the designer has it; clio is on it; waiting for clio. Nothing stands there once it is his turn.
 _Avoid_: state, status
 
 **Listening**:
-A `wait` of the job or the canvas runs right now, so a handover reaches its agent within seconds; on a canvas dima makes one with «call an agent». With none the page says «nobody listens now», or «saved» once it is sent, and the next `wait` gets it at its start.
+A `wait` of the job or the canvas runs right now, so a handover reaches its agent within seconds; on a canvas dima makes one with «wake an agent». With none the page says «nobody listens now», or «saved» once it is sent, and the next `wait` gets it at its start.
 _Avoid_: online, connected
 
 **Needs you**:

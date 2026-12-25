@@ -125,7 +125,7 @@ case "${1:-}" in
     agent-browser wait '[data-ring="ask-2"]' >/dev/null
     sleep 1.5
     js kept >/dev/null
-    # the fixture holds 3 asks; ask-3's target moved, so it is locked and left out of every count
+    # the fixture holds 3 asks; ask-3's spot is gone, so it is locked and left out of every count
     [ "$(title)" = '(2) speak · vellum' ] && [ "$(js favicon)" = 2 ] \
       && pass 'the open count: 2 live open asks (the moved one locked) → (2) speak · vellum, favicon 2' \
       || fail 'the open count' "title «$(title)», favicon «$(js favicon)»"
@@ -165,8 +165,8 @@ case "${1:-}" in
     go '/speak/ask/3'
     sleep 0.6
     moved=$(js framed)
-    agent-browser get text aside | grep -q 'the designer has to pin it again' && [ "${moved}" = 'whole admin-900 no-ring' ] \
-      && pass 'a moved target says so: «the designer has to pin it again», the whole board framed, no ring' \
+    agent-browser get text aside | grep -q 'the designer marks it anew' && [ "${moved}" = 'whole admin-900 no-ring' ] \
+      && pass 'a moved target says so: «the designer marks it anew», the whole board framed, no ring' \
       || fail 'a moved target says so' "${moved}"
 
     # 🧭 picking and ticking — Enter takes the recommendation and ticks it, 2 picks option 2, Enter ticks that
@@ -185,7 +185,7 @@ case "${1:-}" in
     key Enter
     sleep 1
     picks="$(api '[.asks[0,1].answer.pick] | tojson') rev $(jq -r 'select(.kind == "answer").rev | length' "${job}/replies/round-1.jsonl" | sort -u | tr '\n' ' ')"
-    [ "${sent}" = 'sent from the ask-2 link' ] && [ "${early}" = '[]' ] && [ "${picks}" = '[0,1] rev 8 ' ] && [ "${open}" = open ] && agent-browser get text aside | grep -q 'answered' \
+    [ "${sent}" = 'sent from the ask-2 link' ] && [ "${early}" = '[]' ] && [ "${picks}" = '[0,1] rev 8 ' ] && [ "${open}" = open ] && [ "$(agent-browser get text aside | grep -cE 'sent, not read yet|the designer has it')" -ge 2 ] \
       && pass 'answering an ask: Enter → option 1, 2 → option 2 and still open until Enter ticks it, each with a board revision; Enter on a link answers nothing' \
       || fail 'answering an ask' "Enter on a link: «${sent}» → ${early}, answers ${picks}, before the tick «${open}»"
 
@@ -214,12 +214,12 @@ case "${1:-}" in
     # 🧭 an ask's life is visible — a mark means the version handed over, so the staged notes go out first
     refused=$(cd "${app}" && node cli/vellum.ts mark "${job}" ask-2 seen 2>&1)
     sleep 1
-    covered=$(agent-browser get text aside | grep -c 'read by the designer')
+    covered=$(agent-browser get text aside | grep -q 'the designer has it' && echo 1 || echo 0)
     key Enter
     sleep 1
     (cd "${app}" && node cli/vellum.ts mark "${job}" ask-2 seen >/dev/null)
     sleep 1
-    seen=$(agent-browser get text aside | grep -c 'read by the designer')
+    seen=$(agent-browser get text aside | grep -q 'the designer has it' && echo 1 || echo 0)
     (cd "${app}" && node cli/vellum.ts mark "${job}" ask-2 applied v1.20 >/dev/null)
     sleep 1
     href=$(js applied)
@@ -373,7 +373,7 @@ case "${1:-}" in
     while [ $(($(date +%s) - sent)) -lt 5 ] && ! grep -q 'send to designer' "${log}"; do sleep 0.2; done
     sleep 0.6
     after=$(agent-browser get text 'aside output' | tr '\n' ' ')
-    [ "${waited}" = 1 ] && [[ "${bar}" == *'0 of 1 ready, 1 taken back, not sent'* ]] && grep -q 'handed over (send to designer): 0 answers, 1 still open' "${log}" && grep -q 'ask-1@3: taken back' "${log}" && ! grep -q 'note: after the handover' "${log}" && [[ "${after}" == *' the designer at '* ]] \
+    [ "${waited}" = 1 ] && [[ "${bar}" == *'0 of 1 ready, 1 taken back, not sent'* ]] && grep -q 'handed over (send to designer): 0 answers, 1 still open' "${log}" && grep -q 'ask-1@3: taken back' "${log}" && ! grep -q 'note: after the handover' "${log}" && [[ "${after}" == *'the designer has it since '* ]] \
       && pass 'send all: an answer taken back by a note waits («1 taken back, not sent»); the button tells it as one block, and the note with no tick stays, and the bar says it is with the designer, and when' \
       || fail 'send all' "handovers before the press ${waited}, bar «${bar}», log $(tr '\n' ' ' < "${log}" | cut -c1-200)"
 
@@ -711,7 +711,7 @@ case "${1:-}" in
     agent-browser wait 'aside form button' >/dev/null
     sleep 0.6
     stands=$(tick); hold 0.02; back=$(bar); hold 0.02
-    [ "${stands}" = 'sent, on, ' ] && [[ "${back}" == *'1 taken back, not sent'* ]] && [[ "$(bar)" == *' the designer at '* ]] && [ "$(sends)" = 2 ] \
+    [ "${stands}" = 'sent, on, ' ] && [[ "${back}" == *'1 taken back, not sent'* ]] && [[ "$(bar)" == *'the designer has it since '* ]] && [ "$(sends)" = 2 ] \
       && pass '5h a reload keeps the tick; an answer the designer has, unticked, reads «1 taken back, not sent», and ticked again unchanged nothing is told' \
       || fail '5h a reload, an answer taken back' "«${stands}», «${back}», «$(bar)», sent $(sends)"
 
@@ -728,7 +728,7 @@ case "${1:-}" in
     exit $((fails > 0))
     ;;
 
-  settled | asking | comments | comment-pictures | presses | pins | long | bar | links | way | line | undo | edit | full | words | locked | two-hands | told | agents | sitting)
+  settled | asking | comments | comment-pictures | presses | pins | long | bar | links | way | line | undo | edit | full | words | locked | two-hands | told | agents | sitting | texts)
     port=${2:?port}
     probe=$1
     more=("${@:3}")
@@ -789,10 +789,15 @@ case "${1:-}" in
     for part in drawn none lost page; do
       in_turn; timeout 170 node "${kit}/probes/canvas-arrow.mjs" $((port + ${#runs[@]})) "${part}" & runs+=($!)
     done
+    for part in round covers long; do
+      in_turn; timeout 170 node "${kit}/probes/canvas-round.mjs" $((port + ${#runs[@]})) "${part}" & runs+=($!)
+    done
     in_turn; timeout 170 node "${kit}/probes/canvas-after.mjs" $((port + ${#runs[@]})) & runs+=($!)
     in_turn; timeout 170 node "${kit}/probes/canvas-new.mjs" $((port + ${#runs[@]})) & runs+=($!)
     in_turn; timeout 170 node "${kit}/probes/canvas-into.mjs" $((port + ${#runs[@]})) & runs+=($!)
     in_turn; timeout 170 node "${kit}/probes/canvas-sheet.mjs" $((port + ${#runs[@]})) & runs+=($!)
+    in_turn; timeout 170 node "${kit}/probes/canvas-back.mjs" $((port + ${#runs[@]})) & runs+=($!)
+    in_turn; timeout 170 node "${kit}/probes/canvas-beside.mjs" $((port + ${#runs[@]})) & runs+=($!)
     in_turn; timeout 170 node "${kit}/probes/canvas-called.mjs" $((port + ${#runs[@]})) & runs+=($!)
     in_turn; timeout 170 node "${kit}/probes/canvas-seen.mjs" $((port + ${#runs[@]})) & runs+=($!)
     for run in "${runs[@]}"; do wait "${run}" || fails=1; done

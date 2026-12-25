@@ -1,5 +1,6 @@
 import type { CommentView } from '../../wire/index.ts';
 import { isForAsker } from '../../wire/index.ts';
+import { HAS_IT, NOT_READ } from '@/arrival';
 import { agentName, agentNames } from '@/comments/spoken.ts';
 
 /** where a comment stands, in the page's words; what it means is `wire/comment-state.ts`'s to say */
@@ -16,6 +17,8 @@ export const waitsFor = (comment: CommentView) => {
 
 export const ANY_AGENT = 'any agent';
 export const NOT_SENT = 'not sent';
+/** on a drawing nobody sends: it is there to be read */
+export const UNREAD = 'not read yet';
 
 /** where his last word on a comment is, in a word or two; nothing once it is his turn, or nobody's */
 export const standingOf = (comment: CommentView) => {
@@ -31,10 +34,11 @@ export const standingOf = (comment: CommentView) => {
     return readBy.includes(asker) ? `read by ${ asker }` : `waiting for ${ asker }`;
   // any agent may have read it, and the designer gets it with the next send all the same
   if (isToTell) return NOT_SENT;
+  if (!spot && readBy.includes('designer')) return HAS_IT;
   if (readBy.length > 0) return `read by ${ agentNames(readBy) }`;
 
   // on a canvas nothing is held back: an agent may read it at any moment
-  return spot ? 'not read yet' : 'sent';
+  return spot ? UNREAD : NOT_READ;
 };
 
 /** his answer went out, or the agent that asked read it: a send has nothing to add, and taking it back is news */

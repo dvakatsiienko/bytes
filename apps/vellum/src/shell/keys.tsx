@@ -49,7 +49,7 @@ export const Keys = (props: { shows: 'asks' | 'canvas' | 'comments' }) => {
           className = { cn(
             'tile arrive absolute z-10 grid grid-cols-[auto_1fr] items-center gap-x-4 gap-y-2.5 rounded-2xl p-4 text-sm',
             props.shows === 'canvas'
-              ? 'top-14 left-0 max-h-[calc(100dvh-5.5rem)] w-80 overflow-y-auto max-md:max-h-[calc(44dvh-5.5rem)] [@media(max-height:720px)]:gap-y-1 [@media(max-height:720px)]:py-2.5 md:[@media(max-height:720px)]:w-160'
+              ? 'top-14 left-0 max-h-[calc(100dvh-5.5rem)] w-80 overflow-y-auto max-md:max-h-[calc(44dvh-5.5rem)] [@media(max-height:1070px)]:gap-y-1 [@media(max-height:1070px)]:py-2.5 md:[@media(max-height:1070px)]:w-160'
               : 'top-9 right-0 w-64',
           ) }>
           { props.shows === 'canvas' ? <CanvasKeys /> : null }
@@ -102,7 +102,7 @@ export const Keys = (props: { shows: 'asks' | 'canvas' | 'comments' }) => {
               <dt>
                 <Kbd>r</Kbd>
               </dt>
-              <dd>resolve</dd>
+              <dd>settle your own, resolve an agent’s</dd>
             </>
           ) : null }
           { props.shows === 'canvas' ? null : (
@@ -174,13 +174,15 @@ const CanvasKeys = () => {
       <dt className = 'flex items-center gap-1.5'>
         <Kbd>⌥</Kbd> <ArrowKeys />
       </dt>
-      <dd>move the picked part; with the mouse, drag it</dd>
+      <dd>
+        move the picked part, hold it to go faster; with the mouse, drag it
+      </dd>
       <dt className = 'flex items-center gap-1.5'>
         <Kbd>⌥</Kbd> <Kbd>shift</Kbd> <ArrowKeys />
       </dt>
       <dd>
-        make it larger or smaller; with the mouse, drag one of its eight
-        handles, with <Kbd>shift</Kbd> it keeps its shape
+        make it larger or smaller, hold it to go faster; with the mouse, drag
+        one of its eight handles, with <Kbd>shift</Kbd> it keeps its shape
       </dd>
       <dt>
         <Kbd>⌫</Kbd>
@@ -219,7 +221,7 @@ const CanvasKeys = () => {
       <dt className = 'flex items-center gap-1.5'>
         <Kbd>shift</Kbd> <Kbd>r</Kbd>
       </dt>
-      <dd>resolve the open one</dd>
+      <dd>settle your own comment, resolve an agent’s</dd>
     </>
   );
 };

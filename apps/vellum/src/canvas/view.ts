@@ -80,7 +80,8 @@ export const lookAfter = (
     case 'closes':
       return afterLevel(now, was.scene, from, event.level);
     case 'shows':
-      return show(event, true);
+      // the page leads to where he was before it came back, and he has his own place there
+      return was.isBack ? stay({ isBack: undefined }) : show(event, true);
     case 'covers':
       // the card came over the part he looks at, or it went and the whole has all of the window again
       if (event.isCovered)
@@ -177,6 +178,36 @@ export const firstLook = (scene: Scene, isInPlace: boolean, picture?: View) => {
   };
 
   return { looking, view };
+};
+
+/** what he sees as a page comes back: the whole, framed anew, or where he was; none when nothing of the drawing would be in his window */
+export const lookBack = (
+  scene: Scene,
+  was:
+    | {
+        isPut?: boolean | undefined;
+        shown:  Exclude<Shown, 'awake'>;
+        view:   View;
+      }
+    | undefined,
+) => {
+  if (!was) return undefined;
+  const view = was.shown === 'all' ? wholeOf(scene) : was.view;
+
+  return isInSight(scene, view)
+    ? {
+        looking: {
+          goal:      view,
+          hadPlace:  was.shown === 'place',
+          isBack:    true,
+          isInPlace: true,
+          isPut:     was.isPut,
+          scene,
+          shown:     was.shown,
+        },
+        view,
+      }
+    : undefined;
 };
 
 /** once this level is closed he is back at the whole he began with, but for a place he had found himself */
@@ -492,6 +523,8 @@ export interface Looking {
   /** where the view travels to, or stands: what comes on the way counts from there; none once his hand moved it */
   goal?:     View | undefined;
   hadPlace:  boolean;
+  /** the page came back, and has not told yet what its path leads to */
+  isBack?:   boolean | undefined;
   /** what the path leads to was pressed on the drawing */
   isInPlace: boolean;
   /** he let go of it there with his own hand: of one larger than the window he saw a piece, and that is enough */

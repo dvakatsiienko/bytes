@@ -42,6 +42,7 @@ import { DrawnShape } from '@/canvas/drawn-shape';
 import { canHold } from '@/canvas/hand.ts';
 import type { Hand, Held } from '@/canvas/hand.ts';
 import { HeldPlace } from '@/canvas/held-place';
+import { keepPlace, takePlace } from '@/canvas/kept-place.ts';
 import { LineHolder, Marks } from '@/canvas/marks';
 import {
   keepOpenLevels,
@@ -68,11 +69,12 @@ import {
 import { ELSEWHERE, idAt, KEYS_OF, partUnder } from '@/canvas/press.ts';
 import type { Press } from '@/canvas/press.ts';
 import {
-  fullIn,
   NOT_SAVED,
   NOTHING_INSIDE,
   PART_NOT_SAVED,
+  saysDrawn,
   saysGone,
+  saysPut,
   SEVERAL,
   STOPS,
   titleOf,
@@ -84,6 +86,7 @@ import { useDraw } from '@/canvas/use-draw.ts';
 import { useFlow } from '@/canvas/use-flow.ts';
 import { SLOP, useHand } from '@/canvas/use-hand.ts';
 import { useHold } from '@/canvas/use-hold.ts';
+import { useNote } from '@/canvas/use-note.ts';
 import { useNewArrow, usePartLine } from '@/canvas/use-part-line.ts';
 import { useWriting } from '@/canvas/use-writing.ts';
 import type { Drawn, Looking, Scene, ViewEvent } from '@/canvas/view.ts';
@@ -93,6 +96,7 @@ import {
   holdsOf,
   isWholeAgain,
   lookAfter,
+  lookBack,
   targetIn,
 } from '@/canvas/view.ts';
 import { ZoomBar } from '@/canvas/zoom-bar';
@@ -197,11 +201,7 @@ export const Drawing = (props: DrawingProps) => {
   const pressRef = useRef<Press>(undefined);
   /** what the first of two quick presses was on */
   const firstRef = useRef<string>(undefined);
-  const [ note, setNote ] = useState<{
-    /** what it is said of: a part he picked, or the comment that is open; none for one that is gone */
-    of?:  string;
-    says: string;
-  }>();
+  const [ note, setNote ] = useNote();
 
   /** `isInHand`: he put it there himself, so his zoom stays */
   const pick = (id: string | undefined, isInHand = false) => {
@@ -342,12 +342,19 @@ export const Drawing = (props: DrawingProps) => {
   };
   // a wake can fail after the drawing changed, and the view is to know the one that is there then
   const letBoardGoRef = useRef(letBoardGo);
+  const keepNow = useEffectEvent(() => {
+    const view = viewNow();
+    if (lookingRef.current && view) keepPlace(name, lookingRef.current, view);
+  });
   useLayoutEffect(() => {
     letBoardGoRef.current = letBoardGo;
   });
   // the browser may bring this very page back, and then no board runs and the view knows it
   useEffect(() => {
-    const handleLeave = () => letBoardGoRef.current();
+    const handleLeave = () => {
+      letBoardGoRef.current();
+      keepNow();
+    };
     window.addEventListener('pagehide', handleLeave);
 
     return () => window.removeEventListener('pagehide', handleLeave);
@@ -362,7 +369,10 @@ export const Drawing = (props: DrawingProps) => {
   // a board he is in stays, whatever becomes of the drawing
   const isEmpty = rects.size === 0 && !awake;
   const start = useEffectEvent(() => {
-    const { looking, view } = firstLook(sceneWith(open), isInPlace(), picture);
+    const scene = sceneWith(open);
+    const { looking, view } =
+      lookBack(scene, picture ? undefined : takePlace(name, drawing)) ??
+      firstLook(scene, isInPlace(), picture);
     lookingRef.current = looking;
     setFirst(view);
   });
@@ -383,12 +393,6 @@ export const Drawing = (props: DrawingProps) => {
   );
   // before it is painted: what he looks at stays where it was
   useLayoutEffect(() => redraw(), [ drawing, rects ]);
-  useEffect(() => {
-    if (note === undefined) return;
-    const late = setTimeout(() => setNote(undefined), NOTE_MS);
-
-    return () => clearTimeout(late);
-  }, [ note ]);
 
   /** what he has just put somewhere, until the view was told */
   const putRef = useRef<string>(undefined);
@@ -517,10 +521,8 @@ export const Drawing = (props: DrawingProps) => {
     }
     putRef.current = held.id;
     pick(held.id, true);
-    const full = held.isPut && !held.resize && fullIn(file, held);
-    if (held.resize?.stop)
-      setNote({ of: held.id, says: STOPS[ held.resize.stop ] });
-    else if (full) setNote({ of: held.id, says: full });
+    const says = saysPut(file, drawn, held, open);
+    if (says) setNote({ of: held.id, says });
     setPut({});
   };
   const shapes = useMemo(() => shapesOf(boards, file), [ boards, file ]);
@@ -565,8 +567,9 @@ export const Drawing = (props: DrawingProps) => {
   const handleDrawn = (shape: NewShape) => {
     // the section's own number may change yet
     if (isComing(shape.in)) return setNote({ says: NOT_SAVED });
-    const full = fullIn(file, shape);
-    setNote(full ? { says: full } : undefined);
+    if (shape.takes.some(isComing)) return setNote({ says: PART_NOT_SAVED });
+    const says = saysDrawn(file, shape);
+    setNote(says ? { says } : undefined);
     props.onTool?.(undefined);
     partLine.beginNew(shape);
   };
@@ -982,6 +985,7 @@ export const Drawing = (props: DrawingProps) => {
       data-in-hand = { held ? '' : undefined }
       data-picture = { isDrawn ? 'drawn' : undefined }
       data-pointing = { props.onPoint ? '' : undefined }
+      data-stands-aside = { hold && open.size > 0 ? '' : undefined }
       data-tool = { tool }
       role = 'application'
       // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex
@@ -1150,9 +1154,6 @@ const NARROW = 768;
 const partIn = (spot: CanvasSpot | undefined) =>
   spot && 'part' in spot ? spot.part : undefined;
 const sectionIn = (spot: CanvasSpot) => ('part' in spot ? undefined : spot.in);
-
-/** long enough to be read */
-const NOTE_MS = 5000;
 
 /** what he means with a press of the comment pointer, and where that was on the canvas */
 export interface Pointed {

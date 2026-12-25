@@ -8,9 +8,18 @@ import type {
   CommentView,
   CommentWrite,
   HandedOver,
+  Part,
   Written,
 } from '../../wire/index.ts';
-import { DESIGNER, DIMA, viewOf } from '../../wire/index.ts';
+import {
+  addressOf,
+  DESIGNER,
+  DIMA,
+  hasWords,
+  partsIn,
+  signsOf,
+  viewOf,
+} from '../../wire/index.ts';
 import {
   claimComments,
   commentPictureIn,
@@ -203,8 +212,39 @@ const withPlaces = (
     const find = finders.get(board) ?? findInFile(html);
     finders.set(board, find);
 
-    return { ...viewOf(comment, now), place: placeOf(find(address)) };
+    const found = find(address);
+    const view = { ...viewOf(comment, now), place: placeOf(found) };
+    if (!('element' in found)) return view;
+    const { label } = signsOf(found.element);
+    // a picture or a sign has a label for its words
+    const isRelabelled =
+      address.label !== '' &&
+      label !== address.label &&
+      // its words tell it with no label too
+      (label !== '' || !hasWords(found.element)) &&
+      !label.includes('{{');
+    if (!saysAnother(found.element, address))
+      return isRelabelled
+        ? { ...view, saidThen: address.label, saysNow: label }
+        : view;
+    const today = addressOf(found.element);
+    const saidThen = address.spoken ?? address.text;
+    const saysNow = today.spoken ?? today.text;
+
+    // it may have other gaps between its parts alone
+    return saidThen === saysNow ? view : { ...view, saidThen, saysNow };
   });
+};
+
+/** a template's words are drawn later, so the file can't tell what such an element says today */
+const saysAnother = (element: Part, address: Address) => {
+  const { text } = signsOf(element);
+
+  return (
+    text !== address.text &&
+    !text.includes('{{') &&
+    !partsIn(element).some(({ tag }) => /^(?:sc|dc|x)-/u.test(tag))
+  );
 };
 
 const placeOf = (

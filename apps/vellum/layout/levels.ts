@@ -187,13 +187,16 @@ export const seenWith = (
   });
 
   return {
-    after: (next, put, isAnew = false) =>
+    after: (next, put, { isAnew = false, round } = {}) =>
       seenWith(
         next,
         open,
         hold(),
-        new Map(
-          [ ...stretches ].map(([ section, stretch ]) => {
+        new Map<string | undefined, Frame & { isAnew: boolean }>([
+          ...(round
+            ? [ [ round.id, { ...round, isAnew: false, own: [] }] as const ]
+            : []),
+          ...[ ...stretches ].map(([ section, stretch ]) => {
             const by = cornerMoved(section, parts, next);
             const axes = {
               along: fromCorner(stretch.along, by[ 0 ]),
@@ -213,9 +216,12 @@ export const seenWith = (
               offs.set(put.id, [ put.at[ 0 ] - x, put.at[ 1 ] - y ]);
             }
 
-            return [ section, { ...axes, isAnew, offs, own: stretch.own }];
+            return [
+              section,
+              { ...axes, isAnew, offs, own: stretch.own },
+            ] as const;
           }),
-        ),
+        ]),
       ),
     axesOf: (section) => stretches.get(section),
     beside: (section) => stretches.get(section)?.own ?? [],
@@ -614,7 +620,7 @@ export interface Span {
 }
 
 /** the way between a place in the file and where it is seen, on one axis */
-interface Axis {
+export interface Axis {
   from: (seen: number) => number;
   to:   (at: number) => number;
 }
@@ -651,11 +657,16 @@ export interface Hold {
 }
 
 export interface Seen {
-  /** the drawing after an edit of his: all he did not move stands aside as it does now, and that one part is seen right there; `isAnew` as an open level takes its room along */
+  /** the drawing after an edit of his: all he did not move stands aside as it does now, and that one part is seen right there */
   after: (
     next: Parts,
     put?: { at: Pair; id: string },
-    isAnew?: boolean,
+    how?: {
+      /** an open level takes its room along */
+      isAnew?: boolean;
+      /** how all stands in the section he drew round parts that are there */
+      round?:  Omit<Frame, 'own'> & { id: string };
+    },
   ) => Seen;
   axesOf: (
     section: string | undefined,

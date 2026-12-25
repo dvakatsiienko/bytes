@@ -1,5 +1,9 @@
 import { timeOf } from '@/clock';
 
+/** who has what he sent the designer, in the same words wherever the page says it */
+export const NOT_READ = 'sent, not read yet';
+export const HAS_IT = 'the designer has it';
+
 /** did his last press arrive: the one line that answers it, on a job and on a canvas alike */
 export const Arrival = ({ at, isMissed, readAt, to }: ArrivalProps) => {
   const says = WORDS[ to ];
@@ -11,6 +15,7 @@ export const Arrival = ({ at, isMissed, readAt, to }: ArrivalProps) => {
   return readAt === undefined ? (
     <>
       { says.sent } <Time at = { at } />
+      { says.after }
     </>
   ) : (
     <>
@@ -30,13 +35,15 @@ const WORDS = {
       'called at ',
       ', nobody listens now. the next agent who comes reads them as they stand',
     ],
-    read: 'read by an agent at',
-    sent: 'nothing more to send. an agent was called at',
+    read:  'read by an agent at',
+    sent:  'nothing more to send. an agent was called at',
+    after: '',
   },
   designer: {
     missed: [ 'saved. the designer gets it when they are back' ],
-    read:   'read by the designer at',
-    sent:   'sent to the designer at',
+    read:   `${ HAS_IT } since`,
+    sent:   'sent at',
+    after:  ', not read yet',
   },
 } as const;
 

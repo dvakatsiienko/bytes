@@ -4,6 +4,7 @@ import type {
   CommentView,
   CommentWord,
   JobView,
+  Near,
 } from '../../wire/index.ts';
 import { spokenName, typedIn } from '@/comments/spoken.ts';
 import { createDrafts } from '@/drafts';
@@ -186,7 +187,15 @@ export type CommentHome = Pick<
 /** where a new comment goes */
 export type NewPlace =
   | { address: Address; board: string }
-  | { called: string; drawing: number; spot: CanvasSpot };
+  | {
+      called:  string;
+      drawing: number;
+      /** what an empty spot held to as he pressed it */
+      near?:   Near | undefined;
+      /** the words of the part as he pressed it */
+      said?:   string | undefined;
+      spot:    CanvasSpot;
+    };
 
 export interface Draft {
   /** the job, or the home of a canvas */

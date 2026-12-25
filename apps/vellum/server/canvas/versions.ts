@@ -61,6 +61,12 @@ export const createVersions = (dir: string) => {
     highest,
     keep,
     last,
+    /** no number up to these is given here */
+    keepAbove: async (above: Highest) => {
+      const all = [ await highest(), above ].flatMap(idsOf);
+      await mkdir(dir, { recursive: true });
+      await writeWhole(numbersPath, idsOf(highestOf(all)).join('\n'));
+    },
     /** newest first; `now` is what the file holds, which needs no giving back */
     list: async (now: string | undefined): Promise<Version[]> => {
       const kept = await Promise.all(
@@ -136,22 +142,40 @@ export const createVersions = (dir: string) => {
         },
       };
     },
-    /** a part as the newest of all these drawings has it; of the ones put away since then, when that is said */
-    partOnce: async (id: string, since = 0) => {
-      const paths = [ lastPath, ...(await numbers()).map(pathOf) ];
+    /** a part as the newest of all these drawings has it, and until when it was there; of the ones put away since then, when that is said. Each drawing is read once, whatever is asked of them */
+    partsOnce: () => {
+      const reads = numbers().then((all) =>
+        [ lastPath, ...all.map(pathOf) ].map((path) => {
+          const time = timeOf(path);
+          let read: Promise<Canvas> | undefined;
 
-      for (const path of paths) {
-        // the edit's time has no part of a millisecond, and the drawing it was made on may be put away in the same one
-        if (since > 0 && Math.floor(await timeOf(path)) <= since)
-          return undefined;
-        const text = await textAt(path);
-        if (!text?.includes(`"${ id }"`)) continue;
-        const read = readCanvas(text);
-        const part = read.is === 'good' ? read.canvas.get(id) : undefined;
-        if (part) return part;
-      }
+          return {
+            canvas: () => {
+              read ??= textAt(path).then((text = '') => {
+                const one = readCanvas(text);
 
-      return undefined;
+                return one.is === 'good' ? one.canvas : new Map();
+              });
+
+              return read;
+            },
+            time,
+          };
+        }),
+      );
+
+      return async (id: string, since = 0) => {
+        for (const { canvas, time } of await reads) {
+          const until = Math.floor(await time);
+          // the edit's time has no part of a millisecond, and the drawing it was made on may be put away in the same one
+          if (since > 0 && until <= since) return undefined;
+          const whole = await canvas();
+          const part = whole.get(id);
+          if (part) return { part, until, whole };
+        }
+
+        return undefined;
+      };
     },
     /** what the file holds now, by our own edit or by somebody else's hand */
     see: async (text: string, by: 'other' | 'us') => {
@@ -159,15 +183,16 @@ export const createVersions = (dir: string) => {
       if (before === text) return;
       if (before !== undefined && by === 'other') await keep(before);
       await mkdir(dir, { recursive: true });
-      const ids = Object.entries(await highest(text)).map(
-        ([ kind, number ]) => `${ letterOf(kind as Kind) }${ number }`,
-      );
-      await writeWhole(numbersPath, ids.join('\n'));
+      await writeWhole(numbersPath, idsOf(await highest(text)).join('\n'));
       await writeWhole(lastPath, text);
     },
   };
 };
 
+const idsOf = (highest: Highest) =>
+  Object.entries(highest).map(
+    ([ kind, number ]) => `${ letterOf(kind as Kind) }${ number }`,
+  );
 const idsIn = (text = '') => {
   const read = readCanvas(text);
 

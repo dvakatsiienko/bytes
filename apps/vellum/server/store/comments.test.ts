@@ -297,6 +297,50 @@ it('says moved while the element is gone, and finds it once it is back', async (
   expect(await placeNow()).toBe('here');
 });
 
+it('says what its element said then while it says something else, and nothing of one a template draws', async () => {
+  board(
+    '<main><p>one two</p><button data-vellum="n1">Play it all</button></main>',
+  );
+  const about = structuredClone(opening('a'));
+  if (about.kind !== 'open') throw new Error('it opens none');
+  about.address.text = 'Play it all';
+  await writeJobComments(job, 'dima', [ about ]);
+  const saidNow = async (words: string) => {
+    board(
+      `<main><p>one two</p><button data-vellum="n1">${ words }</button></main>`,
+    );
+    const [ comment ] = (await readJob(job)).comments;
+
+    return [ comment?.place.is, comment?.saidThen, comment?.saysNow ];
+  };
+  expect(await saidNow('Play it all')).toEqual([ 'here', undefined, undefined ]);
+  expect(await saidNow('Play it now')).toEqual([
+    'here',
+    'Play it all',
+    'Play it now',
+  ]);
+  expect((await saidNow('Play it {{when}}'))[ 1 ]).toBeUndefined();
+
+  // a sign has its label for words
+  const sign = structuredClone(opening('b'));
+  if (sign.kind !== 'open') throw new Error('it opens none');
+  Object.assign(sign.address, { label: 'Delete the row', text: 'x' });
+  await writeJobComments(job, 'dima', [ sign ]);
+  board(
+    '<main><p>one two</p><button data-vellum="n1" aria-label="Copy the row">x</button></main>',
+  );
+  expect((await readJob(job)).comments[ 1 ]).toMatchObject({
+    saidThen: 'Delete the row',
+    saysNow:  'Copy the row',
+  });
+  // or none any more
+  board('<main><p>one two</p><button data-vellum="n1">x</button></main>');
+  expect((await readJob(job)).comments[ 1 ]).toMatchObject({
+    saidThen: 'Delete the row',
+    saysNow:  '',
+  });
+});
+
 it('never gives a number again, also when its line is broken, and says which line', async () => {
   await writeJobComments(job, 'dima', [ opening('a'), opening('b') ]);
   const path = join(job, 'replies/comments.jsonl');

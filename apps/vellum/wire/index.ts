@@ -32,6 +32,7 @@ export type { Comment, Comments } from './comment-state.ts';
 export {
   addressOf,
   findBySigns,
+  hasWords,
   resolve,
   signAddressOf,
   signsOf,
@@ -69,6 +70,7 @@ export {
   printedBody,
   sayMaybeOn,
   sayPlace,
+  saySaidThen,
   sayTwin,
   spokenPlace,
   spotMoved,
@@ -114,6 +116,7 @@ export type {
   ReopenInput,
   SendInput,
 } from './messages.ts';
+export { nearTo, spotBy, spotNow } from './near.ts';
 export { oneLine } from './one-line.ts';
 export { jsonOf, letterOf, numberOf, slipOf } from './part-text.ts';
 export type { Canvas } from './part-text.ts';
@@ -124,7 +127,7 @@ export {
   PICTURE_GONE,
   pictureName,
 } from './pictures.ts';
-export { isOnlyWrapping, NAMING, NOT_DRAWN, NUMBER } from './parts.ts';
+export { isOnlyWrapping, NAMING, NOT_DRAWN, NUMBER, partsIn } from './parts.ts';
 export type { Part } from './parts.ts';
 export { IN_BOARD } from './board-talk.ts';
 export type { ElementBox, FromBoard, ToBoard } from './board-talk.ts';
@@ -135,6 +138,7 @@ export type {
   CanvasHandovers,
   CanvasSpot,
   CanvasWrite,
+  Near,
 } from './comments.ts';
 export type { PictureView } from './links.ts';
 export {
@@ -150,6 +154,7 @@ export {
   dug,
   ESC_FROM_BOARD,
   giveBackBody,
+  joinBody,
   isArrow,
   isLevel,
   isPlaced,
@@ -179,6 +184,7 @@ export type {
   CanvasView,
   Dug,
   KeptDrawing,
+  LostDrawing,
   Kind,
   Landed,
   Part as CanvasPart,

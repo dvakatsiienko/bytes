@@ -1,5 +1,7 @@
 import {
+  canTake,
   landingOf,
+  landingRound,
   onGrid,
   resizeTo,
   roomFor,
@@ -53,12 +55,24 @@ export const shapeIn = (
 
     return { at: end < start ? start - long : start, long };
   }) as [Span, Span];
-  const landing = landingOf(
-    file,
-    open,
-    { at: [ x.at, y.at ], id, section: over, size: [ x.long, y.long ] },
-    drawn.seen,
-  );
+  const wanted = {
+    at:      [ x.at, y.at ] as Pair,
+    id,
+    section: over,
+    size:    [ x.long, y.long ] as Pair,
+  };
+  const takes = isSection
+    ? partsWithin(
+        drawn,
+        file,
+        { h: y.long, w: x.long, x: around.x + x.at, y: around.y + y.at },
+        over,
+      )
+    : [];
+  const landing =
+    takes.length > 0
+      ? landingRound(file, open, { ...wanted, takes }, drawn.seen)
+      : landingOf(file, open, wanted, drawn.seen);
   const seenAt = ([ left, top ]: Pair, [ w, h ]: Pair): Rect => ({
     h,
     w,
@@ -75,9 +89,32 @@ export const shapeIn = (
     landing: seenAt(landing.seen.at, landing.seen.size),
     rect:    seenAt([ x.at, y.at ], [ x.long, y.long ]),
     // beside an open level it is seen larger than the file has it, and the file keeps to the grid
-    size:    landing.size.map((side) => onGrid(side)) as Pair,
+    size:    (takes.length > 0 ? wanted.size : landing.size).map((side) =>
+      onGrid(side),
+    ) as Pair,
+    fileSize: landing.size,
+    takes,
   };
 };
+/** the parts that he sees whole in a rect, and that a section there in `into` would take */
+export const partsWithin = (
+  { rects }: Pick<Drawn, 'rects'>,
+  file: Parts,
+  { h, w, x, y }: Rect,
+  into: string | undefined,
+) =>
+  [ ...rects ].flatMap(([ id, rect ]) => {
+    const part = file.get(id);
+
+    return rect.x >= x &&
+      rect.y >= y &&
+      rect.x + rect.w <= x + w &&
+      rect.y + rect.h <= y + h &&
+      isPlaced(part) &&
+      canTake(file, into, id, part)
+      ? [ id ]
+      : [];
+  });
 const DESK: Rect = { h: 0, w: 0, x: 0, y: 0 };
 
 /** where one drawn without a mouse begins: in the section he is at, if it has room, else in the middle of what he sees, or as near to it as nothing is covered */
@@ -240,18 +277,22 @@ export type Shape =
   | { closed: string }
   | {
       /** its place in the file, from the corner of `in` */
-      at:      Pair;
-      closed?: undefined;
-      hold:    Hold;
-      in:      string | undefined;
+      at:       Pair;
+      closed?:  undefined;
+      /** as the file has it: a section round an open level is smaller there than he sees it */
+      fileSize: Pair;
+      hold:     Hold;
+      in:       string | undefined;
       /** that section, where he sees it */
-      into:    Rect | undefined;
+      into:     Rect | undefined;
       /** a press alone: it is as large as its words */
-      isUsual: boolean;
+      isUsual:  boolean;
       /** where he will see it once it is there, and where he sees it now */
-      landing: Rect;
-      rect:    Rect;
-      size:    Pair;
+      landing:  Rect;
+      rect:     Rect;
+      size:     Pair;
+      /** the parts he drew it round, which go into it */
+      takes:    readonly string[];
     };
 export type NewShape = Extract<Shape, { at: unknown }> & {
   kind: ShapeTool;

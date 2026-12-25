@@ -26,7 +26,7 @@ export {
 } from './edit.ts';
 export type { Applied, Change, Highest, NewWork } from './edit.ts';
 export { groundsIn, isStandingOn, layersIn } from './grounds.ts';
-export { holdWithout, landingOf } from './landing.ts';
+export { holdWithout, landingOf, landingRound } from './landing.ts';
 export {
   faultsSeen,
   LEAST_SEEN,
@@ -50,6 +50,7 @@ export { onGrid } from './place-parts.ts';
 export { readOrder } from './reading-order.ts';
 export { spotOf, tidyParts } from './tidy.ts';
 export { resizeTo, sizeWithWords } from './resize.ts';
+export { canTake } from './take-in.ts';
 export type { Stop } from './resize.ts';
 export { linesIn, routesAfter, routesOf, titleOf } from './routes.ts';
 export type { Route } from './routes.ts';

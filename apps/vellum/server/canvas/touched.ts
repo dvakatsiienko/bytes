@@ -197,7 +197,7 @@ export const cornersIn = (
     }),
   );
 };
-type Pair = readonly [number, number];
+export type Pair = readonly [number, number];
 export type Corners = ReadonlyMap<string, Pair>;
 
 /** a layout did it, and no writer said it */

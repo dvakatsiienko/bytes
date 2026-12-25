@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-import { addressBody, markWord } from './comments.ts';
+import { addressBody, markWord, nearKept } from './comments.ts';
 import { pictureName } from './pictures.ts';
 
 /**
@@ -42,6 +42,7 @@ export const commentLine = z.discriminatedUnion('kind', [
     comment,
     drawing: z.number().optional(),
     kind:    z.literal('open'),
+    near:    nearKept.optional(),
     pictures,
     spot:    z
       .union([
@@ -83,7 +84,13 @@ export const commentLine = z.discriminatedUnion('kind', [
   /** a link that leads to these went out */
   z.object({ ...by, comments: some, kind: z.literal('linked') }),
   /** an agent's `wait` on a canvas printed that handover */
-  z.object({ ...by, handover: z.string(), kind: z.literal('printed') }),
+  z.object({
+    ...by,
+    handover:    z.string(),
+    /** before its drawing was renamed: a `wait` that runs under the new name never knew of it */
+    isOfOldName: z.literal(true).optional(),
+    kind:        z.literal('printed'),
+  }),
   /** dima handed over all he had said on `comments`; `done` are the ones other agents resolved since the last handover */
   z.object({
     ...by,

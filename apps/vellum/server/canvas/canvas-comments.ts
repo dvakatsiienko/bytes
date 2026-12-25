@@ -1,13 +1,19 @@
-import { mkdir } from 'node:fs/promises';
+import { existsSync } from 'node:fs';
+import { mkdir, readFile } from 'node:fs/promises';
 import { dirname } from 'node:path';
 
 import {
   DIMA,
   isArrow,
+  isPlaced,
   kindOf,
+  nearTo,
+  oneLine,
   sayPlace,
   spokenPlace,
+  spotBy,
   spotMoved,
+  spotNow,
   viewOf,
 } from '../../wire/index.ts';
 import type {
@@ -16,7 +22,6 @@ import type {
   CanvasArrival,
   CanvasComments,
   CanvasHandovers,
-  CanvasPart,
   CanvasSpot,
   CanvasWrite,
   Comment,
@@ -24,6 +29,7 @@ import type {
   CommentsRead,
   CommentView,
   CommentWrite,
+  Near,
   Written,
 } from '../../wire/index.ts';
 import {
@@ -41,8 +47,11 @@ import {
   unsentOf,
   writeComments,
 } from '../comments/index.ts';
-import { InputError } from '../errors.ts';
+import type { CommentPictures } from '../comments/index.ts';
+import { BrokenFileError, InputError } from '../errors.ts';
 import { createTurns } from '../turns.ts';
+import { writeWhole } from '../write-whole.ts';
+import type { Once } from './canvas-store.ts';
 import type { Between, Drawn as HisDrawing } from './drawn-by-him.ts';
 import type { Corners } from './touched.ts';
 
@@ -53,15 +62,44 @@ import type { Corners } from './touched.ts';
 export const openCanvasComments = (
   path: string,
   drawnNow: () => Promise<Drawn & { newest: number }>,
-  /** a part that is gone, as it was last known; none when that number was never given */
-  onceThere: (id: string) => Promise<CanvasPart | undefined>,
+  /** the parts that are gone, as they were last known; none for a number that was never given */
+  onceThere: (ids: readonly string[]) => Promise<ReadonlyMap<string, Once>>,
   /** what dima drew after one edit of his, up to another */
   drawnByHim: (between: Between) => Promise<HisDrawing>,
 ) => {
-  const inTurn = createTurns();
-  const pictures = openCommentPictures((name) =>
+  const turns = createTurns();
+  let isLetGo = false;
+  const inTurn = <T>(work: () => Promise<T>): Promise<T> =>
+    turns(() => {
+      // said into a folder that is on its way elsewhere, nobody would find it again
+      if (isLetGo)
+        throw new BrokenFileError(
+          'the drawing is getting another place this moment: send it again',
+        );
+
+      return work();
+    });
+  const kept = openCommentPictures((name) =>
     commentPictureIn(dirname(path), name),
   );
+  // one on its way as the store goes elsewhere would make the old folder again
+  const pictures: CommentPictures = {
+    ...kept,
+    save: (name, bytes) => inTurn(() => kept.save(name, bytes)),
+  };
+  /** what the empty spots of these held to, and is gone */
+  const goneFrom = (
+    comments: readonly { near?: Near | undefined }[],
+    { drawn }: Drawn,
+  ): Promise<ReadonlyMap<string, Once>> => {
+    const ids = new Set(
+      comments.flatMap(({ near }) =>
+        near && !drawn?.has(near.part) ? [ near.part ] : [],
+      ),
+    );
+
+    return ids.size === 0 ? Promise.resolve(new Map()) : onceThere([ ...ids ]);
+  };
   const asAgent = async <Read extends { comments: readonly Comment[] }>(
     author: string,
     read: () => Promise<Read>,
@@ -69,10 +107,13 @@ export const openCanvasComments = (
     if (author === DIMA)
       throw new InputError("that is an agent's call: say which agent you are");
     const found = await inTurn(read);
+    const now = await drawnNow();
 
     return {
       ...found,
-      comments: pictures.inPaths(withPlaces(found.comments, await drawnNow())),
+      comments: pictures.inPaths(
+        withPlaces(found.comments, now, await goneFrom(found.comments, now)),
+      ),
     };
   };
 
@@ -128,6 +169,11 @@ export const openCanvasComments = (
 
       return { all, fresh: handovers };
     },
+    /** what is on its way lands, and from then on nothing is said here any more */
+    letGo: async () => {
+      isLetGo = true;
+      await turns(() => Promise.resolve());
+    },
     pictures,
     printed: (author: string, handover: string) =>
       inTurn(() => markPrinted(path, author, handover)),
@@ -159,10 +205,27 @@ export const openCanvasComments = (
           );
         }
       }),
-    view: async (now: Drawn): Promise<CanvasComments> => {
-      const { broken, comments, messages } = await inTurn(() => readLog(path));
+    /** all its lines anew, by what they are; false when there is nothing to make of them */
+    tellAnew: (make: (had: string) => string | undefined) =>
+      inTurn(async () => {
+        const text = make(existsSync(path) ? await readFile(path, 'utf8') : '');
+        if (text === undefined) return false;
+        await mkdir(dirname(path), { recursive: true });
+        await writeWhole(path, text);
+
+        return true;
+      }),
+    view: async (
+      now: Drawn,
+      /** one he took back too: he may give it back */
+      withTakenBack = false,
+    ): Promise<CanvasComments> => {
+      const { broken, comments, messages } = await turns(() => readLog(path));
       const last = messages.findLast((line) => line.kind === 'sent');
       const { parts } = await drawnByHim({ from: toldEdits(messages) });
+      const shown = [ ...comments.values() ].filter(
+        ({ state }) => withTakenBack || state !== 'taken back',
+      );
 
       return {
         arrival: withDrawn(
@@ -171,12 +234,9 @@ export const openCanvasComments = (
           messages,
         ),
         brokenComments: [ ...broken ],
-        comments:       withPlaces(
-          [ ...comments.values() ].filter(({ state }) => state !== 'taken back'),
-          now,
-        ),
-        unsent:      unsentOf(comments).length,
-        unsentDrawn: parts,
+        comments:       withPlaces(shown, now, await goneFrom(shown, now)),
+        unsent:         unsentOf(comments).length,
+        unsentDrawn:    parts,
       };
     },
     write: (
@@ -201,13 +261,13 @@ export const openCanvasComments = (
         const known = new Map(canvas);
         const lookUp = async (id: string | undefined) => {
           if (id === undefined || known.has(id)) return;
-          const once = await onceThere(id);
-          if (!once) return;
-          known.set(id, once);
+          const part = (await onceThere([ id ])).get(id)?.part;
+          if (!part) return;
+          known.set(id, part);
           // its words name its ends, and they may have gone together
-          if (isArrow(once)) {
-            await lookUp(once.from);
-            await lookUp(once.to);
+          if (isArrow(part)) {
+            await lookUp(part.from);
+            await lookUp(part.to);
           }
         };
         /** in the order of the writes: one to put down, or why not */
@@ -224,10 +284,23 @@ export const openCanvasComments = (
             asked.push({ ...write, address, board });
             continue;
           }
-          const { spot } = write;
+          const isOnNow =
+            write.drawing === undefined || write.drawing === drawing;
+          const near =
+            'part' in write.spot
+              ? undefined
+              : (write.near ??
+                (isOnNow ? nearTo(canvas, write.spot) : undefined));
+          // the drawing may have changed since he pressed it
+          const { spot } = holdTo(
+            write.spot,
+            near,
+            canvas,
+            await goneFrom([{ near }], { corners, drawing, drawn: canvas }),
+          );
           const id = anchorOf(spot);
           if (author === DIMA) await lookUp(id);
-          const address = addressOn(known, spot);
+          const address = addressOn(known, spot, near);
           if (!address)
             asked.push(
               // dima sees no ids
@@ -240,9 +313,13 @@ export const openCanvasComments = (
           else
             asked.push({
               ...write,
-              address,
+              address:
+                'part' in spot && write.said !== undefined
+                  ? { ...address, text: write.said }
+                  : address,
               board:   sayPlace(spot),
               drawing: write.drawing ?? drawing,
+              near,
               spot:    spotFrom(spot, corners, -1),
             });
         }
@@ -292,18 +369,21 @@ const withDrawn = (
   return arrival?.is === 'called' ? arrival : { at: read.at, is: 'read' };
 };
 
+const wordsIn = (text: string) => text.split(/\s+/u).join(' ').trim();
+
 /** whether it still has its place is worked out at each read and written nowhere, so a part that comes back has its comments back */
 const withPlaces = (
   comments: readonly Comment[],
   { corners, drawing, drawn: canvas = new Map() }: Drawn,
+  gone: ReadonlyMap<string, Once>,
 ): CommentView[] => {
   const now = Date.now();
 
   return comments.map((comment) => {
-    const view = {
-      ...viewOf(comment, now),
-      spot: comment.spot && spotFrom(comment.spot, corners, 1),
-    };
+    const { adrift, spot } = comment.spot
+      ? holdTo(spotFrom(comment.spot, corners, 1), comment.near, canvas, gone)
+      : {};
+    const view = { ...viewOf(comment, now), adrift, spot };
     // an empty spot of the canvas has no id to lose, so it goes with the drawing it was said on
     const isOfOld =
       comment.spot !== undefined &&
@@ -311,10 +391,22 @@ const withPlaces = (
       comment.drawing !== drawing;
     // the words the part has now
     const address =
-      comment.spot && !isOfOld ? addressOn(canvas, comment.spot) : undefined;
+      spot && !isOfOld ? addressOn(canvas, spot, comment.near) : undefined;
 
     return address
-      ? { ...view, address, place: { is: 'here' } }
+      ? {
+          ...view,
+          address,
+          place: { is: 'here' },
+          saidThen:
+            spot &&
+            'part' in spot &&
+            // another gap between two words is no other word
+            wordsIn(comment.address.text) !== wordsIn(address.text)
+              ? comment.address.text
+              : undefined,
+          saysNow: address.text,
+        }
       : {
           ...view,
           place: {
@@ -333,7 +425,7 @@ const withPlaces = (
  * An empty spot of a section stands still while the section's corner goes away from it. The log has it as from the corner
  * the section had before any resize, so whatever drawing git brings back, it is where it was in that one.
  */
-const spotFrom = (
+export const spotFrom = (
   spot: CanvasSpot,
   corners: Corners,
   way: -1 | 1,
@@ -341,6 +433,29 @@ const spotFrom = (
   const by = 'at' in spot && spot.in && corners.get(spot.in);
 
   return by ? spotMoved(spot, [ way * by[ 0 ], way * by[ 1 ] ]) : spot;
+};
+
+/** an empty spot goes where the part it held to went; once that one is gone it stands where it was last, and that is told */
+const holdTo = (
+  spot: CanvasSpot,
+  near: Comment[ 'near' ],
+  canvas: Canvas,
+  gone: ReadonlyMap<string, Once>,
+): Pick<CommentView, 'adrift'> & { spot: CanvasSpot } => {
+  if (!near || canvas.has(near.part))
+    return { spot: spotNow(canvas, spot, near) };
+  if (near.gone) return { adrift: near.gone, spot };
+  const once = gone.get(near.part);
+  if (!once) return { spot };
+  const { by, part } = once;
+
+  return {
+    adrift: {
+      part:   near.part,
+      spoken: spokenPlace(new Map([[ near.part, part ]]), { part: near.part }),
+    },
+    spot: by && isPlaced(part) ? spotMoved(spotBy(part, near), by) : spot,
+  };
 };
 
 interface Drawn {
@@ -354,7 +469,11 @@ interface Drawn {
 const anchorOf = (spot: CanvasSpot) => ('part' in spot ? spot.part : spot.in);
 
 /** what it is on, in words; none when that is not there */
-const addressOn = (canvas: Canvas, spot: CanvasSpot): Address | undefined => {
+const addressOn = (
+  canvas: Canvas,
+  spot: CanvasSpot,
+  near?: Near,
+): Address | undefined => {
   const id = anchorOf(spot);
   const part = id === undefined ? undefined : canvas.get(id);
   if (id !== undefined && !part) return undefined;
@@ -365,13 +484,20 @@ const addressOn = (canvas: Canvas, spot: CanvasSpot): Address | undefined => {
       : `${ kindOf(id ?? '') }${ words && `: ${ words }` }`
     : 'the canvas';
 
+  const beside = near && canvas.get(near.part);
+
   return {
     ...NO_ELEMENT,
-    name:   'part' in spot ? named : `an empty spot of ${ named }`,
+    name:
+      'part' in spot
+        ? named
+        : `an empty spot of ${ oneLine(named, MOST_NAMED) }${ beside ? `, nearest to ${ near.part }${ beside.text ? `: ${ oneLine(beside.text, MOST_NAMED) }` : '' }` : '' }`,
     spoken: spokenPlace(canvas, spot),
     text:   words,
   };
 };
+/** both names fit into the line an agent reads */
+const MOST_NAMED = 120;
 /** a board's element has these signs to be found by, and a part has its id */
 const NO_ELEMENT = {
   alike:   0,

@@ -232,10 +232,10 @@ if (part === 'tells') {
   }, MAIN);
   press(middle);
   await rest(500);
-  tell(...ANSWERS);
+  tell(...ANSWERS, TWO_FACED);
   await rest(400);
   const isStill = (await path()) === '/speak/ask/1' && said().length === 0;
-  tell(TWO_FACED);
+  tell(keyOf('j', 'KeyJ'));
   await rest(500);
   const stepped = await path();
   check(

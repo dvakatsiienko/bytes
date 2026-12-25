@@ -125,6 +125,8 @@ const adding = <K extends Kind>(kind: K) =>
     kind: z.literal(kind),
     part: newShapes[ kind ],
   });
+/** a drawing holds far fewer in one section */
+const MOST_TAKEN = 5000;
 
 /** one change to one canvas, the cli's and the page's alike */
 export const canvasEdit = z.discriminatedUnion('does', [
@@ -135,7 +137,10 @@ export const canvasEdit = z.discriminatedUnion('does', [
       adding('board'),
       adding('box'),
       adding('circle'),
-      adding('section'),
+      adding('section').extend({
+        /** the parts he drew it round: those that lie whole in it once it lands go into it, right where they stand */
+        takes: z.array(partId).max(MOST_TAKEN).optional(),
+      }),
       adding('text'),
     ],
     { error: `is none of ${ Object.values(KINDS).join(', ') }` },
@@ -218,6 +223,8 @@ export const newCanvasBody = z.object({
   name: canvasName,
   repo: z.string(),
 });
+/** the name a renamed drawing had */
+export const joinBody = z.object({ was: z.string() });
 export const giveBackBody = z.object({ name: z.string() });
 
 export type Kind = (typeof KINDS)[ keyof typeof KINDS ];
@@ -346,6 +353,15 @@ export interface CanvasEntry {
   says?: string | undefined;
   /** its name is taken twice, so it opens nowhere */
   why?:  string | undefined;
+}
+
+/** a drawing whose file is gone, with what was said on it */
+export interface LostDrawing {
+  comments:   number;
+  /** something was said under the new name already, so the two can't be joined */
+  isTooLate?: true;
+  name:       string;
+  repo:       string;
 }
 
 /** a drawing that was replaced from outside, and can be given back */

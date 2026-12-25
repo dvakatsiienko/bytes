@@ -16,7 +16,15 @@ const types: Record<string, string> = {
   '.woff2': 'font/woff2',
 };
 
-export const readBody = async (req: IncomingMessage): Promise<unknown> => {
+/** read once, whoever asks again */
+export const readBody = (req: IncomingMessage): Promise<unknown> => {
+  const reading = bodies.get(req) ?? bodyOf(req);
+  bodies.set(req, reading);
+
+  return reading;
+};
+const bodies = new WeakMap<IncomingMessage, Promise<unknown>>();
+const bodyOf = async (req: IncomingMessage): Promise<unknown> => {
   const chunks: Buffer[] = [];
 
   for await (const chunk of req) chunks.push(chunk as Buffer);

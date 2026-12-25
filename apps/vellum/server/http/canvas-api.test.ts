@@ -248,19 +248,37 @@ it('keeps what is said on a part, an arrow and two empty spots, gone and back, a
   const before = [
     [ 'box: the log', undefined ],
     [ 'arrow from b1 to b2', undefined ],
-    [ 'an empty spot of section: home', undefined ],
-    [ 'an empty spot of the canvas', undefined ],
+    [ 'an empty spot of section: home, nearest to b1: the log', undefined ],
+    [ 'an empty spot of the canvas, nearest to s1: home', undefined ],
   ];
   expect(await list()).toEqual(before);
   await edit({ does: 'delete', part: 's1' });
   expect(await list()).toEqual(
     before.map(([ name ], index) => [
-      name,
+      // what it stood nearest to went too
+      index === 3 ? 'an empty spot of the canvas' : name,
       [ 'its part is gone', 'its part is gone', 'its section is gone' ][ index ],
     ]),
   );
   await edit({ does: 'undo' });
   expect(await list()).toEqual(before);
+  // others stand there now than he spoke of: that is told till they are back, on a part with none then too, and not on an empty spot
+  const saidThen = async () =>
+    (
+      (await call(canvasApi('said', 'comments/read'), { by: 'clio' })).said as {
+        comments: { saidThen?: string }[];
+      }
+    ).comments.map((comment) => comment.saidThen);
+  const reword = (part: string, text: string) =>
+    edit({ does: 'change', part, set: { text } });
+  await reword('b1', 'the diary');
+  await reword('a1', 'asks');
+  await reword('s1', 'the house');
+  expect(await saidThen()).toEqual([ 'the log', '', undefined, undefined ]);
+  await reword('b1', 'the log');
+  await reword('a1', '');
+  await reword('s1', 'home');
+  expect(await saidThen()).toEqual(spots.map(() => undefined));
 
   await says('clio', { comment: 1, id: 'r-1', kind: 'resolve', text: 'done' });
   const handovers = async (known?: string[]) =>
@@ -459,6 +477,127 @@ it('keeps what is said on a part, an arrow and two empty spots, gone and back, a
     'its drawing is gone',
     undefined,
   ]);
+});
+
+it('keeps a comment on an empty spot beside the part it stood nearest to, and where it was last once that one is gone', async () => {
+  let made = 0;
+  const edit = async (asked: object) => {
+    made += 1;
+    const { said } = await call(canvasApi('beside', 'edit'), {
+      by: 'dima',
+      id: `n-${ made }`,
+      ...asked,
+    });
+    expect(said.is).toBe('saved');
+  };
+  const say = async (id: string, write: object) =>
+    call(canvasApi('beside', 'comments'), {
+      by:     'dima',
+      writes: [{ id, kind: 'open', text: id, ...write }],
+    });
+  const seen = async () =>
+    (
+      (await call(canvasApi('beside', 'comments/read'), { by: 'clio' }))
+        .said as {
+        comments: {
+          address: { name: string };
+          adrift?: { part: string; spoken: string };
+          place:   { is: string };
+          spot:    { at: number[]; in?: string };
+        }[];
+      }
+    ).comments;
+  const spots = async () => (await seen()).map(({ spot }) => spot);
+  await make('beside', 'frame');
+  await edit({
+    does: 'add',
+    kind: 'section',
+    part: { at: [ 0, 0 ], size: [ 900, 600 ], text: 'shop' },
+  });
+
+  for (const [ text, x ] of [
+    [ 'left', 100 ],
+    [ 'right', 600 ],
+  ] as const)
+    await edit({
+      does: 'add',
+      kind: 'box',
+      part: { at: [ x, 100 ], in: 's1', size: [ 200, 80 ], text },
+    });
+  await say('one', { spot: { at: [ 560, 200 ], in: 's1' } });
+  expect((await seen())[ 0 ]?.address.name).toContain('nearest to b2: right');
+
+  // 40 left of it and 20 under it, wherever it goes and however large it gets
+  await edit({ at: [ 300, 300 ], does: 'move', in: 's1', part: 'b2' });
+  expect(await spots()).toEqual([{ at: [ 260, 400 ], in: 's1' }]);
+  await edit({ does: 'resize', part: 'b2', side: 'se', size: [ 300, 120 ] });
+  expect(await spots()).toEqual([{ at: [ 260, 440 ], in: 's1' }]);
+  await edit({ at: [ 1200, 40 ], does: 'move', in: null, part: 'b2' });
+  expect(await spots()).toEqual([{ at: [ 1160, 180 ] }]);
+  await edit({ at: [ 300, 300 ], does: 'move', in: 's1', part: 'b2' });
+
+  // he pressed it before an agent moved the part: his page says what it stood beside
+  await say('two', {
+    near: { from: [ 1, 0 ], off: [ 10, 5 ], part: 'b1' },
+    spot: { at: [ 5, 5 ], in: 's1' },
+  });
+  const both = [
+    { at: [ 260, 440 ], in: 's1' },
+    { at: [ 310, 105 ], in: 's1' },
+  ];
+  expect(await spots()).toEqual(both);
+
+  await edit({ does: 'delete', part: 'b2' });
+  const [ gone, other ] = await seen();
+  expect(gone).toMatchObject({
+    adrift: { part: 'b2', spoken: 'right' },
+    place:  { is: 'here' },
+    spot:   both[ 0 ],
+  });
+  expect(other?.adrift).toBeUndefined();
+  // the section's own corner goes 100 out, and neither moves for that
+  await edit({ does: 'resize', part: 's1', side: 'w', size: [ 1000, 600 ] });
+  expect(await spots()).toEqual(
+    both.map(({ at: [ x = 0, y ] }) => ({ at: [ x + 100, y ], in: 's1' })),
+  );
+  await edit({ does: 'undo' });
+  await edit({ does: 'undo' });
+  expect(await spots()).toEqual(both);
+  expect((await seen())[ 0 ]?.adrift).toBeUndefined();
+
+  for (const part of [ 'b1', 'b2' ])
+    await edit({ does: 'change', part, set: { pin: null } });
+  // a tidy moves both parts, and each spot keeps to its own
+  /** from the edges each holds to: left and bottom of the one, right and top of the other */
+  const beside = async () => {
+    const { comments, parts } = (await call(canvasApi('beside'))).said as {
+      comments: { spot: { at: number[] } }[];
+      parts:    Record<string, { at: number[]; size: number[] }>;
+    };
+
+    return comments.map(({ spot }, index) =>
+      spot.at.map((at, axis) => {
+        const part = parts[ index ? 'b1' : 'b2' ];
+        const isFar = axis !== index;
+
+        return (
+          at - (part?.at[ axis ] ?? 0) - (isFar ? (part?.size[ axis ] ?? 0) : 0)
+        );
+      }),
+    );
+  };
+  const kept = await beside();
+  const untidy = await spots();
+  await call(canvasApi('beside', 'edit'), {
+    by:   'clio',
+    does: 'tidy',
+    id:   'tidied',
+  });
+  const tidy = await spots();
+  expect(
+    untidy.map((spot, index) => spot.at.join() === tidy[ index ]?.at.join()),
+  ).toEqual([ false, false ]);
+  expect(await beside()).toEqual(kept);
 });
 
 it('keeps a comment on an empty spot where it is while its section gets another corner', async () => {

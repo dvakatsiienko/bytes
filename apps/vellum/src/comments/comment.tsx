@@ -18,6 +18,7 @@ import {
   commentsPath,
   isSaidOn,
   sayMaybeOn,
+  saySaidThen,
   sayTwin,
 } from '../../wire/index.ts';
 import { timeOf } from '@/clock';
@@ -51,6 +52,7 @@ import {
   NOT_SENT,
   standingOf,
   standingWith,
+  UNREAD,
 } from '@/comments/standing.ts';
 import { WordLine } from '@/comments/word-line';
 import { MiddleCut } from '@/middle-cut';
@@ -63,7 +65,7 @@ import {
   navigate,
   useInSight,
 } from '@/nav';
-import { isPressed } from '@/outbox';
+import { isPressed, pressSend, WAKE } from '@/outbox';
 import { AddedPictures, PictureCount } from '@/pictures';
 import { ignoreRepeat, TickButton } from '@/tick';
 import { offerUndo } from '@/undo';
@@ -195,6 +197,25 @@ export const Comment = (props: CommentProps) => {
             words = { write.unsavedWordsOf(comment.number) }
           />
           { isMoved ? <MovedNote comment = { comment } /> : null }
+          { comment.saidThen === undefined || isMoved ? null : (
+            <p
+              data-said-then
+              className = 'text-sm wrap-break-word text-muted-foreground'>
+              { saySaidThen(
+                plainWords(comment.saidThen),
+                plainWords(comment.saysNow ?? ''),
+                !comment.spot,
+                160,
+              ) }
+            </p>
+          ) }
+          { comment.adrift && !isMoved ? (
+            <p
+              data-adrift
+              className = 'text-sm wrap-break-word text-muted-foreground'>
+              the drawing changed since: { quoted(comment.adrift.spoken) } is gone
+            </p>
+          ) : null }
           { isAsking ? (
             <AsideWords
               aside = { aside }
@@ -287,6 +308,9 @@ const AskName = (props: {
     </a>
   );
 };
+
+/** the words of a part among ours */
+const quoted = (words: string) => `«${ plainWords(words).slice(0, 160) }»`;
 
 /** the element is gone: what it was about is still said, in words */
 const MovedNote = (props: { comment: CommentView }) => {
@@ -428,8 +452,7 @@ const Answer = (
     dropDraft(reword);
   }, [ canReword, isRewording, job, opening, reply, reword ]);
   const saw = sawOf(comment);
-  // nobody said a word to it yet: he has nothing to answer and nothing to settle, only to take back
-  const isOwn = comment.canRemove;
+  const isOwn = comment.words[ 0 ]?.by === 'dima';
   const reopen = () => {
     if (props.isUnread()) return;
     // «resolve» stands in its place now, and a second press was meant for this one
@@ -551,6 +574,7 @@ const Answer = (
               className = 'h-9 min-w-20 rounded-r-md px-3'
               hintId = { hintId }
               holding = { JSON.stringify([ number, asks.is, saw ]) }
+              isRead = { isOnDrawing }
               isSent = { asks.is === 'ticked' && isLineEmpty && isSent(comment) }
               isTicked = { asks.is === 'ticked' && isLineEmpty }
               // the agent proposed nothing, and he wrote nothing: then a tick is a plain yes
@@ -582,15 +606,35 @@ const Answer = (
             </Button>
           </div>
         ) : null }
-        { isOwn && comment.state === 'open' ? null : comment.state === 'open' ? (
+        { isAsking &&
+        isOnDrawing &&
+        asks.is !== 'open' &&
+        standingOf(comment) === UNREAD ? (
+          <Button
+            className = 'key h-9 rounded-xl px-3'
+            disabled = { !comment.isUnsent }
+            variant = 'ghost'
+            onClick = { () => pressSend(job, WAKE) }
+            onMouseDown = { keepFocus }>
+            { WAKE }
+          </Button>
+        ) : null }
+        { comment.state === 'open' ? (
           <Button
             data-resolve
             className = { isAsking ? 'px-2' : 'key h-9 rounded-xl px-3.5' }
             size = { isAsking ? 'sm' : undefined }
+            title = { isOwn ? `settle (${ isOnDrawing ? '⇧R' : 'r' })` : undefined }
             variant = 'ghost'
             onClick = { pressResolve }
             onMouseDown = { keepFocus }>
-            resolve { isOnDrawing ? <Kbd>shift</Kbd> : null } <Kbd>r</Kbd>
+            { isOwn ? (
+              'settle'
+            ) : (
+              <>
+                resolve { isOnDrawing ? <Kbd>shift</Kbd> : null } <Kbd>r</Kbd>
+              </>
+            ) }
           </Button>
         ) : (
           <Button
@@ -731,9 +775,8 @@ const askingHintOf = (
   if (is === 'open')
     return `Enter or the tick says yes${ pick === undefined ? '' : ' to what is proposed' }, «replay» asks for ${ pick === undefined ? 'the question another way' : 'another proposal' }`;
   const standing = standingOf(comment);
-  if (comment.spot && standing === 'not read yet')
-    return 'ready: any agent can read it now';
-  if (standing === 'sent') return 'sent, not read yet';
+  if (comment.spot && standing === UNREAD)
+    return `${ is === 'ticked' ? 'ticked' : 'asked for another round' }, not read yet`;
 
   return standing === undefined || standing === NOT_SENT
     ? 'ready: it goes with the next send'

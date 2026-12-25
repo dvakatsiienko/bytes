@@ -112,20 +112,38 @@ const wordsIn = (press: Press): { text: string; to: To } | undefined => {
   if (body.kind === 'board' || !body.part.at) return undefined;
   const { at, in: into, size } = body.part;
 
-  return { text, to: { at, in: into, is: 'new', kind: body.kind, size } };
+  const takes = body.kind === 'section' ? body.takes : undefined;
+
+  return {
+    text,
+    to: {
+      at,
+      in:   into,
+      is:   'new',
+      kind: body.kind,
+      size,
+      ...(takes && size && { round: { size, takes } }),
+    },
+  };
 };
 
 type Pair = [number, number];
+/** a section round parts that are there: which ones, and how large it is in the file, for he may see it larger */
+export interface Round {
+  size:  Pair;
+  takes: readonly string[];
+}
 /** what the words were for, as a line of the drawing takes it */
 export type To =
   | {
       /** its place in the file */
-      at:    Pair;
-      in?:   string | undefined;
-      is:    'new';
-      kind:  'box' | 'circle' | 'section' | 'text';
+      at:     Pair;
+      in?:    string | undefined;
+      is:     'new';
+      kind:   'box' | 'circle' | 'section' | 'text';
       /** none for one that is as large as its words */
-      size?: Pair | undefined;
+      size?:  Pair | undefined;
+      round?: Round | undefined;
     }
   | {
       /** a new arrow, and the parts it joins */

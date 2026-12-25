@@ -1,11 +1,29 @@
 import { expect, it } from 'vitest';
 
-import { commentsBody } from '../wire/index.ts';
+import { commentsBody, saySaidThen } from '../wire/index.ts';
 import { hintOnTopic } from './comment-words.ts';
 import { parseAnswers } from './comments.ts';
 
 const read = (input: string) =>
   parseAnswers(input).map(({ id: _id, ...answer }) => answer);
+
+it.each([
+  [ 'Save', 'Submit', 'it said «Save» then, and says «Submit» now' ],
+  [ '', 'Submit', 'it had no words then, and says «Submit» now' ],
+  [ 'Save', '', 'it said «Save» then, and has no words now' ],
+  [
+    `${ 'the same words '.repeat(20) }then red`,
+    `${ 'the same words '.repeat(20) }then blue`,
+    /^it said «….*then red» then, and says «….*then blue» now$/u,
+  ],
+  [
+    `https://x.dev/${ 'a'.repeat(300) }red`,
+    `https://x.dev/${ 'a'.repeat(300) }blue`,
+    /^it said «…a+red» then, and says «…a+blue» now$/u,
+  ],
+])('shows what changed, in long words too: %s', (then, now, says) => {
+  expect(saySaidThen(then, now, true, 160)).toMatch(says);
+});
 
 it('keeps every word of an answer with its own comment', () => {
   expect(

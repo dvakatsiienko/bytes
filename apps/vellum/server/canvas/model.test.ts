@@ -9,6 +9,7 @@ import type {
 } from '../../wire/index.ts';
 import { placeOf } from '../../wire/index.ts';
 import { readCanvas, textOf } from './canvas-file.ts';
+import { isAkin } from './lost-stores.ts';
 
 type Asked = CanvasEdit extends infer E
   ? E extends { does: 'redo' | 'undo' }
@@ -276,4 +277,20 @@ it('changes nothing when two parts a hand placed lie on each other, until one is
   );
   const { canvas: free } = edit(canvas, { does: 'free' });
   expect(faultsOf(edit(free, { does: 'tidy' }).canvas)).toEqual([]);
+});
+
+it('takes a drawing for a renamed one by its words, never by the arrows that every drawing has', () => {
+  const three = (...words: string[]) =>
+    drawn(
+      ...words.map(
+        (text, index) =>
+          `"b${ index + 1 }": {"at":[${ index * 300 },0],"size":[240,72],"text":"${ text }"},`,
+      ),
+      '"a1": {"from":"b1","to":"b2"},',
+      '"a2": {"from":"b2","to":"b3"},',
+      '"a3": {"from":"b3","to":"b1"},',
+    );
+  const shop = three('list', 'cart', 'pay');
+  expect(isAkin(shop, three('list', 'cart', 'thanks'))).toBe(true);
+  expect(isAkin(shop, three('wake', 'eat', 'sleep'))).toBe(false);
 });

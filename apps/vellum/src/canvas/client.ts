@@ -125,6 +125,8 @@ type HisWork =
         size: [number, number];
         text: string;
       };
+      /** the parts he drew a section round */
+      takes?: string[];
     }
   | {
       does: 'add';

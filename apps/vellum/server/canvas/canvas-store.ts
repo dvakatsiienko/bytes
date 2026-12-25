@@ -14,8 +14,8 @@ import {
   isSameIn,
   looseArrows,
 } from '../../layout/index.ts';
-import type { Applied, Highest, Shapes } from '../../layout/index.ts';
-import { DIMA, jsonOf, kindOf, numberOf } from '../../wire/index.ts';
+import type { Applied, Change, Highest, Shapes } from '../../layout/index.ts';
+import { DIMA, isPlaced, jsonOf, kindOf, numberOf } from '../../wire/index.ts';
 import type {
   Canvas,
   CanvasEdit,
@@ -50,6 +50,7 @@ import {
   standsIn,
   touchedIn,
 } from './touched.ts';
+import type { Corners, Pair } from './touched.ts';
 import { toldOf, whyUnseen } from './unseen.ts';
 import { createVersions } from './versions.ts';
 
@@ -116,7 +117,6 @@ export const createCanvasStore = ({
       if (!before || jsonOf(id, before) !== jsonOf(id, part))
         others.push([ id, part, before ]);
     }
-    if (others.length === 0) return;
     const logged = await readEdits(log);
     const known = touchedIn(logged);
     const open = [ ...logged.edits.values() ].flatMap(({ changes, is }) =>
@@ -136,7 +136,6 @@ export const createCanvasStore = ({
         ? []
         : [{ fields, id, ...(before ? {} : { isNew: true as const }) }];
     });
-    if (parts.length === 0) return;
     await logPast(log, parts);
   };
 
@@ -313,6 +312,85 @@ export const createCanvasStore = ({
   };
 
   /** what is drawn of the file: the last good drawing while it holds none that can be read */
+  const lastIn = ({ edits }: EditLog, now: Canvas) => {
+    // for all that are asked for at once: a log is long
+    const lasts = new Map(
+      [ ...edits.values() ]
+        .filter((edit) => edit.is === 'done')
+        .flatMap(({ at, changes, seq }) =>
+          changes.map((change) => [ change.id, { ...change, at, seq }] as const),
+        ),
+    );
+    const known = new Map<Canvas | number, Corners>();
+    /** the corners as they were after that line of the log, or in a drawing that was kept then */
+    const cornersAt = (seq: number, kept?: Canvas) => {
+      const its = [ ...edits ].filter(([ , edit ]) => edit.seq <= seq);
+      const then = () =>
+        new Map([
+          ...now,
+          ...its
+            .filter(([ , { is }]) => is === 'done')
+            .toSorted(([ , one ], [ , other ]) => one.seq - other.seq)
+            .flatMap(([ , { changes }]) =>
+              changes.flatMap(({ after, id }) =>
+                after ? [ [ id, after ] as const ] : [],
+              ),
+            ),
+        ]);
+      const corners =
+        known.get(kept ?? seq) ??
+        cornersIn(kept ?? (seq === Infinity ? now : then()), {
+          edits: new Map(its),
+        });
+      known.set(kept ?? seq, corners);
+
+      return corners;
+    };
+
+    const once = versions.partsOnce();
+
+    return (id: string) =>
+      lastOf(id, edits, lasts.get(id), { cornersAt, once });
+  };
+  const lastOf = async (
+    id: string,
+    edits: EditLog[ 'edits' ],
+    last: (Change & { at: string; seq: number }) | undefined,
+    {
+      cornersAt,
+      once,
+    }: {
+      cornersAt: (seq: number, kept?: Canvas) => Corners;
+      once:      ReturnType<typeof versions.partsOnce>;
+    },
+  ): Promise<Once | undefined> => {
+    // git or a hand had it after that edit, and that drawing is a kept one; else the edit knows it
+    const kept = await once(id, last ? Date.parse(last.at) : 0);
+    const part = kept?.part ?? last?.after ?? last?.before;
+    if (part) {
+      const section = isPlaced(part) ? part.in : undefined;
+      if (section === undefined) return { by: [ 0, 0 ], part };
+      // up to when it stood there: the corner may have gone on without it
+      const seqs = [ ...edits.values() ]
+        .filter(({ at }) => kept && Date.parse(at) <= kept.until)
+        .map(({ seq }) => seq);
+      const until = kept ? Math.max(-1, ...seqs) : (last?.seq ?? -1);
+      const [ is, was ] = [
+        cornersAt(Infinity),
+        cornersAt(until, kept?.whole),
+      ].map((corners) => corners.get(section) ?? ([ 0, 0 ] as const)) as [
+        Pair,
+        Pair,
+      ];
+
+      return { by: [ is[ 0 ] - was[ 0 ], is[ 1 ] - was[ 1 ] ], part };
+    }
+    const given = givenBut(edits, await versions.highest());
+
+    return numberOf(id) <= (given[ kindOf(id) ] ?? 0)
+      ? { part: { at: [ 0, 0 ], size: [ 0, 0 ], text: '' } }
+      : undefined;
+  };
   const drawnOf = async (read: Awaited<ReturnType<typeof look>>) => {
     if (read.is === 'newer' && read.canvas) return read.canvas;
     const last = readCanvas((await versions.last()) ?? '');
@@ -413,27 +491,20 @@ export const createCanvasStore = ({
     hold:      holds.sign,
     holdOn:    holds.goOn,
     letGo:     holds.end,
-    /** a part that is gone, as it was last known here; one that no drawing holds any more has no words */
-    onceThere: (id: string): Promise<CanvasPart | undefined> =>
+    /** the parts that are gone, by id, each as it was last known here; one that no drawing holds any more has no words */
+    onceThere: (ids: readonly string[]): Promise<ReadonlyMap<string, Once>> =>
       inTurn(async () => {
-        const { edits } = await readEdits(log);
-        const last = [ ...edits.values() ]
-          .filter((edit) => edit.is === 'done')
-          .flatMap(({ at, changes }) =>
-            changes.map((change) => ({ ...change, at })),
-          )
-          .findLast((change) => change.id === id);
-        // git or a hand had it after that edit, and that drawing is a kept one; else the edit knows it
-        const part =
-          (await versions.partOnce(id, last ? Date.parse(last.at) : 0)) ??
-          last?.after ??
-          last?.before;
-        if (part) return part;
-        const given = givenBut(edits, await versions.highest());
+        const logged = await readEdits(log);
+        const now = (await drawnOf(await look())) ?? new Map();
+        const once = new Map<string, Once>();
+        const find = lastIn(logged, now);
 
-        return numberOf(id) <= (given[ kindOf(id) ] ?? 0)
-          ? { at: [ 0, 0 ], size: [ 0, 0 ], text: '' }
-          : undefined;
+        for (const id of ids) {
+          const found = await find(id);
+          if (found) once.set(id, found);
+        }
+
+        return once;
       }),
     /** what dima drew after one edit of his, up to another */
     drawnByHim: (between: Between) =>
@@ -449,8 +520,10 @@ export const createCanvasStore = ({
           between,
         );
       }),
+    /** no number up to these is given here */
+    keepAbove: (above: Highest) => inTurn(() => versions.keepAbove(above)),
     /** puts a kept drawing into the file; what stood there is kept, so this can be taken back too */
-    giveBack: (name: string): Promise<GivenBack> =>
+    giveBack:  (name: string): Promise<GivenBack> =>
       inTurn(async () => {
         const read = await look();
         if (read.is === 'newer' || read.is === 'link')
@@ -688,6 +761,12 @@ export type Looked =
   | { is: 'link' }
   | (CanvasRead & { text: string });
 
+/** a part that is gone, as it was last known */
+export interface Once {
+  /** how far the corner of its section went out since; none when nobody knows where it stood */
+  by?:  Pair | undefined;
+  part: CanvasPart;
+}
 type GivenBack = { parts: number } | { refused: string };
 
 export type ShapeOf = (
