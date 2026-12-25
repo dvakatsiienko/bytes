@@ -17,6 +17,8 @@ import {
   DIMA,
   isArrow,
   isPlaced,
+  noPlace,
+  readEndWord,
   readMarked,
 } from '../wire/index.ts';
 import type {
@@ -56,6 +58,8 @@ export const canvasUsage = `  ${ CANVAS }                           the drawings
                                      next                            begins a new row
                                      circle you                      with no words it goes by its name
                                      you -> list: a pick             <-> both ways, -- plain, ..> dashed
+                                     you.right25 -> list.top         from a quarter down its right side to the middle
+                                                                     of the top; .centre aims at the true middle
                                    box, card, pill, circle, text, section, and board <name> <job>/<file>
                                      level store: the store          a section that opens and closes: closed it is one
                                                                      tile that says how much it holds
@@ -70,7 +74,8 @@ export const canvasUsage = `  ${ CANVAS }                           the drawings
                                    arrows stay. a part you gave an x,y is pinned: it stays, and the rest goes round it;
                                    so does one dima placed, and the list says «placed by dima» on it.
                                    a size you gave a part with no x,y is worked out anew
-  ${ CANVAS } <name> free <id>|all      takes the pin off, so the next tidy may move it
+  ${ CANVAS } <name> free <id>|all      takes the pin off, so the next tidy may move it; an arrow's two ends go where
+                                   the layout likes again
   ${ CANVAS } <name> picture [id] [light|dark]
                                    a png of it as dima sees it, or of one section, arrow or part with what stands
                                    around it, for you to look at; it prints the file's path
@@ -81,6 +86,9 @@ export const canvasUsage = `  ${ CANVAS }                           the drawings
                                    and a board has the shape of its page.
                                    words that begin like 1,200 go in quotes with the rest
   ${ CANVAS } <name> add arrow <from> <to> [words]
+                                   b1.right25 b2.centre say where on a part it ends, here and in --from and --to;
+                                   with the part alone the layout picks the end; a change to the part it is on
+                                   already leaves its place, and free <id> takes that off
   ${ CANVAS } <name> change <id> [words]
                                    and for add and change: --size w,h; --look card|pill for a box; --board <job>/<file>
                                    for a board; --about "more words" for any but an arrow; --level yes for a section
@@ -518,6 +526,16 @@ const partOf = (word: string) => {
   return { part: id, saw };
 };
 
+/** `b1.right25` as the two fields it is */
+const endOf = (end: 'from' | 'to', word: string | undefined) => {
+  if (word === undefined) return {};
+  const { at, part = word, said = '' } = readEndWord(word) ?? {};
+  const { id } = readMarked(part);
+  if (part !== word && at === undefined) throw new Error(noPlace(id, said));
+
+  return { [ end ]: id, ...(at ? { [ `${ end }At` ]: at } : {}) };
+};
+
 /** the edit as the server takes it; what is wrong with a value the server says, by its own rules */
 const editOf = (verb: string, rest: readonly string[], flags: Flags) => {
   const [ first = '', ...more ] = rest;
@@ -525,14 +543,17 @@ const editOf = (verb: string, rest: readonly string[], flags: Flags) => {
   switch (verb) {
     case 'add': {
       if (first === 'arrow') {
-        const [ from, to, ...words ] = more.map((word, index) =>
-          index < 2 ? readMarked(word).id : word,
-        );
+        const [ from, to, ...words ] = more;
 
         return {
           does: 'add',
           kind: first,
-          part: { from, line: flags.line, text: textOf(words), to },
+          part: {
+            ...endOf('from', from),
+            ...endOf('to', to),
+            line: flags.line,
+            text: textOf(words),
+          },
         };
       }
       const [ at, ...words ] = PLACE.test(more[ 0 ] ?? '')
@@ -555,7 +576,16 @@ const editOf = (verb: string, rest: readonly string[], flags: Flags) => {
       };
     }
     case 'change': {
-      const { about, as: _as, edit: _edit, level, size, ...others } = flags;
+      const {
+        about,
+        as: _as,
+        edit: _edit,
+        from,
+        level,
+        size,
+        to,
+        ...others
+      } = flags;
       const text = textOf(more);
       const set = Object.fromEntries(
         Object.entries(others).map(([ field, value ]) => [
@@ -569,6 +599,8 @@ const editOf = (verb: string, rest: readonly string[], flags: Flags) => {
         ...partOf(first),
         set:  {
           ...set,
+          ...endOf('from', from),
+          ...endOf('to', to),
           ...(about === undefined
             ? {}
             : { description: about === 'none' ? null : about }),
@@ -636,7 +668,7 @@ const edit = async (name: string, verb: string, asked: Asked) => {
       if (part === undefined && also.length === 0) {
         console.log(
           verb === 'free'
-            ? `nothing is pinned in ${ what }`
+            ? `nothing is pinned in ${ what }, and no arrow's end has a place there`
             : verb === 'dig'
               ? `${ what } holds all of it already`
               : `${ what } is tidy already${ verb === 'tidy' && parts ? faultsNear(before, parts, asked.part as string | undefined) : '' }${ his }`,
@@ -764,10 +796,7 @@ const split = (args: readonly string[]) => {
           ? `${ arg } needs a value`
           : `no ${ arg } — vellum --help; words that start with -- go after a --`,
       );
-    flags[ flag ] =
-      flag === 'in' || flag === 'from' || flag === 'to'
-        ? readMarked(value).id
-        : value;
+    flags[ flag ] = flag === 'in' ? readMarked(value).id : value;
     at += 1;
   }
 

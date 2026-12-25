@@ -112,9 +112,10 @@ const applyOne = (
           ]);
     }
     case 'change': {
-      const { part: id, set } = edit;
+      const { part: id } = edit;
       const part = canvas.get(id);
       if (!part) return missing(id);
+      const set = withEnds(part, edit.set);
       const moved = [ 'at', 'in' ].find((field) => field in set);
       if (moved) return refused(`${ moved } is changed by a move`);
       const next = Object.fromEntries(
@@ -315,17 +316,40 @@ const applyOne = (
         canvas,
         edit.part,
         [ ...canvas ].flatMap(([ id, before ]) => {
-          if ((edit.part ?? id) !== id || !isPlaced(before) || !before.pin)
-            return [];
-          const { pin: _pin, ...after } = before;
+          const after = (edit.part ?? id) === id ? freed(before) : undefined;
 
-          return [{ after, before, id }];
+          return after ? [{ after, before, id }] : [];
         }),
       );
     }
     default:
       return edit satisfies never;
   }
+};
+
+/** without the places a hand gave it; none when it has none */
+const freed = (part: Part): Part | undefined => {
+  if (isArrow(part)) {
+    const { fromAt, toAt, ...rest } = part;
+
+    return fromAt || toAt ? rest : undefined;
+  }
+  const { pin, ...rest } = part;
+
+  return pin ? rest : undefined;
+};
+
+/** an end on another part leaves the place it had on the old one, unless a new one is said */
+const withEnds = (part: Part, set: Readonly<Record<string, unknown>>) => {
+  if (!isArrow(part)) return set;
+  const isElsewhere = (end: 'from' | 'to') =>
+    end in set && set[ end ] !== part[ end ] && !(`${ end }At` in set);
+
+  return {
+    ...set,
+    ...(isElsewhere('from') ? { fromAt: null } : {}),
+    ...(isElsewhere('to') ? { toAt: null } : {}),
+  };
 };
 
 /** takes back all that one edit did and leaves what others did to the same parts since, or says what stands in its way */
@@ -706,15 +730,26 @@ const roomBack = (
   return { room };
 };
 
-/** the fields one state of a part has otherwise than the other; a place is told by its section too, so the two go together */
+/** a place is told by its section too, and the end of an arrow by its part: such two go together */
+const TOGETHER = [
+  [ 'at', 'in' ],
+  [ 'from', 'fromAt' ],
+  [ 'to', 'toAt' ],
+] as const;
+/** the fields one state of a part has otherwise than the other */
 export const changedIn = (before: Part, after: Part): readonly string[] => {
   const fields = fieldsIn(before, after).filter(
     (field) => !isSameIn(field, before, after),
   );
 
-  return fields.includes('at') || fields.includes('in')
-    ? [ ...new Set([ ...fields, 'at', 'in' ]) ]
-    : fields;
+  return [
+    ...new Set([
+      ...fields,
+      ...TOGETHER.filter((two) =>
+        two.some((field) => fields.includes(field)),
+      ).flat(),
+    ]),
+  ];
 };
 export const fieldsIn = (...parts: readonly (Part | undefined)[]) => [
   ...new Set(parts.flatMap((part) => Object.keys(part ?? {}))),

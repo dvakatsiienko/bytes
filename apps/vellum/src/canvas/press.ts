@@ -16,11 +16,11 @@ export const idAt = (target: EventTarget) => {
 
   return target.closest<HTMLElement>('[data-id]')?.dataset.id;
 };
-/** what lies under a handle */
+/** what lies under a handle or a grip */
 export const partUnder = ({ clientX, clientY }: PointerEvent) => {
   const under = document
     .elementsFromPoint(clientX, clientY)
-    .find((one) => !one.closest('[data-size]'));
+    .find((one) => !one.closest('[data-handle], [data-end]'));
 
   return under && idAt(under);
 };

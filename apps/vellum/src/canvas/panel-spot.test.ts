@@ -1,0 +1,56 @@
+import { expect, it } from 'vitest';
+
+import { panelSpot } from '@/canvas/panel-spot.ts';
+import type { Rect } from '@/geometry';
+
+const SIZE = { h: 44, w: 184 };
+const FREE: Rect = { h: 700, w: 1400, x: 12, y: 72 };
+const isOver = (one: Rect, other: Rect) =>
+  one.x < other.x + other.w &&
+  one.x + one.w > other.x &&
+  one.y < other.y + other.h &&
+  one.y + one.h > other.y;
+
+it.each<[string, Rect, readonly Rect[]]>([
+  [ 'in the middle', { h: 60, w: 120, x: 600, y: 400 }, []],
+  [ 'at the lower right', { h: 60, w: 120, x: 1290, y: 710 }, []],
+  [ 'at the upper left', { h: 60, w: 120, x: 12, y: 72 }, []],
+  [
+    'with marks round it',
+    { h: 60, w: 120, x: 600, y: 400 },
+    [
+      { h: 24, w: 200, x: 560, y: 480 },
+      { h: 24, w: 200, x: 560, y: 360 },
+    ],
+  ],
+])(
+  'stands beside a part %s, whole in the window and over none of it',
+  (_, anchor, marks) => {
+    const at = panelSpot(SIZE, {
+      anchor,
+      free:   FREE,
+      never:  [ anchor, ...marks ],
+      others: [],
+    });
+    const panel = { ...at, ...SIZE };
+    expect([ anchor, ...marks ].filter((one) => isOver(panel, one))).toEqual([]);
+    expect(at.x).toBeGreaterThanOrEqual(FREE.x);
+    expect(at.y).toBeGreaterThanOrEqual(FREE.y);
+    expect(at.x + SIZE.w).toBeLessThanOrEqual(FREE.x + FREE.w);
+    expect(at.y + SIZE.h).toBeLessThanOrEqual(FREE.y + FREE.h);
+    // near enough to be seen as its own
+    expect(Math.abs(at.y - anchor.y)).toBeLessThan(200);
+  },
+);
+
+it('goes over another part only where nothing else is near', () => {
+  const anchor = { h: 60, w: 120, x: 600, y: 400 };
+  const below = { h: 80, w: 400, x: 460, y: 464 };
+  const at = panelSpot(SIZE, {
+    anchor,
+    free:   FREE,
+    never:  [ anchor ],
+    others: [ below ],
+  });
+  expect(isOver({ ...at, ...SIZE }, below)).toBe(false);
+});

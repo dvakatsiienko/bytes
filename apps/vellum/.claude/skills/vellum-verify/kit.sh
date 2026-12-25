@@ -789,6 +789,9 @@ case "${1:-}" in
     for part in drawn none lost page; do
       in_turn; timeout 170 node "${kit}/probes/canvas-arrow.mjs" $((port + ${#runs[@]})) "${part}" & runs+=($!)
     done
+    for part in places others drawn keys kinds; do
+      in_turn; timeout 170 node "${kit}/probes/canvas-ends.mjs" $((port + ${#runs[@]})) "${part}" & runs+=($!)
+    done
     for part in round covers long; do
       in_turn; timeout 170 node "${kit}/probes/canvas-round.mjs" $((port + ${#runs[@]})) "${part}" & runs+=($!)
     done

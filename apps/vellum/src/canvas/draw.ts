@@ -20,10 +20,10 @@ import { GRID, nearGrid, sectionAt } from '@/canvas/hand.ts';
 import type { Parts, Point } from '@/canvas/place.ts';
 import type { Drawn } from '@/canvas/view.ts';
 import type { Rect } from '@/geometry';
-import type { Tool } from '@/keys';
+import type { ArrowTool, Tool } from '@/keys';
 
 /** those that draw a part with a place and a size */
-export type ShapeTool = Exclude<Tool, 'arrow'>;
+export type ShapeTool = Exclude<Tool, ArrowTool>;
 
 /**
  * The shape he draws: where it is seen, and the place and the size it has in the file once he lets go. It belongs to the section

@@ -101,7 +101,7 @@ try {
     await open(`/${ page }`);
     const se = await hand.js(() => {
       const { height, width, x, y } = document
-        .querySelector('[data-size=se]')
+        .querySelector('[data-handle=se]')
         .getBoundingClientRect();
 
       return [ x + width / 2, y + height / 2 ];

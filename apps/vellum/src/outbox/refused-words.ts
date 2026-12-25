@@ -1,3 +1,4 @@
+import type { Arrow, EndPlace } from '../../wire/index.ts';
 import type { Press } from '@/outbox/outbox.ts';
 import { stepKeysOf } from '@/outbox/steps-behind.ts';
 
@@ -104,11 +105,21 @@ const wordsIn = (press: Press): { text: string; to: To } | undefined => {
   }
   if (body.does !== 'add') return undefined;
   const text = body.part.text ?? '';
-  if (body.kind === 'arrow')
+  if (body.kind === 'arrow') {
+    const { from, fromAt, line, to, toAt } = body.part;
+
     return {
       text,
-      to: { from: body.part.from, is: 'arrow', to: body.part.to },
+      to: {
+        from,
+        is: 'arrow',
+        to,
+        ...(fromAt && { fromAt }),
+        ...(line && { line }),
+        ...(toAt && { toAt }),
+      },
     };
+  }
   if (body.kind === 'board' || !body.part.at) return undefined;
   const { at, in: into, size } = body.part;
 
@@ -147,9 +158,12 @@ export type To =
     }
   | {
       /** a new arrow, and the parts it joins */
-      from: string;
-      is:   'arrow';
-      to:   string;
+      from:    string;
+      fromAt?: EndPlace | undefined;
+      is:      'arrow';
+      line?:   Arrow[ 'line' ];
+      to:      string;
+      toAt?:   EndPlace | undefined;
     }
   | {
       is:   'old';

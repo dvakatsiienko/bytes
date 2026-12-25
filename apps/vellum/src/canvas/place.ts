@@ -55,6 +55,86 @@ export const partBeside = (
   return found;
 };
 
+/** the arrow his keys go to from this part: one that leaves it, else one that comes */
+export const arrowAt = (
+  { parts, routes }: { parts: Parts; routes: ReadonlyMap<string, unknown> },
+  from: string,
+  /** with a number that is not theirs yet */
+  coming: readonly string[] = [],
+) => {
+  let comes: string | undefined;
+
+  for (const [ id, part ] of parts) {
+    if (!isArrow(part) || !routes.has(id) || coming.includes(id)) continue;
+    if (part.from === from) return id;
+    if (part.to === from) comes ??= id;
+  }
+
+  return comes;
+};
+
+/** the next arrow that way, by the middle of each; of those on one spot the next by its number */
+export const arrowBeside = (
+  routes: ReadonlyMap<string, { corners: readonly Point[] }>,
+  id: string,
+  way: Way,
+  coming: readonly string[] = [],
+) => {
+  const from = routes.get(id);
+  const here = from && halfWay(from.corners);
+  if (!here) return undefined;
+  const isFlat = way === 'ArrowLeft' || way === 'ArrowRight';
+  const by = way === 'ArrowRight' || way === 'ArrowDown' ? 1 : -1;
+  let isPast = false;
+  let before: string | undefined;
+  let next: string | undefined;
+  let found: string | undefined;
+  let least = Number.POSITIVE_INFINITY;
+
+  for (const [ other, { corners }] of routes) {
+    if (other === id) {
+      isPast = true;
+      continue;
+    }
+    const at = halfWay(corners);
+    if (!at || coming.includes(other)) continue;
+    const [ right, down ] = [ at.x - here.x, at.y - here.y ];
+    if (Math.abs(right) < 1 && Math.abs(down) < 1) {
+      if (isPast) next ??= other;
+      else before = other;
+      continue;
+    }
+    const ahead = by * (isFlat ? right : down);
+    if (ahead < 1) continue;
+    const far = ahead + 2 * Math.abs(isFlat ? down : right);
+    if (far < least) {
+      least = far;
+      found = other;
+    }
+  }
+
+  return (by > 0 ? next : before) ?? found;
+};
+const halfWay = (corners: readonly Point[]): Point | undefined => {
+  const pieces = corners.slice(1).map((to, index) => {
+    const from = corners[ index ] ?? to;
+
+    return { from, long: Math.hypot(to.x - from.x, to.y - from.y), to };
+  });
+  let left = pieces.reduce((sum, { long }) => sum + long, 0) / 2;
+
+  for (const { from, long, to } of pieces) {
+    if (long > 0 && left <= long)
+      return {
+        x: from.x + ((to.x - from.x) * left) / long,
+        y: from.y + ((to.y - from.y) * left) / long,
+      };
+    left -= long;
+  }
+
+  return corners[ 0 ];
+};
+
 /** how far past the edge the other begins, how far off the line it lies, and how far apart the two middles are across it */
 const aheadOf = (here: Rect, other: Rect, way: Way) => {
   const across =

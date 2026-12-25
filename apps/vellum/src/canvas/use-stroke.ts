@@ -1,6 +1,7 @@
 import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import type { PointerEvent } from 'react';
 
+import type { EndPlace } from '../../wire/index.ts';
 import type { Point } from '@/canvas/place.ts';
 import { SLOP } from '@/canvas/use-hand.ts';
 import type { Tool } from '@/keys';
@@ -16,18 +17,44 @@ export const useStroke = (
     lastRef.current = undefined;
     setStroke(undefined);
   };
-  const strokeTo = (one: Stroke, at: Point): Stroke => {
+  const pxAt = ({ x, y }: Point) => {
+    const [ here, beside ] = [ toCanvas({ x, y }), toCanvas({ x: x + 1, y }) ];
+
+    return here && beside && beside.x - here.x;
+  };
+  const strokeTo = (
+    one: Stroke,
+    at: Point,
+    isSticky = one.isSticky,
+  ): Stroke => {
     const isFar = Math.hypot(at.x - one.at.x, at.y - one.at.y) >= SLOP;
 
-    return isFar || one.to ? { ...one, to: toCanvas(at) ?? one.to } : one;
+    // the view may be nearer by now than at the press
+    return isFar || one.to
+      ? { ...one, isSticky, px: pxAt(at) ?? one.px, to: toCanvas(at) ?? one.to }
+      : one;
   };
+  const stickNow = useEffectEvent((isSticky: boolean) => {
+    if (stroke?.to && stroke.isSticky !== isSticky)
+      setStroke({ ...stroke, isSticky });
+  });
   // no release is heard from another window
   const dropNow = useEffectEvent(drop);
   useEffect(() => {
     const handleBlur = () => dropNow();
+    // ⇧ counts while the mouse stands still too
+    const handleKey = (event: KeyboardEvent) => {
+      if (event.key === 'Shift') stickNow(event.type === 'keydown');
+    };
     window.addEventListener('blur', handleBlur);
+    window.addEventListener('keydown', handleKey, true);
+    window.addEventListener('keyup', handleKey, true);
 
-    return () => window.removeEventListener('blur', handleBlur);
+    return () => {
+      window.removeEventListener('blur', handleBlur);
+      window.removeEventListener('keydown', handleKey, true);
+      window.removeEventListener('keyup', handleKey, true);
+    };
   }, []);
 
   return {
@@ -35,24 +62,28 @@ export const useStroke = (
       event: PointerEvent,
       kind: Tool,
       /** what it begins on; `px` is one of the screen, on the canvas */
-      on: (at: Point, px: number) => Pick<Stroke, 'corner' | 'in' | 'part'>,
+      on: (
+        at: Point,
+        px: number,
+      ) => Pick<Stroke, 'begun' | 'corner' | 'in' | 'part'>,
     ) => {
       const at = pointOf(event);
-      const [ from, beside ] = [ toCanvas(at), toCanvas({ x: at.x + 1, y: at.y }) ];
-      if (from && beside)
+      const [ from, px ] = [ toCanvas(at), pxAt(at) ];
+      if (from && px)
         setStroke({
           at,
           from,
-          ...on(from, beside.x - from.x),
+          ...on(from, px),
+          isSticky: event.shiftKey,
           kind,
-          px: beside.x - from.x,
+          px,
         });
       lastRef.current = at;
     },
     drop,
     /** it is over, and this is all of it */
     letGo: (event: PointerEvent) => {
-      const done = stroke && strokeTo(stroke, pointOf(event));
+      const done = stroke && strokeTo(stroke, pointOf(event), event.shiftKey);
       drop();
 
       return done;
@@ -64,7 +95,8 @@ export const useStroke = (
         if (event.buttons !== 1) return drop();
         lastRef.current = pointOf(event);
       }
-      const next = lastRef.current && strokeTo(stroke, lastRef.current);
+      const next =
+        lastRef.current && strokeTo(stroke, lastRef.current, event?.shiftKey);
       if (!next || next === stroke) return;
       // from here on it is heard outside of the window too
       if (event && !stroke.to)
@@ -81,18 +113,22 @@ const pointOf = (event: PointerEvent): Point => ({
 
 export interface Stroke {
   /** the press, in the window */
-  at:      Point;
+  at:       Point;
+  /** the place the press took on that part: near its outline, or with ⇧ */
+  begun?:   EndPlace | undefined;
   /** the corner of the section he began in, then: it may go elsewhere under his pen */
-  corner?: Point | undefined;
+  corner?:  Point | undefined;
   /** and on the canvas */
-  from:    Point;
+  from:     Point;
   /** the section he began in */
-  in?:     string | undefined;
-  kind:    Tool;
+  in?:      string | undefined;
+  /** ⇧ is down */
+  isSticky: boolean;
+  kind:     Tool;
   /** the part an arrow begins on: it may go elsewhere under his pen */
-  part?:   string | undefined;
+  part?:    string | undefined;
   /** a px of the screen, on the canvas */
-  px:      number;
+  px:       number;
   /** where his mouse is by now; none while it only shook */
-  to?:     Point | undefined;
+  to?:      Point | undefined;
 }

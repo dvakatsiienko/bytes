@@ -3,18 +3,19 @@ import type { PointerEvent } from 'react';
 
 import { nextId } from '../../layout/index.ts';
 import type { Highest } from '../../layout/index.ts';
-import { endAt, NEAR_PX } from '@/canvas/draw-arrow.ts';
+import { endAt, NEAR_PX, placeAt } from '@/canvas/draw-arrow.ts';
+import type { NewArrow } from '@/canvas/draw-arrow.ts';
 import { freeSpot, shapeIn } from '@/canvas/draw.ts';
 import type { NewShape, ShapeTool } from '@/canvas/draw.ts';
 import { sectionAt } from '@/canvas/hand.ts';
 import type { Parts, Point } from '@/canvas/place.ts';
 import { useDrawArrow } from '@/canvas/use-draw-arrow.ts';
-import type { NewArrow } from '@/canvas/use-draw-arrow.ts';
 import { useStroke } from '@/canvas/use-stroke.ts';
 import type { Stroke } from '@/canvas/use-stroke.ts';
 import type { Drawn } from '@/canvas/view.ts';
 import type { Rect } from '@/geometry';
 import type { Tool } from '@/keys';
+import { isArrowTool } from '@/keys';
 
 /** his pen: what he draws with the tool that is on, by mouse or by keys */
 export const useDraw = (given: Given) => {
@@ -42,7 +43,7 @@ export const useDraw = (given: Given) => {
         ? { x: from.x + now.x - corner.x, y: from.y + now.y - corner.y }
         : from;
 
-    return kind === 'arrow' ? undefined : shapeOf(kind, at, to, into ?? null);
+    return isArrowTool(kind) ? undefined : shapeOf(kind, at, to, into ?? null);
   };
   const shape = useMemo(
     () => (stroke?.to && isThere(stroke) ? ofStroke(stroke) : undefined),
@@ -62,22 +63,29 @@ export const useDraw = (given: Given) => {
       tool &&
       pen.begin(event, tool, (at, px) => {
         const section = sectionAt(drawn, '', at);
+        const part = isArrowTool(tool)
+          ? endAt(drawn, at, NEAR_PX * px)
+          : undefined;
 
         return {
           corner: section === undefined ? undefined : drawn.rects.get(section),
           in:     section,
-          part:   tool === 'arrow' ? endAt(drawn, at, NEAR_PX * px) : undefined,
+          part,
+          begun:
+            part === undefined
+              ? undefined
+              : placeAt(drawn, part, at, NEAR_PX * px, event.shiftKey),
         };
       }),
     isDrawing: stroke !== undefined,
     letGo:     (event: PointerEvent) => {
       const done = pen.letGo(event);
-      if (done?.kind === 'arrow') arrow.letGo(done);
+      if (done && isArrowTool(done.kind)) arrow.letGo(done);
       else if (done && isThere(done)) make(ofStroke(done));
     },
     /** with no mouse: a shape in the middle of what he sees, an arrow by the part he picked */
     place: (sight: Rect) => {
-      if (tool === 'arrow') arrow.take();
+      if (isArrowTool(tool)) arrow.take();
       else if (tool)
         make(
           shapeOf(

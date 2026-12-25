@@ -972,7 +972,7 @@ try {
     };
     const trail = [];
     const walkTo = async (one) => {
-      for (let tries = 0; tries < 16; tries += 1) {
+      for (let tries = 0; tries < 20; tries += 1) {
         const { parts, path } = await settled();
         trail.push(path);
         if (path === `/${ one }`) return true;

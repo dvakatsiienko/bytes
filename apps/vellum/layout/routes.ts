@@ -1,6 +1,21 @@
 // the arrows' way, by ends that face each other first and by a search round what stands between where that fails
-import { isArrow, isLevel, isPlaced, kindOf } from '../wire/index.ts';
+import {
+  isArrow,
+  isLevel,
+  isPlaced,
+  kindOf,
+  readPlace,
+} from '../wire/index.ts';
 import type { Arrow, CanvasPart } from '../wire/index.ts';
+import {
+  EDGE_WAYS,
+  givenPoint,
+  offBox,
+  partAlone,
+  plainWay,
+  roundnessOf,
+} from './arrow-places.ts';
+import type { PlacedEnd, PlainPort } from './arrow-places.ts';
 import {
   CORNER,
   cornersOf,
@@ -25,6 +40,8 @@ export const routesOf = (
   rects: ReadonlyMap<string, Rect> = rectsOf(parts),
   /** no arrow goes round anything: while a part is dragged, for ten searches take longer than a frame */
   isDirect = false,
+  /** how they ran a moment ago, for an end that may take any side */
+  was: ReadonlyMap<string, Route> = new Map(),
 ): ReadonlyMap<string, Route> => {
   const desk = layDesk(parts, rects);
   const spreads = spreadsOf(parts);
@@ -34,17 +51,31 @@ export const routesOf = (
     const to = rects.get(arrow.to);
     if (!from || !to) return [];
     const [ a, b ] = [
-      { ...from, isRound: isRound(parts, arrow.from) },
-      { ...to, isRound: isRound(parts, arrow.to) },
+      {
+        ...from,
+        isRound:   isRound(parts, arrow.from),
+        place:     arrow.fromAt,
+        roundness: roundnessOf(parts, arrow.from),
+      },
+      {
+        ...to,
+        isRound:   isRound(parts, arrow.to),
+        place:     arrow.toAt,
+        roundness: roundnessOf(parts, arrow.to),
+      },
     ] as const;
 
     return [
       {
         arrow,
-        direct: tidied(cornersOf(endsOf(a, b, spreads.get(id) ?? 0))),
-        from:   a,
+        direct: tidied(
+          a.place || b.place
+            ? plainBetween(a, b, was.get(id))
+            : cornersOf(endsOf(a, b, spreads.get(id) ?? 0)),
+        ),
+        from: a,
         id,
-        to:     b,
+        to:   b,
       },
     ];
   });
@@ -60,6 +91,12 @@ export const routesOf = (
       const next = { corners, ...(words ? { words } : {}) };
       route ??= next;
       if (words?.isFree === false) continue;
+      // between places that were given it takes no more turns than it needs, for its words neither
+      if (
+        (asked.from.place ?? asked.to.place) &&
+        corners.length > route.corners.length + 1
+      )
+        continue;
       route = {
         ...next,
         ...(corners.length > route.corners.length + 2 ? { isLoop: true } : {}),
@@ -74,9 +111,17 @@ export const routesOf = (
     routes.set(asked.id, route);
   };
 
-  // the straight ones first: no other arrow bends them
+  // an end that was put in its place can't make room for another arrow, so the others go round these
   for (const asked of arrows)
-    if (asked.direct.length === 2 && isClear(desk, asked, asked.direct))
+    if (asked.from.place ?? asked.to.place) take(asked);
+
+  // then the straight ones: no other arrow bends them
+  for (const asked of arrows)
+    if (
+      !routes.has(asked.id) &&
+      asked.direct.length === 2 &&
+      isClear(desk, asked, asked.direct)
+    )
       take(asked);
 
   for (const asked of arrows) if (!routes.has(asked.id)) take(asked);
@@ -113,13 +158,14 @@ export const routesAfter = (
     few.set(id, part);
 
     for (const end of joined) {
-      const [ its, rect ] = [ parts.get(end), rects.get(end) ];
+      if (few.has(end)) continue;
+      const [ its, rect ] = [ partAlone(parts, end), rects.get(end) ];
       if (!its || !rect) continue;
       few.set(end, its);
       ends.set(end, rect);
     }
   }
-  const direct = routesOf(few, ends, true);
+  const direct = routesOf(few, ends, true, was.routes);
 
   return new Map(
     [ ...parts.keys() ].flatMap((id) => {
@@ -137,7 +183,14 @@ const signOf = (
 ) => {
   if (!part) return '';
   if (isArrow(part))
-    return JSON.stringify([ part.from, part.to, part.line, part.text ]);
+    return JSON.stringify([
+      part.from,
+      part.fromAt,
+      part.to,
+      part.toAt,
+      part.line,
+      part.text,
+    ]);
   const { h, w, x, y } = rect ?? { h: 0, w: 0, x: 0, y: 0 };
 
   return JSON.stringify([
@@ -150,6 +203,27 @@ const signOf = (
     kindOf(id) === 'section' && isLevel(part),
     part.text,
   ]);
+};
+
+/** the way between two ends of which a hand or an agent placed one, with nothing else on the desk */
+const plainBetween = (from: End, to: End, was: Route | undefined) => {
+  const ends = was && [
+    wayOf(was.corners[ 0 ], was.corners[ 1 ]),
+    wayOf(was.corners.at(-1), was.corners.at(-2)),
+  ];
+
+  return plainWay(
+    (stub) => [ portsOf(from, to, stub), portsOf(to, from, stub) ],
+    [ from, to ].filter((end) => !holds(end, from, to)),
+    ends && [ ends[ 0 ] ?? 0, ends[ 1 ] ?? 0 ],
+  );
+};
+/** right, down, left or up */
+const wayOf = (at: Point | undefined, next: Point | undefined) => {
+  if (!at || !next) return undefined;
+  if (at.y === next.y) return next.x > at.x ? 0 : 2;
+
+  return next.y > at.y ? 1 : 3;
 };
 
 /** the ways an arrow may take, the best first; the later ones are for words that find no room beside it */
@@ -215,8 +289,14 @@ export const titleOf = ({ w, x, y }: Rect, title: string): Rect => {
 };
 
 /** the way as it is meets nothing it should go round */
-const isClear = (desk: Desk, asked: Asked, corners: readonly Point[]) =>
-  linesIn(corners).every((line) => {
+const isClear = (desk: Desk, asked: Asked, corners: readonly Point[]) => {
+  // from a place on a section to a part right behind it there is no room but along its edge
+  const own =
+    asked.from.place || asked.to.place
+      ? [ asked.from, asked.to ].flatMap(edgesOf)
+      : [];
+
+  return linesIn(offBox(corners, asked)).every((line) => {
     const { from, id: _, to } = asked;
     const isEnd = ({ id }: Solid) =>
       id === asked.arrow.from || id === asked.arrow.to;
@@ -231,12 +311,22 @@ const isClear = (desk: Desk, asked: Asked, corners: readonly Point[]) =>
         .every((words) => !isOn(line, words, WORDS_CLEAR)) &&
       desk.edges
         .near(line, OFF_EDGE)
-        .every((edge) => !isAlong(line, edge, OFF_EDGE)) &&
+        .every(
+          (edge) =>
+            !isAlong(line, edge, OFF_EDGE) ||
+            (own.some((one) => isSame(one, edge)) && !isAlong(line, edge)),
+        ) &&
       desk.lines
         .near(line, APART)
         .every((other) => isFork(other, asked.arrow) || !isAlong(line, other))
     );
   });
+};
+const isSame = (one: Rect, other: Rect) =>
+  one.x === other.x &&
+  one.y === other.y &&
+  one.w === other.w &&
+  one.h === other.h;
 
 /** one of the two ends lies in the other, so the arrow runs inside it */
 const holds = (end: Rect, from: Rect, to: Rect) => {
@@ -256,6 +346,20 @@ const isFork = ({ arrow }: Line, other: Arrow) =>
 export const areFork = (one: Arrow, other: Arrow) =>
   (one.from === other.from) !== (one.to === other.to) &&
   one.line === other.line;
+
+/** both were given a place on one side of a part, or one of them its centre: no layout can keep them apart there */
+export const isOneSide = (one: Arrow, other: Arrow) =>
+  givenOf(one).some(([ part, side ]) =>
+    givenOf(other).some(
+      ([ its, at ]) =>
+        its === part && (at === side || at === 'centre' || side === 'centre'),
+    ),
+  );
+const givenOf = ({ from, fromAt, to, toAt }: Arrow) =>
+  [
+    [ from, fromAt ],
+    [ to, toAt ],
+  ].flatMap(([ part, place ]) => (place ? [[ part, place.split(' ')[ 0 ] ]] : []));
 
 /** the shortest way with few turns, over the lines that run beside parts; none when the ends are walled in */
 const findWay = (
@@ -291,7 +395,7 @@ const withoutJogs = (desk: Desk, asked: Asked, found: Point[]) => {
   for (const end of [ asked.from, asked.to ]) {
     const [ at, a, b, next, ...rest ] =
       end === asked.from ? way : way.toReversed();
-    if (!at || !a || !b || !next || end.isRound) continue;
+    if (!at || !a || !b || !next || end.isRound || end.place) continue;
     const isUp = at.x === a.x;
     const [ jog, long, off ] = isUp
       ? [ b.x - a.x, end.w, b.x - end.x - end.w / 2 ]
@@ -348,6 +452,10 @@ const searchIn = (
 ): Point[] | undefined => {
   const { arrow, from, to } = asked;
   const isStrict = wordsOff !== undefined;
+  const starts = portsOf(from, to, stub, sides?.[ 0 ]);
+  const goals = portsOf(to, from, stub, sides?.[ 1 ]);
+  // that side is not the one its end was given
+  if (starts.length === 0 || goals.length === 0) return undefined;
   const solids = desk.solids
     .near(area, 0)
     .filter(({ id }) => id !== arrow.from && id !== arrow.to);
@@ -360,8 +468,6 @@ const searchIn = (
       !isWithin(from, one) &&
       !isWithin(to, one),
   );
-  const starts = portsOf(from, to, stub, sides?.[ 0 ]);
-  const goals = portsOf(to, from, stub, sides?.[ 1 ]);
   const beside = [ ...solids, ...walls, ...sections ];
   const lanes = LANES.slice(0, beside.length > MANY ? 1 : LANES.length);
   const xs = marks(
@@ -477,8 +583,8 @@ const searchIn = (
   for (const line of desk.lines.near(area, 0))
     if (!isFork(line, arrow)) chargeLine(line, isStrict ? Infinity : LIE, OVER);
 
-  const isOpen = ({ at, out }: Port) => {
-    const [ line ] = linesIn([ at, out ]);
+  const isOpen = ({ edge, out }: Port) => {
+    const [ line ] = linesIn([ edge, out ]);
 
     return (
       line !== undefined &&
@@ -575,18 +681,26 @@ const portsOf = (end: End, other: End, stub: number, only?: number): Port[] => {
   // the other lies in it: it goes from the inner side of the edge
   const isInside = isWithin(other, end);
   const middle = { x: end.x + end.w / 2, y: end.y + end.h / 2 };
-  const facing = { x: other.x + other.w / 2, y: other.y + other.h / 2 };
+  const facing = givenPoint(other) ?? {
+    x: other.x + other.w / 2,
+    y: other.y + other.h / 2,
+  };
+  const place = end.place && readPlace(end.place);
+  const given = givenPoint(end);
 
   return (only === undefined ? SIDES : [ only ]).flatMap((side) => {
+    if (place?.is === 'edge' && EDGE_WAYS[ place.edge ] !== side) return [];
     const isFlat = side === 1 || side === 3;
     const [ long, deep ] = isFlat ? [ end.w, end.h ] : [ end.h, end.w ];
     const reach = Math.max(0, long / 2 - (end.isRound ? long / 6 : CORNER));
     const toward = isFlat ? facing.x - middle.x : facing.y - middle.y;
-    const offs = new Set([
-      0,
-      ...PORTS.filter((off) => Math.abs(off) <= reach),
-      ...(Math.abs(toward) <= reach ? [ toward ] : []),
-    ]);
+    const offs = given
+      ? [ isFlat ? given.x - middle.x : given.y - middle.y ]
+      : new Set([
+          0,
+          ...(place ? [] : PORTS.filter((off) => Math.abs(off) <= reach)),
+          ...(!place && Math.abs(toward) <= reach ? [ toward ] : []),
+        ]);
     const sign = side < 2 ? 1 : -1;
     const way = isInside ? (side + 2) % 4 : side;
     const out = isInside ? -sign * stub : sign * stub;
@@ -594,14 +708,22 @@ const portsOf = (end: End, other: End, stub: number, only?: number): Port[] => {
     return [ ...offs ].map((off): Port => {
       const edge =
         sign * (deep / 2 - (end.isRound ? curveAt(off, long, deep) : 0));
-      const at = isFlat
-        ? { x: middle.x + off, y: middle.y + edge }
-        : { x: middle.x + edge, y: middle.y + off };
+      const at =
+        given ??
+        (isFlat
+          ? { x: middle.x + off, y: middle.y + edge }
+          : { x: middle.x + edge, y: middle.y + off });
+      const outer = sign * (deep / 2);
 
       return {
         at,
-        cost: Math.abs(off) * OFF_MIDDLE + stub,
-        out:  isFlat
+        cost: (given ? 0 : Math.abs(off) * OFF_MIDDLE) + stub,
+        edge: !given
+          ? at
+          : isFlat
+            ? { x: at.x, y: middle.y + outer }
+            : { x: middle.x + outer, y: at.y },
+        out: isFlat
           ? { x: at.x, y: middle.y + sign * (deep / 2) + out }
           : { x: middle.x + sign * (deep / 2) + out, y: at.y },
         way,
@@ -925,7 +1047,7 @@ interface Asked {
   to:     End;
 }
 
-interface End extends Rect {
+interface End extends PlacedEnd {
   isRound: boolean;
 }
 
@@ -938,14 +1060,8 @@ interface Line extends Rect {
   arrow?: Arrow;
 }
 
-/** the ways are right, down, left, up: 0 to 3 */
-interface Port {
-  at:   Point;
-  cost: number;
-  /** where it may turn for the first time */
-  out:  Point;
-  way:  number;
-}
+/** `out` is where it may turn for the first time; the ways are right, down, left, up: 0 to 3 */
+type Port = PlainPort;
 
 interface Shelf<One> {
   add:  (one: One) => void;

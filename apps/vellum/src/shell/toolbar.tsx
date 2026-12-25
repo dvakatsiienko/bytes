@@ -8,6 +8,7 @@ import {
   MessageSquarePlusIcon,
   MousePointer2Icon,
   ShapesIcon,
+  SlashIcon,
   SquareDashedIcon,
   SquareIcon,
   TypeIcon,
@@ -22,7 +23,7 @@ export const Toolbar = (props: ToolbarProps) => {
   return (
     <div
       aria-label = 'tools'
-      className = 'slab absolute bottom-3 left-[max(17.75rem,calc(50%-9.875rem))] z-10 hidden items-center rounded-2xl p-1 @2xl:flex'
+      className = 'slab absolute bottom-3 left-[max(17.75rem,calc(50%-11.25rem))] z-10 hidden items-center rounded-2xl p-1 @2xl:flex'
       role = 'toolbar'>
       <Tools { ...props } className = 'pointer-coarse:hidden' />
       <ToolButton
@@ -100,6 +101,7 @@ const ICONS = {
   arrow:   ArrowRightIcon,
   box:     SquareIcon,
   circle:  CircleIcon,
+  line:    SlashIcon,
   section: SquareDashedIcon,
   text:    TypeIcon,
 } as const satisfies Record<Tool, ComponentType>;
@@ -115,7 +117,7 @@ const ToolButton = (props: ToolButtonProps) => {
       title = { `${ name } (${ letter })` }
       variant = 'ghost'
       className = { cn(
-        'h-12 w-11 flex-col gap-0.5 rounded-xl px-0 aria-pressed:bg-primary aria-pressed:text-primary-foreground',
+        'h-12 w-10 flex-col gap-0.5 rounded-xl px-0 @3xl:w-11 aria-pressed:bg-primary aria-pressed:text-primary-foreground',
         props.className,
       ) }
       onClick = { (event) => {

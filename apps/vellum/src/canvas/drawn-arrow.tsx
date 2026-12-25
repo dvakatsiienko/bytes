@@ -3,6 +3,7 @@ import { cn } from 'cn';
 
 import { isLevel, kindOf } from '../../wire/index.ts';
 import type { Kind } from '../../wire/index.ts';
+import { EndPoint } from '@/canvas/end-grips';
 import { pathOf } from '@/canvas/parts';
 import type { DrawnArrow as Arrow } from '@/canvas/use-draw-arrow.ts';
 import type { Drawn } from '@/canvas/view.ts';
@@ -11,7 +12,7 @@ import type { Drawn } from '@/canvas/view.ts';
 export const DrawnArrow = (props: { arrow: Arrow; drawn: Drawn }) => {
   const { parts, rects } = props.drawn;
   const zoom = useViewportStore(({ transform }) => transform[ 2 ]);
-  const { ends, way } = props.arrow;
+  const { ends, isLine, points = [], way } = props.arrow;
   const ringListJSX = ends.map((id) => {
     const rect = rects.get(id);
 
@@ -39,6 +40,9 @@ export const DrawnArrow = (props: { arrow: Arrow; drawn: Drawn }) => {
   return (
     <ViewportPortal>
       { ringListJSX }
+      { points.map((at) => {
+        return <EndPoint key = { `${ at.x } ${ at.y }` } isTaken at = { at } zoom = { zoom } />;
+      }) }
       { way ? (
         <svg
           aria-hidden
@@ -48,7 +52,7 @@ export const DrawnArrow = (props: { arrow: Arrow; drawn: Drawn }) => {
           <path
             className = 'arrow arrow-lit fill-none'
             d = { pathOf(way.corners) }
-            markerEnd = 'url(#head-lit)'
+            markerEnd = { isLine ? undefined : 'url(#head-lit)' }
           />
         </svg>
       ) : null }

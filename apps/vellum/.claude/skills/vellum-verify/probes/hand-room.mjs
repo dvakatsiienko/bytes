@@ -131,7 +131,19 @@ export const openHandRoom = async (port, name, draw = DRAW) => {
                 y - at.bottom,
               );
 
-              return Math.abs(off) < 2;
+              // a place on a round part lies on its own outline, inside of its box
+              const isOnRound =
+                node.classList.contains('react-flow__node-circle') &&
+                Math.abs(
+                  Math.hypot(
+                    (2 * (x - at.left)) / at.width - 1,
+                    (2 * (y - at.top)) / at.height - 1,
+                  ) - 1,
+                ) <
+                  4 / at.height;
+
+              // and by a rounded corner a little inside of it; `canvas-ends` holds the very point
+              return (off < 2 && off > -7 * zoom - 1) || isOnRound;
             }),
           );
         }).length,

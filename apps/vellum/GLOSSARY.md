@@ -240,7 +240,7 @@ A part in his hand, from the press to where he lets go. All else stands as he sa
 _Avoid_: drag (that is the mouse's alone), grab
 
 **Tool**:
-What a press of the mouse means on a drawing: to pick, to draw a box, a circle, a section, a text or an arrow, or to comment. One is on at a time, each has a letter.
+What a press of the mouse means on a drawing: to pick, to draw a box, a circle, a section, a text, an arrow or a plain line, or to comment. One is on at a time, each has a letter.
 _Avoid_: mode, pen, brush
 
 **Handle**:
@@ -262,6 +262,10 @@ _Avoid_: group, frame, container
 **Edit**:
 One change to a canvas by one command, with an id of its own, so it lands once however often it is sent.
 _Avoid_: press (that is dima's), operation
+
+**Place of an end**:
+Where on its part an arrow ends: a side and how far along it, `right 25`, or the `centre`. An end with none is picked by the layout, anew each time.
+_Avoid_: anchor, port, connection point
 
 **Loose arrow**:
 An arrow with an end that is not there. It stays in the file and is named, not drawn.

@@ -1,6 +1,6 @@
 import { useLayoutEffect, useRef } from 'react';
 
-import type { KeyPart, KeyParts, Now, Press } from '@/keys/who-takes.ts';
+import type { Act, KeyPart, KeyParts, Now, Press } from '@/keys/who-takes.ts';
 import { actOf } from '@/keys/who-takes.ts';
 import { isTyping, letterOf } from '@/nav';
 
@@ -30,7 +30,7 @@ export const useKeys = <Name extends KeyPart>(
 /** the one listener for them all, right after the guard's */
 export const listenForKeys = () => {
   /** the key that moved a part last, or made it larger, until it goes down anew */
-  let moving: { code: string; does: string } | undefined;
+  let moving: { code: string; does: string | undefined } | undefined;
   window.addEventListener(
     'keydown',
     (event) => {
@@ -40,7 +40,7 @@ export const listenForKeys = () => {
       const act = actOf(pressOf(event), now);
       if (moving?.code === event.code && !event.repeat) moving = undefined;
       // ⌥ or ⇧ was let go of first: what goes on is the end of that press, and no key of its own
-      if (moving?.code === event.code && act?.[ 1 ] !== moving.does) {
+      if (moving?.code === event.code && nameOf(act) !== moving.does) {
         event.preventDefault();
         event.stopPropagation();
 
@@ -51,8 +51,7 @@ export const listenForKeys = () => {
       // it was for this one, and for nothing under it
       event.stopPropagation();
       const [ part, does, ...given ] = act;
-      if (does === 'nudge' || does === 'stretch')
-        moving = { code: event.code, does };
+      if (MOVES.has(does)) moving = { code: event.code, does: nameOf(act) };
       const acts = parts.get(part)?.().does as
         | Record<string, (...given: unknown[]) => void>
         | undefined;
@@ -62,12 +61,20 @@ export const listenForKeys = () => {
   );
 };
 
+const MOVES: ReadonlySet<string> = new Set([ 'moveEnd', 'nudge', 'stretch' ]);
+/** an end is moved in three ways, and each is another key */
+const nameOf = (act: Act | undefined) =>
+  act?.[ 1 ] === 'moveEnd' ? `moveEnd ${ act[ 2 ] }` : act?.[ 1 ];
+
 /** what a key press is, for whoever asks: the letter whatever his layout, and what had the focus */
 const pressOf = (event: KeyboardEvent): Press => ({
-  hasAlt:      event.altKey,
-  hasCommand:  event.metaKey || event.ctrlKey,
-  hasShift:    event.shiftKey,
-  isAgain:     event.repeat,
+  hasAlt:     event.altKey,
+  hasCommand: event.metaKey || event.ctrlKey,
+  hasShift:   event.shiftKey,
+  isAgain:    event.repeat,
+  isInDrawing:
+    event.target instanceof Element &&
+    event.target.closest('[data-drawing]') !== null,
   isUnderHint: document.querySelector('[data-slot=tooltip-content]') !== null,
   key:         letterOf(event),
   on:          placeOf(event.target),
@@ -77,6 +84,8 @@ const placeOf = (target: EventTarget | null): Press[ 'on' ] => {
   // the keys of the page are not for what lies under it
   if (target.closest('[role=dialog]')) return 'dialog';
   if (isTyping(target)) return 'line';
+
+  if (target.closest('[data-panel]')) return 'panel';
 
   return target.closest('a, button') ? 'button' : 'page';
 };

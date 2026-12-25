@@ -723,7 +723,7 @@ const gitPart = async (server) => {
   );
   await under(
     'a newer version',
-    put(text.replace('"version": 1', '"version": 3')),
+    put(text.replace('"version": 1', '"version": 4')),
     'newer than this vellum',
   );
   await under('an empty file', put(''), 'its file is empty');

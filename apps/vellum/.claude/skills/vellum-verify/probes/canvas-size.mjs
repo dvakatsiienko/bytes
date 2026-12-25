@@ -36,12 +36,12 @@ const ids = {
 const handles = () =>
   hand.js(() =>
     Object.fromEntries(
-      [ ...document.querySelectorAll('[data-size]') ].map((one) => {
+      [ ...document.querySelectorAll('[data-handle]') ].map((one) => {
         const { height, width, x, y } = one.getBoundingClientRect();
         const at = [ x + width / 2, y + height / 2 ];
 
         return [
-          one.dataset.size,
+          one.dataset.handle,
           {
             at,
             cursor: getComputedStyle(one).cursor,

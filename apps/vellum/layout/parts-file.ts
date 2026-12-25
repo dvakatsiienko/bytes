@@ -1,5 +1,12 @@
-import { MOST_BOARD, MOST_LETTERS, readMarked } from '../wire/index.ts';
-import type { Arrow, Kind } from '../wire/index.ts';
+import {
+  MOST_BOARD,
+  MOST_LETTERS,
+  noPlace,
+  partId,
+  readEndWord,
+  readMarked,
+} from '../wire/index.ts';
+import type { Arrow, EndPlace, Kind } from '../wire/index.ts';
 
 /**
  * A parts file: a drawing as an agent writes it by hand, a line a part, with no place and no size.
@@ -12,9 +19,10 @@ import type { Arrow, Kind } from '../wire/index.ts';
  *   level store: the store
  *     box log: a line a word
  *   asks -> look: one command
+ *   asks.right25 -> log.top
  *
  * A part with no words of its own goes by its name. What stands further in sits in the section above it. Parts stand in the order of their lines, side by side, or with
- * `down` one under the other, and `next` begins a new row or column. A `level` is a section that opens and closes: what it holds is away until dima opens it, and `about` under a part says more of it. `down` alone on the first line turns the whole drawing.
+ * `down` one under the other, and `next` begins a new row or column. An arrow may say where on a part it ends, on a side and how far along it in percent, or on its `centre`. A `level` is a section that opens and closes: what it holds is away until dima opens it, and `about` under a part says more of it. `down` alone on the first line turns the whole drawing.
  */
 
 /** what it says, or its first wrong line */
@@ -53,9 +61,9 @@ export const readPartsFile = (
       const { from = '', sign = '', to = '', words } = arrow;
       const kind = LINES[ sign as keyof typeof LINES ];
       arrows.push({
-        from: plain(from),
+        from,
         index,
-        to:   plain(to),
+        to,
         ...(kind ? { line: kind } : {}),
         ...(words ? { text: wordsOf(words) } : {}),
       });
@@ -111,6 +119,8 @@ export const readPartsFile = (
       root.flow = said;
       continue;
     }
+    const apart = placeApart(said);
+    if (apart !== undefined) return refused(index, apart);
     const part = PART.exec(said)?.groups;
     const kind =
       part?.kind !== undefined && Object.hasOwn(KINDS, part.kind)
@@ -166,8 +176,32 @@ export const readPartsFile = (
     if (!names.has(name) && !isDig)
       return refused(index, `no part has the name ${ name }`);
 
-  for (const { from, index, text = '', to } of arrows) {
+  /** a name may have a dot in it, so it is one that is there before it is a part and a place */
+  const endOf = (word: string): { at?: EndPlace; name: string } | string => {
+    const end = names.has(word) ? undefined : readEndWord(word);
+    if (!end) return { name: plain(word) };
+    const name = isDig ? readMarked(end.part).id : end.part;
+    if (!names.has(name) && !(isDig && partId.safeParse(name).success))
+      return { name: plain(word) };
+
+    return end.at === undefined
+      ? noPlace(name, end.said)
+      : { at: end.at, name: plain(end.part) };
+  };
+
+  for (const arrow of arrows) {
+    const { index, text = '' } = arrow;
     if (text.length > MOST_LETTERS) return refused(index, tooMany(text));
+    const [ start, stop ] = [ endOf(arrow.from), endOf(arrow.to) ];
+    if (typeof start === 'string') return refused(index, start);
+    if (typeof stop === 'string') return refused(index, stop);
+    const [ from, to ] = [ start.name, stop.name ];
+    Object.assign(arrow, {
+      from,
+      to,
+      ...(start.at ? { fromAt: start.at } : {}),
+      ...(stop.at ? { toAt: stop.at } : {}),
+    });
     const lost = [ from, to ].find((name) => !names.has(name));
     // dug, it may end on a part the drawing has already
     if (lost !== undefined && !isDig)
@@ -208,6 +242,23 @@ const LINES = {
 const NOTE = /^(?<what>about|gone) +(?<name>[^\s:]+)(?:: *(?<words>.*))?$/u;
 const ARROW =
   /^(?<from>[^\s:]+) +(?<sign>->|\.\.>|--|<->) +(?<to>[^\s:]+?)(?:: *(?<words>.*))?$/u;
+/** `x.right 25 -> y`: as its file has it, and no word here; what to write for it */
+const placeApart = (line: string) => {
+  const words = line.split(':', 1).join().split(/ +/u);
+  if (!words.some((word) => Object.hasOwn(LINES, word))) return undefined;
+  const at = words.findIndex(
+    (word, index) =>
+      /\.(?:top|right|bottom|left)$/u.test(word) &&
+      /^\d[\d.,]*%?$/u.test(words[ index + 1 ] ?? ''),
+  );
+  if (at < 0) return undefined;
+  const end = `${ words[ at ] }${ Number.parseInt(words[ at + 1 ] ?? '', 10) }`;
+  const { at: place, part = '', said = '' } = readEndWord(end) ?? {};
+
+  return place
+    ? `a place is one word with its part: ${ end }`
+    : noPlace(part, said);
+};
 const PART =
   /^(?<kind>[a-z]+) +(?<name>[^\s:]+)(?: +(?:(?<flow>down|across)|(?<board>[^\s:]+\/[^:]+?)))?(?:: *(?<words>.*))?$/u;
 

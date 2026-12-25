@@ -18,6 +18,8 @@ const KEYS = [
   'o',
   's',
   't',
+  'l',
+  '.',
   'v',
   '⌥Enter',
   'j',
@@ -31,41 +33,49 @@ const KEYS = [
   '⌥ArrowUp',
   '⌥⇧ArrowUp',
   'Backspace',
+  '⌥Backspace',
+  'Tab',
+  '⇧Tab',
   '⌘z',
   '⇧⌘z',
 ] as const;
 type Key = (typeof KEYS)[ number ];
 /** what each key does with nothing on top: a state says only what is other there */
 const BARE: Row = {
-  '-':         'drawing.zoom(false)',
-  '?':         'keys.toggle()',
-  '+':         'drawing.zoom(true)',
-  '⇧ArrowUp':  'drawing.pan(ArrowUp)',
-  '⇧x':        'drawing.closeAll()',
-  a:           'tools.pick(arrow)',
-  ArrowUp:     'drawing.walk(ArrowUp)',
-  c:           'pointer.toggle()',
-  Enter:       '·',
-  Escape:      'drawing.stepOut()',
-  '⌘Enter':    '·',
-  f:           'drawing.fit()',
-  j:           'panel.toggle()',
-  k:           'panel.toggle()',
-  p:           'panel.toggle()',
-  o:           'tools.pick(circle)',
-  r:           'tools.pick(box)',
-  s:           'tools.pick(section)',
-  t:           'tools.pick(text)',
-  '⌥Enter':    '·',
-  v:           'tools.drop()',
-  '⇧a':        '·',
-  '⇧r':        '·',
-  x:           'drawing.closeOne()',
-  '⌥ArrowUp':  '·',
-  '⌥⇧ArrowUp': '·',
-  '⌘z':        'drawing.undo()',
-  '⇧⌘z':       'drawing.redo()',
-  Backspace:   '·',
+  '-':          'drawing.zoom(false)',
+  '?':          'keys.toggle()',
+  '+':          'drawing.zoom(true)',
+  '⇧ArrowUp':   'drawing.pan(ArrowUp)',
+  '⇧x':         'drawing.closeAll()',
+  a:            'tools.pick(arrow)',
+  ArrowUp:      'drawing.walk(ArrowUp)',
+  c:            'pointer.toggle()',
+  Enter:        '·',
+  Escape:       'drawing.stepOut()',
+  '⌘Enter':     '·',
+  f:            'drawing.fit()',
+  j:            'panel.toggle()',
+  k:            'panel.toggle()',
+  p:            'panel.toggle()',
+  o:            'tools.pick(circle)',
+  r:            'tools.pick(box)',
+  s:            'tools.pick(section)',
+  t:            'tools.pick(text)',
+  l:            'tools.pick(line)',
+  '.':          '·',
+  '⌥Enter':     '·',
+  v:            'tools.drop()',
+  '⇧a':         '·',
+  '⇧r':         '·',
+  x:            'drawing.closeOne()',
+  '⌥ArrowUp':   '·',
+  '⌥⇧ArrowUp':  '·',
+  '⌘z':         'drawing.undo()',
+  '⇧⌘z':        'drawing.redo()',
+  Backspace:    '·',
+  '⌥Backspace': '·',
+  Tab:          '·',
+  '⇧Tab':       '·',
 };
 const NONE = Object.fromEntries(KEYS.map((key) => [ key, '·' ])) as Row;
 
@@ -85,6 +95,20 @@ const CHANGES = {
   '⌥ArrowUp':  'drawing.nudge(ArrowUp)',
   '⌥⇧ArrowUp': 'drawing.stretch(ArrowUp)',
   Backspace:   'drawing.remove()',
+};
+const onEnd = (end: 'from' | 'none' | 'to', isHolding = false): Now => ({
+  ...NOTHING,
+  drawing: { end, isAwake: false, isHolding, picked: 'words' },
+});
+/** on an end of the picked arrow the arrow keys are its own, and ⌫ alone deletes nothing */
+const ENDS = {
+  ArrowUp:      'drawing.moveEnd(toPart, ArrowUp)',
+  Enter:        'drawing.putEnd()',
+  Escape:       'drawing.goToEnd(none)',
+  '⌥ArrowUp':   'drawing.moveEnd(alongOutline, ArrowUp)',
+  '⌥Backspace': 'drawing.freeEnd()',
+  '⌥Enter':     'drawing.reword()',
+  '⌥⇧ArrowUp':  'drawing.moveEnd(toMiddle, ArrowUp)',
 };
 const LIST: Now = {
   comments: { open: undefined },
@@ -114,6 +138,60 @@ const STATES: Record<
   'a box, a circle, a text, an arrow': [
     picked('words'),
     { ...CHANGES, Enter: 'drawing.reword()', '⌥Enter': 'drawing.reword()' },
+  ],
+  'an arrow with its two grips': [
+    onEnd('none'),
+    {
+      ...CHANGES,
+      Enter:    'drawing.reword()',
+      '⌥Enter': 'drawing.reword()',
+    },
+  ],
+  'an arrow with its panel': [
+    {
+      ...NOTHING,
+      drawing: { ...picked('words').drawing, hasPanel: true },
+    } as Now,
+    {
+      ...CHANGES,
+      '.':      'drawing.goToPanel()',
+      Enter:    'drawing.reword()',
+      '⌥Enter': 'drawing.reword()',
+    },
+  ],
+  'in the panel, where arrows walk and Enter picks': [
+    picked('words'),
+    {
+      ArrowUp:    '·',
+      '.':        'drawing.leavePanel()',
+      Escape:     'drawing.leavePanel()',
+      '⇧ArrowUp': '·',
+      '⌥Enter':   '·',
+    },
+    'panel',
+  ],
+  'on the start of an arrow': [
+    onEnd('from'),
+    { ...ENDS, Tab: 'drawing.goToEnd(to)', '⇧Tab': 'drawing.goToEnd(none)' },
+  ],
+  'on its end, and Tab goes on from there': [
+    onEnd('to'),
+    { ...ENDS, '⇧Tab': 'drawing.goToEnd(from)' },
+  ],
+  'an end his keys moved, not kept yet': [
+    onEnd('to', true),
+    {
+      ...NONE,
+      ...ENDS,
+      '-':        'drawing.zoom(false)',
+      '+':        'drawing.zoom(true)',
+      '?':        'keys.toggle()',
+      '⇧ArrowUp': 'drawing.pan(ArrowUp)',
+      '⇧Tab':     'drawing.goToEnd(from)',
+      '⌥Enter':   '·',
+      Escape:     'drawing.putBack()',
+      f:          'drawing.fit()',
+    },
   ],
   'a level, a section': [
     picked('part'),
@@ -301,6 +379,7 @@ describe('who has which key on a drawing', () => {
       Escape: 'panel.putAway()',
       j:      '·',
       k:      '·',
+      l:      '·',
       o:      '·',
       p:      '·',
       r:      '·',
@@ -308,6 +387,29 @@ describe('who has which key on a drawing', () => {
       t:      '·',
       v:      '·',
     });
+  });
+
+  it('Tab goes from the picked part onto its arrow, once the focus is in the drawing and nothing else is open', () => {
+    const drawing = { ...picked('words').drawing, hasArrows: true };
+    const tab = (more: object, isInDrawing = true) =>
+      says({ ...pressOf('Tab'), isInDrawing }, {
+        ...NOTHING,
+        drawing,
+        ...more,
+      } as Now);
+    expect(tab({})).toBe('drawing.goToArrow()');
+    expect([
+      tab({}, false),
+      tab({ comments: { open: 'says' } }),
+      tab({ drawing: { ...drawing, hasArrows: false } }),
+      tab({ pointer: { isOn: true } }),
+    ]).toEqual([ '·', '·', '·', '·' ]);
+    // from the arrow on it goes to its ends, and from outside through the page all the same
+    const onArrow = { drawing: onEnd('none').drawing };
+    expect([ tab(onArrow), tab(onArrow, false) ]).toEqual([
+      'drawing.goToEnd(from)',
+      '·',
+    ]);
   });
 
   it('Esc puts a link’s hint away, and nothing under it', () => {

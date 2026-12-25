@@ -1,4 +1,5 @@
 import type { CanvasPart } from '../wire/index.ts';
+import { isByPlace } from './check.ts';
 import type { Fault } from './check.ts';
 import { faultsSeen } from './levels.ts';
 import { GAPS } from './place-parts.ts';
@@ -41,21 +42,30 @@ export const inBestGaps = <Laid extends { canvas: Parts }>(
     })
       // an arrow whose end is gone says nothing about places
       .filter((one) => one.is !== 'with no end' && isOurs(one, laid));
-    if (found.length > 0) {
-      const fresh = found.filter((one) => !isOld(one, laid));
+    // a wider gap may still mend it
+    const bad = found.filter((one) => !isByPlace(laid.canvas, one));
+    if (bad.length > 0) {
+      const fresh = bad.filter((one) => !isOld(one, laid));
       if (fresh.length === 0) spare ??= laid;
       else faults = fresh;
       // each look at a large drawing takes seconds, and the server does nothing else then
       if (
-        isStuck(fresh.length === 0 ? found : fresh) ||
+        isStuck(fresh.length === 0 ? bad : fresh) ||
         routes.size * (index + 1) > MOST_ROUTED
       )
         break;
       continue;
     }
-    const loops = [ ...routes.values() ].filter(({ isLoop }) => isLoop).length;
+    const loops =
+      [ ...routes.values() ].filter(({ isLoop }) => isLoop).length +
+      MANY_ARROWS * (found.length - bad.length);
     if (!best || loops < best.loops) best = { laid, loops };
-    if (loops === 0 || routes.size > MANY_ARROWS) break;
+    if (
+      loops === 0 ||
+      (found.length === 0 && routes.size > MANY_ARROWS) ||
+      routes.size * (index + 1) > MOST_ROUTED
+    )
+      break;
   }
 
   const laid = best?.laid ?? spare;

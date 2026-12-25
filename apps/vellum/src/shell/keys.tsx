@@ -49,7 +49,7 @@ export const Keys = (props: { shows: 'asks' | 'canvas' | 'comments' }) => {
           className = { cn(
             'tile arrive absolute z-10 grid grid-cols-[auto_1fr] items-center gap-x-4 gap-y-2.5 rounded-2xl p-4 text-sm',
             props.shows === 'canvas'
-              ? 'top-14 left-0 max-h-[calc(100dvh-5.5rem)] w-80 overflow-y-auto max-md:max-h-[calc(44dvh-5.5rem)] [@media(max-height:1070px)]:gap-y-1 [@media(max-height:1070px)]:py-2.5 md:[@media(max-height:1070px)]:w-160'
+              ? 'top-14 left-0 max-h-[calc(100dvh-5.5rem)] w-80 overflow-y-auto max-md:max-h-[calc(44dvh-5.5rem)] [@media(max-height:1070px)]:gap-y-1 [@media(max-height:1070px)]:py-2.5 md:[@media(max-height:1070px)]:w-160 lg:[@media(max-height:740px)]:w-240 lg:[@media(max-height:740px)]:grid-cols-[auto_1fr_auto_1fr]'
               : 'top-9 right-0 w-64',
           ) }>
           { props.shows === 'canvas' ? <CanvasKeys /> : null }
@@ -183,6 +183,23 @@ const CanvasKeys = () => {
       <dd>
         make it larger or smaller, hold it to go faster; with the mouse, drag
         one of its eight handles, with <Kbd>shift</Kbd> it keeps its shape
+      </dd>
+      <dt>
+        <Kbd>tab</Kbd>
+      </dt>
+      <dd>
+        from the picked part onto its arrow, where the arrow keys go to the next
+        one; again onto its start, then its end: they put that on another part,
+        with <Kbd>⌥</Kbd> along this one, with <Kbd>⌥</Kbd> <Kbd>shift</Kbd> on
+        its middles; <Kbd>enter</Kbd> keeps it, <Kbd>⌥</Kbd> <Kbd>⌫</Kbd> lets
+        vellum pick
+      </dd>
+      <dt>
+        <Kbd>.</Kbd>
+      </dt>
+      <dd>
+        the kinds of a picked arrow; <Kbd>enter</Kbd> takes one, <Kbd>esc</Kbd>{ ' ' }
+        is back on it
       </dd>
       <dt>
         <Kbd>⌫</Kbd>

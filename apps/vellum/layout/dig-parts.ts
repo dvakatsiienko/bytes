@@ -1,7 +1,7 @@
 import { isArrow, isLevel, isPlaced, kindOf } from '../wire/index.ts';
-import type { CanvasPart } from '../wire/index.ts';
+import type { Arrow, CanvasPart } from '../wire/index.ts';
 import { inBestGaps } from './best-gaps.ts';
-import { sayFault } from './check.ts';
+import { isByPlace, sayFault } from './check.ts';
 import type { Fault } from './check.ts';
 import { fieldsOf, isId, numbered, sayFull } from './draw-parts.ts';
 import type { Highest, Numbered } from './draw-parts.ts';
@@ -11,8 +11,9 @@ import type { Shapes } from './part-size.ts';
 import { readPartsFile } from './parts-file.ts';
 import { MARGIN, onGrid, placeParts, TITLE } from './place-parts.ts';
 import type { Group, Pair } from './place-parts.ts';
+import { readOrder } from './reading-order.ts';
 import type { Order } from './reading-order.ts';
-import { tidyParts } from './tidy.ts';
+import { spotOf, tidyParts } from './tidy.ts';
 
 /**
  * A parts file dug into one level of a drawing. A name in it that is an id of that level means that part, so what is dug again keeps its
@@ -122,17 +123,29 @@ export const digParts = (
   }
 
   // one that ran that way is said anew, and a second one of the file is a second one
-  const ran = [ ...next ].filter(([ , part ]) => isArrow(part));
+  const said = sameArrows(arrows, next);
 
   for (const [ id, arrow ] of arrows) {
-    const same = ran.findIndex(
-      ([ , part ]) =>
-        isArrow(part) && part.from === arrow.from && part.to === arrow.to,
-    );
-    const [ old ] = same < 0 ? [] : ran.splice(same, 1);
-    next.set(old?.[ 0 ] ?? id, arrow);
+    const old = said.get(id);
+
+    // its ends stay where they were put, unless the file says otherwise
+    const { fromAt, toAt }: Partial<Arrow> = old?.[ 1 ] ?? {};
+    next.set(old?.[ 0 ] ?? id, {
+      ...(fromAt ? { fromAt } : {}),
+      ...(toAt ? { toAt } : {}),
+      ...arrow,
+    });
   }
 
+  const isSaidAgain = new Set([ ...said.values() ].map(([ id ]) => id));
+  const arrowsLeft = [ ...next ].flatMap(([ id, part ]) =>
+    isArrow(part) &&
+    canvas.has(id) &&
+    (own.has(part.from) || own.has(part.to)) &&
+    !isSaidAgain.has(id)
+      ? [ id ]
+      : [],
+  );
   const fresh = without(group, own);
   const isNew = items.some(({ id }) => !own.has(id));
   const isEmpty = [ ...own ].every((id) => gone.has(id));
@@ -142,8 +155,14 @@ export const digParts = (
     lookOf(next.get(id)) !== lookOf(canvas.get(id));
   // words that are too long are this dig's when it said them
   const isOld = (one: Fault) =>
-    before.has(sayFault(one)) &&
-    !(one.is.startsWith('word') && isSaid(one.parts[ 0 ] ?? ''));
+    isByPlace(next, one) ||
+    (before.has(sayFault(one)) &&
+      !(one.is.startsWith('word') && isSaid(one.parts[ 0 ] ?? '')));
+
+  /** one it brings: what comes of a given place too, which only stops nothing */
+  const isOurs = (one: Fault) =>
+    isByPlace(next, one) ? !before.has(sayFault(one)) : !isOld(one);
+  const oursIn = (parts: Parts) => faultsSeen(parts).filter(isOurs);
 
   /** the new parts from this corner of the level on */
   const withNew = (gap: Pair, corner: Pair) => {
@@ -163,17 +182,18 @@ export const digParts = (
     return new Map([ ...next, ...partsAt(moved) ]);
   };
   let laid: Parts = next;
+  const bad = isNew || isLaid ? [] : oursIn(next);
   if (isNew && isEmpty) {
     const best = inBestGaps(
       (gap) => ({ canvas: withNew(gap, [ MARGIN, TITLE ]) }),
-      { isOurs: (one) => !isOld(one) },
+      { isOurs },
     );
     if ('faults' in best)
       return {
         refused: `${ level } can't be laid out well: ${ best.faults.map((one) => sayFault(one, called)).join('; ') }`,
       };
     laid = best.laid.canvas;
-  } else if (isNew || isLaid || faultsSeen(next).some((one) => !isOld(one))) {
+  } else if (isNew || isLaid || bad.length > 0) {
     const under = Math.max(
       TITLE,
       ...[ ...next.values() ].flatMap((part) =>
@@ -202,17 +222,30 @@ export const digParts = (
       isOld,
       isSaid,
     });
-    if ('refused' in tidied) return tidied;
-    laid = tidied.canvas;
+    // it is named and stops nothing, so for that alone nothing moves that would not mend it or would change the order he reads
+    const isPlaceAlone =
+      bad.length > 0 && bad.every((one) => isByPlace(next, one));
+    if (!isPlaceAlone) {
+      if ('refused' in tidied) return tidied;
+      laid = tidied.canvas;
+    } else if (
+      'canvas' in tidied &&
+      oursIn(tidied.canvas).length < bad.length &&
+      orderIn(tidied.canvas, level) === orderIn(next, level)
+    )
+      laid = tidied.canvas;
   }
   const full = sayFull(laid, called, canvas);
   if (full !== undefined) return { refused: full };
 
   return {
     canvas: laid,
-    left:   [ ...own ].filter(
-      (id) => !gone.has(id) && !items.some((item) => item.id === id),
-    ),
+    left:   [
+      ...[ ...own ].filter(
+        (id) => !gone.has(id) && !items.some((item) => item.id === id),
+      ),
+      ...arrowsLeft,
+    ],
     made: items.flatMap(({ id, name }) => (own.has(id) ? [] : [{ id, name }])),
   };
 };
@@ -264,6 +297,18 @@ const rowsIn = (
   ]);
 };
 
+/** how a level reads, and each section in it */
+const orderIn = (parts: Parts, level: string): string =>
+  [ level, ...insideOf(parts, level) ]
+    .filter((id) => kindOf(id) === 'section')
+    .map((section) =>
+      readOrder(
+        [ ...parts ].flatMap(([ id, part ]) =>
+          isPlaced(part) && part.in === section ? [ spotOf([ id, part ]) ] : [],
+        ),
+      ).rows.join(),
+    )
+    .join(' ');
 const lookOf = (part: object | undefined) =>
   part && 'look' in part ? part.look : undefined;
 const textIn = (parts: Parts, id: string) => parts.get(id)?.text;
@@ -289,3 +334,70 @@ export type Dug =
       made:   readonly { id: string; name: string }[];
     }
   | { refused: string };
+
+/**
+ * Which arrow of the drawing each one of the file is, among those between the same two parts: the one with its words, or with the very places
+ * it gives, else one that has no words to lose. Words are written over only when the file says as many arrows as there are; with fewer nobody knows which was meant, so it is a new one.
+ */
+const sameArrows = (
+  arrows: readonly Named[],
+  canvas: Parts,
+): ReadonlyMap<string, Named> => {
+  const endsOf = ({ from, to }: Arrow) => `${ from } ${ to }`;
+  const ran = Map.groupBy(
+    [ ...canvas ].flatMap(([ id, part ]) =>
+      isArrow(part) ? [ [ id, part ] as const ] : [],
+    ),
+    ([ , arrow ]) => endsOf(arrow),
+  );
+  const said = new Map<string, Named>();
+
+  for (const [ ends, asked ] of Map.groupBy(arrows, ([ , one ]) => endsOf(one))) {
+    const olds = ran.get(ends) ?? [];
+    const taken = new Set<string>();
+    const pairs = asked
+      .flatMap(([ id, one ]) => {
+        const there = olds.filter(([ , old ]) => isWhere(one, old));
+        const alike = olds.filter(([ , old ]) => hasWordsOf(one, old));
+        // which of several with these words he moves to another place, nobody knows
+        const isMoot =
+          alike.length > 1 &&
+          there.length === 0 &&
+          Boolean(one.fromAt ?? one.toAt);
+
+        return olds.map((old) => {
+          const hasWords = alike.includes(old);
+          const isPlaced = there.length === 1 && there[ 0 ] === old;
+
+          return {
+            id,
+            isSafe: (hasWords && !isMoot) || isPlaced || !old[ 1 ].text,
+            old,
+            // the surest first
+            rank:
+              4 * Number(hasWords) +
+              2 * Number(isPlaced) +
+              Number(one.line === old[ 1 ].line),
+          };
+        });
+      })
+      .toSorted((one, other) => other.rank - one.rank);
+
+    for (const { id, isSafe, old } of pairs) {
+      if (said.has(id) || taken.has(old[ 0 ])) continue;
+      if (!isSafe && asked.length < olds.length) continue;
+      said.set(id, old);
+      taken.add(old[ 0 ]);
+    }
+  }
+
+  return said;
+};
+/** it ends at each place this one gives */
+const isWhere = ({ fromAt, toAt }: Arrow, old: Arrow) =>
+  Boolean(fromAt ?? toAt) &&
+  (!fromAt || fromAt === old.fromAt) &&
+  (!toAt || toAt === old.toAt);
+const hasWordsOf = (one: Arrow, old: Arrow) =>
+  (one.text ?? '') === (old.text ?? '');
+type Named = readonly [id: string, arrow: Arrow];

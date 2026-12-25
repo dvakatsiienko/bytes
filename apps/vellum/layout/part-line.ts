@@ -1,4 +1,5 @@
 import {
+  endWord,
   isArrow,
   isLevel,
   isPlaced,
@@ -71,7 +72,7 @@ export const partLine = (
   const name = markedId(canvas, id);
   const text = part.text ? ` ${ quoted(part.text) }` : '';
   if (isArrow(part))
-    return `${ name } ${ part.from } → ${ part.to }${ part.line ? ` ${ part.line }` : '' }${ text }`;
+    return `${ name } ${ endWord(part.from, part.fromAt) } → ${ endWord(part.to, part.toAt) }${ part.line ? ` ${ part.line }` : '' }${ text }`;
   const more = [
     part.pin && ' pinned',
     placedByDima.has(id) && ', placed by dima',
