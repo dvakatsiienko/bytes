@@ -149,10 +149,14 @@ const sizeOf = (
     places,
   );
   if (part.isLevel) return part.size;
+  const isEmpty =
+    part.inner.pinned.length + part.inner.rows.flat().length === 0;
+  if (isEmpty && part.isPinned) return part.size;
+  const [ least, low ] = isEmpty ? EMPTY : [ 0, 0 ];
 
   return [
-    onGrid(Math.max(part.size[ 0 ], w + 2 * MARGIN)),
-    onGrid(Math.max(part.size[ 1 ], TITLE + h + MARGIN)),
+    onGrid(Math.max(part.size[ 0 ], w + 2 * MARGIN, least)),
+    onGrid(Math.max(part.size[ 1 ], TITLE + h + MARGIN, low)),
   ];
 };
 
@@ -205,6 +209,8 @@ export const onGrid = (length: number) => Math.ceil(length / GRID) * GRID;
 /** round what a section holds, and above it, where its title stands */
 export const MARGIN = 36;
 export const TITLE = 56;
+/** a section with nothing in it has room for a first part */
+export const EMPTY: Pair = [ 272, 160 ];
 export const WIDEST_ROW = 1400;
 export const HIGHEST_COLUMN = 1000;
 
@@ -229,16 +235,20 @@ export interface Group {
   rows:   Part[][];
 }
 export interface Part {
-  id:        string;
-  inner?:    Group;
+  id:         string;
+  inner?:     Group;
   /** what it holds is away, so it is as large as it says and no larger */
-  isLevel?:  boolean;
+  isLevel?:   boolean;
+  /** a hand gave it its size: with nothing in it, it stays as small as that */
+  isPinned?:  boolean | undefined;
   /** a picture is in it: it is never made as high as what stands beside it */
-  isShaped?: boolean | undefined;
+  isShaped?:  boolean | undefined;
+  /** no size holds its words, so it has none by them */
+  isTooLong?: boolean;
   /** by its words alone; a section is at least as large as its title */
-  size:      Pair;
+  size:       Pair;
   /** for words with nothing round them: their size where they may be as wide as `most` */
-  titleIn?:  ((most: number) => Pair) | undefined;
+  titleIn?:   ((most: number) => Pair) | undefined;
 }
 export interface Place {
   at:   Pair;

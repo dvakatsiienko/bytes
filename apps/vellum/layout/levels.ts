@@ -2,10 +2,11 @@ import { isArrow, isLevel, isPlaced, kindOf } from '../wire/index.ts';
 import type { Arrow, CanvasPart, Placed } from '../wire/index.ts';
 import { faultsOf, sayFault } from './check.ts';
 import type { Fault } from './check.ts';
+import { insides, pinsOf, wayOut } from './kept.ts';
 import { LETTERS, SIGN, titleSize } from './part-size.ts';
 import { MARGIN, onGrid } from './place-parts.ts';
 import type { Pair } from './place-parts.ts';
-import { routesOf } from './routes.ts';
+import { isOn, routesOf } from './routes.ts';
 
 /**
  * A level is a section that opens and closes. The file holds the closed places alone, and what sits in a level stands in it as it
@@ -526,37 +527,191 @@ export const openSize = (parts: Parts, id: string, title: string): Pair => {
   ];
 };
 
-/** what else changes in the file once a section is that large there: what stands beside it moves aside, up to the level around it */
-export const besideGrown = (parts: Parts, id: string, size: Pair) => {
-  const held = heldBy(parts);
+/**
+ * What else changes in the file once a section is that large there: what stands beside it moves aside, up to the level around it.
+ * What a hand put there never does, nor what lies on that or under it. Where that leaves too little room, only what is in the way moves.
+ */
+export const besideGrown = (
+  parts: Parts,
+  id: string,
+  size: Pair,
+): { moved: ReadonlyMap<string, Placed> } | { refused: string } => {
+  const held = insides(parts);
+  const pins = pinsOf(parts, held);
   const moved = new Map<string, Placed>();
+  const noRoom = (stay: readonly string[], pinned: readonly string[]) => ({
+    refused: `${ id } needs the room where ${ stay.join(', ') } ${ stay.length > 1 ? 'stand' : 'stands' }, and ${ wayOut(parts, [ ...new Set(pinned) ], true) }`,
+  });
   let [ grown, is ] = [ id, size ];
 
   for (;;) {
     const part = parts.get(grown);
-    if (!isPlaced(part)) return moved;
+    if (!isPlaced(part)) break;
     const own = held.get(part.in) ?? [];
     const [ along, down ] = ([ 0, 1 ] as const).map((axis) =>
       stretched([{ from: part.at[ axis ], is: is[ axis ], was: part.size[ axis ] }]),
     ) as [Axis, Axis];
-
-    for (const [ one, { at, size: was }] of own)
-      moved.set(
+    const itself = [ grown, part, sameAside(part, part.at, is) ] as const;
+    const others = own
+      .filter(([ one ]) => one !== grown)
+      .map(([ one, its ]): Shift => [
         one,
-        sameAside(
-          parts.get(one) as Placed,
-          [ along.to(at[ 0 ]), down.to(at[ 1 ]) ],
-          one === grown ? is : was,
-        ),
+        its,
+        sameAside(its, [ along.to(its.at[ 0 ]), down.to(its.at[ 1 ]) ], its.size),
+      ]);
+    const stays = staying(others, pins);
+    const free = others.filter(
+      ([ one, before, after ]) => before !== after && !stays.has(one),
+    );
+    /** one for each pin that is in the way: the one that has it before one that only lies on it */
+    const hitBy = (movers: readonly Shift[]) => {
+      const hits = others.flatMap(([ one, its ]) =>
+        stays.has(one) && movers.some((mover) => isNewlyOn(mover, its))
+          ? [ one ]
+          : [],
+      );
+      const isPin = (one: string) => stays.get(one) === one;
+
+      return [
+        ...new Map(
+          [
+            ...hits.filter((one) => !isPin(one)).toReversed(),
+            ...hits.filter(isPin),
+          ].map((one) => [ stays.get(one), one ]),
+        ).values(),
+      ];
+    };
+    let movers = [ itself, ...free ];
+    const isTight = hitBy(movers).length > 0;
+    if (isTight) movers = [ itself, ...inTheWay(itself, free) ];
+    const hits = hitBy(movers);
+    if (hits.length > 0)
+      return noRoom(
+        hits,
+        hits.map((one) => stays.get(one) ?? one),
       );
 
+    for (const [ one, , after ] of movers) moved.set(one, after);
+
     const around = part.in === undefined ? undefined : parts.get(part.in);
-    if (part.in === undefined || !isPlaced(around) || isLevel(around))
-      return moved;
+    if (part.in === undefined || !isPlaced(around) || isLevel(around)) break;
     grown = part.in;
-    is = [ along.to(around.size[ 0 ]), down.to(around.size[ 1 ]) ];
+    is = isTight
+      ? (([ 0, 1 ] as const).map((axis) =>
+          Math.max(
+            around.size[ axis ],
+            ...movers.map(
+              ([ , , { at, size: its }]) => at[ axis ] + its[ axis ] + MARGIN,
+            ),
+          ),
+        ) as Pair)
+      : [ along.to(around.size[ 0 ]), down.to(around.size[ 1 ]) ];
   }
+  const far = pinnedElsewhere(parts, moved);
+
+  return far === undefined ? { moved } : noRoom([ far ], [ far ]);
 };
+
+/** a part that stays where a hand put it, or lies on such a one or under it, each with the one that has the pin */
+const staying = (
+  own: readonly Shift[],
+  pins: (id: string) => readonly string[],
+): ReadonlyMap<string, string> => {
+  let last = own.filter(([ id ]) => pins(id).length > 0);
+  const stays = new Map(last.map(([ id ]) => [ id, id ]));
+
+  while (last.length > 0) {
+    const next: Shift[] = [];
+
+    for (const one of own) {
+      if (stays.has(one[ 0 ])) continue;
+      const by = last.find(([ , its ]) => isOn(rectOf(one[ 1 ]), rectOf(its), 0));
+      if (!by) continue;
+      stays.set(one[ 0 ], stays.get(by[ 0 ]) ?? by[ 0 ]);
+      next.push(one);
+    }
+    last = next;
+  }
+
+  return stays;
+};
+
+/** of these the ones that what grew would lie on, or one that makes room for it, and what lies on those */
+const inTheWay = (grown: Shift, free: readonly Shift[]) => {
+  const way: Shift[] = [];
+  let rest = free;
+  let last = [ grown ];
+
+  while (last.length > 0) {
+    const next = rest.filter(([ , its ]) =>
+      last.some(
+        (one) =>
+          isNewlyOn(one, its) ||
+          (one !== grown && isOn(rectOf(one[ 1 ]), rectOf(its), 0)),
+      ),
+    );
+    rest = rest.filter((one) => !next.includes(one));
+    way.push(...next);
+    last = next;
+  }
+
+  return way;
+};
+
+/** it lies on that one from now on, and did not before */
+const isNewlyOn = ([ , before, after ]: Shift, its: Placed) =>
+  isOn(rectOf(after), rectOf(its), 0) && !isOn(rectOf(before), rectOf(its), 0);
+
+/** a pinned part that sits in another section, and that something that hangs out of its own now lies on */
+const pinnedElsewhere = (parts: Parts, moved: ReadonlyMap<string, Placed>) => {
+  const spotsIn = (all: Parts) => (id: string) => {
+    let part = all.get(id);
+    if (!isPlaced(part)) return undefined;
+    let [ x, y ] = part.at;
+    const [ w, h ] = part.size;
+
+    while (isPlaced(part) && part.in !== undefined) {
+      const around = all.get(part.in);
+      // two are seen beside each other only in one level
+      if (!isPlaced(around) || isLevel(around)) break;
+      x += around.at[ 0 ];
+      y += around.at[ 1 ];
+      part = around;
+    }
+
+    return {
+      level: isPlaced(part) ? part.in : undefined,
+      rect:  { h, w, x, y },
+    };
+  };
+  const [ was, is ] = [ spotsIn(parts), spotsIn(new Map([ ...parts, ...moved ])) ];
+  const movers = [ ...moved ].flatMap(([ id, { in: section }]) => {
+    const [ before, after ] = [ was(id), is(id) ];
+
+    return parts.get(id) === moved.get(id) || !before || !after
+      ? []
+      : [{ after, before, id, section }];
+  });
+
+  return [ ...parts ].find(([ id, part ]) => {
+    if (!isPlaced(part) || part.pin !== true) return false;
+    const its = is(id);
+    if (!its) return false;
+    const around = sectionsAround(parts, id);
+
+    return movers.some(
+      ({ after, before, id: mover, section }) =>
+        section !== part.in &&
+        !around.includes(mover) &&
+        after.level === its.level &&
+        isOn(after.rect, its.rect, 0) &&
+        !isOn(before.rect, its.rect, 0) &&
+        !sectionsAround(parts, mover).includes(id),
+    );
+  })?.[ 0 ];
+};
+
+const rectOf = ({ at: [ x, y ], size: [ w, h ] }: Placed) => ({ h, w, x, y });
 
 /** the parts that lie on another, however it is looked at */
 export const crowdsSeen = (parts: Parts) =>
@@ -609,6 +764,8 @@ const heldBy = (parts: Parts) =>
   );
 
 type Parts = ReadonlyMap<string, CanvasPart>;
+/** a part as it stands and as it would */
+type Shift = readonly [id: string, before: Placed, after: Placed];
 
 export interface Span {
   from:      number;

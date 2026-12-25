@@ -38,15 +38,20 @@ export {
 } from './levels.ts';
 export type { Hold, Seen } from './levels.ts';
 export {
+  boardTitleHigh,
   largestLetters,
   LETTERS,
+  LINE,
+  hasLineUnder,
   saysBoard,
+  sidePad,
   SIGN,
   sizeFor,
+  TEXT_PAD,
 } from './part-size.ts';
 export type { Shapes } from './part-size.ts';
 export { boardsNamedIn, marksIn } from './parts-file.ts';
-export { onGrid } from './place-parts.ts';
+export { onGrid, TITLE } from './place-parts.ts';
 export { readOrder } from './reading-order.ts';
 export { spotOf, tidyParts } from './tidy.ts';
 export { resizeTo, sizeWithWords } from './resize.ts';
@@ -54,5 +59,5 @@ export { canTake } from './take-in.ts';
 export type { Stop } from './resize.ts';
 export { linesIn, routesAfter, routesOf, titleOf } from './routes.ts';
 export type { Route } from './routes.ts';
-export { FACES, widthOf } from './words-width.ts';
+export { afterSlashes, FACES, widthOf } from './words-width.ts';
 export type { Face } from './words-width.ts';

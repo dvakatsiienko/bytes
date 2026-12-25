@@ -1,9 +1,17 @@
 // the arrows' way, by ends that face each other first and by a search round what stands between where that fails
 import { isArrow, isLevel, isPlaced, kindOf } from '../wire/index.ts';
 import type { Arrow, CanvasPart } from '../wire/index.ts';
-import { cornersOf, endsOf, isRound, rectsOf, spreadsOf } from './arrows.ts';
+import {
+  CORNER,
+  cornersOf,
+  endsOf,
+  isRound,
+  rectsOf,
+  spreadsOf,
+} from './arrows.ts';
 import type { Point, Rect } from './arrows.ts';
 import { floorsIn } from './grounds.ts';
+import { LINE, sidePad, TEXT_PAD } from './part-size.ts';
 import { linesOf, widthOf } from './words-width.ts';
 
 /**
@@ -196,13 +204,13 @@ export const edgesOf = ({ h, w, x, y }: Rect): Rect[] => [
 
 /** where a section's title stands, as the page draws it */
 export const titleOf = ({ w, x, y }: Rect, title: string): Rect => {
-  const pad = Math.min(16, w / 5);
+  const pad = sidePad(w);
 
   return {
-    h: 20,
+    h: LINE,
     w: Math.min(widthOf(title, 'title'), w - 2 * pad),
     x: x + pad,
-    y: y + 10,
+    y: y + TEXT_PAD,
   };
 };
 
@@ -612,13 +620,11 @@ const wordsBeside = (
   { arrow }: Asked,
   corners: readonly Point[],
 ): Words => {
-  const words = (arrow.text ?? '')
-    .split('\n')
-    .map((text) => ({ face: 'arrow', text }) as const);
+  const words = arrowLines(arrow.text ?? '');
   // the longest piece has the most room
   const pieces = linesIn(corners).toSorted((a, b) => b.w + b.h - (a.w + a.h));
   const shapes = WORDS_WIDE.flatMap((wide, index) => {
-    const { isBroken, lines, widest } = linesOf(words, wide);
+    const { isTorn: isBroken, lines, widest } = linesOf(words, wide);
 
     // a tall stack of short words reads worse than a wider gap
     const isStack = wide < 60 && lines > 2;
@@ -675,7 +681,14 @@ const wordsBeside = (
 };
 const NOWHERE = { align: 'center', h: 0, w: 0, x: 0, y: 0 } as const;
 /** the words of an arrow on one line, else on more */
-const WORDS_WIDE = [ 160, 110, 72, 52 ];
+/** an arrow's words are never wider */
+export const WIDEST_WORDS = 160;
+/** a word of them would stand on two lines */
+export const isTornOnArrow = (text: string) =>
+  linesOf(arrowLines(text), WIDEST_WORDS).isTorn;
+const arrowLines = (text: string) =>
+  text.split('\n').map((line) => ({ face: 'arrow', text: line }) as const);
+const WORDS_WIDE = [ WIDEST_WORDS, 110, 72, 52 ];
 /** where along a piece they may stand, its middle first */
 const SHARES = [ 0.5, 0.4, 0.6, 0.3, 0.7, 0.2, 0.8, 0.1, 0.9 ];
 
@@ -870,8 +883,6 @@ const LANES = [ 12, 22, 32 ];
 /** among more parts than this one line beside each is choice enough, and nobody waits */
 const MANY = 80;
 const PORTS = [ -8, 8, -16, 16, -32, 32, -48, 48, -64, 64 ];
-/** its corners are round, and no arrow ends on one */
-const CORNER = 18;
 /** what a turn, a crossing, a px off the middle of a side and a step on another arrow are worth, in px of way */
 const TURN = 36;
 const OVER = 48;

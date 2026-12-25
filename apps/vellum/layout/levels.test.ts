@@ -46,6 +46,12 @@ const dug = (canvas: Parts, part: string, draw: string) => {
 
   return made;
 };
+const made = (canvas: Parts, edit: object) => {
+  const after = applyEdit(canvas, { id: 'one', ...edit } as NewWork, highest);
+  if ('refused' in after) throw new Error(after.refused);
+
+  return after;
+};
 const filled = () => {
   let canvas = drawn(NINE);
   let from = 0;
@@ -435,6 +441,65 @@ it('lays nothing on another when a part leaves a level, or a level stops being o
   expect(
     crowd(edited({ does: 'change', part: 's1', set: { level: null } })),
   ).toEqual([]);
+  // two of them are named together, so he frees both at once
+  const both = new Map(canvas);
+  const by = canvas.get('s1');
+  if (isPlaced(by))
+    for (const [ id, down ] of [
+      [ 'b98', 0 ],
+      [ 'b99', 60 ],
+    ] as const)
+      both.set(id, {
+        at:   [ by.at[ 0 ] + by.size[ 0 ] + 40, by.at[ 1 ] + down ],
+        pin:  true,
+        size: [ 120, 52 ],
+        text: id,
+      });
+  expect(
+    applyEdit(
+      both,
+      {
+        does: 'change',
+        id:   'p',
+        part: 's1',
+        set:  { level: null },
+      } as NewWork,
+      highest,
+    ),
+  ).toMatchObject({
+    refused: expect.stringMatching(
+      /b98.*b99.*free (?:both|them|b98)/u,
+    ) as string,
+  });
+  // a hand put one beside the tile: its place wins, and with the pin off the same edit is done
+  const plain = { does: 'change', part: 's1', set: { level: null } };
+  const tile = canvas.get('s1');
+  if (!isPlaced(tile)) throw new Error('no s1');
+  const beside: [number, number] = [ tile.at[ 0 ] + tile.size[ 0 ] + 40, tile.at[ 1 ] ];
+  const [ , far ] = tile.at;
+
+  for (const [ at, isIn ] of [
+    [ beside, true ],
+    // so far off that nothing comes there, it stands still and stops nothing
+    [ [ 9_000, far ] as [number, number], false ],
+  ] as const) {
+    const held = new Map(canvas).set('b99', {
+      at,
+      pin:  true,
+      size: [ 120, 52 ],
+      text: 'his',
+    });
+    const made = applyEdit(held, { id: 'p', ...plain } as NewWork, highest);
+    if (isIn)
+      expect(made).toEqual({
+        refused:
+          's1 needs the room where b99 stands, and what a hand put in its place stays there: move b99, or free it',
+      });
+    else
+      expect('canvas' in made && made.canvas.get('b99')).toEqual(
+        held.get('b99'),
+      );
+  }
   // into one from beside it, where the kept place would be outside of it
   const inside = edited({
     by:   'dima',
@@ -629,6 +694,292 @@ it('goes on in the column it began beside a drawing wider than one row may be', 
   expect(new Set(at).size).toBe(1);
 });
 
+const LONG = 'w'.repeat(40);
+
+it('judges a dig as it does a new drawing, and by nothing that stood there before', () => {
+  const canvas = nested();
+  const [ one = '', two = '' ] = [ ...canvas ].flatMap(([ id, part ]) =>
+    isPlaced(part) && part.in === 's1' && id.startsWith('b') ? [ id ] : [],
+  );
+  const cut = {
+    refused: expect.stringMatching(/^s1 can't be laid out well: .+/u) as string,
+  };
+  // arrows alone, in it and out of it
+  expect(dig(canvas, 's1', `${ one } -> ${ two }: ${ LONG }`)).toMatchObject(cut);
+  expect(dig(canvas, 's1', `${ one } -> b1: ${ LONG }`)).toMatchObject(cut);
+
+  // that same arrow, there before: a dig beside it goes in, and one that says it anew does not
+  const old = new Map(canvas).set('a99', { from: one, text: LONG, to: 'b1' });
+  const more = dug(old, 's1', 'box more').canvas;
+  expect([ more.size, more.get('a99') ]).toEqual([ old.size + 1, old.get('a99') ]);
+  expect(dig(old, 's1', `${ one } -> b1: ${ LONG }x`)).toMatchObject(cut);
+
+  // a box whose words a hand made too long stays as it is
+  const tall = old.get(two);
+  if (!isPlaced(tall)) throw new Error('no box');
+  const full = new Map(old).set(two, { ...tall, text: 'a\n'.repeat(8) });
+  expect(dug(full, 's1', 'box more').canvas.get(two)).toMatchObject({
+    size: tall.size,
+  });
+});
+
+it('makes a section wider for a longer title that a dig gives it', () => {
+  const title = 'a title that is a good deal longer than it was';
+  const made = dug(nested(), 's1', `section s12: ${ title }`).canvas;
+  expect(made.get('s12')).toMatchObject({ text: title });
+  expect(faultsSeen(made)).toEqual([]);
+});
+
+it('refuses a title too long for its section with the limit, and leaves one that stands so', () => {
+  const long = 'how the store keeps every word he writes and gives it back';
+  const why = { refused: expect.stringContaining('one holds 360') as string };
+  expect(drawParts(`level l: ${ long }`)).toMatchObject(why);
+  const canvas = new Map(nested());
+  const change = (part: string, set: object) =>
+    applyEdit(
+      canvas,
+      { by: 'clio', does: 'change', id: 'c', part, set } as NewWork,
+      highest,
+    );
+  expect(change('s2', { text: long })).toMatchObject(why);
+  expect(dig(canvas, 's1', `section s12: ${ long }`)).toMatchObject(why);
+  expect(
+    applyEdit(
+      canvas,
+      { does: 'add', id: 'a', kind: 'section', part: { text: long } },
+      highest,
+    ),
+  ).toMatchObject(why);
+
+  const inner = canvas.get('s12');
+  const tile = canvas.get('s2');
+  if (!isPlaced(inner) || !isPlaced(tile)) throw new Error('no section');
+  canvas.set('s12', { ...inner, text: long });
+  canvas.set('s2', { ...tile, text: long });
+  expect(change('s2', { description: 'more' })).toMatchObject({ part: 's2' });
+  expect(change('s2', { level: null })).toMatchObject({ part: 's2' });
+  expect(
+    dug(canvas, 's1', `section s12: ${ long }\n  box more`).canvas.get('s12'),
+  ).toMatchObject({ text: long });
+});
+
+it.each([
+  [ 'by a parts file', () => drawn('section s: later\nbox one') ],
+  [
+    'by a tidy',
+    () => {
+      const small = new Map(drawn('section s: later\nbox one'));
+      small.set('s1', { at: [ 0, 0 ], size: [ 60, 40 ], text: 'later' });
+      const made = applyEdit(small, { does: 'tidy', id: 't' }, highest);
+      if ('refused' in made) throw new Error(made.refused);
+
+      return made.canvas;
+    },
+  ],
+  [
+    'by a hand, smaller than any part, with one beside it',
+    () =>
+      new Map<string, CanvasPart>([
+        [ 's1', { at: [ 0, 0 ], pin: true, size: [ 60, 40 ], text: 'later' }],
+        [ 'b1', { at: [ 80, 0 ], size: [ 120, 52 ], text: 'one' }],
+      ]),
+  ],
+])('has room for the first box of an empty section made %s', (_how, make) => {
+  for (const text of [ 'a', 'some words that fill a few lines, '.repeat(6) ]) {
+    const canvas = make();
+    const made = applyEdit(
+      canvas,
+      { does: 'add', id: 'a', kind: 'box', part: { in: 's1', text } },
+      highest,
+    );
+    if ('refused' in made) throw new Error(made.refused);
+    expect(faultsOf(made.canvas)).toEqual([]);
+    const back = applyUndo(made.canvas, made.part, made.changes);
+    expect('canvas' in back && back.canvas).toEqual(canvas);
+  }
+});
+
+it.each([
+  [
+    'another box came into it',
+    { does: 'add', kind: 'box', part: { at: [ 60, 80 ], in: 's1', text: 'his' } },
+  ],
+  [
+    'another one stands where one beside it goes back to',
+    { does: 'add', kind: 'box', part: { at: [ 404, 0 ], text: 'his' } },
+  ],
+  [ 'one beside it was moved', { at: [ 1000, 0 ], does: 'move', part: 'b1' }],
+])('takes the first box back alone once %s', (_what, edit) => {
+  const small = new Map<string, CanvasPart>([
+    [ 's1', { at: [ 0, 0 ], size: [ 60, 40 ], text: 'later' }],
+    [ 'b1', { at: [ 80, 0 ], size: [ 120, 52 ], text: 'one' }],
+    [ 'b2', { at: [ 400, 0 ], size: [ 120, 52 ], text: 'two' }],
+  ]);
+  const first = made(small, {
+    does: 'add',
+    kind: 'box',
+    part: { in: 's1', text: 'the first' },
+  });
+  const later = made(first.canvas, { by: 'dima', ...edit });
+  const back = applyUndo(
+    later.canvas,
+    first.part,
+    first.changes,
+    new Map([[ later.part ?? '', undefined ]]),
+  );
+  const left = new Map(later.canvas);
+  left.delete(first.part ?? '');
+  expect('canvas' in back && back.canvas).toEqual(left);
+  expect(faultsOf(left)).toEqual([]);
+});
+
+it('takes a first box in from beside an empty section, and lets it out again', () => {
+  const canvas = new Map<string, CanvasPart>([
+    [ 's1', { at: [ 0, 0 ], size: [ 60, 40 ], text: 'later' }],
+    [ 'b1', { at: [ 80, 0 ], size: [ 120, 52 ], text: 'one' }],
+    [ 'b2', { at: [ 240, 0 ], size: [ 120, 52 ], text: 'two' }],
+  ]);
+  const {
+    canvas: moved,
+    changes,
+    part,
+  } = made(canvas, {
+    does: 'move',
+    in:   's1',
+    part: 'b1',
+  });
+  expect(moved.get('b1')).toMatchObject({ in: 's1' });
+  expect(faultsOf(moved)).toEqual([]);
+  const back = applyUndo(moved, part, changes);
+  expect('canvas' in back && back.canvas).toEqual(canvas);
+});
+
+it('leaves an empty section as small as a hand made it', () => {
+  const canvas = new Map<string, CanvasPart>([
+    [ 's1', { at: [ 0, 0 ], pin: true, size: [ 121, 101 ], text: 'later' }],
+    [ 'b1', { at: [ 200, 0 ], pin: true, size: [ 120, 52 ], text: 'one' }],
+  ]);
+  expect(made(canvas, { does: 'tidy' }).canvas).toEqual(canvas);
+});
+
+/** a level that holds one part, and grows to 372 by 164 as a plain section */
+const TILE: readonly (readonly [string, CanvasPart])[] = [
+  [ 's1', { at: [ 0, 0 ], level: true, size: [ 240, 72 ], text: 'level' }],
+  [ 'b1', { at: [ 36, 56 ], in: 's1', size: [ 300, 72 ], text: 'in it' }],
+];
+it.each<[string, Record<string, CanvasPart>]>([
+  [
+    'lies on another',
+    {
+      b2: { at: [ 600, -200 ], size: [ 400, 200 ], text: 'ground' },
+      b3: { at: [ 640, -100 ], pin: true, size: [ 120, 52 ], text: 'his' },
+    },
+  ],
+  [
+    'stands behind one that need not move',
+    {
+      b2: { at: [ 700, 0 ], size: [ 120, 52 ], text: 'between' },
+      b3: { at: [ 880, 0 ], pin: true, size: [ 120, 52 ], text: 'his' },
+    },
+  ],
+])('grows a section beside a pinned part that %s', (_what, beside) => {
+  const canvas = new Map([ ...TILE, ...Object.entries(beside) ]);
+  const { canvas: plain } = made(canvas, {
+    does: 'change',
+    part: 's1',
+    set:  { level: null },
+  });
+  expect(plain.get('s1')).toMatchObject({ size: [ 372, 164 ] });
+
+  for (const [ id, part ] of Object.entries(beside))
+    expect(plain.get(id)).toEqual(part);
+});
+
+it('says that each of two pinned parts has to go, when each is in the way by itself', () => {
+  const his = { pin: true, size: [ 60, 52 ], text: 'his' } as const;
+  const plain = { does: 'change', id: 'c', part: 's1', set: { level: null } };
+  const both = new Map<string, CanvasPart>([
+    ...TILE,
+    [ 'b8', { at: [ 280, 0 ], ...his, size: [ 60, 52 ] }],
+    [ 'b9', { at: [ 280, 80 ], ...his, size: [ 60, 52 ] }],
+  ]);
+  expect(applyEdit(both, plain as NewWork, highest)).toEqual({
+    refused:
+      's1 needs the room where b8, b9 stand, and what a hand put in its place stays there: move them all, or free b8, and b9',
+  });
+});
+
+it('grows no section that hangs out of its own onto a part a hand put beside that one', () => {
+  const canvas = new Map<string, CanvasPart>([
+    [ 's9', { at: [ 0, 0 ], size: [ 300, 100 ], text: 'around' }],
+    ...TILE,
+    [
+      's1',
+      { at: [ 100, 60 ], in: 's9', level: true, size: [ 240, 72 ], text: 'level' },
+    ],
+    [ 'b9', { at: [ 150, 150 ], pin: true, size: [ 120, 52 ], text: 'his' }],
+  ]);
+  expect(
+    applyEdit(
+      canvas,
+      { does: 'change', id: 'c', part: 's1', set: { level: null } },
+      highest,
+    ),
+  ).toEqual({
+    refused:
+      's1 needs the room where b9 stands, and what a hand put in its place stays there: move b9, or free it',
+  });
+});
+
+it.each([
+  [ 'its name alone', 'box b1', 12, { pin: true }],
+  [ 'its own words', 'box b1: WORDS', 12, { pin: true }],
+  [ 'its own words, that fit a larger one', 'box b1: WORDS', 4, { pin: true }],
+  [ 'its own words, and nobody pinned it', 'box b1: WORDS', 4, {}],
+] as const)(
+  'leaves a part with too many words as large as it is when a dig says %s',
+  (_what, line, times, pin) => {
+    const text = 'a long line of words that he wrote. '.repeat(times).trim();
+    const his = {
+      at:   [ 36, 56 ],
+      in:   's1',
+      ...pin,
+      size: [ 280, 72 ],
+      text,
+    } as const;
+    const canvas = new Map<string, CanvasPart>([
+      ...TILE,
+      [ 'b1', { ...his, at: [ ...his.at ], size: [ ...his.size ] }],
+    ]);
+    const after = dug(
+      canvas,
+      's1',
+      `${ line.replace('WORDS', text) }\nbox new: more`,
+    ).canvas;
+    expect(after.get('b1')).toEqual(his);
+    expect(after.size).toBe(3);
+  },
+);
+
+it('refuses a word no arrow has room for with the limit, and leaves one that stands so', () => {
+  const canvas = drawn('box one\nbox two\none -> two: asks');
+  const [ arrow = '' ] = [ ...canvas.keys() ].filter((id) => id.startsWith('a'));
+  const edited = (edit: object) =>
+    applyEdit(canvas, { by: 'clio', id: 'a', ...edit } as NewWork, highest);
+  const long = `see ${ LONG }`;
+  const why = { refused: expect.stringContaining('at most 160 px') as string };
+  expect(
+    edited({
+      does: 'add',
+      kind: 'arrow',
+      part: { from: 'b2', to: 'b1', text: long },
+    }),
+  ).toMatchObject(why);
+  const say = { does: 'change', part: arrow, set: { text: long } };
+  expect(edited(say)).toMatchObject(why);
+  expect(edited({ ...say, by: 'dima' })).toMatchObject({ part: arrow });
+});
+
 it('digs into a level while the top view holds too much already', () => {
   const canvas = new Map(drawn(NINE));
   canvas.set('b80', { at: [ 0, 2000 ], size: [ 240, 72 ], text: 'the tenth' });
@@ -661,3 +1012,38 @@ const rowsIn = (canvas: Parts, section: string) =>
   ).rows;
 
 type Parts = ReadonlyMap<string, CanvasPart>;
+
+it('takes the same words under another look as they fit, as a new drawing does', () => {
+  for (const words of [
+    'jam the warm all have',
+    'the a window summer have may some jam',
+  ]) {
+    const drawn = drawParts(`level lev: a level\n  box one: ${ words }`, {});
+    if ('refused' in drawn) throw new Error(drawn.refused);
+    expect(
+      applyEdit(
+        drawn.canvas,
+        {
+          does: 'dig',
+          draw: `card b1: ${ words }`,
+          id:   'dug',
+          part: 's1',
+        } as NewWork,
+        {},
+      ),
+    ).toHaveProperty('canvas');
+  }
+});
+
+it('gives a low wide board the room of its whole title', () => {
+  const text = 'the page header with its nav and the long search';
+
+  for (const high of [ 48, 72, 900 ])
+    expect(
+      drawParts(
+        `board nav j/a.html: ${ text }`,
+        {},
+        new Map([[ 'j/a.html', [ 1440, high ]]]),
+      ),
+    ).toHaveProperty('canvas');
+});

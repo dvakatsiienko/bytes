@@ -662,6 +662,64 @@ it('keeps a comment on an empty spot where it is while its section gets another 
   expect(await places()).not.toEqual(both);
 });
 
+it('keeps a spot in place when its section went wider, git brought the older drawing back and then its nearest part went', async () => {
+  await make('older', 'frame');
+  const edit = async (asked: object) => {
+    const { said } = await call(canvasApi('older', 'edit'), {
+      by: 'dima',
+      id: JSON.stringify(asked).replaceAll(/\W/gu, ''),
+      ...asked,
+    });
+    expect(said).toMatchObject({ is: 'saved' });
+  };
+  const place = async () => {
+    const { comments, parts } = (await call(canvasApi('older'))).said as {
+      comments: { adrift?: object; spot: { at: number[] } }[];
+      parts:    Record<string, { at: number[] }>;
+    };
+
+    return comments.map(({ adrift, spot }) => [
+      adrift !== undefined,
+      ...spot.at.map((at, axis) => at + (parts.s1?.at[ axis ] ?? 0)),
+    ]);
+  };
+  const wider = { does: 'resize', part: 's1', side: 'w', size: [ 1000, 700 ] };
+  await edit({
+    does: 'add',
+    kind: 'section',
+    part: { at: [ 400, 400 ], size: [ 900, 700 ], text: 'sec' },
+  });
+
+  for (const x of [ 100, 600 ])
+    await edit({
+      does: 'add',
+      kind: 'box',
+      part: { at: [ x, 300 ], in: 's1', size: [ 140, 60 ], text: 'box' },
+    });
+  await call(canvasApi('older', 'comments'), {
+    by:     'dima',
+    writes: [
+      {
+        id:   'one',
+        kind: 'open',
+        spot: { at: [ 560, 320 ], in: 's1' },
+        text: 'one',
+      },
+    ],
+  });
+  const older = readFileSync(fileOf('older'));
+  await edit(wider);
+  writeFileSync(fileOf('older'), older);
+  expect(await place()).toEqual([[ false, 960, 720 ]]);
+  await edit({ does: 'delete', part: 'b2' });
+  expect(await place()).toEqual([[ true, 960, 720 ]]);
+  // and it stands there through what comes after
+  await edit({ ...wider, id: 'again' });
+  expect(await place()).toEqual([[ true, 960, 720 ]]);
+  await edit({ does: 'undo' });
+  expect(await place()).toEqual([[ true, 960, 720 ]]);
+});
+
 it('runs a design board under a key of its own, with the files of its folder alone', async () => {
   const asks = { asks: [], round: 1 };
   const list = { boards: { 'a.dc.html': { h: 9, w: 9, x: 0, y: 0 } } };

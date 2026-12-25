@@ -3,6 +3,7 @@ import { createServer } from 'node:http';
 import { basename, join } from 'node:path';
 
 import { createVellum } from './http/index.ts';
+import { holdFolder } from './one-server.ts';
 import {
   appDir,
   dataDirOf,
@@ -33,8 +34,28 @@ if (new Set(repos.map((repo) => basename(repo))).size < repos.length)
     'two repos of VELLUM_REPOS have one name, and a canvas says its repo by it',
   );
 
+// before anything is read or written there
+const data = dataDirOf();
+const hold = (dir: string) => {
+  try {
+    return holdFolder(dir, {
+      pid: process.pid,
+      url: `http://localhost:${ port }`,
+    });
+  } catch (error) {
+    return stop(
+      `the drawings' folder ${ dir } can't be written: ${ (error as Error).message }`,
+    );
+  }
+};
+const held = data === undefined ? undefined : hold(data);
+if (held && 'heldBy' in held)
+  stop(
+    `the drawings' folder ${ data } is held by ${ held.heldBy }, and two servers would lose each other's edits: use that one, or set VELLUM_DATA to a folder of its own`,
+  );
+
 const vellum = createVellum({
-  canvases: { data: dataDirOf(), repos },
+  canvases: { data, repos },
   dist:     join(appDir, 'dist'),
   health:   {
     app:     'vellum',

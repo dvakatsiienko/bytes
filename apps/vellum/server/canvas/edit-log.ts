@@ -27,6 +27,8 @@ const lineSchema = z.discriminatedUnion('kind', [
   /** a second one for the same edit: the file had changed, and this is what it makes of the new one */
   z.object({
     ...line,
+    /** what the parts it took away stood in, as that was then; none in a line from before that was said */
+    around:  z.record(partId, canvasPart).optional(),
     asked:   canvasEdit,
     changes: z.array(
       z.object({
@@ -41,6 +43,8 @@ const lineSchema = z.discriminatedUnion('kind', [
     dug:     dug.optional(),
     /** which drawing of this name it was made on; none in a line from before that was said */
     drawing: z.number().optional(),
+    /** a hand's part is in the way of this undo: it is told once more before the next one goes past */
+    isInWay: z.literal(true).optional(),
     kind:    z.literal('edit'),
     /** the parts that stayed, when it took the last one that told which drawing it is */
     left:    z.array(partId).optional(),
@@ -70,6 +74,8 @@ const lineSchema = z.discriminatedUnion('kind', [
         fields: z.array(z.string()),
         id:     partId,
         isNew:  z.literal(true).optional(),
+        /** as it stood before; none in a line from before that was said */
+        was:    canvasPart.optional(),
       }),
     ),
   }),
@@ -121,11 +127,13 @@ export const readEdits = async (path: string): Promise<EditLog> => {
     }
     if (said.kind === 'edit') {
       const {
+        around,
         asked,
         at,
         changes,
         drawing,
         dug: made,
+        isInWay,
         left,
         part,
         refused,
@@ -134,11 +142,13 @@ export const readEdits = async (path: string): Promise<EditLog> => {
       // sent again after it could not land, it comes after all that did meanwhile
       if (edits.get(asked.id)?.is === 'dropped') edits.delete(asked.id);
       edits.set(asked.id, {
+        around,
         asked,
         at,
         changes,
         drawing,
         dug: made,
+        isInWay,
         left,
         part,
         seq,
@@ -199,14 +209,16 @@ export const givenBut = (edits: Edits, seen: Highest, id?: string) =>
 
 /**
  * The edit an undo or a redo means. An undo with no name takes the last one of whoever asks that still stands; one that could not be
- * taken back was told of once and is stepped over. A redo takes the last undo back, until its writer makes something new.
+ * taken back was told of once and is stepped over, and one with a hand's part in its way was told of twice. A redo takes the last undo back, until its writer makes something new.
  */
 export const undoableFor = (
   edits: Edits,
   asked: Extract<CanvasEdit, { does: 'redo' | 'undo' }>,
   /** which drawing is in the file: git can bring another one of the name back at any time */
   { canvas, drawing }: { canvas: Canvas; drawing: number },
-): { found: Edit } | { isEmpty?: true; refused: string } => {
+):
+  | { found: Edit; wasRefused: boolean }
+  | { isEmpty?: true; refused: string } => {
   const all = [ ...edits.values() ].filter((edit) => edit.asked.id !== asked.id);
   const isOfOther = (edit: Edit) => {
     if (edit.isOfOld) return true;
@@ -225,16 +237,8 @@ export const undoableFor = (
 
     return ![ ...canvas.keys() ].every((one) => own.has(one));
   };
-  const takers = Map.groupBy(
-    all.filter(
-      ({ changes, is, undoes }) =>
-        undoes !== undefined && is === 'done' && changes.length > 0,
-    ),
-    ({ undoes }) => undoes,
-  );
-  /** an undo that was taken back itself takes nothing back */
-  const isBack = (edit: Edit): boolean =>
-    takers.get(edit.asked.id)?.some((taker) => !isBack(taker)) ?? false;
+  const takers = takersIn(all);
+  const isBack = takenBackIn(all);
   /** it takes something back; one that takes back an undo is work again */
   const isUndo = ({ undoes }: Edit): boolean => {
     const taken = undoes === undefined ? undefined : edits.get(undoes);
@@ -254,8 +258,9 @@ export const undoableFor = (
       ...(takers.get(edit.asked.id) ?? []).map(standsSince),
     );
   const mine = all.filter(({ asked: { by } }) => by === asked.by);
-  const isSteppedOver = (edit: Edit) =>
-    mine.some(
+  /** the steps back that meant it and were refused since it stands */
+  const refusals = (edit: Edit) =>
+    mine.filter(
       (one) =>
         one.is === 'dropped' &&
         !one.canAgain &&
@@ -263,6 +268,13 @@ export const undoableFor = (
         all.indexOf(one) > standsSince(edit) &&
         !('edit' in one.asked && one.asked.edit !== undefined),
     );
+  // the first one with a hand's part in its way is not the last word on it
+  const isSteppedOver = (edit: Edit) =>
+    refusals(edit).some(({ isInWay }) => !isInWay);
+  const foundAs = (found: Edit) => ({
+    found,
+    wasRefused: refusals(found).length > 0,
+  });
   const isNext = (edit: Edit) =>
     hasDone(edit) && !isOfOther(edit) && !isBack(edit) && !isSteppedOver(edit);
 
@@ -275,7 +287,7 @@ export const undoableFor = (
       .findLast((edit) => isUndo(edit) && isNext(edit));
 
     return found
-      ? { found }
+      ? foundAs(found)
       : {
           isEmpty: true,
           refused: `there is no undo of ${ yours(asked.by) } to take back`,
@@ -287,7 +299,7 @@ export const undoableFor = (
     );
 
     return found
-      ? { found }
+      ? foundAs(found)
       : {
           isEmpty: true,
           refused: `there is no edit of ${ yours(asked.by) } left to undo`,
@@ -300,7 +312,25 @@ export const undoableFor = (
 
   return isBack(found)
     ? { refused: `${ asked.edit } was undone already` }
-    : { found };
+    : foundAs(found);
+};
+
+/** the undos and redos of each edit, by its id */
+const takersIn = (all: readonly Edit[]) =>
+  Map.groupBy(
+    all.filter(
+      ({ changes, is, undoes }) =>
+        undoes !== undefined && is === 'done' && changes.length > 0,
+    ),
+    ({ undoes }) => undoes,
+  );
+/** whether an edit is taken back: an undo that was taken back itself takes nothing back */
+export const takenBackIn = (all: readonly Edit[]) => {
+  const takers = takersIn(all);
+  const isBack = (edit: Edit): boolean =>
+    takers.get(edit.asked.id)?.some((taker) => !isBack(taker)) ?? false;
+
+  return isBack;
 };
 
 /** an agent that gave no name to its edits says one now, and finds none */
@@ -334,15 +364,18 @@ export interface Past {
     fields: readonly string[];
     id:     string;
     isNew?: true | undefined;
+    was?:   CanvasPart | undefined;
   }[];
   seq: number;
 }
 
 export interface NewEdit {
+  around?:  Readonly<Record<string, CanvasPart>> | undefined;
   asked:    CanvasEdit;
   changes:  readonly Change[];
   drawing?: number | undefined;
   dug?:     Dug | undefined;
+  isInWay?: true | undefined;
   left?:    readonly string[] | undefined;
   part?:    string | undefined;
   undoes?:  string | undefined;

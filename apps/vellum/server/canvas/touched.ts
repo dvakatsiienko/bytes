@@ -30,6 +30,7 @@ const noteHand = (known: Map<string, Known>, { parts, seq: at }: Past) => {
     const isMade = isNew === true;
     const one = known.get(id) ?? {
       fields: new Map(),
+      last:   DRAWN,
       made:   isMade ? at : DRAWN,
       steps:  [],
     };
@@ -55,10 +56,12 @@ const noteEdit = (
     const isAside = taken !== undefined && !isAbout(taken, id);
     const one: Known = known.get(id) ?? {
       fields: new Map(),
+      last:   at,
       made:   before ? DRAWN : at,
       steps:  [],
     };
     known.set(id, one);
+    one.last = at;
     if (before) one.steps.push({ by: undefined, isHand: true, state: before });
     one.steps.push({ by: edit.asked.by, isHand: false, state: after });
     if (!after) continue;
@@ -132,36 +135,6 @@ export const placedBy = (
     return last?.by === who && isThere ? [ id ] : [];
   });
 
-/** the parts that came after this line of the log, or stand otherwise than they did then: one that was put back is as it was */
-export const placedSince = (
-  { edits, past }: Pick<EditLog, 'edits' | 'past'>,
-  seq: number,
-): ReadonlySet<string> => {
-  /** how each part stood then, and stands now */
-  const parts = new Map<string, Record<'is' | 'was', CanvasPart | undefined>>();
-
-  for (const { changes, seq: at } of [ ...edits.values() ]
-    .filter((edit) => edit.is === 'done')
-    .toSorted((one, other) => one.seq - other.seq))
-    for (const { after, before, id } of changes)
-      parts.set(id, {
-        is:  after,
-        was: at <= seq ? after : (parts.get(id) ?? { was: before }).was,
-      });
-
-  return new Set([
-    // what a hand or git did to a part is not told, only that it did
-    ...past.flatMap(({ parts: byHand, seq: at }) =>
-      at > seq ? byHand.map(({ id }) => id) : [],
-    ),
-    ...[ ...parts ].flatMap(([ id, { is, was }]) =>
-      is && (!was || changedIn(was, is).some((field) => PLACED.has(field)))
-        ? [ id ]
-        : [],
-    ),
-  ]);
-};
-
 /**
  * How far the corner of each section went from what stands still in it, by all its resizes together. Git may bring any drawing
  * back, so it is told by how the section stands: what went before that state counts, and nothing after it.
@@ -232,6 +205,8 @@ export interface Touch {
 
 export interface Known {
   fields: Map<string, readonly Touch[]>;
+  /** where in the log the last edit of it stands, -1 with none */
+  last:   number;
   /** where in the log it was made, -1 when a parts file drew it */
   made:   number;
   /** how it stood, one after another, and who made it stand so; no state once it was gone */

@@ -565,6 +565,166 @@ it('takes his own steps back one by one, past a part he moved after a resize', a
     }
 });
 
+it('tries a step again with a hand’s part out of its way, and goes past it when that one stays', async () => {
+  write(
+    '"b1": {"at":[36,56],"in":"s2","size":[300,72],"text":"in"},',
+    '"b2": {"at":[900,300],"size":[120,52],"text":"two"},',
+    '"b5": {"at":[900,900],"size":[120,52],"text":"five"},',
+    '"s2": {"at":[0,300],"size":[400,200],"text":"shop"},',
+  );
+  const store = open();
+  let count = 0;
+  const edit = async (by: string, asked: object) => {
+    count += 1;
+
+    return store.edit({ by, id: `e${ count }`, ...asked } as CanvasEdit);
+  };
+  const undo = { does: 'undo' };
+  const inWay = {
+    is:  'refused',
+    why: expect.stringMatching(/b2, or free it$/u) as string,
+  };
+  await edit('dima', { at: [ 900, 1000 ], does: 'move', part: 'b5' });
+  const level = { does: 'change', part: 's2', set: { level: true } };
+  await edit('dima', level);
+  await edit('clio', { at: [ 280, 300 ], does: 'move', part: 'b2' });
+  expect(await edit('dima', undo)).toMatchObject(inWay);
+  await edit('clio', { at: [ 900, 300 ], does: 'move', part: 'b2' });
+  expect(await edit('dima', undo)).toMatchObject({ is: 'saved', part: 's2' });
+
+  await edit('dima', level);
+  await edit('clio', { at: [ 280, 300 ], does: 'move', part: 'b2' });
+  expect(await edit('dima', undo)).toMatchObject(inWay);
+  expect(await edit('dima', undo)).toMatchObject({
+    is:  'refused',
+    why: expect.stringContaining('the next undo goes past it') as string,
+  });
+  expect(await edit('dima', undo)).toMatchObject({ is: 'saved', part: 'b5' });
+});
+
+it.each<[string, string[], object[], Record<string, object | undefined>]>([
+  [
+    'does it again as it was, out of a section that is full',
+    [
+      '"b1": {"at":[36,56],"in":"s2","size":[120,52],"text":"one"},',
+      '"b2": {"at":[36,156],"in":"s2","size":[120,52],"text":"two"},',
+      '"s1": {"at":[0,0],"size":[60,40],"text":"later"},',
+      '"s2": {"at":[100,0],"size":[400,300],"text":"full"},',
+    ],
+    [
+      { does: 'move', in: 's1', part: 'b1' },
+      { does: 'undo' },
+      { does: 'redo' },
+    ],
+    {
+      b1: { in: 's1' },
+      s1: { size: [ 192, 144 ] },
+      s2: { at: [ 232, 0 ] },
+    },
+  ],
+  [
+    'takes the box away alone once one that made room was moved',
+    [
+      '"b2": {"at":[80,0],"size":[120,52],"text":"two"},',
+      '"s1": {"at":[0,0],"size":[60,40],"text":"later"},',
+    ],
+    [
+      { does: 'add', kind: 'box', part: { in: 's1', text: 'first' } },
+      { at: [ 1000, 0 ], by: 'dima', does: 'move', part: 'b2' },
+      { does: 'undo' },
+    ],
+    { b2: { at: [ 1000, 0 ] }, b3: undefined, s1: { size: [ 192, 144 ] } },
+  ],
+  [
+    'leaves a box where he put it in one that made room',
+    [
+      '"s1": {"at":[0,0],"size":[60,40],"text":"later"},',
+      '"s2": {"at":[80,0],"size":[300,200],"text":"two"},',
+    ],
+    [
+      { does: 'add', kind: 'box', part: { in: 's1', text: 'first' } },
+      {
+        by:   'dima',
+        does: 'add',
+        kind: 'box',
+        part: { at: [ 36, 56 ], in: 's2', text: 'his' },
+      },
+      { does: 'undo' },
+    ],
+    { b1: undefined, b2: { at: [ 36, 56 ] }, s2: { at: [ 212, 0 ] } },
+  ],
+  [
+    'leaves the section around as large as a box he put there needs',
+    [
+      '"s1": {"at":[36,56],"in":"s9","size":[60,40],"text":"later"},',
+      '"s9": {"at":[0,0],"size":[140,132],"text":"out"},',
+    ],
+    [
+      { does: 'add', kind: 'box', part: { in: 's1', text: 'first' } },
+      {
+        by:   'dima',
+        does: 'add',
+        kind: 'box',
+        part: { at: [ 236, 56 ], in: 's9', text: 'his' },
+      },
+      { does: 'undo' },
+    ],
+    { b1: undefined, s1: { size: [ 192, 144 ] }, s9: { size: [ 272, 236 ] } },
+  ],
+])(
+  'of a first box in an empty section: %s',
+  async (_what, lines, edits, left) => {
+    write(...lines);
+    const store = open();
+
+    for (const [ index, asked ] of edits.entries())
+      expect(
+        await store.edit({
+          by: 'clio',
+          id: `e${ index }`,
+          ...asked,
+        } as unknown as CanvasEdit),
+      ).toMatchObject({ is: 'saved' });
+    const is = Object.fromEntries((await store.read()).drawn as Canvas);
+
+    for (const [ id, part ] of Object.entries(left))
+      if (part) expect(is[ id ]).toMatchObject(part);
+      else expect(is).not.toHaveProperty(id);
+  },
+);
+
+it('says what lies on the old place of a first box, and leaves it where it is', async () => {
+  write(
+    '"b1": {"at":[80,0],"size":[120,52],"text":"one"},',
+    '"b2": {"at":[240,0],"size":[120,52],"text":"two"},',
+    '"s1": {"at":[0,0],"size":[60,40],"text":"later"},',
+  );
+  const store = open();
+  await store.edit({
+    by:   'clio',
+    does: 'move',
+    id:   'in',
+    in:   's1',
+    part: 'b1',
+  });
+  await store.edit({
+    at:   [ 800, 0 ],
+    by:   'dima',
+    does: 'move',
+    id:   'his',
+    part: 'b2',
+  });
+  expect(
+    await store.edit({ by: 'clio', does: 'undo', id: 'back' }),
+  ).toMatchObject({
+    is:  'refused',
+    why: expect.stringContaining(
+      's1 made room for b1 and lies on its old place',
+    ) as string,
+  });
+  expect((await store.read()).drawn?.get('b1')).toMatchObject({ in: 's1' });
+});
+
 it('takes back his resize alone, with an agent at work in the section since', async () => {
   write(
     '"b1": {"at":[60,80],"in":"s1","size":[120,52],"text":"one"},',

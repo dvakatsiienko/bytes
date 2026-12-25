@@ -266,11 +266,33 @@ try {
                 `${ groups.x ?? groups.lastX },${ groups.y ?? groups.lastY }`,
             );
 
+            // what stands right before each line's end in the middle of a word
+            const ends = [];
+            const letters = [ ...(words?.childNodes ?? []) ].flatMap((node) =>
+              [ ...(node.data ?? '') ].map((letter, at) => {
+                const range = document.createRange();
+                range.setStart(node, at);
+                range.setEnd(node, at + 1);
+
+                return { letter, top: range.getBoundingClientRect().top };
+              }),
+            );
+
+            for (const [ at, { letter, top }] of letters.entries()) {
+              const next = letters[ at + 1 ];
+              if (next && /^\S\S$/u.test(letter + next.letter))
+                if (next.top - top > 1) ends.push(letter);
+            }
+
             return [
               id,
               corners.join(' '),
               words
-                ? [ words.offsetHeight, words.scrollWidth - words.offsetWidth ]
+                ? [
+                    words.offsetHeight,
+                    words.scrollWidth - words.offsetWidth,
+                    ends.join(''),
+                  ]
                 : null,
             ];
           }),
@@ -285,10 +307,14 @@ try {
       const [ , drawn, words ] = seen.find(([ one ]) => one === id) ?? [];
       const asked = routes.find(([ one ]) => one === id)[ 1 ].words;
 
-      return drawn !== way || (words && (words[ 0 ] > asked.h || words[ 1 ] > 0));
+      return (
+        drawn !== way ||
+        (words &&
+          (words[ 0 ] > asked.h || words[ 1 ] > 0 || !/^[-/]*$/u.test(words[ 2 ])))
+      );
     });
     check(
-      `${ name }: ${ routes.length } arrows run on the page as the command says, their words in the room they were given`,
+      `${ name }: ${ routes.length } arrows run on the page as the command says, their words in the room they were given, and a path ends a line after a slash`,
       seen.length === routes.length && wrong.length === 0,
       wrong,
       seen,

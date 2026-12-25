@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { memo, useEffect, useRef } from 'react';
+import { Fragment, memo, useEffect, useRef } from 'react';
 import type { Edge, EdgeProps, Node, NodeProps } from '@xyflow/react';
 import {
   BaseEdge,
@@ -12,11 +12,18 @@ import { cn } from 'cn';
 import { ChevronDownIcon, ChevronRightIcon } from 'lucide-react';
 
 import {
+  afterSlashes,
+  boardTitleHigh,
+  hasLineUnder,
   largestLetters,
   LEAST_SEEN,
   LETTERS,
+  LINE,
   saysBoard,
+  sidePad,
   SIGN,
+  TEXT_PAD,
+  TITLE,
 } from '../../layout/index.ts';
 import type { Route } from '../../layout/index.ts';
 import { kindOf } from '../../wire/index.ts';
@@ -34,14 +41,14 @@ const Words = (props: WordsProps) => {
     return largestLetters(
       kindOf(id),
       part,
-      [ w - 2 * sidePadOf(id, w) - beside, height - 2 * PAD ],
+      [ w - 2 * sidePadOf(id, w) - beside, height - 2 * TEXT_PAD ],
       most,
     );
   });
   // so many whole lines fit; the rest is cut with an ellipsis, and shows once the part is selected
   const lines = Math.max(
     1,
-    Math.floor((height - 2 * PAD) / ((LINE * size) / LETTERS)),
+    Math.floor((height - 2 * TEXT_PAD) / ((LINE * size) / LETTERS)),
   );
 
   // an agent may say it anew under a mouse that rests on it
@@ -85,14 +92,11 @@ const useTopSize = (isTop: boolean | undefined, mostOf: () => number) => {
 };
 /** the room at each side of a part's words, in canvas px */
 const sidePadOf = (id: string, w: number) =>
-  kindOf(id) === 'text' ? 0 : Math.min(16, w / 5);
+  kindOf(id) === 'text' ? 0 : sidePad(w);
 const sayWhole = (words: HTMLElement, text: string) => {
   words.title = words.scrollHeight > words.clientHeight + 1 ? text : '';
 };
 const TO_SELECT = 'select-text';
-/** above and below the words, and one line of them, in canvas px */
-const PAD = 10;
-const LINE = 20;
 
 /** the line around what is selected: as wide on screen at every zoom */
 const Selected = () => {
@@ -123,7 +127,7 @@ const Shape = (props: ShapeProps) => {
       style = {{
         // never larger than its place, so arrows meet it; what he picked grows with its words
         [ isSelected ? 'minHeight' : 'height' ]: h,
-        paddingBlock:                            Math.min(PAD, Math.max(0, (h - LINE) / 2)),
+        paddingBlock:                            Math.min(TEXT_PAD, Math.max(0, (h - LINE) / 2)),
         paddingInline:                           sidePadOf(props.id, w),
       }}>
       { props.children }
@@ -164,7 +168,7 @@ const Box = memo((props: NodeProps<PartNode>) => {
       ) }>
       <Words
         className = { isCard ? undefined : 'font-medium' }
-        height = { isGround ? TITLE_ROOM : part.size[ 1 ] }
+        height = { isGround ? TITLE : part.size[ 1 ] }
         id = { props.id }
         isSelected = { isSelected }
         isTop = { isTop }
@@ -253,7 +257,7 @@ const Section = memo((props: NodeProps<PartNode>) => {
       <Words
         beside = { level ? SIGN : 0 }
         className = 'font-semibold'
-        height = { TITLE_ROOM }
+        height = { TITLE }
         id = { props.id }
         isSelected = { isSelected }
         isTop = { isTop }
@@ -296,19 +300,17 @@ const Edge = () => {
   ));
 };
 const EDGE_PX = 8;
-/** over the first part in a section, in canvas px */
-const TITLE_ROOM = 56;
-
 /** a design board: its title, and under it the picture of its whole page; its name alone until there is one, or where it is too low for both */
 const Board = memo((props: NodeProps<PartNode>) => {
   const { gone, image, isSelected, isTop, part } = props.data;
   const board = 'board' in part ? part.board : '';
-  const [ , high ] = part.size;
-  const isShown = image !== undefined && high >= LEAST_SHOWN;
+  const [ wide, high ] = part.size;
+  const title = image === undefined ? 0 : boardTitleHigh(part, wide);
+  const isShown = image !== undefined && high - title >= LEAST_SHOWN;
 
-  // on a low one its name takes all the room
+  // its name comes first: the line under it is there where it has room
   const isBare =
-    isShown || high < 2 * (PAD + LINE) || (saysBoard(part) && !gone);
+    isShown || (saysBoard(part) && !gone) || !hasLineUnder(part, part.size);
 
   return (
     <Shape
@@ -323,11 +325,9 @@ const Board = memo((props: NodeProps<PartNode>) => {
         isSelected = { isSelected }
         isTop = { isTop }
         part = {{ ...part, text: part.text || board }}
-        // over its picture it takes no more than a third
+        // over its picture it has room for all of its lines, and in the top view for larger letters
         height = {
-          isShown
-            ? Math.max(PAD * 2 + LINE, high / 3)
-            : high - (isBare ? 0 : LINE)
+          isShown ? Math.max(title, high / 3) : high - (isBare ? 0 : LINE)
         }
       />
       { isShown ? (
@@ -354,8 +354,8 @@ const Board = memo((props: NodeProps<PartNode>) => {
     </Shape>
   );
 });
-/** its title and a strip of the page under it, in canvas px */
-const LEAST_SHOWN = 60;
+/** the least strip of the page under a title, in canvas px */
+const LEAST_SHOWN = 20;
 
 const Line = memo((props: EdgeProps<ArrowEdge>) => {
   const { data, id } = props;
@@ -395,13 +395,22 @@ const Line = memo((props: EdgeProps<ArrowEdge>) => {
               width:     words.w,
               zIndex:    z,
             }}>
-            { arrow.text }
+            { withBreaks(arrow.text ?? '') }
           </span>
         </EdgeLabelRenderer>
       ) : null }
     </>
   );
 });
+const withBreaks = (text: string) =>
+  afterSlashes(text).map((piece, index) => (
+    // the pieces of one text, in their order
+    <Fragment key = { index }>
+      { index > 0 ? <wbr /> : null }
+      { piece }
+    </Fragment>
+  ));
+
 /** a line with its corners rounded, less where a piece is short */
 export const pathOf = (corners: Route[ 'corners' ]) =>
   corners

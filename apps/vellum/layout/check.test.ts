@@ -64,7 +64,7 @@ it.each<[string, Record<string, CanvasPart>, string[]]>([
   [
     'an arrow with one word wider than its words may be',
     { a2: { from: 'b2', text: 'W'.repeat(18), to: 'b3' } },
-    [ 'words cut', 'a2' ],
+    [ 'word too long', 'a2' ],
   ],
   [
     'a part over the title',

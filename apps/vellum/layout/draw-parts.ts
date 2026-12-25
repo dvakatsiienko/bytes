@@ -3,12 +3,18 @@ import type { CanvasPart, Kind } from '../wire/index.ts';
 import { inBestGaps } from './best-gaps.ts';
 import { sayFault } from './check.ts';
 import { MOST_PARTS, tooFull } from './levels.ts';
-import { closedSize, overAll, sizeFor, titleSize } from './part-size.ts';
+import {
+  closedSize,
+  overAll,
+  sizeFor,
+  titleSize,
+  titleTooLong,
+} from './part-size.ts';
 import type { Shapes } from './part-size.ts';
 import { readPartsFile } from './parts-file.ts';
 import type { Item, PartsFile, Tree } from './parts-file.ts';
 import { placeParts } from './place-parts.ts';
-import type { Group, Pair, Part } from './place-parts.ts';
+import type { Group, Part } from './place-parts.ts';
 import { tooLong } from './tidy.ts';
 
 /** a parts file as a whole new drawing: every part with an id, a place and a size, or what stands in its way. `highest` is the highest number of each kind a drawing of this name ever gave */
@@ -38,13 +44,13 @@ export const drawParts = (
   return full === undefined ? { canvas, ids } : { refused: full };
 };
 
-/** the parts of a file with their ids and sizes and no place yet. `known` are the names that mean a part which is there already */
+/** the parts of a file with their ids and sizes and no place yet. `known` are the names that mean a part which is there already, with its words */
 export const numbered = (
   file: PartsFile,
   highest: Highest,
   shapes: Shapes,
   into?: string,
-  known: ReadonlySet<string> = new Set(),
+  known: ReadonlyMap<string, string> = new Map(),
 ) => {
   const ids = new Map<string, string>();
   const items: Numbered[] = [];
@@ -56,17 +62,23 @@ export const numbered = (
   };
   const wrong: string[] = [];
 
-  const sizeOf = (item: Item): Pair => {
+  const sizeOf = (item: Item): Pick<Part, 'isTooLong' | 'size'> => {
     const { inner, isLevel, kind, name, text: words } = item;
-    if (isLevel) return closedSize(words);
-    if (kind === 'section' || inner) return titleSize(words);
+    // one that stands there so already stays
+    const isThere = known.get(name) === words;
+    const long =
+      kind === 'section' && !isThere ? titleTooLong(name, words) : undefined;
+    if (long !== undefined) wrong.push(`line ${ item.index + 1 }: ${ long }`);
+    if (isLevel) return { size: closedSize(words) };
+    if (kind === 'section' || inner) return { size: titleSize(words) };
     const sized = sizeFor(kind, item, shapes);
-    if ('size' in sized) return sized.size;
-    wrong.push(
-      `line ${ item.index + 1 }: ${ tooLong(name, item.look ?? kind, sized.lines) }`,
-    );
+    if ('size' in sized) return sized;
+    if (!isThere)
+      wrong.push(
+        `line ${ item.index + 1 }: ${ tooLong(name, item.look ?? kind, sized.lines) }`,
+      );
 
-    return [ 0, 0 ];
+    return { isTooLong: true, size: [ 0, 0 ] };
   };
   const groupOf = (tree: Tree, section?: string): Group => ({
     flow:   tree.flow,
@@ -82,7 +94,7 @@ export const numbered = (
           return {
             id,
             isShaped: shapes.has(item.board ?? ''),
-            size:     sizeOf(item),
+            ...sizeOf(item),
             titleIn:
               item.kind === 'text' ? (most) => overAll(item, most) : undefined,
             ...(item.inner ? { inner: groupOf(item.inner, id) } : {}),

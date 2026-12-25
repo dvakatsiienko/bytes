@@ -125,7 +125,8 @@ const endsBetween = (from: End, to: End, spread: number): ArrowEnds => {
 };
 /** between two arrows that join the same two parts */
 const GAP = 20;
-const CORNER = 18;
+/** a box's corners are round, and no arrow ends on one */
+export const CORNER = 18;
 
 /** arrows that join the same two parts run beside each other: how far each one is from the middle, in steps */
 export const spreadsOf = (parts: Parts): ReadonlyMap<string, number> => {

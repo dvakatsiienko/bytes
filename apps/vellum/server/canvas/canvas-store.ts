@@ -43,13 +43,8 @@ import {
 } from './edit-log.ts';
 import type { EditLog, NewEdit } from './edit-log.ts';
 import { createHolds } from './holds.ts';
-import {
-  cornersIn,
-  placedBy,
-  placedSince,
-  standsIn,
-  touchedIn,
-} from './touched.ts';
+import { placedByHand, placedSince } from './placed-since.ts';
+import { cornersIn, placedBy, standsIn, touchedIn } from './touched.ts';
 import type { Corners, Pair } from './touched.ts';
 import { toldOf, whyUnseen } from './unseen.ts';
 import { createVersions } from './versions.ts';
@@ -124,8 +119,12 @@ export const createCanvasStore = ({
     );
     const parts = others.flatMap(([ id, part, before ]) => {
       const about = known.get(id);
+      const byGitAt = logged.past.findLast(({ parts: its }) =>
+        its.some((one) => one.id === id),
+      )?.seq;
       const ours = [
-        about && standsIn(about),
+        // once git had it otherwise, it is git too that puts it back
+        about && (about.last > (byGitAt ?? -1) ? standsIn(about) : undefined),
         ...open.map((change) => (change.id === id ? change.after : undefined)),
       ].filter((state) => state !== undefined);
       const fields = (before ? changedIn(before, part) : fieldsIn(part)).filter(
@@ -134,7 +133,13 @@ export const createCanvasStore = ({
 
       return fields.length === 0
         ? []
-        : [{ fields, id, ...(before ? {} : { isNew: true as const }) }];
+        : [
+            {
+              fields,
+              id,
+              ...(before ? { was: before } : { isNew: true as const }),
+            },
+          ];
     });
     await logPast(log, parts);
   };
@@ -195,6 +200,7 @@ export const createCanvasStore = ({
       return {
         canvas: made,
         edit:   {
+          ...aroundOf(canvas, changes),
           asked,
           changes,
           drawing,
@@ -227,10 +233,27 @@ export const createCanvasStore = ({
     }
     const taken = undoableFor(edits, asked, { canvas, drawing });
     if ('refused' in taken) return taken;
-    const { asked: undone, changes, part, seq } = taken.found;
-    const back = applyUndo(canvas, part, changes, placedSince(logged, seq));
+    const { asked: undone, changes, part, seq, undoes } = taken.found;
+    const back = applyUndo(
+      canvas,
+      part,
+      changes,
+      placedSince(canvas, logged, seq),
+      undoes !== undefined,
+      // his own ⌘Z takes a section back with all that is in it
+      asked.by === DIMA
+        ? undefined
+        : placedByHand(canvas, logged, seq, asked.by),
+    );
     // the same words said again by somebody else are that one's
-    const other = 'refused' in back ? undefined : saidSince(logged, undone.id);
+    const other =
+      'refused' in back
+        ? undefined
+        : saidSince(
+            logged,
+            undone.id,
+            new Set(back.changes.map(({ id }) => id)),
+          );
     const made =
       'refused' in back
         ? back
@@ -242,13 +265,24 @@ export const createCanvasStore = ({
         ('edit' in made && heldFrom(canvas, asked, made.edit.changes)) || made
       );
     const isNamed = 'edit' in asked && asked.edit !== undefined;
+    // with that part out of its way the same step is done; asked again with it still there, he wants the one before
+    const isKept = 'isInWay' in made && made.isInWay && !taken.wasRefused;
 
     return {
       // named by its writer it is no step back, and the next one means what it meant before
       ...(isNamed
         ? {}
-        : { meant: { asked, changes: [], drawing, part, undoes: undone.id } }),
-      refused: `the ${ undone.does } of edit ${ undone.id } can't be taken back: ${ made.refused }${ isNamed ? '' : `. the next ${ asked.does } goes past it` }`,
+        : {
+            meant: {
+              asked,
+              changes: [],
+              drawing,
+              ...(isKept ? { isInWay: true } : {}),
+              part,
+              undoes:  undone.id,
+            },
+          }),
+      refused: `the ${ undone.does } of edit ${ undone.id } can't be taken back: ${ made.refused }${ isNamed || isKept ? '' : `. the next ${ asked.does } goes past it` }`,
     };
   };
 
@@ -280,7 +314,8 @@ export const createCanvasStore = ({
         return { held: made.held, is: 'not now', why };
       }
       if ('refused' in made) {
-        await logDropped(log, id, made.refused);
+        if (made.meant) await logRefused(log, made.meant, made.refused);
+        else await logDropped(log, id, made.refused);
 
         return { is: 'refused', why: made.refused };
       }
@@ -317,32 +352,23 @@ export const createCanvasStore = ({
     const lasts = new Map(
       [ ...edits.values() ]
         .filter((edit) => edit.is === 'done')
-        .flatMap(({ at, changes, seq }) =>
-          changes.map((change) => [ change.id, { ...change, at, seq }] as const),
-        ),
+        .flatMap(({ around, at, changes, seq }) => {
+          const stood = around && new Map(Object.entries(around));
+
+          return changes.map(
+            (change) => [ change.id, { ...change, at, seq, stood }] as const,
+          );
+        }),
     );
-    const known = new Map<Canvas | number, Corners>();
-    /** the corners as they were after that line of the log, or in a drawing that was kept then */
-    const cornersAt = (seq: number, kept?: Canvas) => {
-      const its = [ ...edits ].filter(([ , edit ]) => edit.seq <= seq);
-      const then = () =>
-        new Map([
-          ...now,
-          ...its
-            .filter(([ , { is }]) => is === 'done')
-            .toSorted(([ , one ], [ , other ]) => one.seq - other.seq)
-            .flatMap(([ , { changes }]) =>
-              changes.flatMap(({ after, id }) =>
-                after ? [ [ id, after ] as const ] : [],
-              ),
-            ),
-        ]);
+    const known = new Map<Canvas, Corners>();
+    /** the corners of a drawing as it stood after that line of the log */
+    const cornersAt = (canvas: Canvas, seq: number) => {
       const corners =
-        known.get(kept ?? seq) ??
-        cornersIn(kept ?? (seq === Infinity ? now : then()), {
-          edits: new Map(its),
+        known.get(canvas) ??
+        cornersIn(canvas, {
+          edits: new Map([ ...edits ].filter(([ , edit ]) => edit.seq <= seq)),
         });
-      known.set(kept ?? seq, corners);
+      known.set(canvas, corners);
 
       return corners;
     };
@@ -350,17 +376,21 @@ export const createCanvasStore = ({
     const once = versions.partsOnce();
 
     return (id: string) =>
-      lastOf(id, edits, lasts.get(id), { cornersAt, once });
+      lastOf(id, edits, lasts.get(id), { cornersAt, now, once });
   };
   const lastOf = async (
     id: string,
     edits: EditLog[ 'edits' ],
-    last: (Change & { at: string; seq: number }) | undefined,
+    last:
+      | (Change & { at: string; seq: number; stood: Canvas | undefined })
+      | undefined,
     {
       cornersAt,
+      now,
       once,
     }: {
-      cornersAt: (seq: number, kept?: Canvas) => Corners;
+      cornersAt: (canvas: Canvas, seq: number) => Corners;
+      now:       Canvas;
       once:      ReturnType<typeof versions.partsOnce>;
     },
   ): Promise<Once | undefined> => {
@@ -376,8 +406,8 @@ export const createCanvasStore = ({
         .map(({ seq }) => seq);
       const until = kept ? Math.max(-1, ...seqs) : (last?.seq ?? -1);
       const [ is, was ] = [
-        cornersAt(Infinity),
-        cornersAt(until, kept?.whole),
+        cornersAt(now, Infinity),
+        cornersAt(kept?.whole ?? last?.stood ?? now, until),
       ].map((corners) => corners.get(section) ?? ([ 0, 0 ] as const)) as [
         Pair,
         Pair,
@@ -617,6 +647,18 @@ export const createCanvasStore = ({
 /** so many of his new parts can be on their way to his page */
 const MOST_ADDED = 50;
 
+/** the sections it took parts out of, as they stood: git can bring any of them back in another size, and a spot beside such a part is told from there */
+const aroundOf = (canvas: Canvas, changes: NewEdit[ 'changes' ]) => {
+  const around = changes.flatMap(({ after, before }) => {
+    const id = !after && isPlaced(before) ? before.in : undefined;
+    const section = id === undefined ? undefined : canvas.get(id);
+
+    return id !== undefined && section ? [ [ id, section ] as const ] : [];
+  });
+
+  return around.length > 0 ? { around: Object.fromEntries(around) } : {};
+};
+
 const saved = ({ asked, changes, dug, part }: NewEdit): Landed => ({
   also: changes.flatMap(({ id }) => (id === part ? [] : [ id ])),
   ...(dug ? { dug } : {}),
@@ -651,8 +693,8 @@ const whyUnread = (canvas: Canvas) => {
     : `the file it makes could not be read again: ${ 'why' in read ? read.why : read.is }`;
 };
 
-/** the first part of an edit with a field that stands as it left it, and by another edit since; a branch that comes and goes brings back what was there */
-const saidSince = (logged: EditLog, id: string) => {
+/** the first of these parts of an edit with a field that stands as it left it, and by another edit since; a branch that comes and goes brings back what was there */
+const saidSince = (logged: EditLog, id: string, taken: ReadonlySet<string>) => {
   const edit = logged.edits.get(id);
   if (!edit) return undefined;
   const at = edit.seq;
@@ -663,6 +705,7 @@ const saidSince = (logged: EditLog, id: string) => {
   return (own.length > 0 ? own : edit.changes).find(
     ({ after, before, id: part }) =>
       after &&
+      taken.has(part) &&
       (before ? changedIn(before, after) : fieldsIn(after)).some((field) => {
         const last = known
           .get(part)

@@ -82,6 +82,17 @@ export const titleSize = (text: string): [number, number] => [
   0,
 ];
 
+/** why a section or a level can't have this title: it stands on one line, and makes its section that wide */
+export const titleTooLong = (name: string, text: string) => {
+  const wide = widthOf(text, 'title');
+
+  return wide > WIDEST_TITLE
+    ? `the title of ${ name } takes ${ wide } px, and one holds ${ WIDEST_TITLE }, some 45 letters: say less, and the rest in its about`
+    : undefined;
+};
+
+const WIDEST_TITLE = 360;
+
 /** a closed level is a tile: its title, and under it how much it holds */
 export const closedSize = (text: string): [number, number] => [
   Math.max(onGrid(titleSize(text)[ 0 ] + SIGN), 240),
@@ -112,7 +123,7 @@ const aroundWords = (
 /** how high a part so wide has to be for all of its words, and whether one of them would stand on two lines */
 export const heightFor = (kind: Kind, part: Worded, w: number) => {
   const words = wordsOf(kind, part);
-  const wide = w - 2 * (kind === 'text' ? 0 : Math.min(PAD, w / 5));
+  const wide = w - 2 * (kind === 'text' ? 0 : sidePad(w));
   const { isBroken, lines, widest: seen } = linesOf(words, wide);
   const own = kind === 'board' && !saysBoard(part) ? 1 : 0;
   const high = (lines + own) * LINE + 2 * TEXT_PAD;
@@ -142,19 +153,29 @@ export const boardHigh = (
     : onGrid((w * high) / wide) + lines * LINE + 2 * TEXT_PAD;
 };
 
+/** how high the title over a board's picture is, all of it */
+export const boardTitleHigh = (part: Worded, w: number) =>
+  linesOf(wordsOf('board', part), w - 2 * sidePad(w)).lines * LINE +
+  2 * TEXT_PAD;
+
+/** under all of a board's title there is room for one more line, which says that it is a board, or gone */
+export const hasLineUnder = (part: Worded, [ w, h ]: readonly [number, number]) =>
+  boardTitleHigh(part, w) + LINE <= h;
+
 /** the page draws so many whole lines of a part's words, and here that is not all of them */
 export const isCutAt = (
   kind: Kind,
   part: Worded,
   [ w, h ]: readonly [number, number],
 ) => {
-  const pad = kind === 'text' ? 0 : Math.min(PAD, w / 5);
-  // a low board has no line that says it is one
-  const own =
-    kind === 'board' && !saysBoard(part) && h >= 2 * (TEXT_PAD + LINE)
-      ? LINE
-      : 0;
-  const most = Math.max(1, Math.floor((h - own - 2 * TEXT_PAD) / LINE));
+  const pad = kind === 'text' ? 0 : sidePad(w);
+  // a title has one line
+  if (kind === 'section')
+    return (
+      part.text.includes('\n') ||
+      widthOf(part.text, 'title') > w - 2 * pad - (part.level ? SIGN : 0)
+    );
+  const most = Math.max(1, Math.floor((h - 2 * TEXT_PAD) / LINE));
 
   return linesOf(wordsOf(kind, part), w - 2 * pad).lines > most;
 };
@@ -195,10 +216,11 @@ const wordsOf = (kind: Kind, { board = '', look, text }: Worded): Lines => {
   });
 };
 
-/** what the page sets round words, and one line of them */
+/** what the page sets beside words, less in a narrow part, above and under them, and how high one line of them is */
 const PAD = 16;
-const TEXT_PAD = 10;
-const LINE = 20;
+export const sidePad = (w: number) => Math.min(PAD, w / 5);
+export const TEXT_PAD = 10;
+export const LINE = 20;
 const NARROWEST = 120;
 const WIDEST = 320;
 const WIDTHS = [ 200, 240, 280 ];
@@ -209,6 +231,8 @@ export const MOST_LINES = 6;
 /** what of a part says how many words it has, and in which letters */
 interface Worded {
   board?: string | undefined;
+  /** a section that opens and closes */
+  level?: boolean | undefined;
   look?:  string | undefined;
   text:   string;
 }

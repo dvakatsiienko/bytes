@@ -1,7 +1,8 @@
-import { expect, it } from 'vitest';
+import { expect, it, vi } from 'vitest';
 
 import { randomFrom } from '../../layout/random.ts';
 import type { CanvasPart, CanvasSpot, Placed } from '../../wire/index.ts';
+import { keepPlace, takePlace } from '@/canvas/kept-place.ts';
 import type { Parts } from '@/canvas/place.ts';
 import { isGrown, isPutElsewhere } from '@/canvas/place.ts';
 import type { Looking, Scene, ViewEvent } from '@/canvas/view.ts';
@@ -15,6 +16,9 @@ import {
 } from '@/canvas/view.ts';
 import type { Rect, Size, View } from '@/geometry';
 import { fillView, frameDrawing } from '@/geometry';
+
+// no page is loaded here; this one came back
+vi.mock('@/nav', () => ({ isSeenBefore: () => true }));
 
 /** a thousand walks in all, in parts that each end soon on a full mac too */
 const WALKS = 50;
@@ -269,8 +273,21 @@ it('a page that comes back shows the whole again though a part is picked, and le
   const target = { least: 1, rect: { h: 9000, w: 9000, x: 0, y: 0 } };
   const view = { scale: 1, x: -40, y: -40 };
   const led = { is: 'shows', isInPlace: false } as const;
-  const backWith = (was: Parameters<typeof lookBack>[ 1 ]) => {
-    const back = lookBack({ ...scene, target }, was);
+  const texts = new Map<string, string>();
+  vi.stubGlobal('sessionStorage', {
+    getItem:    (key: string) => texts.get(key) ?? null,
+    removeItem: (key: string) => texts.delete(key),
+    setItem:    (key: string, text: string) => texts.set(key, text),
+  });
+  vi.stubGlobal('location', { pathname: '/canvas/shop/b2' });
+  // through what the page keeps of it as it goes
+  const backWith = (was: Pick<Looking, 'isPut' | 'shown'> & { view: View }) => {
+    keepPlace('shop', { ...page.looking(), ...was }, was.view);
+    const back = lookBack(
+      { ...scene, target },
+      takePlace('shop', scene.drawing),
+    );
+    expect(takePlace('shop', scene.drawing)).toBeUndefined();
     if (!back) throw new Error('nothing came back');
     const { looking } = lookAfter(
       back.looking,

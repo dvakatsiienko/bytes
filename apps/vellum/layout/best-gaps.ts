@@ -13,15 +13,22 @@ export const inBestGaps = <Laid extends { canvas: Parts }>(
   layAt: (gap: Pair) => Laid,
   {
     isHopeless = () => false,
+    isOld = () => false,
     isOurs = () => true,
   }: {
     /** no other gaps would help */
     isHopeless?: (faults: readonly Fault[]) => boolean;
+    /** it stood there before, so it is mended where that goes and stops nothing */
+    isOld?:      (fault: Fault, laid: Laid) => boolean;
     isOurs?:     (fault: Fault, laid: Laid) => boolean;
   } = {},
 ): { faults: Fault[] } | { laid: Laid } => {
+  // no gap makes a word shorter
+  const isStuck = (all: readonly Fault[]) =>
+    isHopeless(all) || all.some((one) => one.is === 'word too long');
   let best: { laid: Laid; loops: number } | undefined;
   let faults: Fault[] = [];
+  let spare: Laid | undefined;
 
   for (const [ index, gap ] of GAPS.entries()) {
     const laid = layAt(gap);
@@ -31,11 +38,19 @@ export const inBestGaps = <Laid extends { canvas: Parts }>(
       routes = routesOf(seen);
 
       return routes;
-    }).filter((one) => isOurs(one, laid));
+    })
+      // an arrow whose end is gone says nothing about places
+      .filter((one) => one.is !== 'with no end' && isOurs(one, laid));
     if (found.length > 0) {
-      faults = found;
+      const fresh = found.filter((one) => !isOld(one, laid));
+      if (fresh.length === 0) spare ??= laid;
+      else faults = fresh;
       // each look at a large drawing takes seconds, and the server does nothing else then
-      if (isHopeless(found) || routes.size * (index + 1) > MOST_ROUTED) break;
+      if (
+        isStuck(fresh.length === 0 ? found : fresh) ||
+        routes.size * (index + 1) > MOST_ROUTED
+      )
+        break;
       continue;
     }
     const loops = [ ...routes.values() ].filter(({ isLoop }) => isLoop).length;
@@ -43,7 +58,9 @@ export const inBestGaps = <Laid extends { canvas: Parts }>(
     if (loops === 0 || routes.size > MANY_ARROWS) break;
   }
 
-  return best ? { laid: best.laid } : { faults };
+  const laid = best?.laid ?? spare;
+
+  return laid ? { laid } : { faults };
 };
 const MANY_ARROWS = 150;
 /** so many arrows are laid in all, before it gives up on a drawing */
