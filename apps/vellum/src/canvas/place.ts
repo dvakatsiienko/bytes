@@ -78,6 +78,7 @@ export const arrowBeside = (
   routes: ReadonlyMap<string, { corners: readonly Point[] }>,
   id: string,
   way: Way,
+  coming: readonly string[] = [],
 ) => {
   const from = routes.get(id);
   const here = from && halfWay(from.corners);
@@ -96,7 +97,7 @@ export const arrowBeside = (
       continue;
     }
     const at = halfWay(corners);
-    if (!at) continue;
+    if (!at || coming.includes(other)) continue;
     const [ right, down ] = [ at.x - here.x, at.y - here.y ];
     if (Math.abs(right) < 1 && Math.abs(down) < 1) {
       if (isPast) next ??= other;

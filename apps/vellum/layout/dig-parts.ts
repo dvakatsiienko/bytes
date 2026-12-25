@@ -135,19 +135,19 @@ export const digParts = (
 
     return at < 0 ? undefined : ran.splice(at, 1)[ 0 ];
   };
-  // of several between the same parts each is the one with the places it names, and only then any
-  const named = new Map(
-    [ ...arrows ].map(([ id, arrow ]) => [
-      id,
-      take(
-        arrow,
-        ({ fromAt, toAt }) => fromAt === arrow.fromAt && toAt === arrow.toAt,
-      ),
-    ]),
-  );
+  // of several between the same parts each is the one it says most of, and only then any
+  const said = new Map<string, (typeof ran)[ number ]>();
+
+  for (const isSame of ALIKE)
+    for (const [ id, arrow ] of arrows) {
+      const old = said.has(id)
+        ? undefined
+        : take(arrow, (part) => isSame(part, arrow));
+      if (old) said.set(id, old);
+    }
 
   for (const [ id, arrow ] of arrows) {
-    const old = named.get(id) ?? take(arrow, () => true);
+    const old = said.get(id);
 
     // its ends stay where they were put, unless the file says otherwise
     const { fromAt, toAt } = (old?.[ 1 ] ?? {}) as Partial<Arrow>;
@@ -192,7 +192,12 @@ export const digParts = (
   if (isNew && isEmpty) {
     const best = inBestGaps(
       (gap) => ({ canvas: withNew(gap, [ MARGIN, TITLE ]) }),
-      { isOurs: (one) => !isOld(one) },
+      {
+        isOurs: (one) =>
+          one.is === 'by their places'
+            ? !before.has(sayFault(one))
+            : !isOld(one),
+      },
     );
     if ('faults' in best)
       return {
@@ -315,3 +320,14 @@ export type Dug =
       made:   readonly { id: string; name: string }[];
     }
   | { refused: string };
+
+const hasWords = (one: Arrow, other: Arrow) => one.text === other.text;
+const hasPlaces = (one: Arrow, other: Arrow) =>
+  one.fromAt === other.fromAt && one.toAt === other.toAt;
+/** how an arrow of a parts file is known among those between the same two parts, the surest first */
+const ALIKE = [
+  (one: Arrow, other: Arrow) => hasWords(one, other) && hasPlaces(one, other),
+  hasWords,
+  hasPlaces,
+  () => true,
+] as const;

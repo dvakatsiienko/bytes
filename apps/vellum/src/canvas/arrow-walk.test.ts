@@ -50,6 +50,10 @@ it.each([
   expect(arrowBeside(ROW, from, way)).toBe(to);
 });
 
+it('goes past an arrow with no number yet', () => {
+  expect(arrowBeside(ROW, 'a1', 'ArrowRight', [ 'a2' ])).toBe('a3');
+});
+
 it('goes from a part to an arrow that leaves it, else to one that comes, never to one with no number yet', () => {
   expect([ 'b2', 'b3', 'b4' ].map((id) => arrowAt(drawn, id))).toEqual([
     'a2',

@@ -429,7 +429,7 @@ export const Drawing = (props: DrawingProps) => {
       return pick(partBeside(rects, lit, way) ?? lit);
     // from an arrow to the next arrow, and there is no other way to those by keys
     if (lit !== undefined && routes.has(lit))
-      return pick(arrowBeside(routes, lit, way) ?? lit);
+      return pick(arrowBeside(routes, lit, way, coming) ?? lit);
     pick(partNear(parts, rects, middleNow()));
   };
   const pan = (way: Way) => tell({ is: 'pans', way });
@@ -774,7 +774,13 @@ export const Drawing = (props: DrawingProps) => {
     },
     is: {
       end:       hasGrips ? (ends.on ?? 'none') : undefined,
-      hasArrows: arrowOn !== undefined && !awake,
+      hasArrows: [
+        arrowOn !== undefined,
+        !awake,
+        !line,
+        // a comment stays open though its list is folded
+        talk?.openComment === undefined,
+      ].every(Boolean),
       hasPanel:  hasGrips,
       isAwake:   awake !== undefined,
       isHolding: held !== undefined || ends.held !== undefined,

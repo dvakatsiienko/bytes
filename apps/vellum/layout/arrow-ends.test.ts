@@ -184,6 +184,16 @@ it('a dig that says one of two arrows between the same parts finds it by its pla
       }).canvas,
     ),
   ).toEqual([ 'b1.right → b2.left "asks"', 'b1.top → b2 "hears"' ]);
+  // the same two said again with no places, in any order
+  expect(
+    endsIn(
+      edited(half, {
+        does: 'dig',
+        draw: 'b1 -> b2: hears\nb1 -> b2: asks',
+        part: 's1',
+      }).canvas,
+    ),
+  ).toEqual(endsIn(half));
 });
 
 it('meets the corner of a level as it is drawn: rounder once it is open', () => {
