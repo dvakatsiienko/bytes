@@ -1,0 +1,111 @@
+import { expect, it } from 'vitest';
+
+import type { Arrow, CanvasPart } from '../../wire/index.ts';
+import { heldEnd, setFor } from '@/canvas/arrow-ends.ts';
+import type { EndInHand } from '@/canvas/arrow-ends.ts';
+import { drawnWith } from '@/canvas/view.ts';
+
+const at = (
+  x: number,
+  y: number,
+  w: number,
+  h: number,
+  more: object = {},
+): CanvasPart => ({ at: [ x, y ], size: [ w, h ], text: '', ...more });
+const ARROW: Arrow = {
+  from: 'b1',
+  line: 'dashed',
+  text: 'asks',
+  to:   'b2',
+  toAt: 'left 20',
+};
+const FILE = new Map<string, CanvasPart>([
+  [ 'a1', ARROW ],
+  [ 'b1', at(0, 0, 200, 100) ],
+  [ 'b2', at(400, 0, 200, 100) ],
+  [ 'b3', at(400, 300, 200, 100) ],
+  [ 's1', at(0, 300, 200, 72, { level: true, text: 'closed' }) ],
+  [ 'b4', at(20, 40, 100, 52, { in: 's1' }) ],
+]);
+const drawn = drawnWith(FILE, new Set());
+const hold = (x: number, y: number, more: Partial<EndInHand> = {}) => {
+  const held = heldEnd(drawn, {
+    at:       { x, y },
+    end:      'to',
+    id:       'a1',
+    isSticky: false,
+    px:       1,
+    ...more,
+  });
+  if (!held) throw new Error('nothing in his hand');
+
+  return { held, set: setFor(ARROW, held) };
+};
+
+it.each([
+  [ 'along the same part', [ 600, 25 ], {}, { toAt: 'right 25' }],
+  [ 'where it was', [ 402, 20 ], {}, undefined ],
+  [ 'further inside the same part', [ 500, 50 ], {}, { toAt: null }],
+  [ 'on the edge of another', [ 450, 303 ], {}, { to: 'b3', toAt: 'top 25' }],
+  [ 'inside another', [ 500, 350 ], {}, { to: 'b3', toAt: null }],
+  [
+    'with ⇧ in the middle',
+    [ 505, 345 ],
+    { isSticky: true },
+    { to: 'b3', toAt: 'centre' },
+  ],
+  [
+    'with ⇧ near a side',
+    [ 520, 385 ],
+    { isSticky: true },
+    { to: 'b3', toAt: 'bottom 50' },
+  ],
+  [ 'on a closed level', [ 100, 299 ], {}, { to: 's1', toAt: 'top 50' }],
+  [ 'over the desk', [ 300, 200 ], {}, undefined ],
+  [ 'on its other part', [ 100, 50 ], {}, undefined ],
+] as const)('an end let go %s changes just that', (_, [ x, y ], more, set) => {
+  expect(hold(x, y, more).set).toEqual(set);
+});
+
+it('goes with his mouse, says why it goes back, and shows five points while ⇧ is down', () => {
+  const far = hold(300, 200).held;
+  expect(far.why).toContain('there is no part where you let go of it');
+  expect(far.moved.routes.get('a1')?.corners.at(-1)).toEqual({
+    x: 300,
+    y: 200.5,
+  });
+  const own = hold(100, 50).held;
+  expect(own.why).toContain('from one part to another');
+  expect(own.moved.routes.get('a1')).toEqual(drawn.routes.get('a1'));
+  const near = hold(450, 303).held;
+  expect(near.points).toEqual({ all: [], at: { x: 450, y: 300 } });
+  expect(near.moved.routes.get('a1')?.corners.at(-1)).toEqual({
+    x: 450,
+    y: 300,
+  });
+  expect(hold(450, 303, { isSticky: true }).held.points.all).toEqual([
+    { x: 500, y: 300 },
+    { x: 600, y: 350 },
+    { x: 500, y: 400 },
+    { x: 400, y: 350 },
+    { x: 500, y: 350 },
+  ]);
+});
+
+it('takes the other end alike, and nothing once the arrow is gone', () => {
+  const { held } = hold(103, 310, { end: 'from' });
+  expect(setFor(ARROW, held)).toEqual({ from: 's1', fromAt: null });
+  const without = drawnWith(
+    new Map([ ...FILE ].filter(([ id ]) => id !== 'a1')),
+    new Set(),
+  );
+  expect(
+    heldEnd(without, {
+      at:       { x: 0, y: 0 },
+      end:      'to',
+      id:       'a1',
+      isSticky: false,
+      px:       1,
+    }),
+  ).toBeUndefined();
+});

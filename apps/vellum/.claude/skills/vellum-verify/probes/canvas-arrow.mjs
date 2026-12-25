@@ -81,7 +81,7 @@ const drawn = async () => {
   const at = (one) => middle(start[ one ]);
 
   /** one arrow, by whatever `make` does, and all that is to be true of it */
-  const makes = async (name, [ from, to ], words, make) => {
+  const makes = async (name, [ from, to ], words, make, places = {}) => {
     const was = await filed();
     const [ count, { view }] = [ hisEdits(), await settled() ];
     await tap('a');
@@ -96,7 +96,12 @@ const drawn = async () => {
       more.length === 0 &&
         made?.startsWith('a') &&
         JSON.stringify(is[ made ]) ===
-          JSON.stringify({ from, ...(words && { text: words }), to }) &&
+          JSON.stringify({
+            from,
+            ...(words && { text: words }),
+            to,
+            ...places,
+          }) &&
         mid.rings.join() === `${ from },${ to }` &&
         mid.isDrawn &&
         typing.line === '' &&
@@ -133,7 +138,7 @@ const drawn = async () => {
     'a drag into the room of a section ends on the section',
     [ you, shop ],
     'in',
-    () => drag(at(you), [ left + 6, top + high - 6 ]),
+    () => drag(at(you), [ left + 12, top + high - 12 ]),
   );
   await makes(
     'a drag that let go 5 px beside the part',
@@ -144,6 +149,7 @@ const drawn = async () => {
 
       return drag(at(note), [ x + w / 2, y + h + 5 ]);
     },
+    { toAt: 'bottom 50' },
   );
   await makes('a press on each', [ cart, ok ], 'by presses', async () => {
     await hand.down(at(cart));

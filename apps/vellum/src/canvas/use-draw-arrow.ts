@@ -1,15 +1,18 @@
 import { useMemo, useState } from 'react';
 
 import type { Route } from '../../layout/index.ts';
-import type { Arrow } from '../../wire/index.ts';
 import {
   endAt,
   isEnd,
   NEAR_PX,
   NO_ARROW,
-  wayTo,
+  placeAt,
+  pointIn,
+  wayOf,
   whyNone,
 } from '@/canvas/draw-arrow.ts';
+import type { NewArrow } from '@/canvas/draw-arrow.ts';
+import type { Point } from '@/canvas/place.ts';
 import type { Stroke } from '@/canvas/use-stroke.ts';
 import type { Drawn } from '@/canvas/view.ts';
 import type { Tool } from '@/keys';
@@ -28,11 +31,15 @@ export const useDrawArrow = (given: Given) => {
   // it may be gone since, or away in a level
   const start = begun && isEnd(drawn, begun.id) ? begun : undefined;
 
-  const make = (from: string | undefined, to: string | undefined) => {
+  const make = (
+    from: string | undefined,
+    to: string | undefined,
+    places: Pick<NewArrow, 'fromAt' | 'toAt'> = {},
+  ) => {
     const why = whyNone(from, to);
     if (why) given.onNone(NO_ARROW[ why ]);
     else if (from !== undefined && to !== undefined)
-      given.onArrow({ from, to });
+      given.onArrow({ from, to, ...places });
   };
   const shown = useMemo((): DrawnArrow | undefined => {
     if (stroke?.kind === 'arrow' && stroke.to) {
@@ -40,9 +47,26 @@ export const useDrawArrow = (given: Given) => {
       if (!isEnd(drawn, from)) return undefined;
       const to = endAt(drawn, stroke.to, NEAR_PX * stroke.px, from);
 
-      return whyNone(from, to)
-        ? { ends: [ from ], way: wayTo(drawn, from, stroke.to) }
-        : { ends: [ from, to as string ], way: wayTo(drawn, from, to as string) };
+      const isNone = whyNone(from, to) !== undefined;
+      const places = placesOf(drawn, stroke, from, isNone ? undefined : to);
+
+      return {
+        ends:   isNone || to === undefined ? [ from ] : [ from, to ],
+        points: [
+          [ from, places.fromAt ] as const,
+          [ to, places.toAt ] as const,
+        ].flatMap(
+          ([ id, place ]) => (id && place && pointIn(drawn, id, place)) || [],
+        ),
+        way:
+          isNone || to === undefined
+            ? wayOf(
+                drawn,
+                { from, to: from, ...places },
+                { at: stroke.to, end: 'to' },
+              )
+            : wayOf(drawn, { from, to, ...places }),
+      };
     }
     if (!isOn || !start) return undefined;
     // he walked on since
@@ -50,13 +74,18 @@ export const useDrawArrow = (given: Given) => {
 
     return to === undefined || whyNone(start.id, to)
       ? { ends: [ start.id ] }
-      : { ends: [ start.id, to ], way: wayTo(drawn, start.id, to) };
+      : { ends: [ start.id, to ], way: wayOf(drawn, { from: start.id, to }) };
   }, [ drawn, isOn, lit, picked, start, stroke ]);
 
   return {
-    letGo: ({ part, px, to }: Stroke) => {
+    letGo: (stroke: Stroke) => {
+      const { part, px, to } = stroke;
       const one = isEnd(drawn, part) ? part : undefined;
-      if (to) return make(one, endAt(drawn, to, NEAR_PX * px, one));
+      if (to) {
+        const other = endAt(drawn, to, NEAR_PX * px, one);
+
+        return make(one, other, placesOf(drawn, stroke, one, other));
+      }
       // a press alone: the second one ends it
       if (start && !start.isPick) return make(start.id, one);
       if (one === undefined) return given.onNone(NO_ARROW.start);
@@ -72,11 +101,30 @@ export const useDrawArrow = (given: Given) => {
   };
 };
 
-export type NewArrow = Pick<Arrow, 'from' | 'to'>;
+/** an end has a place only where the drag began or is near an outline, or with ⇧ */
+const placesOf = (
+  drawn: Drawn,
+  { begun, isSticky, px, to }: Stroke,
+  from: string | undefined,
+  other: string | undefined,
+): Pick<NewArrow, 'fromAt' | 'toAt'> => {
+  const toAt =
+    to === undefined || other === undefined
+      ? undefined
+      : placeAt(drawn, other, to, NEAR_PX * px, isSticky);
+
+  return {
+    ...(from !== undefined && begun ? { fromAt: begun } : {}),
+    ...(toAt ? { toAt } : {}),
+  };
+};
+
 /** the parts it joins, and its way: none before there is one */
 export interface DrawnArrow {
-  ends: readonly string[];
-  way?: Route | undefined;
+  ends:    readonly string[];
+  /** where on them it ends, when his mouse says so */
+  points?: readonly Point[] | undefined;
+  way?:    Route | undefined;
 }
 
 interface Begun {

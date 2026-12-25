@@ -3,13 +3,13 @@ import type { PointerEvent } from 'react';
 
 import { nextId } from '../../layout/index.ts';
 import type { Highest } from '../../layout/index.ts';
-import { endAt, NEAR_PX } from '@/canvas/draw-arrow.ts';
+import { endAt, NEAR_PX, placeAt } from '@/canvas/draw-arrow.ts';
+import type { NewArrow } from '@/canvas/draw-arrow.ts';
 import { freeSpot, shapeIn } from '@/canvas/draw.ts';
 import type { NewShape, ShapeTool } from '@/canvas/draw.ts';
 import { sectionAt } from '@/canvas/hand.ts';
 import type { Parts, Point } from '@/canvas/place.ts';
 import { useDrawArrow } from '@/canvas/use-draw-arrow.ts';
-import type { NewArrow } from '@/canvas/use-draw-arrow.ts';
 import { useStroke } from '@/canvas/use-stroke.ts';
 import type { Stroke } from '@/canvas/use-stroke.ts';
 import type { Drawn } from '@/canvas/view.ts';
@@ -62,11 +62,17 @@ export const useDraw = (given: Given) => {
       tool &&
       pen.begin(event, tool, (at, px) => {
         const section = sectionAt(drawn, '', at);
+        const part =
+          tool === 'arrow' ? endAt(drawn, at, NEAR_PX * px) : undefined;
 
         return {
           corner: section === undefined ? undefined : drawn.rects.get(section),
           in:     section,
-          part:   tool === 'arrow' ? endAt(drawn, at, NEAR_PX * px) : undefined,
+          part,
+          begun:
+            part === undefined
+              ? undefined
+              : placeAt(drawn, part, at, NEAR_PX * px, event.shiftKey),
         };
       }),
     isDrawing: stroke !== undefined,

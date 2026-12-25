@@ -20,6 +20,7 @@ import {
 import type { CanvasPart, CanvasView } from '../../wire/index.ts';
 import { editDrawing } from '@/canvas/client.ts';
 import { wayBetween } from '@/canvas/draw-arrow.ts';
+import type { NewArrow } from '@/canvas/draw-arrow.ts';
 import { partsWithin, sizeOfNew } from '@/canvas/draw.ts';
 import type { NewShape, ShapeTool } from '@/canvas/draw.ts';
 import { nearGrid } from '@/canvas/hand.ts';
@@ -27,7 +28,6 @@ import type { PartDraft } from '@/canvas/part-drafts.ts';
 import type { Parts, Point } from '@/canvas/place.ts';
 import { middleOf } from '@/canvas/place.ts';
 import type { Look } from '@/canvas/typed-part';
-import type { NewArrow } from '@/canvas/use-draw-arrow.ts';
 import { useRefusedWords } from '@/canvas/use-refused-words.ts';
 import type { Writing } from '@/canvas/use-writing.ts';
 import { READABLE } from '@/canvas/view.ts';
@@ -131,12 +131,18 @@ export const usePartLine = (given: Given) => {
     if (isByKey) newRef.current = { edit, was: selected };
   };
   const saveArrow = (
-    { from, to }: NewArrow,
+    { from, fromAt, to, toAt }: NewArrow,
     text: string,
     key: string,
     isByKey: boolean,
   ) => {
-    const part = { from, to, ...(text !== '' && { text }) };
+    const part = {
+      from,
+      to,
+      ...(fromAt && { fromAt }),
+      ...(toAt && { toAt }),
+      ...(text !== '' && { text }),
+    };
     editDrawing(
       name,
       { does: 'add', kind: 'arrow', part },

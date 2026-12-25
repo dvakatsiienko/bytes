@@ -3,11 +3,13 @@ import type { MouseEvent, PointerEvent, RefObject } from 'react';
 
 import type { Side } from '../../wire/index.ts';
 import { isLevel, kindOf } from '../../wire/index.ts';
+import type { End } from '@/canvas/arrow-ends.ts';
 import { canHold } from '@/canvas/hand.ts';
 import type { Parts } from '@/canvas/place.ts';
 import { ELSEWHERE, idAt, KEYS_OF, partUnder } from '@/canvas/press.ts';
 import type { Press } from '@/canvas/press.ts';
 import type { useDraw } from '@/canvas/use-draw.ts';
+import type { useEnds } from '@/canvas/use-ends.ts';
 import { SLOP } from '@/canvas/use-hand.ts';
 import type { useHand } from '@/canvas/use-hand.ts';
 import type { Shown, ViewEvent } from '@/canvas/view.ts';
@@ -19,6 +21,7 @@ export const usePress = ({
   awake,
   closeLevel,
   deskRef,
+  ends,
   file,
   hand,
   isComing,
@@ -45,14 +48,19 @@ export const usePress = ({
       event.target instanceof Element
         ? event.target.closest<HTMLElement>('[data-size]')?.dataset.size
         : undefined;
+    const end =
+      event.target instanceof Element
+        ? event.target.closest<HTMLElement>('[data-end]')?.dataset.end
+        : undefined;
+    const isByHandle = side !== undefined || end !== undefined;
     // far out its handles lie over the parts beside it: a press alone means that one
-    const under = side && partUnder(event);
+    const under = isByHandle ? partUnder(event) : undefined;
     const isBeside =
       under &&
       (kindOf(under) === 'section'
         ? isLevel(file.get(under)) && !open.has(under)
         : kindOf(under) !== 'arrow');
-    const id = side ? (isBeside ? under : selected) : idAt(event.target);
+    const id = isByHandle ? (isBeside ? under : selected) : idAt(event.target);
     // no move tells of it
     const shown = shownNow();
     if (id !== ELSEWHERE) {
@@ -90,8 +98,9 @@ export const usePress = ({
       !event.ctrlKey &&
       !isOnFold &&
       id !== awake &&
-      (side !== undefined || canHold(file, open, id, isOnTitle || isOnEdge));
-    if (isHeld)
+      (isByHandle || canHold(file, open, id, isOnTitle || isOnEdge));
+    if (isHeld && end) ends.grip(selected ?? id, end as End, event);
+    else if (isHeld)
       hand.grip(side ? (selected ?? id) : id, event, side as Side | undefined);
     // a second finger is a pinch
     pressRef.current =
@@ -143,7 +152,9 @@ export const usePress = ({
   const handleRelease = (event: PointerEvent) => {
     const press = pressRef.current;
     pressRef.current = undefined;
-    hand.letGo({ x: event.clientX, y: event.clientY });
+    const at = { x: event.clientX, y: event.clientY };
+    hand.letGo(at);
+    ends.letGo(at);
     if (press?.isDrawing) return pen.letGo(event);
     if (!press || press.id === ELSEWHERE) return;
     const far = Math.hypot(event.clientX - press.x, event.clientY - press.y);
@@ -196,6 +207,7 @@ interface Pressing {
   awake:      string | undefined;
   closeLevel: (id: string) => Levels;
   deskRef:    RefObject<HTMLElement | null>;
+  ends:       ReturnType<typeof useEnds>;
   file:       Parts;
   hand:       ReturnType<typeof useHand>;
   isComing:   (id: string | undefined) => boolean;

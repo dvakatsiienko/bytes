@@ -1,13 +1,14 @@
 import {
   isStandingOn,
+  outlineAt,
   placeNear,
   roundnessOf,
   routesOf,
   titleOf,
 } from '../../layout/index.ts';
 import type { Route } from '../../layout/index.ts';
-import { isArrow, kindOf, tilesIn } from '../../wire/index.ts';
-import type { Arrow, EndPlace } from '../../wire/index.ts';
+import { isArrow, kindOf, readPlace, tilesIn } from '../../wire/index.ts';
+import type { Arrow, CanvasPart, EndPlace } from '../../wire/index.ts';
 import { isWithin } from '@/canvas/hand.ts';
 import type { Point } from '@/canvas/place.ts';
 import type { Drawn } from '@/canvas/view.ts';
@@ -68,6 +69,20 @@ export const placeAt = (
 
   return isSticky || far <= slack ? place : undefined;
 };
+/** where on the canvas that place is */
+export const pointIn = (
+  { parts, rects }: Drawn,
+  id: string,
+  place: EndPlace,
+): Point | undefined => {
+  const rect = rects.get(id);
+  if (!rect) return undefined;
+  const read = readPlace(place);
+
+  return read.is === 'edge'
+    ? outlineAt(rect, roundnessOf(parts, id), read)
+    : { x: rect.x + rect.w / 2, y: rect.y + rect.h / 2 };
+};
 const isNearer = (one: Found, other: Found | undefined) =>
   !other ||
   one.off < other.off ||
@@ -119,35 +134,35 @@ export const NO_ARROW = {
   start: 'an arrow begins on a part',
 } as const;
 
-/** the way to his mouse, or to the part under it: straight there, and round nothing */
-export const wayTo = (
+/** the way of an arrow, straight there and round nothing; with an end in his hand it goes to his mouse, and none is there over its own part */
+export const wayOf = (
   { parts, rects }: Drawn,
-  from: string,
-  to: Point | string,
+  arrow: Arrow,
+  mouse?: { at: Point; end: 'from' | 'to' },
 ): Route | undefined => {
-  const [ start, begins ] = [ parts.get(from), rects.get(from) ];
-  if (!start || !begins) return undefined;
-  const isFree = typeof to !== 'string';
-  if (isFree && isOver(to, begins)) return undefined;
-  const end = isFree ? MOUSE : to;
-  const ends = isFree
-    ? { at: [ to.x, to.y ] as Pair, size: [ 1, 1 ] as Pair, text: '' }
-    : parts.get(to);
-  const stops = isFree ? { h: 1, w: 1, x: to.x, y: to.y } : rects.get(to);
-  if (!ends || !stops) return undefined;
+  const few = new Map<string, CanvasPart>();
+  const fewRects = new Map<string, Rect>();
 
-  return routesOf(
-    new Map([
-      [ from, start ],
-      [ end, ends ],
-      [ NEW, { from, to: end }],
-    ]),
-    new Map([
-      [ from, begins ],
-      [ end, stops ],
-    ]),
-    true,
-  ).get(NEW);
+  for (const end of [ 'from', 'to' ] as const) {
+    if (mouse?.end === end) continue;
+    const [ part, rect ] = [ parts.get(arrow[ end ]), rects.get(arrow[ end ]) ];
+    if (!part || !rect || (mouse && isOver(mouse.at, rect))) return undefined;
+    few.set(arrow[ end ], part);
+    fewRects.set(arrow[ end ], rect);
+  }
+  if (mouse) {
+    const { x, y } = mouse.at;
+    few.set(MOUSE, { at: [ x, y ], size: [ 1, 1 ], text: '' });
+    fewRects.set(MOUSE, { h: 1, w: 1, x, y });
+  }
+  few.set(
+    NEW,
+    mouse
+      ? { ...arrow, [ mouse.end ]: MOUSE, [ `${ mouse.end }At` ]: undefined }
+      : arrow,
+  );
+
+  return routesOf(few, fewRects, true).get(NEW);
 };
 const isOver = (
   { x, y }: Point,
@@ -157,13 +172,20 @@ const isOver = (
 /** as it will run once it is in the file, as long as it has no words */
 export const wayBetween = (
   { parts, rects, seen }: Drawn,
-  ends: Pick<Arrow, 'from' | 'to'>,
+  ends: NewArrow,
 ): Route | undefined => {
   const [ from, to ] = [ seen.drawnAs(ends.from), seen.drawnAs(ends.to) ];
+  // in a closed level its own place is for when that is open
+  const arrow = {
+    from,
+    to,
+    ...(from === ends.from && ends.fromAt ? { fromAt: ends.fromAt } : {}),
+    ...(to === ends.to && ends.toAt ? { toAt: ends.toAt } : {}),
+  };
 
   return from === to || !rects.has(from) || !rects.has(to)
     ? undefined
-    : routesOf(new Map(parts).set(NEW, { from, to }), rects).get(NEW);
+    : routesOf(new Map(parts).set(NEW, arrow), rects).get(NEW);
 };
 /** no part ever has these numbers */
 const [ NEW, MOUSE ] = [ 'a0', 'b0' ];
@@ -181,4 +203,5 @@ export const isEnd = (
   return part !== undefined && !isArrow(part);
 };
 
-type Pair = [number, number];
+/** what a new arrow joins, and the places its ends have there: with none the layout picks them */
+export type NewArrow = Pick<Arrow, 'from' | 'fromAt' | 'to' | 'toAt'>;

@@ -22,10 +22,13 @@ import type {
 import {
   canvasHome,
   canvasPath,
+  isArrow,
   isLevel,
   isPlaced,
   kindOf,
 } from '../../wire/index.ts';
+import { setFor } from '@/canvas/arrow-ends.ts';
+import type { HeldEnd } from '@/canvas/arrow-ends.ts';
 import { AwakeSheet, BoardBar, sheetOf, useAwake } from '@/canvas/awake';
 import {
   idsInView,
@@ -38,6 +41,7 @@ import { editDrawing, useBoards } from '@/canvas/client.ts';
 import type { NewShape } from '@/canvas/draw.ts';
 import { DrawnArrow } from '@/canvas/drawn-arrow';
 import { DrawnShape } from '@/canvas/drawn-shape';
+import { EndGrips, EndPoints } from '@/canvas/end-grips';
 import type { Hand, Held } from '@/canvas/hand.ts';
 import { HeldPlace } from '@/canvas/held-place';
 import { keepPlace, takePlace } from '@/canvas/kept-place.ts';
@@ -81,6 +85,7 @@ import { CURSORS, SizeHandles } from '@/canvas/size-handles';
 import { TypedPart } from '@/canvas/typed-part';
 import { useDeskChanges } from '@/canvas/use-desk-changes.ts';
 import { useDraw } from '@/canvas/use-draw.ts';
+import { useEnds } from '@/canvas/use-ends.ts';
 import { useFlow } from '@/canvas/use-flow.ts';
 import { useHand } from '@/canvas/use-hand.ts';
 import { useHold } from '@/canvas/use-hold.ts';
@@ -518,6 +523,20 @@ export const Drawing = (props: DrawingProps) => {
     if (says) setNote({ of: held.id, says });
     setPut({});
   };
+  const handleEnd = (put: HeldEnd) => {
+    const { id, place, taken, why } = put;
+    const arrow = file.get(id);
+    if (!arrow || !isArrow(arrow)) return;
+    pick(id, true);
+    if (isComing(taken)) return setNote({ of: id, says: PART_NOT_SAVED });
+    const set = setFor(arrow, put);
+    if (set)
+      editDrawing(name, { does: 'change', part: id, set }, { hold: endWith() });
+    if (why) setNote({ of: id, says: why });
+    else if (set && !place) setNote({ of: id, says: 'vellum picks the place' });
+  };
+  const toCanvas = (at: Point) =>
+    flowRef.current?.screenToFlowPosition(at, { snapToGrid: false });
   const shapes = useMemo(() => shapesOf(boards, file), [ boards, file ]);
   const hand = useHand({
     drawing,
@@ -532,16 +551,17 @@ export const Drawing = (props: DrawingProps) => {
       setInHand(next);
     },
     shapes,
-    toCanvas: (at) =>
-      flowRef.current?.screenToFlowPosition(at, { snapToGrid: false }),
+    toCanvas,
   });
-  const { held, moved } = hand;
+  const { held } = hand;
+  const ends = useEnds({ drawing, drawn, onPut: handleEnd, toCanvas });
+  const moved = ends.held?.moved ?? hand.moved;
   const partLine = usePartLine({
     added:     props.added,
     drawn,
     file,
     highest:   props.given ?? {},
-    isBusy:    [ awake, held, props.onPoint, tool ].some(Boolean),
+    isBusy:    [ awake, held, ends.held, props.onPoint, tool ].some(Boolean),
     name,
     newArrow,
     onEmptied: (id, was) => removePart(id, was),
@@ -593,8 +613,7 @@ export const Drawing = (props: DrawingProps) => {
     onDrawn:  handleDrawn,
     onNone:   (why) => setNote({ says: why }),
     open,
-    toCanvas: (at) =>
-      flowRef.current?.screenToFlowPosition(at, { snapToGrid: false }),
+    toCanvas,
     tool,
   });
   const placeShape = () => {
@@ -615,8 +634,21 @@ export const Drawing = (props: DrawingProps) => {
     lit === selected &&
     !awake &&
     !picture;
-  const { endWith } = useHold(name, held?.id, (part) => {
+  /** the ends of an arrow, one of the many a closed level draws as one is in no hand */
+  const canEnd =
+    chosen !== undefined &&
+    isArrow(chosen) &&
+    lit === selected &&
+    !seen.bundles.has(selected ?? '') &&
+    !isComing(selected) &&
+    !awake &&
+    !picture;
+  const putBack = () => {
     hand.putBack();
+    ends.putBack();
+  };
+  const { endWith } = useHold(name, held?.id ?? ends.held?.id, (part) => {
+    putBack();
     setNote({ of: part, says: 'another window of yours holds it' });
   });
   /** as it is drawn, with the part he holds under his hand */
@@ -693,7 +725,7 @@ export const Drawing = (props: DrawingProps) => {
       openOver: () => lit !== undefined && openLevel(lit),
       pan,
       pointAtPicked,
-      putBack:  hand.putBack,
+      putBack,
       redo:     () => step('redo'),
       remove,
       reword:   () => reword(selected),
@@ -706,7 +738,7 @@ export const Drawing = (props: DrawingProps) => {
     },
     is: {
       isAwake:   awake !== undefined,
-      isHolding: held !== undefined,
+      isHolding: held !== undefined || ends.held !== undefined,
       picked:
         selected === undefined
           ? undefined
@@ -730,6 +762,7 @@ export const Drawing = (props: DrawingProps) => {
     awake:     awake?.id,
     closeLevel,
     deskRef,
+    ends,
     file,
     hand,
     isComing,
@@ -754,6 +787,7 @@ export const Drawing = (props: DrawingProps) => {
     if (event && (goal || shown !== 'place')) tell({ is: 'moves' });
     // what he holds or draws stays under his mouse
     hand.move();
+    ends.move();
     pen.move();
   };
   const hasLevels = useMemo(() => [ ...file.values() ].some(isLevel), [ file ]);
@@ -786,6 +820,7 @@ export const Drawing = (props: DrawingProps) => {
   // one that is carried shows none, and the one he holds goes with his hand
   const sizeRect =
     held && !held.resize ? undefined : rectsNow.get(selected ?? '');
+  const route = routesNow.get(selected ?? '');
   const barId = awake?.id ?? selected;
   const barRect = awake?.sheet ?? rectsNow.get(selected ?? '');
   const barJSX =
@@ -848,7 +883,7 @@ export const Drawing = (props: DrawingProps) => {
       data-drawing
       aria-label = { `${ name }, a drawing` }
       className = 'drawing absolute inset-0 -outline-offset-2 outline-ring not-focus-visible:outline-none focus-visible:outline-2'
-      data-in-hand = { held ? '' : undefined }
+      data-in-hand = { held || ends.held ? '' : undefined }
       data-picture = { isDrawn ? 'drawn' : undefined }
       data-pointing = { props.onPoint ? '' : undefined }
       data-stands-aside = { hold && open.size > 0 ? '' : undefined }
@@ -872,16 +907,18 @@ export const Drawing = (props: DrawingProps) => {
       } }
       onLostPointerCapture = { () => {
         hand.letGo();
+        ends.letGo();
         pen.drop();
       } }
       onMouseDownCapture = { handleMouse }
       onPointerCancel = { () => {
-        hand.putBack();
+        putBack();
         pen.drop();
       } }
       onPointerDown = { handlePress }
       onPointerMove = { (event) => {
         hand.move(event);
+        ends.move(event);
         pen.move(event);
       } }
       onPointerUp = { handleRelease }>
@@ -947,6 +984,23 @@ export const Drawing = (props: DrawingProps) => {
           !tool &&
           !writing.draft ? (
             <SizeHandles rect = { sizeRect } />
+          ) : null }
+          { canEnd &&
+          route &&
+          !line &&
+          !props.onPoint &&
+          !tool &&
+          !writing.draft ? (
+            <EndGrips corners = { route.corners } />
+          ) : null }
+          { ends.held ? (
+            <>
+              <DrawnArrow
+                arrow = {{ ends: ends.held.taken ? [ ends.held.taken ] : [] }}
+                drawn = { drawn }
+              />
+              <EndPoints points = { ends.held.points } />
+            </>
           ) : null }
           { awake ? (
             <AwakeSheet
