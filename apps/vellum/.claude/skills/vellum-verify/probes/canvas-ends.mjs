@@ -398,6 +398,48 @@ const drawn = async () => {
     sticky,
   );
   shoot('drawn');
+
+  // a px of the screen is another one by the end of the drag
+  for (let one = 0; one < 5; one += 1) {
+    await hand.key('keyDown', '-');
+    await hand.key('keyUp', '-');
+    await hand.frame();
+  }
+  const rectNow = (one) =>
+    hand.js((which) => {
+      const { height, width, x, y } = document
+        .querySelector(`.react-flow__node[data-id="${ which }"]`)
+        .getBoundingClientRect();
+
+      return [ x, y, width, height ];
+    }, one);
+  const small = (await settled()).parts;
+  const was = Object.keys(await filed());
+  await hand.key('keyDown', 'a');
+  await hand.key('keyUp', 'a');
+  await hand.frame();
+  await hand.down(middle(small[ you ]));
+  await hand.go(middle(small[ ok ]));
+
+  for (let one = 0; one < 40; one += 1) {
+    if ((await rectNow(ok))[ 3 ] > 160) break;
+    await hand.wheel(0, -20, 2);
+    await hand.frame();
+  }
+  const [ x, y, w, h ] = await rectNow(ok);
+  await hand.go([ x + 40, y + h / 2 ]);
+  await hand.up();
+  await hand.frame();
+  await hand.key('keyDown', 'Escape');
+  await hand.key('keyUp', 'Escape');
+  await settled();
+  const is = await filed();
+  const made = is[ Object.keys(is).find((one) => !was.includes(one)) ];
+  check(
+    'nearer by the end of the drag than at its start, 40 px inside a part is inside it',
+    h > 160 && made?.to === ok && made.toAt === undefined,
+    { from: small[ ok ], made, to: [ x, y, w, h ] },
+  );
 };
 
 const keys = async () => {
@@ -734,6 +776,22 @@ const kinds = async () => {
     if ((await arrowNow()).line !== line) back.push(line);
   }
   check('one ⌘Z takes back each', back.length === 0, back);
+  const single = hisEdits();
+  await hand.down((await panel()).buttons.dashed);
+  await hand.up();
+  await hand.down((await panel()).buttons.dashed, 2);
+  await hand.up(2);
+  await settled();
+  const twice = await panel();
+  const typed = await hand.js(
+    () => document.querySelector('textarea') !== null,
+  );
+  check(
+    'a double press on a kind is one edit: the panel and the grips stay, and no line opens',
+    twice?.isOn === 'dashed' && !typed && hisEdits() === single + 1,
+    { edits: hisEdits() - single, twice, typed },
+  );
+  await step();
   await press('.');
   const inside = await panel();
   await press('ArrowRight');

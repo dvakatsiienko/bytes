@@ -70,11 +70,11 @@ it.each([
   // its other part is no place for it
   [ '←', undefined ],
   [ '↓ ↑', undefined ],
-  [ '⌥↓', { toAt: 'left 28' }],
+  [ '⌥↓', { to: 'b2', toAt: 'left 28' }],
   [ '⌥↓ ⌥↑', undefined ],
-  [ '⇧⌥↓', { toAt: 'bottom 50' }],
-  [ '⇧⌥→', { toAt: 'centre' }],
-  [ '⇧⌥→ ⇧⌥→', { toAt: 'right 50' }],
+  [ '⇧⌥↓', { to: 'b2', toAt: 'bottom 50' }],
+  [ '⇧⌥→', { to: 'b2', toAt: 'centre' }],
+  [ '⇧⌥→ ⇧⌥→', { to: 'b2', toAt: 'right 50' }],
   [ '↓ ⇧⌥↓', { to: 'b3', toAt: 'bottom 50' }],
   // where vellum put it is where his next step begins
   [ '↓ ⌥→', { to: 'b3', toAt: 'left 58' }],

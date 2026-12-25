@@ -1,5 +1,5 @@
 import { isArrow, isPlaced, kindOf } from '../wire/index.ts';
-import type { CanvasPart } from '../wire/index.ts';
+import type { Arrow, CanvasPart } from '../wire/index.ts';
 import { rectsOf } from './arrows.ts';
 import type { Rect } from './arrows.ts';
 import { floorsIn, isStandingOn } from './grounds.ts';
@@ -85,6 +85,27 @@ export const sayFault = ({ is, parts }: Fault, called = (id: string) => id) => {
     'words on another':   `the words of ${ one } stand on ${ other }`,
   }[ is ];
 };
+
+/**
+ * It comes of the place a hand or an agent gave an end of the arrow. No layout can move that end, so it is named and stops nothing: neither
+ * a drawing nor a dig nor a tidy.
+ */
+export const isByPlace = (parts: Parts, { is, parts: named }: Fault) =>
+  OF_WAYS.has(is) &&
+  named.some((id) => {
+    const arrow = parts.get(id);
+
+    return arrow !== undefined && isArrow(arrow) && isGiven(arrow);
+  });
+const isGiven = ({ fromAt, toAt }: Arrow) => Boolean(fromAt ?? toAt);
+const OF_WAYS: ReadonlySet<Fault[ 'is' ]> = new Set([
+  'behind a part',
+  'by their places',
+  'on another arrow',
+  'over a title',
+  'too short',
+  'words on another',
+]);
 
 const outOfPlace = (
   parts: Parts,
@@ -173,11 +194,22 @@ const arrowFaults = (
         to &&
         (!isOn(from, to, 0) ||
           crowding(parts, arrow.from, arrow.to).length === 0);
+      // no way out of a place that the other part covers: it runs through one of the two
+      const through =
+        from && to && isGiven(arrow) && !isOn(from, to, 0)
+          ? [
+              [ arrow.from, from, pieces.slice(1) ] as const,
+              [ arrow.to, to, pieces.slice(0, -1) ] as const,
+            ].filter(([ , rect, others ]) =>
+              others.some((piece) => isOn(piece, rect, 0)),
+            )
+          : [];
 
       return [
         ...solid
           .filter(isMet)
           .map(([ part ]) => fault('behind a part', id, part)),
+        ...through.map(([ part ]) => fault('behind a part', id, part)),
         ...titles
           .filter(([ , title ]) => pieces.some((piece) => isOn(piece, title, 0)))
           .map(([ section ]) => fault('over a title', id, section)),

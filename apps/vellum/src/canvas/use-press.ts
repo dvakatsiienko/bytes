@@ -47,7 +47,7 @@ export const usePress = ({
     ends.goTo(undefined);
     const side =
       event.target instanceof Element
-        ? event.target.closest<HTMLElement>('[data-size]')?.dataset.size
+        ? event.target.closest<HTMLElement>('[data-handle]')?.dataset.handle
         : undefined;
     const end =
       event.target instanceof Element

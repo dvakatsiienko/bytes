@@ -17,6 +17,11 @@ export const useStroke = (
     lastRef.current = undefined;
     setStroke(undefined);
   };
+  const pxAt = ({ x, y }: Point) => {
+    const [ here, beside ] = [ toCanvas({ x, y }), toCanvas({ x: x + 1, y }) ];
+
+    return here && beside && beside.x - here.x;
+  };
   const strokeTo = (
     one: Stroke,
     at: Point,
@@ -24,8 +29,9 @@ export const useStroke = (
   ): Stroke => {
     const isFar = Math.hypot(at.x - one.at.x, at.y - one.at.y) >= SLOP;
 
+    // the view may be nearer by now than at the press
     return isFar || one.to
-      ? { ...one, isSticky, to: toCanvas(at) ?? one.to }
+      ? { ...one, isSticky, px: pxAt(at) ?? one.px, to: toCanvas(at) ?? one.to }
       : one;
   };
   const stickNow = useEffectEvent((isSticky: boolean) => {
@@ -62,15 +68,15 @@ export const useStroke = (
       ) => Pick<Stroke, 'begun' | 'corner' | 'in' | 'part'>,
     ) => {
       const at = pointOf(event);
-      const [ from, beside ] = [ toCanvas(at), toCanvas({ x: at.x + 1, y: at.y }) ];
-      if (from && beside)
+      const [ from, px ] = [ toCanvas(at), pxAt(at) ];
+      if (from && px)
         setStroke({
           at,
           from,
-          ...on(from, beside.x - from.x),
+          ...on(from, px),
           isSticky: event.shiftKey,
           kind,
-          px:       beside.x - from.x,
+          px,
         });
       lastRef.current = at;
     },

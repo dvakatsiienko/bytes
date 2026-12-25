@@ -112,7 +112,7 @@ export const isEndInside = (
   );
 };
 
-/** what of the arrow in the file is another one with that end; none when it is as it was */
+/** what of the arrow in the file is another one with that end; none when it is as it was. A place goes with its part always: an agent may have put the end on another one meanwhile */
 export const setFor = (
   arrow: Arrow,
   drawn: Drawn,
@@ -125,7 +125,7 @@ export const setFor = (
   if (isThere && its === place) return undefined;
 
   return {
-    ...(isThere ? {} : { [ end ]: taken }),
+    [ end ]:          taken,
     [ `${ end }At` ]: place ?? null,
   };
 };

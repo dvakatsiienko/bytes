@@ -1,7 +1,7 @@
 import { isArrow, isLevel, isPlaced, kindOf } from '../wire/index.ts';
 import type { Arrow, CanvasPart } from '../wire/index.ts';
 import { inBestGaps } from './best-gaps.ts';
-import { sayFault } from './check.ts';
+import { isByPlace, sayFault } from './check.ts';
 import type { Fault } from './check.ts';
 import { fieldsOf, isId, numbered, sayFull } from './draw-parts.ts';
 import type { Highest, Numbered } from './draw-parts.ts';
@@ -122,35 +122,13 @@ export const digParts = (
   }
 
   // one that ran that way is said anew, and a second one of the file is a second one
-  const ran = [ ...next ].filter(([ , part ]) => isArrow(part));
-
-  const take = (arrow: Arrow, isSame: (part: Arrow) => boolean) => {
-    const at = ran.findIndex(
-      ([ , part ]) =>
-        isArrow(part) &&
-        part.from === arrow.from &&
-        part.to === arrow.to &&
-        isSame(part),
-    );
-
-    return at < 0 ? undefined : ran.splice(at, 1)[ 0 ];
-  };
-  // of several between the same parts each is the one it says most of, and only then any
-  const said = new Map<string, (typeof ran)[ number ]>();
-
-  for (const isSame of ALIKE)
-    for (const [ id, arrow ] of arrows) {
-      const old = said.has(id)
-        ? undefined
-        : take(arrow, (part) => isSame(part, arrow));
-      if (old) said.set(id, old);
-    }
+  const said = sameArrows(arrows, next);
 
   for (const [ id, arrow ] of arrows) {
     const old = said.get(id);
 
     // its ends stay where they were put, unless the file says otherwise
-    const { fromAt, toAt } = (old?.[ 1 ] ?? {}) as Partial<Arrow>;
+    const { fromAt, toAt }: Partial<Arrow> = old?.[ 1 ] ?? {};
     next.set(old?.[ 0 ] ?? id, {
       ...(fromAt ? { fromAt } : {}),
       ...(toAt ? { toAt } : {}),
@@ -167,7 +145,7 @@ export const digParts = (
     lookOf(next.get(id)) !== lookOf(canvas.get(id));
   // words that are too long are this dig's when it said them
   const isOld = (one: Fault) =>
-    one.is === 'by their places' ||
+    isByPlace(next, one) ||
     (before.has(sayFault(one)) &&
       !(one.is.startsWith('word') && isSaid(one.parts[ 0 ] ?? '')));
 
@@ -194,9 +172,7 @@ export const digParts = (
       (gap) => ({ canvas: withNew(gap, [ MARGIN, TITLE ]) }),
       {
         isOurs: (one) =>
-          one.is === 'by their places'
-            ? !before.has(sayFault(one))
-            : !isOld(one),
+          isByPlace(next, one) ? !before.has(sayFault(one)) : !isOld(one),
       },
     );
     if ('faults' in best)
@@ -321,13 +297,70 @@ export type Dug =
     }
   | { refused: string };
 
-const hasWords = (one: Arrow, other: Arrow) => one.text === other.text;
-const hasPlaces = (one: Arrow, other: Arrow) =>
-  one.fromAt === other.fromAt && one.toAt === other.toAt;
-/** how an arrow of a parts file is known among those between the same two parts, the surest first */
-const ALIKE = [
-  (one: Arrow, other: Arrow) => hasWords(one, other) && hasPlaces(one, other),
-  hasWords,
-  hasPlaces,
-  () => true,
-] as const;
+/** which arrow of the drawing each one of the file is */
+const sameArrows = (
+  arrows: readonly (readonly [id: string, arrow: Arrow])[],
+  canvas: Parts,
+): ReadonlyMap<string, Named> => {
+  const endsOf = ({ from, to }: Arrow) => `${ from } ${ to }`;
+  const ran = Map.groupBy(
+    [ ...canvas ].flatMap(([ id, part ]) =>
+      isArrow(part) ? [ [ id, part ] as const ] : [],
+    ),
+    ([ , arrow ]) => endsOf(arrow),
+  );
+  const said = new Map<string, Named>();
+
+  for (const [ ends, asked ] of Map.groupBy(arrows, ([ , one ]) => endsOf(one))) {
+    const olds = ran.get(ends) ?? [];
+    const taken = new Set<string>();
+    const pairs = asked
+      .flatMap(([ id, arrow ]) =>
+        olds.map((old) => ({ alike: alikeOf(arrow, old[ 1 ]), id, old })),
+      )
+      .toSorted((one, other) => {
+        const at = one.alike.findIndex(
+          (by, index) => by !== other.alike[ index ],
+        );
+
+        return at < 0 ? 0 : (other.alike[ at ] ?? 0) - (one.alike[ at ] ?? 0);
+      });
+
+    for (const { alike, id, old } of pairs) {
+      if (said.has(id) || taken.has(old[ 0 ])) continue;
+      const [ words, noWords ] = alike;
+      // with more of them there than the file says, one in other words is a new one, and theirs stay
+      if (!words && !noWords && olds.length > asked.length) continue;
+      said.set(id, old);
+      taken.add(old[ 0 ]);
+    }
+  }
+
+  return said;
+};
+/** how sure it is that the one of the file is that one, the surest first: its words, then that no words get lost, its line, its places */
+const alikeOf = (one: Arrow, old: Arrow) =>
+  [
+    likeWords(one.text ?? '', old.text ?? ''),
+    Number(!old.text),
+    Number(one.line === old.line),
+    Number(one.fromAt === old.fromAt && one.toAt === old.toAt),
+  ] as const;
+/** 1 for the same words, 0 for others; between them the share of the letter pairs both have */
+const likeWords = (one: string, other: string) => {
+  if (one === other) return 1;
+  const [ mine, its ] = [ pairsIn(one), pairsIn(other) ];
+  const both = [ ...mine ].filter((two) => its.has(two)).length;
+  const share = (2 * both) / (mine.size + its.size || 1);
+
+  return share < ALIKE ? 0 : Math.min(share, 0.99);
+};
+const pairsIn = (text: string) =>
+  new Set(
+    Array.from(
+      text.toLowerCase().slice(1),
+      (letter, index) => `${ text.toLowerCase()[ index ] }${ letter }`,
+    ),
+  );
+const ALIKE = 0.3;
+type Named = readonly [id: string, arrow: Arrow];

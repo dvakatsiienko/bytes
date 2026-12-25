@@ -119,6 +119,12 @@ export const readPartsFile = (
       root.flow = said;
       continue;
     }
+    const apart = PLACE_APART.exec(said)?.groups;
+    if (apart)
+      return refused(
+        index,
+        `a place is one word with its part: ${ apart.end }${ apart.share }`,
+      );
     const part = PART.exec(said)?.groups;
     const kind =
       part?.kind !== undefined && Object.hasOwn(KINDS, part.kind)
@@ -240,6 +246,9 @@ const LINES = {
 const NOTE = /^(?<what>about|gone) +(?<name>[^\s:]+)(?:: *(?<words>.*))?$/u;
 const ARROW =
   /^(?<from>[^\s:]+) +(?<sign>->|\.\.>|--|<->) +(?<to>[^\s:]+?)(?:: *(?<words>.*))?$/u;
+/** `x.right 25 -> y`: as its file has it, and no word here */
+const PLACE_APART =
+  /^(?=[^:]* (?:->|\.\.>|--|<->) )[^:]*?(?<end>[^\s:]+\.(?:top|right|bottom|left)) +(?<share>\d+)[\d.,]*%?(?=[\s:]|$)/u;
 const PART =
   /^(?<kind>[a-z]+) +(?<name>[^\s:]+)(?: +(?:(?<flow>down|across)|(?<board>[^\s:]+\/[^:]+?)))?(?:: *(?<words>.*))?$/u;
 

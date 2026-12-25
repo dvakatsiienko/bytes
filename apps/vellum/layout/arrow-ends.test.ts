@@ -46,12 +46,14 @@ it('draws, keeps and prints the places of a parts file, and writes nothing where
   const read = readCanvas(textOf(canvas));
   expect(read.is === 'good' && read.canvas).toEqual(canvas);
   expect(textOf(canvas)).toContain('"fromAt":"right 25"');
+  // an older vellum has to stop at it, or it would write the places away
+  expect(textOf(canvas)).toContain('"version": 3');
   expect(textOf(drawn('box a\nbox b\na -> b'))).toMatch(
     /"a1": \{"from":"b1","to":"b2"\},[^]*"version": 1/u,
   );
 });
 
-it.each([ 'middle', 'right140', 'top07', 'centre5', '25' ])(
+it.each([ 'middle', 'right140', 'top07', 'centre5', '25', 'right12.5' ])(
   'refuses the place «%s» by its line, with the words that work',
   (place) => {
     const made = drawParts(`box a\nbox b\na.${ place } -> b`);
@@ -114,6 +116,87 @@ it('keeps the places through words, a move, a tidy and a dig, and frees one arro
     toAt: 'top 20',
   });
   expect(seenIn(join(led.canvas, {}))).not.toHaveProperty('toAt');
+});
+
+it.each([ 'a.right 25 -> b', 'b ..> a.right 25%: asks' ])(
+  'says how the place in «%s» is written',
+  (line) => {
+    expect(drawParts(`box a\nbox b\n${ line }`)).toMatchObject({
+      refused: expect.stringMatching(
+        /^line 3, .*: a place is one word with its part: a\.right25$/u,
+      ) as string,
+    });
+  },
+);
+
+it.each([
+  [ 'the one whose words it says more of', 'asks more', [ 'asks more', 'hears' ]],
+  [ 'none of two that say something else', 'pays', [ 'asks', 'hears', 'pays' ]],
+])('a dig says anew %s', (_, words, all) => {
+  const { canvas } = edited(drawn('level l: all'), {
+    does: 'dig',
+    draw: 'box a\nbox b\na -> b: asks\na -> b: hears',
+    part: 's1',
+  });
+  // his place on the first says nothing of the second
+  const placed = edited(canvas, {
+    does: 'change',
+    part: 'a91',
+    set:  { fromAt: 'right 25' },
+  }).canvas;
+  const dug = edited(placed, {
+    does: 'dig',
+    draw: `b91 -> b92: ${ words }`,
+    part: 's1',
+  }).canvas;
+  expect(
+    [ ...dug.values() ].flatMap((part) => ('from' in part ? [ part.text ] : [])),
+  ).toEqual(all);
+});
+
+it('a dig takes the arrow of its own kind first', () => {
+  const { canvas } = edited(drawn('level l: all'), {
+    does: 'dig',
+    draw: 'box a\nbox b\na -> b\na ..> b',
+    part: 's1',
+  });
+  const dug = edited(canvas, {
+    does: 'dig',
+    draw: 'b91 ..> b92: asks',
+    part: 's1',
+  }).canvas;
+  expect([ dug.get('a91'), dug.get('a92') ]).toEqual([
+    canvas.get('a91'),
+    { ...canvas.get('a92'), text: 'asks' },
+  ]);
+});
+
+it('one place an end was given stops no tidy and no drawing, and a free arrow goes round it', () => {
+  const canvas = drawn(
+    'box one\nbox two\nnext\nbox three\none -> two\nthree -> one',
+  );
+  const placed = edited(canvas, {
+    does: 'change',
+    part: 'a2',
+    set:  { toAt: 'right 50' },
+  }).canvas;
+  expect(faultsSeen(edited(placed, { does: 'tidy' }).canvas)).toEqual([]);
+
+  // no layout has room for these, so each is named and the drawing is there
+  for (const [ text, fault ] of [
+    [
+      'section s\n  box a\n  card b\n  text c\n  box d: a word of it\nb -> s.top0',
+      'a1 runs behind b1',
+    ],
+    [
+      'down\ncircle z: one\nsection s: the list\n  circle a: store\nnext\ncard b: store\nbox c: a word of it\ntext d: the list\na.bottom -> s.top25',
+      'a1 covers the title of s1',
+    ],
+  ] as const) {
+    const made = drawn(text);
+    expect(faultsSeen(made).map((one) => sayFault(one))).toContain(fault);
+    expect(() => edited(made, { does: 'tidy' })).not.toThrow();
+  }
 });
 
 it('names arrows that lie on each other from one given point, and lays them out all the same', () => {
