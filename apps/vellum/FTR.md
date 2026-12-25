@@ -354,7 +354,7 @@
   - and it stands through other words, a move, a tidy and a dig that says the arrow again, which of several is told by its words, then its line; when none of several says anything like it, it is a new one, and all of them stay; an end on another part leaves it behind, and `free a3` gives both ends back to the layout
   - and a place that is none, `b1.middle` or `b1.right140`, is refused by its line with the words that work, «b1.right 25» with how it is written, and an end dima moved meanwhile as «changed since»
   - and a drawing with no such place keeps its file byte for byte; an older vellum says of one with a place that it is newer, and never writes it
-- ⬜ an agent gives a part a colour and a size of letters
+- ✅ an agent gives a part a colour and a size of letters
   - when it writes `box list green large: its words` or `you -> list red` in a parts file, or `--colour green`, `--letters large` with `add` and `change`
   - then the file holds the two words, and the printed line says them: «green large letters»; `none` takes one off
   - and there are five colours, none, blue, green, yellow and red, for any part but a board, and three sizes, small 12, normal and large 20, for any with words of its own but a board and an arrow; another word is refused with those that work
@@ -516,7 +516,7 @@
   - and an arrow he draws takes such a place too, where the drag begins or ends near an outline, or with `⇧`; far out a small part still has an inside, where an end is free
   - and an end in a closed level stays on its part in there, with its place, till he takes it to another part; a line says so
   - and by keys `tab` goes from a picked part onto its arrow, where the arrow keys go to the next one that way, and from the picked arrow to its start, then its end, then on; there an arrow key puts it on the next part that way, `⌥` with one goes along the outline, `⌥⇧` with one to the next of the five; `⏎`, going on, back or a reload keeps it, `esc` puts it back, `⌥⌫` frees it; with the focus outside of the drawing `tab` goes through the page as ever; each time a screen reader hears which end it is, on which part and side
-- ⬜ he gives the picked part a colour, a size of letters and a look
+- ✅ he gives the picked part a colour, a size of letters and a look
   - makes: one edit by dima a press, taken back by one `⌘Z`
   - given a part is picked: a box, a circle, a text, a section, a level or an arrow
   - then a small panel stands beside it, over nothing of it, no mark and no card, in a narrow window at the lower edge; a part so near that it fills the window has none until he zooms out

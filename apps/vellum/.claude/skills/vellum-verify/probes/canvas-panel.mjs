@@ -1,15 +1,19 @@
 /**
- * What he sets on a picked part: `node canvas-panel.mjs <port> rows|worn|meanwhile [folder for pictures]`. `rows`: each kind of part has its
+ * What he sets on a picked part: `node canvas-panel.mjs <port> rows|worn|sizes|meanwhile [folder for pictures]`. `rows`: each kind of part has its
  * own rows, whole in the window and over nothing of the part and no mark, at three zooms, wide and narrow; what closes it. `worn`: each
- * choice by mouse and by keys, large letters and back with no word cut, one ⌘Z each. `meanwhile`: an agent rewords and moves
+ * choice by mouse and by keys, large letters and back with no word cut, one ⌘Z each. `sizes`: a long text, a box and a
+ * level's title to large and back, the page, the file and the command of one mind. `meanwhile`: an agent rewords and moves
  * the part, and the server dies under his press. In its own temp folder. Exit 1 on a miss.
  */
+import { spawnSync } from 'node:child_process';
+import { join } from 'node:path';
+
 import { openHandRoom, same } from './hand-room.mjs';
 
 const port = Number(process.argv[ 2 ]);
 const [ , , , part, shots ] = process.argv;
-if (!port || ![ 'meanwhile', 'rows', 'worn' ].includes(part)) {
-  console.error('canvas-panel: <port> rows|worn|meanwhile');
+if (!port || ![ 'meanwhile', 'rows', 'sizes', 'worn' ].includes(part)) {
+  console.error('canvas-panel: <port> rows|worn|sizes|meanwhile');
   process.exit(2);
 }
 const room = await openHandRoom(port, `panel-${ part }`);
@@ -17,6 +21,7 @@ const {
   ab,
   check,
   edit,
+  env,
   filed,
   hand,
   hisEdits,
@@ -290,6 +295,106 @@ const worn = async () => {
   check('and its colour is read aloud', heard.includes('green box'), heard);
 };
 
+/** whether the command calls the words of `one` cut: a part that grew may well lie on its neighbour, which it names too */
+const isCutSaid = (one) => {
+  const { status, stderr, stdout } = spawnSync(
+    'node',
+    [
+      join(import.meta.dirname, '../../../../cli/vellum.ts'),
+      'canvas',
+      'map',
+      'check',
+    ],
+    { encoding: 'utf8', env },
+  );
+  // 1 is «something reads badly»; anything else is no answer
+  if (status !== 0 && status !== 1) throw new Error(stderr);
+
+  return `${ stdout }${ stderr }`.includes(`the words of ${ one } are cut`);
+};
+
+const sizes = async () => {
+  const LONG =
+    'Every word he types is kept and reaches the agent, however long it gets. ';
+
+  for (const [ one, text ] of [
+    [ note, LONG.repeat(4).trim() ],
+    [ list, LONG.repeat(2).trim() ],
+    [ store, 'the store with all that lies in it and waits' ],
+  ])
+    await edit({ does: 'change', part: one, set: { text } });
+
+  for (const [ one, what, around ] of [
+    [ note, 'a long text', []],
+    [ list, 'a box', [ shop ]],
+    [ store, 'a level’s title', []],
+  ]) {
+    await pick(one);
+    const before = await filed();
+    // an agent's words may be longer than the part: his press mends that
+    const wasSaid = isCutSaid(one);
+    const edits = hisEdits();
+    const misses = wasSaid
+      ? []
+      : [ 'the command does not see that the words are cut' ];
+
+    for (const name of [ 'large letters', 'normal letters' ]) {
+      await pressOn((await panel()).buttons[ name ]);
+      await settled();
+      shoot(`${ one }-${ name.split(' ')[ 0 ] }`);
+      const now = await filed();
+      const cutOpen = await cut();
+      if (one === store) {
+        // its link opens it, and the file has a level closed
+        await press('x');
+        await settled();
+      }
+      const drawn = await hand.js((id) => {
+        const node = document.querySelector(
+          `.react-flow__node[data-id="${ id }"]`,
+        );
+
+        return [ node.offsetWidth, node.offsetHeight ];
+      }, one);
+      const others = same(before, now, [ one, ...around ]);
+      const cuts = [ ...cutOpen, ...(await cut()) ].filter(
+        (words) => words === now[ one ].text,
+      );
+      const isSaid = isCutSaid(one);
+      if (
+        now[ one ].at.join() !== before[ one ].at.join() ||
+        now[ one ].size.join() !== drawn.join() ||
+        cuts.length > 0 ||
+        others.length > 0 ||
+        isSaid
+      )
+        misses.push({ cuts, drawn, is: now[ one ], name, others });
+      if (
+        name === 'large letters' &&
+        now[ one ].size.join() === before[ one ].size.join()
+      )
+        misses.push({ grew: false, is: now[ one ] });
+      if (one === store) await pick(one);
+    }
+    const did = hisEdits() - edits;
+
+    for (let step = 0; step < 2; step += 1) {
+      await press('z', COMMAND);
+      await settled();
+    }
+    check(
+      `${ what } to large and back: no word cut, nothing else moved, the page as large as the file, and the command calls none cut`,
+      misses.length === 0,
+      misses,
+    );
+    check(
+      `${ what }: one ⌘Z each takes it back whole`,
+      did === 2 && JSON.stringify(await filed()) === JSON.stringify(before),
+      { did, is: (await filed())[ one ], was: before[ one ] },
+    );
+  }
+};
+
 const meanwhile = async () => {
   await pick(list);
   const { buttons } = await panel();
@@ -334,7 +439,7 @@ const meanwhile = async () => {
 };
 
 try {
-  await { meanwhile, rows, worn }[ part ]();
+  await { meanwhile, rows, sizes, worn }[ part ]();
   check(
     'nothing an agent asked for was refused',
     room.told.length === 0,
