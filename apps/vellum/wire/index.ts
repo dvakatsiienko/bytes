@@ -1,7 +1,6 @@
 export {
   EDGES,
   endWord,
-  isEndPlace,
   noPlace,
   readEndWord,
   readPlace,

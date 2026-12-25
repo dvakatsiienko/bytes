@@ -1,0 +1,216 @@
+import { useEffect, useRef } from 'react';
+import type { MouseEvent, PointerEvent, RefObject } from 'react';
+
+import type { Side } from '../../wire/index.ts';
+import { isLevel, kindOf } from '../../wire/index.ts';
+import { canHold } from '@/canvas/hand.ts';
+import type { Parts } from '@/canvas/place.ts';
+import { ELSEWHERE, idAt, KEYS_OF, partUnder } from '@/canvas/press.ts';
+import type { Press } from '@/canvas/press.ts';
+import type { useDraw } from '@/canvas/use-draw.ts';
+import { SLOP } from '@/canvas/use-hand.ts';
+import type { useHand } from '@/canvas/use-hand.ts';
+import type { Shown, ViewEvent } from '@/canvas/view.ts';
+import type { Tool } from '@/keys';
+import { leaveLine } from '@/nav';
+
+/** a press of his mouse on a drawing: what it is on as it goes down, and what it means once it comes up */
+export const usePress = ({
+  awake,
+  closeLevel,
+  deskRef,
+  file,
+  hand,
+  isComing,
+  isPicture,
+  letBoardGo,
+  open,
+  openLevel,
+  pen,
+  pick,
+  pointAt,
+  reword,
+  selected,
+  shownNow,
+  tell,
+  tool,
+}: Pressing) => {
+  const pressRef = useRef<Press>(undefined);
+  /** what the first of two quick presses was on */
+  const firstRef = useRef<string>(undefined);
+
+  // the library takes a hand that shakes by one px for a drag; its own click never comes then
+  const handlePress = (event: PointerEvent) => {
+    const side =
+      event.target instanceof Element
+        ? event.target.closest<HTMLElement>('[data-size]')?.dataset.size
+        : undefined;
+    // far out its handles lie over the parts beside it: a press alone means that one
+    const under = side && partUnder(event);
+    const isBeside =
+      under &&
+      (kindOf(under) === 'section'
+        ? isLevel(file.get(under)) && !open.has(under)
+        : kindOf(under) !== 'arrow');
+    const id = side ? (isBeside ? under : selected) : idAt(event.target);
+    // no move tells of it
+    const shown = shownNow();
+    if (id !== ELSEWHERE) {
+      tell({ is: 'presses' });
+      leaveLine();
+    }
+    const isOnFold =
+      event.target instanceof Element &&
+      event.target.closest('[data-fold]') !== null;
+    const isOnTitle =
+      event.target instanceof Element &&
+      event.target.closest('.part-section > span, .part-closed') !== null;
+    const isOnEdge =
+      event.target instanceof Element &&
+      event.target.closest('[data-edge]') !== null;
+    const isDrawing =
+      tool !== undefined &&
+      id !== ELSEWHERE &&
+      (id === undefined || id !== awake) &&
+      !isOnFold &&
+      event.pointerType !== 'touch' &&
+      event.button === 0 &&
+      event.isPrimary &&
+      !event.ctrlKey;
+    if (isDrawing) pen.begin(event);
+    const isHeld =
+      !!id &&
+      !isDrawing &&
+      !isComing(id) &&
+      !pointAt &&
+      !isPicture &&
+      // a finger pans, and ⌃ with a press is the browser's menu
+      event.pointerType !== 'touch' &&
+      event.button === 0 &&
+      !event.ctrlKey &&
+      !isOnFold &&
+      id !== awake &&
+      (side !== undefined || canHold(file, open, id, isOnTitle || isOnEdge));
+    if (isHeld)
+      hand.grip(side ? (selected ?? id) : id, event, side as Side | undefined);
+    // a second finger is a pinch
+    pressRef.current =
+      event.button === 0 && event.isPrimary
+        ? {
+            id,
+            isDrawing,
+            isHeld,
+            isOnFold,
+            isOnTitle,
+            shown,
+            x: event.clientX,
+            y: event.clientY,
+          }
+        : undefined;
+  };
+  /** the library pans with a press of the mouse and lets no words be selected: a part he takes, and a double press on words, it never hears of */
+  const handleMouse = (event: MouseEvent) => {
+    const press = pressRef.current;
+    if (!press || !(event.target instanceof Element)) return;
+    // a level the first one opened is another thing too
+    const on = `${ press.id } ${ open.has(press.id ?? '') }`;
+    if (event.detail < 2) firstRef.current = on;
+    press.isStray = event.detail > 1 && firstRef.current !== on;
+    press.isDouble = event.detail === 2 && !press.isStray;
+    press.isSelecting =
+      event.detail > 1 &&
+      !press.isStray &&
+      !press.isDrawing &&
+      !pointAt &&
+      event.target.closest('[data-words]') !== null;
+    if (press.isSelecting) hand.putBack();
+    // what is selected would be dragged along as text
+    else getSelection()?.removeAllRanges();
+    if (press.isSelecting || press.isHeld || press.isDrawing)
+      event.stopPropagation();
+  };
+  useEffect(() => {
+    const desk = deskRef.current;
+    const handleSelect = (event: Event) => {
+      const press = pressRef.current;
+      if ((press?.isHeld && !press.isSelecting) || press?.isDrawing)
+        event.preventDefault();
+    };
+    desk?.addEventListener('selectstart', handleSelect);
+
+    return () => desk?.removeEventListener('selectstart', handleSelect);
+  }, [ deskRef ]);
+  const handleRelease = (event: PointerEvent) => {
+    const press = pressRef.current;
+    pressRef.current = undefined;
+    hand.letGo({ x: event.clientX, y: event.clientY });
+    if (press?.isDrawing) return pen.letGo(event);
+    if (!press || press.id === ELSEWHERE) return;
+    const far = Math.hypot(event.clientX - press.x, event.clientY - press.y);
+    if (far >= SLOP) return;
+    tell({ is: 'clicks', shown: press.shown });
+    if (press.isStray) return;
+    if (!pointAt) {
+      if (awake !== undefined && press.id === awake) return;
+      const isWords =
+        press.id !== undefined &&
+        (KEYS_OF[ kindOf(press.id) ] === 'words' ||
+          (press.isOnTitle && open.has(press.id)) ||
+          (press.isOnTitle && !isLevel(file.get(press.id))));
+      if (press.isDouble && isWords && !press.isOnFold) {
+        getSelection()?.removeAllRanges();
+
+        return reword(press.id);
+      }
+      if (press.isOnFold && press.id !== undefined) {
+        // the level first: it is no way back to the whole while a board runs, so his pick stays
+        const left = closeLevel(press.id);
+        if (awake !== undefined) letBoardGo(left);
+
+        return;
+      }
+      if (awake !== undefined) {
+        letBoardGo();
+        // beside it is no part: he only leaves the board
+        if (press.id === undefined) return;
+      }
+      if (
+        press.id !== undefined &&
+        isLevel(file.get(press.id)) &&
+        !open.has(press.id)
+      )
+        openLevel(press.id);
+
+      return pick(press.id);
+    }
+    pointAt(press);
+  };
+
+  return { handleMouse, handlePress, handleRelease };
+};
+
+type Levels = ReadonlySet<string>;
+
+interface Pressing {
+  /** the board that runs */
+  awake:      string | undefined;
+  closeLevel: (id: string) => Levels;
+  deskRef:    RefObject<HTMLElement | null>;
+  file:       Parts;
+  hand:       ReturnType<typeof useHand>;
+  isComing:   (id: string | undefined) => boolean;
+  isPicture:  boolean;
+  letBoardGo: (levels?: Levels) => void;
+  open:       Levels;
+  openLevel:  (id: string) => void;
+  pen:        ReturnType<typeof useDraw>;
+  pick:       (id: string | undefined) => void;
+  /** the comment pointer is on: a press means a spot, and picks nothing */
+  pointAt:    ((press: NonNullable<Press>) => void) | undefined;
+  reword:     (id: string | undefined) => void;
+  selected:   string | undefined;
+  /** what he looks at, before this press */
+  shownNow:   () => Shown;
+  tell:       (event: ViewEvent) => void;
+  tool:       Tool | undefined;
+}

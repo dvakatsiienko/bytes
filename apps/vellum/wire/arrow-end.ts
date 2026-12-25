@@ -14,7 +14,7 @@ const PLACE = new RegExp(
   `^(?:centre|(?:${ EDGES.join('|') }) (?:\\d|[1-9]\\d|100))$`,
   'u',
 );
-export const isEndPlace = (text: string): text is EndPlace => PLACE.test(text);
+const isEndPlace = (text: string): text is EndPlace => PLACE.test(text);
 export const endPlace = z.custom<EndPlace>(
   (text) => typeof text === 'string' && isEndPlace(text),
   { error: 'is no place on a part: «right 25», «top 50» or «centre»' },
