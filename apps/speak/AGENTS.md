@@ -16,6 +16,7 @@ not deployed anywhere, and it carries no `vercel.json`: it talks to this mac's d
 `DESIGN.md` (impeccable `document`) is the look record — read it before changing how anything renders. both
 are impeccable's files: change them through it, never by hand.
 📌 before a design or build change, read `docs/readaloud-playbook.md`: the read-aloud practices, the bar and the voice safety rule.
+📌 before a voice or an engine is researched or proposed, read `docs/voices-tried.md`: what dima heard, his verdict, when to look again.
 
 📌 **kit**: speak's controls are `@ui/kit`'s (switch, slider, number field, popover, command, sonner, toggle group, tooltip); an icon-only control's hint is `Hint` (`src/components/Hint.tsx`), the kit's tooltip dressed as the pill's chrome, one 24 px bubble on hover and on keyboard focus, and the font is Inter, shipped with the app; its palette is `design/tokens.json`, which `src/theme.css` maps onto the kit's names (`tokens.test.ts` holds the two in step, `script/tokens-contrast.sh` checks each theme's text pairs). night is `.dark` on `<html>`, set from the system's scheme in `index.html`. an engine's mark lives in `src/marks/`, fetched by `x:art-kit`'s `logo.ts --store`; a `.test.tsx` runs in vitest's browser project, a real chrome.
 
