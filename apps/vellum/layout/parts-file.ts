@@ -119,12 +119,8 @@ export const readPartsFile = (
       root.flow = said;
       continue;
     }
-    const apart = PLACE_APART.exec(said)?.groups;
-    if (apart)
-      return refused(
-        index,
-        `a place is one word with its part: ${ apart.end }${ apart.share }`,
-      );
+    const apart = placeApart(said);
+    if (apart !== undefined) return refused(index, apart);
     const part = PART.exec(said)?.groups;
     const kind =
       part?.kind !== undefined && Object.hasOwn(KINDS, part.kind)
@@ -246,9 +242,23 @@ const LINES = {
 const NOTE = /^(?<what>about|gone) +(?<name>[^\s:]+)(?:: *(?<words>.*))?$/u;
 const ARROW =
   /^(?<from>[^\s:]+) +(?<sign>->|\.\.>|--|<->) +(?<to>[^\s:]+?)(?:: *(?<words>.*))?$/u;
-/** `x.right 25 -> y`: as its file has it, and no word here */
-const PLACE_APART =
-  /^(?=[^:]* (?:->|\.\.>|--|<->) )[^:]*?(?<end>[^\s:]+\.(?:top|right|bottom|left)) +(?<share>\d+)[\d.,]*%?(?=[\s:]|$)/u;
+/** `x.right 25 -> y`: as its file has it, and no word here; what to write for it */
+const placeApart = (line: string) => {
+  const words = line.split(':', 1).join().split(/ +/u);
+  if (!words.some((word) => Object.hasOwn(LINES, word))) return undefined;
+  const at = words.findIndex(
+    (word, index) =>
+      /\.(?:top|right|bottom|left)$/u.test(word) &&
+      /^\d[\d.,]*%?$/u.test(words[ index + 1 ] ?? ''),
+  );
+  if (at < 0) return undefined;
+  const end = `${ words[ at ] }${ Number.parseInt(words[ at + 1 ] ?? '', 10) }`;
+  const { at: place, part = '', said = '' } = readEndWord(end) ?? {};
+
+  return place
+    ? `a place is one word with its part: ${ end }`
+    : noPlace(part, said);
+};
 const PART =
   /^(?<kind>[a-z]+) +(?<name>[^\s:]+)(?: +(?:(?<flow>down|across)|(?<board>[^\s:]+\/[^:]+?)))?(?:: *(?<words>.*))?$/u;
 
