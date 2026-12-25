@@ -74,7 +74,7 @@ const rows = [
     id:  'run-skill',
   },
   {
-    gap: (app) => skillGap(app, 'verify', 'x:app-setup-essentials'),
+    gap: (app) => skillGap(app, 'verify', 'x:app-essentials-setup'),
     id:  'verify-skill',
   },
   {
