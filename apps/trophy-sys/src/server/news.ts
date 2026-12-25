@@ -1,5 +1,5 @@
 import type { GameDrift, GameTrophy, NewsFeed } from '../shared/types.ts';
-import { gamesFetch, trophiesFetch } from './psn.ts';
+import { libraryFetch, trophiesFetch } from './psn.ts';
 import { stateLoad, stateSave } from './state.ts';
 
 const SCAN_LIMIT = 15;
@@ -11,7 +11,7 @@ export const newsFetch = async ({
 }): Promise<NewsFeed> => {
   const state = await stateLoad();
   const isBaseline = Object.keys(state).length === 0;
-  const games = await gamesFetch(SCAN_LIMIT);
+  const games = (await libraryFetch()).games.slice(0, SCAN_LIMIT);
   const fresh: GameTrophy[] = [];
   const drifted: GameDrift[] = [];
 

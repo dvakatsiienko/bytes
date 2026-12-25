@@ -2,6 +2,7 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { Redis } from '@upstash/redis';
 
 import type {
+  Game,
   GrantStatus,
   NpssoStatus,
   Settings,
@@ -14,6 +15,9 @@ const STATE_KEY = 'trophy-sys:baseline';
 
 const STATS_FILE = new URL('../../.trophy-stats.json', import.meta.url);
 const STATS_KEY = 'trophy-sys:stats';
+
+const LIBRARY_FILE = new URL('../../.trophy-library.json', import.meta.url);
+const LIBRARY_KEY = 'trophy-sys:library';
 
 const HIDDEN_FILE = new URL('../../.trophy-hidden.json', import.meta.url);
 const HIDDEN_KEY = 'trophy-sys:hidden';
@@ -158,15 +162,37 @@ export const stateLoad = async (): Promise<TrophyState> =>
 export const stateSave = (state: TrophyState) =>
   storeWrite(STATE_KEY, STATE_FILE, state);
 
+/** The archive as stored: what a read serves, plus what the next refresh needs. */
+export interface StoredArchive extends TrophyArchive {
+  /**
+   * PSN's `lastPlayedAt` of each title at the moment its trophies were last read
+   * whole. A title whose stamp still matches the library is up to date; one with
+   * no stamp is still owed a read. Missing in an archive written before stamps.
+   */
+  stamps?: Record<string, string>;
+}
+
 /**
  * The trophy fan-out's output, written only by an explicit sync. Separate key
  * from the baseline: the baseline answers "what is new", this answers "what has
  * ever been earned, and when", and a snapshot must never disturb the second.
  */
-export const statsLoad = () => storeRead<TrophyArchive>(STATS_KEY, STATS_FILE);
+export const statsLoad = () => storeRead<StoredArchive>(STATS_KEY, STATS_FILE);
 
-export const statsSave = (archive: TrophyArchive) =>
+export const statsSave = (archive: StoredArchive) =>
   storeWrite(STATS_KEY, STATS_FILE, archive);
+
+/** The library as PSN last gave it whole, for the minutes it gives nothing. */
+export interface StoredLibrary {
+  games:  Game[];
+  readAt: string;
+}
+
+export const libraryLoad = () =>
+  storeRead<StoredLibrary>(LIBRARY_KEY, LIBRARY_FILE);
+
+export const librarySave = (library: StoredLibrary) =>
+  storeWrite(LIBRARY_KEY, LIBRARY_FILE, library);
 
 /**
  * The ids the owner has hidden from the public library. Its own key: a

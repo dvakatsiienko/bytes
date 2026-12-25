@@ -20,7 +20,7 @@ file's own header carries the matching rules and what each one was measured to c
 `getUserTitles` is the trophy endpoint — a title appears there only after it was launched once — so
 `purchasedFetch` reads PSN's entitlement list (`getPurchasedGames`, a persisted graphql query on
 `web.np.playstation.com/api/graphql/v1/op`, same access token, paged on `start`/`size`) and
-`gamesFetch` merges the two. 110 titles became 258. The dedupe reuses `playtime.ts`'s measured name
+`libraryFetch` merges the two. 110 titles became 258. The dedupe reuses `playtime.ts`'s measured name
 matcher on the **bare** name — never a second matcher — and `source` on `Game` says which list a row
 came from; `gameDetailFetch` answers an empty trophy set for a `psn-purchased` title rather than
 404ing.
@@ -61,7 +61,7 @@ Three paths, same JSON:
 - API running locally → `curl -s localhost:5178/api/games`
 - Anywhere → `curl -s https://trophy-sys.vercel.app/api/games`
 
-Routes: `/api/health`, `/api/profile`, `/api/games?limit=`, `/api/games/:npCommunicationId`,
+Routes: `/api/health`, `/api/profile`, `/api/games?limit=` (its `x-library-read-at` header says how old the list is), `/api/games/:npCommunicationId`,
 `/api/news`, `/api/settings`, `POST /api/snapshot`, `POST /api/client-error` (the route error
 screen reports a render error there; it only logs, so `vercel logs` is where a production one shows).
 
@@ -98,13 +98,13 @@ Vercel's git integration is off for this app (`vercel.json` `git.deploymentEnabl
 
 ## Costs to respect
 
-PSN is slow and rate-limited. `cache.ts` is a 60s TTL memo in front of every route — keep new
-routes behind it. `newsFetch` scans only `SCAN_LIMIT` (15) recent titles because each title costs
+PSN is slow and rate-limited. `cache.ts` is a 60s TTL memo in front of every PSN read — keep new
+ones behind it, and read the hidden lists and the settings fresh from the store, never through it. `newsFetch` scans only `SCAN_LIMIT` (15) recent titles because each title costs
 two PSN round-trips; the library list itself is one call regardless of limit. The `retry: 1` reason: `src/web/AGENTS.md`.
 
 ## Conventions
 
-- Naming is subject-first: `gamesFetch`, `stateLoad`, `dateFormat`, `game-list.tsx`. Never
+- Naming is subject-first: `libraryFetch`, `stateLoad`, `dateFormat`, `game-list.tsx`. Never
   `fetchGames`.
 - Web conventions (routing, theme, kit wiring, chrome): `src/web/AGENTS.md`. `components.json` and `vite.config.ts` dedupe wire the kit.
 - Server imports carry the `.ts` extension — node's native TS resolution requires it.

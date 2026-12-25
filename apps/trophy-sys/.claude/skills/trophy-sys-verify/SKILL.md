@@ -22,7 +22,7 @@ description: Verify a trophy-sys change against the running web + api pair — d
 
 ## checks — each prints a count, never a payload
 
-1. **the api is alive** — `/api/games`, `/api/profile`, `/api/stats`, `/api/settings` answer 200 (`network requests --filter /api`, never unfiltered). a 500 with `NPSSO_INVALID` on games/profile/news is the dead-token state, not your change: the header says «PSN sign-in expired» and the chart panels read «could not read the library». only dima can paste a fresh token (`trophy-sys-run` → gotchas). `/api/stats` and `/api/settings` still work then.
+1. **the api is alive** — `/api/games`, `/api/profile`, `/api/stats`, `/api/settings` answer 200 (`network requests --filter /api`, never unfiltered). a 500 with `NPSSO_INVALID` on profile/news is the dead-token state, not your change: the header says «PSN sign-in expired». games then answers the last list the store holds, and 500 only when it holds none: the chart panels read «could not read the library». only dima can paste a fresh token (`trophy-sys-run` → gotchas). `/api/stats` and `/api/settings` still work then.
 2. **the library** — `/library` lands on `/library/<id>`; the game view has 3 `.panel`s and ~280 trophy images, 0 with `naturalWidth === 0`.
 3. **the charts draw** — `/campaign` has 12 `.panel`s, `svg` count ~60 at 1280 (58 at 390), and body text holds 0 «could not read». one `TABLE` radio click turns one chart into one `main table`.
 4. **the journal** — 2 panels, 48 game links (`a[href^="/library/"]`), 0 broken images.

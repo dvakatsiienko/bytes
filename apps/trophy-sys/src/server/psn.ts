@@ -27,6 +27,12 @@ import {
   playtimeMatch,
 } from './playtime.ts';
 import { purchasedFetch, type PurchasedTitle } from './purchased.ts';
+import {
+  isAutoWriteSafe,
+  libraryLoad,
+  librarySave,
+  type StoredLibrary,
+} from './state.ts';
 
 /**
  * PSN sends these for PS5 titles that count towards a target, but psn-api's
@@ -126,18 +132,23 @@ export const unplayedBuild = (
 };
 
 /**
- * 800, not 100. The old default silently truncated: the library is 109 titles
- * and every caller taking the default saw the first 100, with nothing in the
- * response saying so.
+ * PSN's page size for this endpoint, and the whole library rather than a slice.
+ * 800, not 100: the old default silently truncated a 109-title library, with
+ * nothing in the response saying so.
  */
-export const gamesFetch = async (limit = 800): Promise<Game[]> => {
+export const LIBRARY_SIZE = 800;
+
+/** `isWhole` is false when an optional half — owned games, hours — was missing. */
+const libraryRead = async () => {
+  let isWhole = true;
   const [{ trophyTitles }, played, purchased ] = await Promise.all([
     psnCall('trophy list', 'trophyTitles', (auth) =>
-      getUserTitles(auth, 'me', { limit }),
+      getUserTitles(auth, 'me', { limit: LIBRARY_SIZE }),
     ),
     // One column of the list, so its failure costs that column and no more.
     playtimeFetch().catch((cause: unknown): PlayIndex => {
       console.error('playtime unavailable', cause);
+      isWhole = false;
 
       return { byName: new Map(), byNamePlatform: new Map() };
     }),
@@ -146,6 +157,7 @@ export const gamesFetch = async (limit = 800): Promise<Game[]> => {
     // like owning nothing extra, which is the bug this whole path exists to fix.
     purchasedFetch().catch((cause: unknown) => {
       console.error('purchased library unavailable', cause);
+      isWhole = false;
 
       return [];
     }),
@@ -173,18 +185,50 @@ export const gamesFetch = async (limit = 800): Promise<Game[]> => {
     };
   });
 
-  // `limit` binds the whole answer, not just the trophy half. `newsFetch` asks
-  // for 15 meaning "the 15 most recent titles to scan", and appending a few
-  // hundred owned titles past that would have turned its budget into the whole
-  // library.
-  return [
+  // Played titles first, newest first: `newsFetch` takes the first 15 and means
+  // the 15 most recent ones.
+  const games = [
     ...withTrophies,
     ...unplayedBuild(purchased, withTrophies, played),
-  ].slice(0, limit);
+  ];
+
+  return { games, isWhole };
 };
 
+export interface Library extends StoredLibrary {
+  /** PSN did not answer: this is the last whole list it gave, from `readAt`. */
+  isStale: boolean;
+}
+
+/**
+ * The one way to the library, shared by every route. A whole read is kept in
+ * the store, so a bad minute at PSN serves the last list instead of an error,
+ * on a cold start too. A partial read is served as it is and never kept: it
+ * would replace the hours or the owned half with nothing.
+ */
+export const libraryFetch = (): Promise<Library> =>
+  cached('library', async () => {
+    const readAt = new Date().toISOString();
+
+    try {
+      const { games, isWhole } = await libraryRead();
+      if (isWhole && isAutoWriteSafe)
+        await librarySave({ games, readAt }).catch((cause: unknown) =>
+          console.error('library not stored', cause),
+        );
+
+      return { games, isStale: false, readAt };
+    } catch (cause) {
+      const last = await libraryLoad();
+      if (!last) throw cause;
+      console.error('library unavailable, serving the last one', cause);
+
+      return { ...last, isStale: true };
+    }
+  });
+
 export const gameDetailFetch = async (gameId: string): Promise<GameDetail> => {
-  const games = await cached('games:raw:800', () => gamesFetch(800));
+  const { games } = await libraryFetch();
   const game = games.find((candidate) => candidate.id === gameId);
   if (!game) throw new Error(`unknown game ${ gameId }`);
 
