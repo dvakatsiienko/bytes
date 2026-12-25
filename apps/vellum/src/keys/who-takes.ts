@@ -213,10 +213,12 @@ const list: Taker = ({ isAgain, key }, { comments, drawing, panel }) => {
   return comments ? [ 'comments', 'step', key === 'j' ? 1 : -1 ] : undefined;
 };
 
-const drawing: Taker = ({ hasShift, isAgain, key, on }, now) => {
+const drawing: Taker = ({ hasShift, isAgain, isInDrawing, key, on }, now) => {
   if (!now.drawing) return undefined;
   if (key === 'Tab')
-    return on === 'page' &&
+    // from outside of it the first one goes into the drawing, and what he picked stays picked
+    return isInDrawing &&
+      on === 'page' &&
       !hasShift &&
       now.drawing.hasArrows &&
       !now.comments?.open &&
@@ -312,16 +314,18 @@ export type EndMove = 'alongOutline' | 'toMiddle' | 'toPart';
 type Taker = (press: Press, now: Now) => Act | 'its own' | undefined;
 
 export interface Press {
-  hasAlt:      boolean;
-  hasCommand:  boolean;
-  hasShift:    boolean;
+  hasAlt:       boolean;
+  hasCommand:   boolean;
+  hasShift:     boolean;
   /** the key is held down */
-  isAgain:     boolean;
+  isAgain:      boolean;
+  /** the drawing itself has the focus, or something in it */
+  isInDrawing?: boolean;
   /** a link's hint is open, with its whole address */
-  isUnderHint: boolean;
+  isUnderHint:  boolean;
   /** a letter is small, with Shift too */
-  key:         string;
-  on:          'button' | 'dialog' | 'line' | 'page' | 'panel';
+  key:          string;
+  on:           'button' | 'dialog' | 'line' | 'page' | 'panel';
 }
 
 /** each part of a page that takes keys: how it stands, which says whether a key is for it, and what it does with one */

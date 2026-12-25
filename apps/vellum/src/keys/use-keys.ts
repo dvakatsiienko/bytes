@@ -68,10 +68,13 @@ const nameOf = (act: Act | undefined) =>
 
 /** what a key press is, for whoever asks: the letter whatever his layout, and what had the focus */
 const pressOf = (event: KeyboardEvent): Press => ({
-  hasAlt:      event.altKey,
-  hasCommand:  event.metaKey || event.ctrlKey,
-  hasShift:    event.shiftKey,
-  isAgain:     event.repeat,
+  hasAlt:     event.altKey,
+  hasCommand: event.metaKey || event.ctrlKey,
+  hasShift:   event.shiftKey,
+  isAgain:    event.repeat,
+  isInDrawing:
+    event.target instanceof Element &&
+    event.target.closest('[data-drawing]') !== null,
   isUnderHint: document.querySelector('[data-slot=tooltip-content]') !== null,
   key:         letterOf(event),
   on:          placeOf(event.target),

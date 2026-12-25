@@ -423,6 +423,8 @@ export const Drawing = (props: DrawingProps) => {
     return { x: (w / 2 - x) / scale, y: (h / 2 - y) / scale };
   };
   const walk = (way: Way) => {
+    // the next Tab is for what he picks here, and not for the page's head
+    deskRef.current?.focus({ preventScroll: true });
     if (lit !== undefined && rects.has(lit))
       return pick(partBeside(rects, lit, way) ?? lit);
     // from an arrow to the next arrow, and there is no other way to those by keys

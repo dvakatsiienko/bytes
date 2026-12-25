@@ -413,7 +413,21 @@ const keys = async () => {
     return seen();
   };
   const [ ALT, BOTH ] = [ 1, 9 ];
+  await open();
+  await press('ArrowRight');
+
+  // up to the top row, and to its first part
+  for (const key of [ 'ArrowUp', 'ArrowUp', 'ArrowLeft', 'ArrowLeft' ])
+    await press(key);
+  await press('Tab');
+  const fresh = (await settled()).path;
+  check(
+    'on a page just opened the arrow keys pick a part, and Tab goes onto its arrow',
+    fresh.startsWith('/a'),
+    fresh,
+  );
   await open(`/${ list }`);
+  await hand.js(() => document.querySelector('[data-drawing]').focus());
   const onArrow = await press('Tab');
   await settled();
   const arrowPath = (await settled()).path;

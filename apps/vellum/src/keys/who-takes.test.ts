@@ -139,33 +139,6 @@ const STATES: Record<
     picked('words'),
     { ...CHANGES, Enter: 'drawing.reword()', '⌥Enter': 'drawing.reword()' },
   ],
-  'a part with an arrow on it': [
-    {
-      ...NOTHING,
-      drawing: { ...picked('words').drawing, hasArrows: true },
-    } as Now,
-    {
-      ...CHANGES,
-      Enter:    'drawing.reword()',
-      Tab:      'drawing.goToArrow()',
-      '⌥Enter': 'drawing.reword()',
-    },
-  ],
-  'the same with a comment on it open': [
-    {
-      ...NOTHING,
-      comments: { open: 'says' },
-      drawing:  { ...picked('words').drawing, hasArrows: true },
-    } as Now,
-    {
-      ...CHANGES,
-      '⇧a':      'comments.replay()',
-      '⇧r':      'comments.resolve()',
-      '⌥Enter':  'drawing.reword()',
-      Backspace: '·',
-      Enter:     'comments.write()',
-    },
-  ],
   'an arrow with its two grips': [
     onEnd('none'),
     {
@@ -415,6 +388,23 @@ describe('who has which key on a drawing', () => {
       t:      '·',
       v:      '·',
     });
+  });
+
+  it('Tab goes from the picked part onto its arrow, once the focus is in the drawing and nothing else is open', () => {
+    const drawing = { ...picked('words').drawing, hasArrows: true };
+    const tab = (more: object, isInDrawing = true) =>
+      says({ ...pressOf('Tab'), isInDrawing }, {
+        ...NOTHING,
+        drawing,
+        ...more,
+      } as Now);
+    expect(tab({})).toBe('drawing.goToArrow()');
+    expect([
+      tab({}, false),
+      tab({ comments: { open: 'says' } }),
+      tab({ drawing: { ...drawing, hasArrows: false } }),
+      tab({ pointer: { isOn: true } }),
+    ]).toEqual([ '·', '·', '·', '·' ]);
   });
 
   it('Esc puts a link’s hint away, and nothing under it', () => {
