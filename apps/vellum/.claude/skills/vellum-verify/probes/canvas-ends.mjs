@@ -1,15 +1,16 @@
 /**
- * The ends of an arrow in his hand: `node canvas-ends.mjs <port> places|others|drawn [folder for pictures]`. `places`: each kind of
+ * The ends of an arrow in his hand: `node canvas-ends.mjs <port> places|others|drawn|keys [folder for pictures]`. `places`: each kind of
  * part, ten places round it, and what a move, a size and a reload make of them. `others`: to another part, ⇧, over the desk, back,
- * free, and a part deleted under his hand. `drawn`: a new arrow has a place only near an outline or with ⇧. In its own temp folder.
+ * free, and a part deleted under his hand. `drawn`: a new arrow has a place only near an outline or with ⇧. `keys`: all of
+ * it with no mouse, and what a screen reader hears. In its own temp folder.
  * Exit 1 on a miss.
  */
 import { middle, openHandRoom } from './hand-room.mjs';
 
 const port = Number(process.argv[ 2 ]);
 const [ , , , part, shots ] = process.argv;
-if (!port || ![ 'drawn', 'others', 'places' ].includes(part)) {
-  console.error('canvas-ends: <port> places|others|drawn');
+if (!port || ![ 'drawn', 'keys', 'others', 'places' ].includes(part)) {
+  console.error('canvas-ends: <port> places|others|drawn|keys');
   process.exit(2);
 }
 const room = await openHandRoom(port, `ends-${ part }`);
@@ -59,6 +60,8 @@ const seen = () =>
         at:    middleOf(one),
         taken: one.dataset.endPoint === 'taken',
       })),
+      heard: document.querySelector('.drawing > [aria-live]').innerText,
+      isOn:  document.querySelector('[data-end][data-on]')?.dataset.end,
       rings: [ ...document.querySelectorAll('[data-arrow-end]') ].map(
         (one) => one.dataset.arrowEnd,
       ),
@@ -380,8 +383,117 @@ const drawn = async () => {
   shoot('drawn');
 };
 
+const keys = async () => {
+  await open(`/${ arrow }`);
+  const was = await arrowNow();
+  const edits = hisEdits();
+  const press = async (key, modifiers = 0, times = 1) => {
+    for (let one = 0; one < times; one += 1)
+      await hand.key('keyDown', key, modifiers, { autoRepeat: one > 0 });
+    await hand.key('keyUp', key, modifiers);
+    await hand.frame();
+
+    return seen();
+  };
+  const [ ALT, BOTH ] = [ 1, 9 ];
+  const start = await press('Tab');
+  const end = await press('Tab');
+  check(
+    'Tab goes from the picked arrow to its start, then to its end, and each says its part and side',
+    start.isOn === 'from' &&
+      start.heard.startsWith(`start of ${ arrow }, on ${ you }`) &&
+      end.isOn === 'to' &&
+      end.heard.startsWith(`end of ${ arrow }, on ${ list }`) &&
+      [ start, end ].every(({ heard }) => / side/u.test(heard)),
+    { end, start },
+  );
+  shoot('key-on');
+  // from its top over its centre
+  await press('ArrowDown', BOTH);
+  const under = await press('ArrowDown', BOTH);
+  const sent = hisEdits();
+  await press('Enter');
+  await settled();
+  const kept = await seen();
+  check(
+    '⌥⇧ and an arrow key shows the five and takes the one that way; nothing is sent until Enter, which stays on the end',
+    under.points.length === 5 &&
+      under.heard.includes('the middle of its bottom side. enter keeps it') &&
+      sent === edits &&
+      (await arrowNow()).toAt === 'bottom 50' &&
+      hisEdits() === edits + 1 &&
+      kept.isOn === 'to' &&
+      kept.heard.endsWith('the middle of its bottom side'),
+    { is: await arrowNow(), kept, under },
+  );
+  await press('ArrowRight', ALT, 5);
+  await press('Enter');
+  await settled();
+  const along = await arrowNow();
+  check(
+    '⌥ and a held arrow key goes along the outline, as one edit',
+    along.toAt?.startsWith('bottom ') &&
+      Number(along.toAt.split(' ')[ 1 ]) > 55 &&
+      hisEdits() === edits + 2,
+    along,
+  );
+  const other = await press('ArrowUp');
+  shoot('key-part');
+  const back = await press('Escape');
+  check(
+    'an arrow key alone puts it on another part, ringed and told; Esc puts it back and sends nothing',
+    other.rings.length === 1 &&
+      other.rings[ 0 ] !== list &&
+      other.heard.includes(`on ${ other.rings[ 0 ] }`) &&
+      back.rings.length === 0 &&
+      back.isOn === 'to' &&
+      JSON.stringify(await arrowNow()) === JSON.stringify(along) &&
+      hisEdits() === edits + 2,
+    { back, other },
+  );
+  const free = await press('Backspace', ALT);
+  await settled();
+  check(
+    '⌥⌫ frees it, and it says so',
+    (await arrowNow()).toAt === undefined &&
+      free.says.includes('vellum picks the place'),
+    { free, is: await arrowNow() },
+  );
+
+  for (let one = 0; one < 3; one += 1) await step();
+  check(
+    'one ⌘Z takes back each',
+    JSON.stringify(await arrowNow()) === JSON.stringify(was),
+    await arrowNow(),
+  );
+  // Tab away keeps what he made of it, as a line keeps its words
+  await press('Tab', 8);
+  await press('ArrowRight', BOTH);
+  const left = await press('Tab', 8);
+  await settled();
+  check(
+    'led off an end by Tab it stays where his keys brought it, and the arrow is picked still',
+    (await arrowNow()).fromAt === 'right 50' &&
+      left.isOn === undefined &&
+      left.heard.includes(`arrow from ${ you }`) &&
+      (await settled()).path === `/${ arrow }`,
+    { is: await arrowNow(), left },
+  );
+  await press('Tab');
+  await press('Tab');
+  const past = await press('Tab');
+  const focus = await hand.js(
+    () => document.activeElement?.matches('[data-drawing], body') === false,
+  );
+  check(
+    'a third Tab goes on past the ends, to what comes next on the page',
+    past.isOn === undefined && focus,
+    { focus, past },
+  );
+};
+
 try {
-  await { drawn, others, places }[ part ]();
+  await { drawn, keys, others, places }[ part ]();
   check(
     'nothing an agent asked for was refused',
     room.told.length === 0,

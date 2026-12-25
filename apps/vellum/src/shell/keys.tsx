@@ -185,6 +185,15 @@ const CanvasKeys = () => {
         one of its eight handles, with <Kbd>shift</Kbd> it keeps its shape
       </dd>
       <dt>
+        <Kbd>tab</Kbd>
+      </dt>
+      <dd>
+        onto the start of a picked arrow, then its end: the arrow keys put it on
+        another part, with <Kbd>⌥</Kbd> along this one, with <Kbd>⌥</Kbd>{ ' ' }
+        <Kbd>shift</Kbd> on its middles; <Kbd>enter</Kbd> keeps it, <Kbd>⌥</Kbd>{ ' ' }
+        <Kbd>⌫</Kbd> lets vellum pick
+      </dd>
+      <dt>
         <Kbd>⌫</Kbd>
       </dt>
       <dd>delete the picked part</dd>

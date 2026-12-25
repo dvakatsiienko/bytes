@@ -5,7 +5,11 @@ import type { End, HeldEnd } from '@/canvas/arrow-ends.ts';
 import type { Point } from '@/canvas/place.ts';
 
 /** what he takes the picked arrow by, one at each end: as large on screen at every zoom, and none for a finger, which moves the drawing */
-export const EndGrips = (props: { corners: readonly Point[] }) => {
+export const EndGrips = (props: {
+  corners: readonly Point[];
+  /** the one his keys are on */
+  on:      End | undefined;
+}) => {
   const zoom = useViewportStore(({ transform }) => transform[ 2 ]);
   const [ from, to ] = [ props.corners.at(0), props.corners.at(-1) ];
   if (!from || !to) return null;
@@ -14,8 +18,9 @@ export const EndGrips = (props: { corners: readonly Point[] }) => {
       <span
         key = { end }
         aria-hidden
-        className = 'pointer-events-auto absolute -mt-3 -ml-3 grid size-6 cursor-grab place-items-center after:size-3 after:rounded-full after:border-2 after:border-primary after:bg-background hover:after:bg-primary pointer-coarse:hidden'
+        className = 'pointer-events-auto absolute -mt-3 -ml-3 grid size-6 cursor-grab place-items-center rounded-full outline-ring after:size-3 after:rounded-full after:border-2 after:border-primary after:bg-background hover:after:bg-primary data-on:outline-2 data-on:after:bg-primary pointer-coarse:not-data-on:hidden'
         data-end = { end }
+        data-on = { end === props.on ? '' : undefined }
         title = 'drag: along the part, or to another one. ⇧ keeps to its middles'
         style = {{
           transform: `translate(${ at.x }px, ${ at.y }px) scale(${ 1 / zoom })`,

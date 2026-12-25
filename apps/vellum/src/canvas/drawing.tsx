@@ -554,7 +554,22 @@ export const Drawing = (props: DrawingProps) => {
     toCanvas,
   });
   const { held } = hand;
-  const ends = useEnds({ drawing, drawn, onPut: handleEnd, toCanvas });
+  const chosen = selected === undefined ? undefined : file.get(selected);
+  /** the ends of an arrow, one of the many a closed level draws as one is in no hand */
+  const hasGrips =
+    chosen !== undefined &&
+    isArrow(chosen) &&
+    lit === selected &&
+    !seen.bundles.has(selected ?? '') &&
+    !isComing(selected) &&
+    ![ awake, picture, line, props.onPoint, tool, writing.draft ].some(Boolean);
+  const ends = useEnds({
+    drawing,
+    drawn,
+    onPut:  handleEnd,
+    picked: hasGrips ? selected : undefined,
+    toCanvas,
+  });
   const moved = ends.held?.moved ?? hand.moved;
   const partLine = usePartLine({
     added:     props.added,
@@ -626,21 +641,11 @@ export const Drawing = (props: DrawingProps) => {
         y: -view.y / view.scale,
       });
   };
-  const chosen = selected === undefined ? undefined : file.get(selected);
   /** a level is as large as its title closed, and as what it holds open */
   const canSize =
     isPlaced(chosen) &&
     !isLevel(chosen) &&
     lit === selected &&
-    !awake &&
-    !picture;
-  /** the ends of an arrow, one of the many a closed level draws as one is in no hand */
-  const canEnd =
-    chosen !== undefined &&
-    isArrow(chosen) &&
-    lit === selected &&
-    !seen.bundles.has(selected ?? '') &&
-    !isComing(selected) &&
     !awake &&
     !picture;
   const putBack = () => {
@@ -718,25 +723,37 @@ export const Drawing = (props: DrawingProps) => {
     does: {
       closeAll,
       closeOne,
-      fit:      () => tell({ is: 'fits' }),
+      fit:     () => tell({ is: 'fits' }),
+      freeEnd: ends.free,
       goIn,
+      goToEnd: (end) => {
+        deskRef.current?.focus({ preventScroll: true });
+        ends.goTo(end === 'none' ? undefined : end);
+      },
       letBoardGo,
+      moveEnd:  ends.moveBy,
       nudge,
       openOver: () => lit !== undefined && openLevel(lit),
       pan,
       pointAtPicked,
       putBack,
-      redo:     () => step('redo'),
+      putEnd:   () => {
+        ends.goTo(ends.on);
+        putRef.current = selected;
+        setPut({});
+      },
+      redo:   () => step('redo'),
       remove,
-      reword:   () => reword(selected),
+      reword: () => reword(selected),
       stepOut,
       stretch,
-      undo:     () => step('undo'),
-      wake:     () => selected !== undefined && wakeBoard(selected),
+      undo:   () => step('undo'),
+      wake:   () => selected !== undefined && wakeBoard(selected),
       walk,
       zoom,
     },
     is: {
+      end:       hasGrips ? (ends.on ?? 'none') : undefined,
       isAwake:   awake !== undefined,
       isHolding: held !== undefined || ends.held !== undefined,
       picked:
@@ -895,6 +912,9 @@ export const Drawing = (props: DrawingProps) => {
         held?.resize &&
         ({ '--in-hand': CURSORS[ held.resize.side ] } as CSSProperties)
       }
+      onBlur = { (event) => {
+        if (event.target === event.currentTarget) ends.goTo(undefined);
+      } }
       // Tab leads to the part that is read first
       onKeyUp = { (event) => {
         if (event.key !== 'Tab' || event.target !== event.currentTarget) return;
@@ -985,13 +1005,8 @@ export const Drawing = (props: DrawingProps) => {
           !writing.draft ? (
             <SizeHandles rect = { sizeRect } />
           ) : null }
-          { canEnd &&
-          route &&
-          !line &&
-          !props.onPoint &&
-          !tool &&
-          !writing.draft ? (
-            <EndGrips corners = { route.corners } />
+          { hasGrips && route ? (
+            <EndGrips corners = { route.corners } on = { ends.on } />
           ) : null }
           { ends.held ? (
             <>
@@ -1057,7 +1072,7 @@ export const Drawing = (props: DrawingProps) => {
           ? `${ awake.title } is awake, Esc lets it go`
           : lit === undefined
             ? ''
-            : nameOf(parts, lit) }
+            : (ends.says ?? nameOf(parts, lit)) }
       </p>
     </section>
   );

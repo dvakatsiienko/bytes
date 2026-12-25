@@ -498,6 +498,7 @@
   - and with `⇧` held it keeps to the nearest of five, shown as dots: the middle of each side and the part's own
   - and let go further inside a part the end is free: vellum picks the place, and a line says so; over the desk or on the arrow's other part it goes back, and a line says why
   - and an arrow he draws takes such a place too, where the drag begins or ends near an outline, or with `⇧`
+  - and by keys `tab` goes from the picked arrow to its start, then its end, then on; there an arrow key puts it on the next part that way, `⌥` with one goes along the outline, `⌥⇧` with one to the next of the five; `⏎` or going on keeps it, `esc` puts it back, `⌥⌫` frees it; each time a screen reader hears which end it is, on which part and side
 - ✅ he types words in a part
   - makes: one edit by dima a line he leaves with other words, the part as large as they need
   - given a drawing open

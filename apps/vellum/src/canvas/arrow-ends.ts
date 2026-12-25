@@ -20,7 +20,7 @@ export const heldEnd = (
   drawn: Drawn,
   { at, end, id, isSticky, px }: EndInHand,
 ): HeldEnd | undefined => {
-  const { parts, rects, routes } = drawn;
+  const { parts, routes } = drawn;
   const arrow = parts.get(id);
   const route = routes.get(id);
   if (!arrow || !isArrow(arrow) || !route) return undefined;
@@ -32,10 +32,8 @@ export const heldEnd = (
     taken === undefined
       ? undefined
       : placeAt(drawn, taken, at, NEAR_PX * px, isSticky);
-  const way =
-    taken === undefined
-      ? wayOf(drawn, arrow, { at, end })
-      : wayOf(drawn, endedOn(arrow, end, taken, place));
+  if (taken !== undefined)
+    return heldAt(drawn, arrow, { end, id, isSticky, place, taken });
 
   return {
     end,
@@ -43,22 +41,51 @@ export const heldEnd = (
     moved: {
       rects:  new Map(),
       // over its other part there is no way to show, and it stays as it was
-      routes: new Map([[ id, way ?? route ]]),
+      routes: new Map([[ id, wayOf(drawn, arrow, { at, end }) ?? route ]]),
+    },
+    place:  undefined,
+    points: { all: [], at: undefined },
+    rect:   undefined,
+    taken,
+    why:    why && `back where it was: ${ NO_ARROW[ why ].replace('no arrow: ', '') }`,
+  };
+};
+
+/** that end on this part, wherever his mouse or his keys say */
+export const heldAt = (
+  drawn: Drawn,
+  arrow: Arrow,
+  {
+    end,
+    id,
+    isSticky,
+    place,
+    taken,
+  }: Pick<HeldEnd, 'end' | 'id' | 'place'> & {
+    isSticky: boolean;
+    taken:    string;
+  },
+): HeldEnd => {
+  const way =
+    wayOf(drawn, endedOn(arrow, end, taken, place)) ?? drawn.routes.get(id);
+
+  return {
+    end,
+    id,
+    moved: {
+      rects:  new Map(),
+      routes: new Map(way ? [[ id, way ]] : []),
     },
     place,
     points: {
-      at:
-        taken === undefined || place === undefined
-          ? undefined
-          : pointIn(drawn, taken, place),
-      all:
-        isSticky && taken !== undefined
-          ? STICKY.flatMap((one) => pointIn(drawn, taken, one) ?? [])
-          : [],
+      all: isSticky
+        ? STICKY.flatMap((one) => pointIn(drawn, taken, one) ?? [])
+        : [],
+      at: place && pointIn(drawn, taken, place),
     },
-    rect: taken === undefined ? undefined : rects.get(taken),
+    rect: drawn.rects.get(taken),
     taken,
-    why:  why && `back where it was: ${ NO_ARROW[ why ].replace('no arrow: ', '') }`,
+    why:  undefined,
   };
 };
 

@@ -55,6 +55,41 @@ const command: Taker = (press, now) => {
   return hasAlt || hasCommand ? 'its own' : undefined;
 };
 
+/** he is on an end of the picked arrow: the arrow keys move that, and Tab goes from the one to the other and on */
+const arrowEnd: Taker = (press, { drawing: canvas }) => {
+  const { hasAlt, hasCommand, hasShift, isAgain, key, on } = press;
+  if (!canvas?.end || on !== 'page' || hasCommand) return undefined;
+  const { end, isHolding } = canvas;
+  if (key === 'Tab') {
+    // his mouse has one, and there is no way from it
+    if (hasAlt || (end === 'none' && (hasShift || isHolding))) return undefined;
+    const next = hasShift ? BEFORE[ end ] : AFTER[ end ];
+
+    return next ? [ 'drawing', 'goToEnd', next ] : 'its own';
+  }
+  if (end === 'none') return undefined;
+  if (isWay(key))
+    return hasAlt
+      ? [ 'drawing', 'moveEnd', hasShift ? 'toMiddle' : 'alongOutline', key ]
+      : hasShift
+        ? undefined
+        : [ 'drawing', 'moveEnd', 'toPart', key ];
+
+  switch (key) {
+    case 'Backspace':
+    case 'Delete':
+      return hasAlt && !isAgain ? [ 'drawing', 'freeEnd' ] : 'its own';
+    case 'Enter':
+      return hasAlt ? undefined : isAgain ? 'its own' : [ 'drawing', 'putEnd' ];
+    case 'Escape':
+      return isHolding ? undefined : [ 'drawing', 'goToEnd', 'none' ];
+    default:
+      return undefined;
+  }
+};
+const AFTER = { from: 'to', none: 'from', to: undefined } as const;
+const BEFORE = { from: 'none', none: undefined, to: 'from' } as const;
+
 /** a part is in his hand: Esc puts it back, the view goes on moving, and nothing else is to change under it */
 const holding: Taker = (press, now) => {
   if (!now.drawing?.isHolding) return undefined;
@@ -221,6 +256,7 @@ const TAKERS: readonly Taker[] = [
   dialog,
   hint,
   shownKeys,
+  arrowEnd,
   holding,
   shape,
   line,
@@ -242,6 +278,9 @@ const isWay = (key: string): key is Way =>
   key === 'ArrowLeft' ||
   key === 'ArrowRight' ||
   key === 'ArrowUp';
+
+/** what an arrow key does to an end: another part, a step along the outline, or the next of the five points */
+export type EndMove = 'alongOutline' | 'toMiddle' | 'toPart';
 
 type Taker = (press: Press, now: Now) => Act | 'its own' | undefined;
 
@@ -277,8 +316,13 @@ export interface KeyParts {
       closeAll:      () => void;
       closeOne:      () => void;
       fit:           () => void;
+      /** the layout picks that place again */
+      freeEnd:       () => void;
       goIn:          () => void;
+      /** onto a grip of the picked arrow, or back to the arrow */
+      goToEnd:       (end: 'from' | 'none' | 'to') => void;
       letBoardGo:    () => void;
+      moveEnd:       (does: EndMove, way: Way) => void;
       /** the picked part, one step of the grid that way */
       nudge:         (way: Way) => void;
       openOver:      () => void;
@@ -286,6 +330,8 @@ export interface KeyParts {
       pointAtPicked: () => void;
       /** the part in his hand is where it was */
       putBack:       () => void;
+      /** the end stays where his keys brought it */
+      putEnd:        () => void;
       redo:          () => void;
       /** the picked part goes, with all that is in it */
       remove:        () => void;
@@ -301,6 +347,8 @@ export interface KeyParts {
       zoom:          (isIn: boolean) => void;
     };
     is: {
+      /** which end of the picked arrow he is on by keys; none at all when it has no grips now */
+      end?:      'from' | 'none' | 'to' | undefined;
       isAwake:   boolean;
       /** he holds a part */
       isHolding: boolean;

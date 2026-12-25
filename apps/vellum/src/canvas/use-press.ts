@@ -44,6 +44,7 @@ export const usePress = ({
 
   // the library takes a hand that shakes by one px for a drag; its own click never comes then
   const handlePress = (event: PointerEvent) => {
+    ends.goTo(undefined);
     const side =
       event.target instanceof Element
         ? event.target.closest<HTMLElement>('[data-size]')?.dataset.size
