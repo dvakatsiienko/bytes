@@ -125,7 +125,7 @@ export const digParts = (
     // a line with its name alone says nothing new of it, nor does one with its own words; another look or size gives the same words other letters
     const isSaidAnew =
       said.text !== part.text || facesIn(said) !== facesIn(part);
-    // a size that was given, or that its same words had, only grows
+    // a size that was given only grows; the one its same words had does too, till a tidy sizes a part nobody holds anew
     const grown =
       pin === true || said.text === part.text
         ? larger(
@@ -321,13 +321,13 @@ const boardWith = (
   said: Parameters<typeof boardHigh>[ 0 ],
   [ w ]: Pair,
   shapes: Shapes,
-): Pair | undefined => {
+): Pair => {
   const shape = shapes.get(said.board ?? '');
-  const high = shape
-    ? boardHigh(said, w, shape)
-    : heightFor('board', said, w).high;
+  const page = shape ? onGrid((w * shape[ 1 ]) / shape[ 0 ]) : 0;
+  const high = shape && boardHigh(said, w, shape);
 
-  return high === undefined ? undefined : [ w, high ];
+  // more lines than a new one may have still stand over its page
+  return [ w, high ?? heightFor('board', said, w).high + page ];
 };
 /** in which letters its words stand */
 const facesIn = (part: object | undefined) =>
@@ -430,9 +430,10 @@ const sameArrows = (
             old,
             // the surest first
             rank:
-              8 * Number(hasWords) +
-              4 * Number(isPlaced) +
-              2 * Number(one.colour === old[ 1 ].colour) +
+              16 * Number(hasWords) +
+              8 * Number(isPlaced) +
+              4 * Number(one.colour === old[ 1 ].colour) +
+              2 * Number(!hasOtherColour(one, old[ 1 ])) +
               Number(one.line === old[ 1 ].line),
           };
         });

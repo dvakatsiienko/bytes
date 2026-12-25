@@ -236,6 +236,68 @@ const around = async () => {
       seen.every(({ hasCard, isOver }) => hasCard && isOver.length === 0),
     cards.map(({ hasCard, isOver }) => ({ hasCard, isOver })),
   );
+  ab('set', 'viewport', '667', '375');
+  await pick(ok);
+  const low = await panel();
+  check(
+    'in a window too low for both it is not on the card',
+    (await hasCard()) && (low === undefined || low.isOver.length === 0),
+    low,
+  );
+
+  // a long arrow straight down, in the middle of a phone
+  for (const [ y, text ] of [
+    [ 0, 'the upper end' ],
+    [ 900, 'the lower end' ],
+  ])
+    await edit({
+      does: 'add',
+      kind: 'box',
+      part: { at: [ 5000, y ], size: [ 160, 60 ], text },
+    });
+  const ended = await filed();
+  const [ upper, lower ] = [ 'the upper end', 'the lower end' ].map(
+    (words) => Object.entries(ended).find(([ , { text }]) => text === words)[ 0 ],
+  );
+  await edit({
+    does: 'add',
+    kind: 'arrow',
+    part: { from: upper, to: lower },
+  });
+  const [ long ] = Object.entries(await filed()).find(
+    ([ , { from }]) => from === upper,
+  );
+  ab('set', 'viewport', '390', '844');
+  await pick(long);
+  await hand.go([ 40, 300 ], 1);
+  const lines = [];
+
+  for (let step = 0; step < 14; step += 1) {
+    lines.push(
+      await hand.js(() => {
+        const box = document
+          .querySelector('[data-panel]')
+          ?.getBoundingClientRect();
+        const line = document
+          .querySelector('.arrow-selected')
+          .getBoundingClientRect();
+
+        return box
+          ? box.left < line.right &&
+              box.right > line.left &&
+              box.top < line.bottom &&
+              box.bottom > line.top
+          : undefined;
+      }),
+    );
+    await hand.wheel(0, step < 5 ? -20 : 40, 2);
+    await settled();
+  }
+  check(
+    'on a phone it never lies on its own arrow, and is there once the arrow is short enough',
+    lines.includes(false) && !lines.includes(true),
+    lines,
+  );
   ab('set', 'viewport', '1440', '900');
   await pick(arrow);
   await hand.go([ 720, 450 ], 1);
@@ -253,6 +315,21 @@ const around = async () => {
     far,
   );
   await pick(list);
+  await hand.go([ 40, 450 ], 1);
+
+  for (let step = 0; step < 12; step += 1) await hand.wheel(0, 200);
+  await settled();
+  const away = await panel();
+  await press('.');
+  const unseen = await hand.js(
+    () => document.querySelector('output.slab')?.innerText,
+  );
+  check(
+    '`.` on a picked part out of the window says when its panel comes',
+    away === undefined && /once it is in sight/u.test(unseen),
+    { away, unseen },
+  );
+  await pick(list);
 
   for (let step = 0; step < 14; step += 1) await press('+');
   await settled();
@@ -263,7 +340,7 @@ const around = async () => {
   );
   check(
     '`.` on a part that fills the window says why no panel comes',
-    filling === undefined && /zoom out/u.test(answer),
+    filling === undefined && /in sight, with room/u.test(answer),
     { answer, filling },
   );
 };

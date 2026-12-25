@@ -440,11 +440,15 @@ it.each([
 );
 
 it.each([
-  [ 'with its page known', new Map([[ 'j/a.dc.html', [ 1200, 100 ] as const ]]) ],
-  [ 'with no page', undefined ],
-])(
+  [ 'with its page known', [ 1200, 100 ], [ 400, 76 ], 10 ],
+  [ 'with no page', undefined, [ 400, 76 ], 10 ],
+  [ 'narrow, its title past six lines', [ 1200, 100 ], [ 160, 140 ], 10 ],
+  [ 'narrow, with no page', undefined, [ 160, 140 ], 10 ],
+  [ 'narrow, its title of six lines', [ 1200, 900 ], [ 160, 140 ], 7 ],
+] as const)(
   'keeps the width he gave a design board under a longer title, %s',
-  (_what, shapes) => {
+  (_what, shape, [ w, h ], times) => {
+    const shapes = shape && new Map([[ 'j/a.dc.html', shape ]]);
     const canvas = new Map<string, CanvasPart>([
       ...TILE,
       [
@@ -454,12 +458,12 @@ it.each([
           board: 'j/a.dc.html',
           in:    's1',
           pin:   true,
-          size:  [ 400, 76 ],
+          size:  [ w, h ],
           text:  'a',
         },
       ],
     ]);
-    const draw = `board d1 j/a.dc.html: ${ 'some more words '.repeat(10) }`;
+    const draw = `board d1 j/a.dc.html: ${ 'some more words '.repeat(times) }`;
     const after = applyEdit(
       canvas,
       { does: 'dig', draw, id: 'dig', part: 's1' },
@@ -467,8 +471,8 @@ it.each([
       shapes,
     );
     const { size } = ('canvas' in after && after.canvas.get('d1')) as Placed;
-    expect(size[ 0 ]).toBe(400);
-    expect(size[ 1 ]).toBeGreaterThan(76);
+    expect(size[ 0 ]).toBe(w);
+    expect(size[ 1 ]).toBeGreaterThan(h);
   },
 );
 
@@ -520,6 +524,16 @@ it.each([
     [ 'green', 'yellow' ],
   ],
   [ 'its own and a third', 'b1 -> b2 green\nb1 -> b2 red', [ 'green', 'red' ]],
+  [
+    'a third first, then none',
+    'b1 -> b2 green\nb1 -> b2\nb1 -> b2 red',
+    [ 'blue', 'red', 'green' ],
+  ],
+  [
+    'none first, then a third',
+    'b1 -> b2\nb1 -> b2 green\nb1 -> b2 red',
+    [ 'blue', 'red', 'green' ],
+  ],
 ])(
   'knows an arrow with no words by its colour, in a dig that says %s',
   (_what, draw, colours) => {

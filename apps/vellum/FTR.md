@@ -522,7 +522,7 @@
 - ✅ he gives the picked part a colour, a size of letters and a look
   - makes: one edit by dima a press, taken back by one `⌘Z`
   - given a part is picked: a box, a circle, a text, a section, a level or an arrow
-  - then a small panel stands beside it, over nothing of it, no mark and no card, in a narrow window at the lower edge; a part so near that it fills the window has none until he zooms out, and `.` says so
+  - then a small panel stands beside it, over nothing of it, no mark and no card, in a narrow window at the lower edge; where there is no such room, near a part that fills the window or in a low window with the card open, there is none until he zooms out or closes the card, and `.` says so
   - and it holds only what fits the part: five colours, none, blue, green, yellow and red, their name in letters beside them; small, normal and large letters for all but an arrow; plain, card and pill for a box; its four kinds for an arrow; a design board has no panel
   - when he presses one, or by keys goes in with `.`, walks with the arrow keys, picks with `⏎` and is back with `esc`
   - then it shows at once, beside whatever an agent changed meanwhile, and as not saved until it is

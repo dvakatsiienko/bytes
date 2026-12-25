@@ -159,7 +159,8 @@ export const PART_NOT_SAVED =
 export const SEVERAL =
   'several arrows run as one here: open the part they lead into to write on one';
 export const NOTHING_INSIDE = 'nothing inside';
-export const NO_PANEL = 'no room beside it to set its colour: zoom out with -';
+export const NO_PANEL =
+  'what you can set on it shows once it is in sight, with room beside it';
 /** what went with a part he deleted, and the way back */
 export const saysGone = (file: Parts, id: string) => {
   const gone = [ ...goneWith(new Map(file), id) ].filter((one) => one !== id);

@@ -77,8 +77,8 @@ export const PartPanel = (props: PartPanelProps) => {
       others: on.others.map(moved).filter((one) => within(one, free)),
     },
   );
-  // so near that it fills the window: a step out and it is back
-  if (on.own && !at.isClear) return null;
+  // so near that it fills the window, or with the card in a low one: a step out and it is back
+  if (!at.isClear) return null;
   const rowListJSX = rows.map((groups) => {
     return (
       <div

@@ -51,6 +51,11 @@ it('finds the room beside a part that is nearly as large as the window, and says
   expect(at.isClear).toBe(true);
   expect(isOver({ ...at, ...SIZE }, large)).toBe(false);
   expect(spotFor(FREE).isClear).toBe(false);
+  // the card and the bars leave a strip that is lower than itself
+  const low = { ...FREE, h: SIZE.h - 1 };
+  expect(
+    panelSpot(SIZE, { anchor: low, free: low, never: [], others: [] }).isClear,
+  ).toBe(false);
 });
 
 it('goes over another part only where nothing else is near', () => {

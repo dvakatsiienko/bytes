@@ -49,7 +49,12 @@ export const panelSpot = (
     if (!best || cost < best.cost) best = { cost, spot: at };
   }
 
-  return { ...(best?.spot ?? middle), isClear: !!best && best.cost < NEVER };
+  const hasRoom = free.w >= size.w && free.h >= size.h;
+
+  return {
+    ...(best?.spot ?? middle),
+    isClear: hasRoom && !!best && best.cost < NEVER,
+  };
 };
 
 /** close to each of its four sides, all along it */
