@@ -139,29 +139,33 @@ export const unplayedBuild = (
  */
 export const LIBRARY_SIZE = 800;
 
-/** `isWhole` is false when an optional half — owned games, hours — was missing. */
+/**
+ * `isWhole` is false when any part came short: the trophy list against PSN's own
+ * count of it, the owned games, the hours.
+ */
 const libraryRead = async () => {
   let isPlaytimeRead = true;
-  const [{ trophyTitles }, played, purchased ] = await Promise.all([
-    psnCall('trophy list', 'trophyTitles', (auth) =>
-      getUserTitles(auth, 'me', { limit: LIBRARY_SIZE }),
-    ),
-    // One column of the list, so its failure costs that column and no more.
-    playtimeFetch().catch((cause: unknown): PlayIndex => {
-      errorLog('playtime unavailable', cause);
-      isPlaytimeRead = false;
+  const [{ totalItemCount, trophyTitles }, played, purchased ] =
+    await Promise.all([
+      psnCall('trophy list', 'trophyTitles', (auth) =>
+        getUserTitles(auth, 'me', { limit: LIBRARY_SIZE }),
+      ),
+      // One column of the list, so its failure costs that column and no more.
+      playtimeFetch().catch((cause: unknown): PlayIndex => {
+        errorLog('playtime unavailable', cause);
+        isPlaytimeRead = false;
 
-      return { byName: new Map(), byNamePlatform: new Map() };
-    }),
-    // Degrades to the trophy library alone rather than taking down a route that
-    // works today. Loud on the way down — a silent empty here would look exactly
-    // like owning nothing extra, which is the bug this whole path exists to fix.
-    purchasedFetch().catch((cause: unknown) => {
-      errorLog('purchased library unavailable', cause);
+        return { byName: new Map(), byNamePlatform: new Map() };
+      }),
+      // Degrades to the trophy library alone rather than taking down a route that
+      // works today. Loud on the way down — a silent empty here would look exactly
+      // like owning nothing extra, which is the bug this whole path exists to fix.
+      purchasedFetch().catch((cause: unknown) => {
+        errorLog('purchased library unavailable', cause);
 
-      return { isWhole: false, titles: [] };
-    }),
-  ]);
+        return { isWhole: false, titles: [] };
+      }),
+    ]);
 
   const withTrophies = trophyTitles.map((title): Game => {
     const play = playtimeMatch(
@@ -192,13 +196,42 @@ const libraryRead = async () => {
     ...unplayedBuild(purchased.titles, withTrophies, played),
   ];
 
-  return { games, isWhole: isPlaytimeRead && purchased.isWhole };
+  const isListWhole =
+    trophyTitles.length > 0 && trophyTitles.length === totalItemCount;
+  // Said out loud: while it lasts, no fresh copy reaches the store.
+  if (!isListWhole)
+    errorLog(
+      'trophy list not whole',
+      `${ trophyTitles.length } of ${ totalItemCount } titles sent`,
+    );
+
+  return {
+    games,
+    isWhole: isListWhole && isPlaytimeRead && purchased.isWhole,
+  };
 };
 
 export interface Library extends StoredLibrary {
   /** PSN did not answer: this is the last whole list it gave, from `readAt`. */
   isStale: boolean;
 }
+
+/**
+ * Keeps a whole library for the minutes PSN gives none. One is read a minute
+ * and it rarely differs, so the copy is written again only for a change, or
+ * once an hour to keep its date near the truth.
+ */
+const libraryKeep = async (library: StoredLibrary) => {
+  const last = await libraryLoad();
+  const isKept =
+    last !== null &&
+    Date.now() - Date.parse(last.readAt) < COPY_MAX_MS &&
+    JSON.stringify(last.games) === JSON.stringify(library.games);
+
+  if (!isKept) await librarySave(library);
+};
+
+const COPY_MAX_MS = 3_600_000;
 
 /**
  * The one way to the library, shared by every route. A whole read is kept in
@@ -213,7 +246,7 @@ export const libraryFetch = (): Promise<Library> =>
     try {
       const { games, isWhole } = await libraryRead();
       if (isWhole && isAutoWriteSafe)
-        await librarySave({ games, readAt }).catch((cause: unknown) =>
+        await libraryKeep({ games, readAt }).catch((cause: unknown) =>
           errorLog('library not stored', cause),
         );
 

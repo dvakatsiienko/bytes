@@ -183,11 +183,32 @@ interface Answer {
 
 const HTML = 'Unexpected token \'<\', "<!DOCTYPE "... is not valid JSON';
 
+const refused = { error: { message: 'Expired token' } } as Answer;
+
+/** Moves the clock, so the session in memory is this many minutes old. */
+const sessionAge = (minutes: number) => {
+  vi.useFakeTimers({ now: Date.now() + minutes * 60_000, toFake: [ 'Date' ] });
+};
+
+test('a session refused minutes after its sign-in starts no new one', async () => {
+  grantStore(1, 9);
+  await authGet();
+  sessionAge(4);
+  vi.mocked(exchangeRefreshTokenForAuthTokens).mockClear();
+  const call = vi.fn(() => Promise.resolve(refused));
+
+  await expect(psnCall('trophy list', 'titles', call)).rejects.toThrow(
+    'trophy list: Expired token',
+  );
+  expect(call).toHaveBeenCalledOnce();
+  expect(exchangeRefreshTokenForAuthTokens).not.toHaveBeenCalled();
+});
+
 test('a session PSN drops before its end is replaced, and the call asked again', async () => {
   grantStore(1, 9);
   await authGet();
+  sessionAge(6);
 
-  const refused = { error: { message: 'Expired token' } } as Answer;
   const lists = { titles: [ 'A' ] };
   const slow = Promise.withResolvers<Answer>();
   vi.mocked(exchangeRefreshTokenForAuthTokens).mockClear();

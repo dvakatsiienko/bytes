@@ -216,12 +216,17 @@ test('after a success the next five failures start the count over', async () => 
   expect(await guess(failures)).toStrictEqual({ kind: 'rejected' });
 });
 
-test('a store that cannot clear still lets the owner in', async () => {
+test('a store that cannot clear still lets the owner in, and logs no token', async () => {
+  const token = 'T'.repeat(64);
   const failures: FailureCounter = {
     add:   () => Promise.resolve({ count: 0, leftMs: 0 }),
-    clear: () => Promise.reject(new Error('kv down')),
+    clear: () => Promise.reject(new Error(`kv down, ${ token }`)),
   };
-  vi.spyOn(console, 'error').mockImplementation(() => undefined);
+  const log = vi.spyOn(console, 'error').mockImplementation(() => undefined);
 
   expect(await owner(failures)).toStrictEqual({ kind: 'ok' });
+  expect(log).toHaveBeenCalledExactlyOnceWith(
+    'login failures not cleared:',
+    'kv down, …',
+  );
 });

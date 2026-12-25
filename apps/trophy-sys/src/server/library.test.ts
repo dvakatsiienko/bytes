@@ -11,8 +11,12 @@ import type * as state from './state.ts';
 const sony = vi.hoisted(() => ({
   isDown:         false,
   isPlaytimeDown: false,
-  /** Full pages of owned games before Sony fails, or null for one empty page. */
+  isOwnedEmpty:   false,
+  /** Full pages of owned games before Sony fails, or null for one short page. */
   ownedPages:     null as number | null,
+  /** How many titles of its two Sony sends, and how many it says there are. */
+  sent:           2,
+  total:          2,
 }));
 
 const store = vi.hoisted(() => ({
@@ -37,14 +41,17 @@ vi.mock('psn-api', () => ({
     if (sony.ownedPages !== null && page.start >= sony.ownedPages * 100)
       throw new Error('html, not json');
 
+    // The short page holds one game the trophy list has too, so it adds no row.
+    const length = sony.ownedPages ? 100 : 1;
+
     return {
       data: {
         purchasedTitlesRetrieve: {
           games: Array.from(
-            { length: sony.ownedPages ? 100 : 0 },
+            { length: sony.isOwnedEmpty ? 0 : length },
             (_, index) => ({
               image:     { url: '' },
-              name:      `Owned ${ page.start + index }`,
+              name:      sony.ownedPages ? `Owned ${ page.start + index }` : 'Sifu',
               platform:  'PS5',
               productId: `EP-${ index }`,
               titleId:   `PPSA${ page.start + index }`,
@@ -71,7 +78,11 @@ vi.mock('psn-api', () => ({
     sony.isDown
       ? Promise.reject(new Error('html, not json'))
       : Promise.resolve({
-          trophyTitles: [ title('Sifu', 'NPWR1_00'), title('Stray', 'NPWR2_00') ],
+          totalItemCount: sony.total,
+          trophyTitles:   [
+            title('Sifu', 'NPWR1_00'),
+            title('Stray', 'NPWR2_00'),
+          ].slice(0, sony.sent),
         }),
   ),
 }));
@@ -115,7 +126,10 @@ beforeEach(() => {
   cacheClear();
   sony.isDown = false;
   sony.isPlaytimeDown = false;
+  sony.isOwnedEmpty = false;
   sony.ownedPages = null;
+  sony.sent = 2;
+  sony.total = 2;
   store.hidden = [];
   store.isDown = false;
   store.library = null;
@@ -141,6 +155,41 @@ test('an owned list cut short is served, and does not replace the stored one', a
   sony.ownedPages = 1;
   expect((await libraryFetch()).games).toHaveLength(102);
   expect(store.library).toBe(library);
+});
+
+test.each([
+  [ 'an empty list', { sent: 0, total: 0 }],
+  [ 'a list shorter than its own count', { sent: 1 }],
+  [ 'an empty owned list', { isOwnedEmpty: true }],
+])('%s does not replace the stored library', async (_case, answer) => {
+  // A copy old enough to be written again by any whole read.
+  const kept = { games: [], readAt: '2026-01-01T00:00:00Z' };
+  store.library = kept;
+
+  Object.assign(sony, answer);
+  await libraryFetch();
+  expect(store.library).toBe(kept);
+});
+
+test('the stored library is written again for a change, or once an hour', async () => {
+  await libraryFetch();
+  const { library } = store;
+  if (!library) throw new Error('a whole read is stored');
+
+  cacheClear();
+  await libraryFetch();
+  expect(store.library).toBe(library);
+
+  const old = { ...library, readAt: new Date(Date.now() - 3_700_000).toJSON() };
+  store.library = old;
+  cacheClear();
+  await libraryFetch();
+  expect(store.library).not.toBe(old);
+
+  store.library = { ...library, games: library.games.slice(0, 1) };
+  cacheClear();
+  await libraryFetch();
+  expect(store.library.games).toHaveLength(2);
 });
 
 test('with Sony down the last whole library is served, with its date', async () => {

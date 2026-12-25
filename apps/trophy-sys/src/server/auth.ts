@@ -316,6 +316,10 @@ export const authGet = async (): Promise<AuthorizationPayload> => {
  *
  * A session PSN stopped honouring before its own end is dropped and the call
  * asked once more. Held on to, it would fail every page until that end.
+ *
+ * Only a session with some age, though. One refused fresh is refused for
+ * another reason, and a new sign-in for every such call would be a storm of
+ * them against a rate-limited api.
  */
 export const psnCall = async <T extends object>(
   name: string,
@@ -330,7 +334,11 @@ export const psnCall = async <T extends object>(
     if (!SESSION_REFUSED.test(messageOf(cause))) throw cause;
 
     // Only the refused one: a call beside this may have signed in again already.
-    if (session?.auth === auth) session = null;
+    if (session?.auth === auth) {
+      if (Date.now() - session.grant.refreshedAt < SESSION_YOUNG_MS)
+        throw cause;
+      session = null;
+    }
 
     return await psnAnswer(name, field, call(await authGet()));
   }
@@ -357,6 +365,8 @@ const psnAnswer = async <T extends object>(
 
   return answer;
 };
+
+const SESSION_YOUNG_MS = 5 * 60_000;
 
 /** Never a bare «token»: an html answer fails as «Unexpected token '<'». */
 const SESSION_REFUSED =

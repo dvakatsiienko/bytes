@@ -119,7 +119,7 @@ would let the loser's trophies resurface as "new".
 
 Everything else the app persists rides the same `state.ts` store, one key each:
 `trophy-sys:stats`, `trophy-sys:library` (the last library PSN gave whole, served with its date while
-PSN gives none; a partial one is never stored), `trophy-sys:hidden` (`string[]`), `trophy-sys:npsso` (`string`),
+PSN gives none; a partial or empty one is never stored, an unchanged one at most once an hour), `trophy-sys:hidden` (`string[]`), `trophy-sys:npsso` (`string`),
 `trophy-sys:psn-grant` (a `RefreshGrant`), `trophy-sys:psn-grant-deaths` (one entry per grant PSN
 refused), `trophy-sys:settings` (a `Settings` object, today one field `effortHideUntouched`),
 `trophy-sys:login-failures` (the console's login throttle: an `INCR` counter shared by every

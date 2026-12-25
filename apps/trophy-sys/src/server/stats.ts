@@ -5,7 +5,7 @@ import type {
   TrophyArchive,
 } from '../shared/types.ts';
 import { cached } from './cache.ts';
-import { errorLog, messageOf } from './error-log.ts';
+import { errorLog, messageOf, tokensStrip } from './error-log.ts';
 import type { TrophySet } from './psn.ts';
 import { libraryFetch, trophiesFetch } from './psn.ts';
 import type { StoredArchive } from './state.ts';
@@ -341,14 +341,16 @@ const titlesMerge = async (
       if (earned >= earnedCount(game)) owed.delete(game.id);
       else failed.push(`${ game.id }: ${ earned } of ${ earnedCount(game) } sent`);
 
-      // The shrink guard: a title gives up its stored rows only to a whole read
-      // or a longer one, and never to an empty one — its own library entry says
-      // it has earned trophies.
-      const isLonger = rows.trophies.length >= (stored.get(game.id) ?? 0);
-      if (rows.trophies.length > 0 && (isLonger || !owed.has(game.id)))
+      // The shrink guard: a title never gives up its stored rows to a shorter
+      // read. One can be whole and still short, when PSN sends an earned trophy
+      // without its date. Nor to an empty one: its own library entry says it has
+      // earned trophies.
+      const isShorter = rows.trophies.length < (stored.get(game.id) ?? 0);
+      if (rows.trophies.length > 0 && !isShorter)
         replace.push({ gameId: game.id, rows });
     } catch (cause) {
-      failed.push(`${ game.id }: ${ messageOf(cause) }`);
+      // Stored and served with the archive, so it is cut here and not at the log.
+      failed.push(`${ game.id }: ${ tokensStrip(messageOf(cause)) }`);
     }
   });
 

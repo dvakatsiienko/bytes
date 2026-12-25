@@ -96,5 +96,6 @@ export const purchasedFetch = async (): Promise<{
     if (games.length < PAGE_SIZE) break;
   }
 
-  return { isWhole: true, titles };
+  // An account this app tracks owns something: an empty list is a bad answer.
+  return { isWhole: titles.length > 0, titles };
 };

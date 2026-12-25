@@ -8,6 +8,8 @@ const READ_AT = '2026-02-01T00:00:00.000Z';
 const sony = vi.hoisted(() => ({
   /** Titles whose trophies Sony will not send. */
   broken:     new Set<string>(),
+  /** What it says instead. */
+  reason:     'html, not json',
   /** Every title asked for, in order. */
   asked:      [] as string[],
   isDown:     false,
@@ -63,7 +65,7 @@ vi.mock('./psn.ts', () => ({
   },
   trophiesFetch: async (game: { id: string }) => {
     sony.asked.push(game.id);
-    if (sony.broken.has(game.id)) throw new Error('html, not json');
+    if (sony.broken.has(game.id)) throw new Error(sony.reason);
 
     const trophy = {
       earned:   true,
@@ -100,6 +102,7 @@ beforeEach(() => {
   store.isFull = false;
   sony.isDown = false;
   sony.broken.clear();
+  sony.reason = 'html, not json';
   sony.late.clear();
   sony.undated.clear();
   sony.unlisted.clear();
@@ -145,6 +148,37 @@ test('a rescan Sony answers short keeps the longer list, and asks again', async 
 
   expect(storedGames()).toStrictEqual([ 'A', 'B', 'B' ]);
   expect(await askedNext()).toStrictEqual([ 'B' ]);
+});
+
+test('a whole read with fewer dated trophies keeps the longer list, and is settled', async () => {
+  await statsSync();
+  store.archive?.trophies.push({
+    at:     PLAYED_AT,
+    gameId: 'B',
+    grade:  'bronze',
+    name:   'second',
+    rarity: 10,
+  });
+  // Both trophies counted and both sent, one of them without its date.
+  sony.undated.add('B');
+
+  await statsSync();
+
+  expect(storedGames()).toStrictEqual([ 'A', 'B', 'B' ]);
+  expect(await askedNext()).toStrictEqual([]);
+});
+
+test('a reason that quotes a token is stored and logged without it', async () => {
+  const token = 'T'.repeat(64);
+  sony.broken.add('B');
+  sony.reason = `refused ${ token }`;
+
+  const archive = await statsSync();
+
+  expect(archive.failed).toStrictEqual([ 'B: refused …' ]);
+  expect(JSON.stringify(vi.mocked(console.error).mock.calls)).not.toContain(
+    token,
+  );
 });
 
 test('a rescan that reads nothing is an error, and leaves the archive alone', async () => {

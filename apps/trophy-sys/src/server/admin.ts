@@ -3,6 +3,7 @@ import { createHmac, timingSafeEqual } from 'node:crypto';
 import type { Game } from '../shared/types.ts';
 import { isNonGame } from '../shared/types.ts';
 import { sessionReset } from './auth.ts';
+import { errorLog } from './error-log.ts';
 import { libraryFetch } from './psn.ts';
 import {
   type FailureCounter,
@@ -177,7 +178,7 @@ export const loginAttempt = async (
     // A store hiccup must not refuse the one password that is right.
     await failures
       .clear()
-      .catch((cause) => console.error('login failures not cleared', cause));
+      .catch((cause: unknown) => errorLog('login failures not cleared', cause));
 
     return { kind: 'ok' };
   }
