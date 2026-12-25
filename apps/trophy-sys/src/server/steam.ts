@@ -7,6 +7,7 @@ import type {
 } from '../shared/types.ts';
 import { cached } from './cache.ts';
 import { isAutoWriteSafe, steamNamesLoad, steamNamesSave } from './state.ts';
+import { timeLimit } from './time-limit.ts';
 
 const API = 'https://api.steampowered.com';
 
@@ -59,7 +60,7 @@ const steamGet = async <T>(
   for (const [ name, value ] of Object.entries(params))
     url.searchParams.set(name, value);
 
-  const reply = await fetch(url);
+  const reply = await timeLimit('steam', fetch(url));
   const body = (await reply.json().catch(() => ({}))) as Record<
     string,
     Partial<T>
@@ -307,7 +308,7 @@ const storeNameFetch = async (appid: string): Promise<string | null> => {
     url.searchParams.set('appids', appid);
     url.searchParams.set('filters', 'basic');
 
-    const reply = await fetch(url);
+    const reply = await timeLimit('steam store', fetch(url));
     if (!reply.ok) return null;
 
     const body = (await reply.json()) as Record<

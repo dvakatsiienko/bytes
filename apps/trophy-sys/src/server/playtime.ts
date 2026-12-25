@@ -1,6 +1,6 @@
 import { getUserPlayedGames } from 'psn-api';
 
-import { authGet } from './auth.ts';
+import { psnCall } from './auth.ts';
 
 export interface PlayRecord {
   playedAt: string;
@@ -163,10 +163,9 @@ const indexBuild = (entries: Entry[], collide: 'merge' | 'evict') => {
 };
 
 export const playtimeFetch = async (): Promise<PlayIndex> => {
-  const { titles } = await getUserPlayedGames(await authGet(), 'me', {
-    limit:  200,
-    offset: 0,
-  });
+  const { titles } = await psnCall('playtime', 'titles', (auth) =>
+    getUserPlayedGames(auth, 'me', { limit: 200, offset: 0 }),
+  );
 
   const entries = titles.map((title) => ({
     exact:    nameKey(title.name),

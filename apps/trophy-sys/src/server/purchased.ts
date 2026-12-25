@@ -1,7 +1,7 @@
-import type { AuthorizationPayload, PurchasedGame } from 'psn-api';
+import type { PurchasedGame } from 'psn-api';
 import { getPurchasedGames } from 'psn-api';
 
-import { authGet } from './auth.ts';
+import { psnCall } from './auth.ts';
 
 /**
  * The owned library, which is a different thing from the trophy library.
@@ -53,15 +53,16 @@ const PAGE_MAX = 20;
  * library than the trophy list alone, and the caller degrades on an empty
  * result anyway.
  */
-const pageFetch = async (auth: AuthorizationPayload, start: number) => {
-  const { data } = await getPurchasedGames(auth, { size: PAGE_SIZE, start });
+const pageFetch = async (start: number) => {
+  const { data } = await psnCall('owned games', 'data', (auth) =>
+    getPurchasedGames(auth, { size: PAGE_SIZE, start }),
+  );
   const { games } = data.purchasedTitlesRetrieve;
 
   return games;
 };
 
 export const purchasedFetch = async (): Promise<PurchasedTitle[]> => {
-  const auth = await authGet();
   const titles: PurchasedTitle[] = [];
 
   for (let page = 0; page < PAGE_MAX; page += 1) {
@@ -72,7 +73,7 @@ export const purchasedFetch = async (): Promise<PurchasedTitle[]> => {
     try {
       // The response carries no total, so whether another page exists is only
       // knowable by asking for this one — the pages cannot be requested together.
-      games = await pageFetch(auth, start);
+      games = await pageFetch(start);
     } catch (cause) {
       if (page === 0) throw cause;
       console.error(`purchased library: page at ${ start } failed`, cause);

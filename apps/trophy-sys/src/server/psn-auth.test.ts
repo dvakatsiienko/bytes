@@ -1,4 +1,4 @@
-import { beforeEach, expect, test, vi } from 'vitest';
+import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 
 import { NPSSO_INVALID } from '../shared/types.ts';
 
@@ -61,7 +61,7 @@ vi.mock('./state.ts', () => ({
   refreshGrantSave:        vi.fn(),
 }));
 
-const { authGet, sessionReset } = await import('./auth.ts');
+const { authGet, psnCall, sessionReset } = await import('./auth.ts');
 const { exchangeNpssoForAccessCode } = await import('psn-api');
 const { npssoDeathRecord, refreshGrantSave } = await import('./state.ts');
 
@@ -78,6 +78,10 @@ const grantStore = (age: number, left: number) => {
   };
   store.refreshLeft = left * DAY_S;
 };
+
+afterEach(() => {
+  vi.useRealTimers();
+});
 
 beforeEach(() => {
   sessionReset();
@@ -150,4 +154,101 @@ test('a dead npsso found early is recorded, and the old grant keeps the app up',
   expect(vi.mocked(refreshGrantSave).mock.calls[ 0 ]?.[ 0 ]).toMatchObject({
     token: 'old-grant',
   });
+});
+
+interface Answer {
+  error?: { message: string };
+  titles: string[];
+}
+
+const HTML = 'Unexpected token \'<\', "<!DOCTYPE "... is not valid JSON';
+
+test('a session PSN drops before its end is replaced, and the call asked again', async () => {
+  grantStore(1, 9);
+  await authGet();
+
+  const refused = { error: { message: 'Expired token' } } as Answer;
+  const lists = { titles: [ 'A' ] };
+  const slow = Promise.withResolvers<Answer>();
+  const { exchangeRefreshTokenForAuthTokens } = await import('psn-api');
+  vi.mocked(exchangeRefreshTokenForAuthTokens).mockClear();
+
+  // Asked together, refused one after the other: one new sign-in serves both.
+  const first = psnCall(
+    'trophy list',
+    'titles',
+    vi.fn(() => Promise.resolve(lists)).mockResolvedValueOnce(refused),
+  );
+  const second = psnCall(
+    'playtime',
+    'titles',
+    vi.fn(() => Promise.resolve(lists)).mockReturnValueOnce(slow.promise),
+  );
+
+  await expect(first).resolves.toBe(lists);
+  slow.resolve(refused);
+  await expect(second).resolves.toBe(lists);
+  expect(exchangeRefreshTokenForAuthTokens).toHaveBeenCalledOnce();
+});
+
+test.each([
+  [ 'a refusal sent as data', { error: { message: 'Too many requests' } }],
+  [ 'an answer with no list in it', {}],
+])('%s is a named error, asked once', async (_case, answer) => {
+  grantStore(1, 9);
+  const call = vi.fn(() => Promise.resolve(answer as Answer));
+
+  await expect(psnCall('trophy list', 'titles', call)).rejects.toThrow(
+    'trophy list: ',
+  );
+  expect(call).toHaveBeenCalledOnce();
+});
+
+test('an html page is not read as a dropped session', async () => {
+  grantStore(1, 9);
+  const call = vi.fn(() => Promise.reject<Answer>(new SyntaxError(HTML)));
+
+  await expect(psnCall('trophy list', 'titles', call)).rejects.toThrow(
+    `trophy list: ${ HTML }`,
+  );
+  expect(call).toHaveBeenCalledOnce();
+});
+
+test('a resolver fault still reaches the line that explains it', async () => {
+  grantStore(1, 9);
+  const socket = Object.assign(new Error('ENOTFOUND'), { code: 'ENOTFOUND' });
+  const call = () =>
+    Promise.reject<Answer>(new TypeError('fetch failed', { cause: socket }));
+
+  await expect(psnCall('trophy list', 'titles', call)).rejects.toMatchObject({
+    cause: socket,
+  });
+});
+
+const NEVER = Promise.withResolvers<never>().promise;
+
+test('a call PSN never answers ends in a named error', async () => {
+  grantStore(1, 9);
+  await authGet();
+  vi.useFakeTimers();
+
+  const asked = expect(
+    psnCall('trophy list', 'titles', () => NEVER),
+  ).rejects.toThrow('trophy list: PSN did not answer');
+  await vi.advanceTimersByTimeAsync(10_000);
+  await asked;
+});
+
+test('a stuck sign-in frees the next caller, and is not a dead token', async () => {
+  store.npsso = store.live;
+  store.writeSafe = true;
+  vi.mocked(exchangeNpssoForAccessCode).mockReturnValueOnce(NEVER);
+  vi.useFakeTimers();
+
+  const asked = expect(authGet()).rejects.toThrow('PSN sign-in did not answer');
+  await vi.advanceTimersByTimeAsync(10_000);
+  await asked;
+
+  expect(npssoDeathRecord).not.toHaveBeenCalled();
+  await expect(authGet()).resolves.toEqual({ accessToken: 'access' });
 });

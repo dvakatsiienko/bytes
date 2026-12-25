@@ -17,7 +17,7 @@ import type {
   TrophyGroup,
   TrophyProgress,
 } from '../shared/types.ts';
-import { authGet, numberOr } from './auth.ts';
+import { numberOr, psnCall } from './auth.ts';
 import { cached } from './cache.ts';
 import {
   nameKey,
@@ -41,7 +41,9 @@ interface ProgressFields {
 }
 
 export const profileFetch = async (): Promise<Profile> => {
-  const summary = await getUserTrophyProfileSummary(await authGet(), 'me');
+  const summary = await psnCall('profile', 'earnedTrophies', (auth) =>
+    getUserTrophyProfileSummary(auth, 'me'),
+  );
   const { bronze, silver, gold, platinum } = summary.earnedTrophies;
 
   return {
@@ -129,10 +131,16 @@ export const unplayedBuild = (
  * response saying so.
  */
 export const gamesFetch = async (limit = 800): Promise<Game[]> => {
-  const auth = await authGet();
   const [{ trophyTitles }, played, purchased ] = await Promise.all([
-    getUserTitles(auth, 'me', { limit }),
-    playtimeFetch(),
+    psnCall('trophy list', 'trophyTitles', (auth) =>
+      getUserTitles(auth, 'me', { limit }),
+    ),
+    // One column of the list, so its failure costs that column and no more.
+    playtimeFetch().catch((cause: unknown): PlayIndex => {
+      console.error('playtime unavailable', cause);
+
+      return { byName: new Map(), byNamePlatform: new Map() };
+    }),
     // Degrades to the trophy library alone rather than taking down a route that
     // works today. Loud on the way down — a silent empty here would look exactly
     // like owning nothing extra, which is the bug this whole path exists to fix.
@@ -203,9 +211,11 @@ const serviceName = (game: Game) =>
 
 const groupsFetch = async (game: Game) =>
   (
-    await getTitleTrophyGroups(await authGet(), game.id, {
-      npServiceName: serviceName(game),
-    })
+    await psnCall('trophy groups', 'trophyGroups', (auth) =>
+      getTitleTrophyGroups(auth, game.id, {
+        npServiceName: serviceName(game),
+      }),
+    )
   ).trophyGroups;
 
 const countsBuild = (trophies: Trophy[]): TrophyCounts => ({
@@ -270,14 +280,17 @@ export const trophiesFetch = async (game: Game): Promise<TrophySet> => {
   // this guard is what keeps the owned titles free rather than ~2 calls each.
   if (game.source === 'psn-purchased') return { trophies: [], version: '' };
 
-  const auth = await authGet();
   const npServiceName = serviceName(game);
 
   const [ definitions, earnings ] = await Promise.all([
-    getTitleTrophies(auth, game.id, 'all', { npServiceName }),
-    getUserTrophiesEarnedForTitle(auth, 'me', game.id, 'all', {
-      npServiceName,
-    }),
+    psnCall('trophy set', 'trophies', (auth) =>
+      getTitleTrophies(auth, game.id, 'all', { npServiceName }),
+    ),
+    psnCall('earned trophies', 'trophies', (auth) =>
+      getUserTrophiesEarnedForTitle(auth, 'me', game.id, 'all', {
+        npServiceName,
+      }),
+    ),
   ]);
 
   const earnedById = new Map(

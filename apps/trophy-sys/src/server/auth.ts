@@ -15,6 +15,7 @@ import {
   refreshGrantLoad,
   refreshGrantSave,
 } from './state.ts';
+import { timeLimit } from './time-limit.ts';
 
 interface Session {
   auth:      AuthorizationPayload;
@@ -93,8 +94,13 @@ const sessionMint = async (): Promise<Session> => {
 
   let tokens: AuthTokensResponse;
   try {
-    tokens = await exchangeAccessCodeForAuthTokens(
-      await exchangeNpssoForAccessCode(npsso),
+    const code = await timeLimit(
+      'PSN sign-in',
+      exchangeNpssoForAccessCode(npsso),
+    );
+    tokens = await timeLimit(
+      'PSN sign-in',
+      exchangeAccessCodeForAuthTokens(code),
     );
   } catch (cause) {
     // ⚠️ Only a refusal counts as a death. A timeout, a DNS failure or a PSN
@@ -142,7 +148,10 @@ const sessionRefreshOrMint = async (): Promise<Session> => {
   if (!held) return await sessionMint();
 
   const refreshed = sessionBuild(
-    await exchangeRefreshTokenForAuthTokens(held.token),
+    await timeLimit(
+      'PSN sign-in',
+      exchangeRefreshTokenForAuthTokens(held.token),
+    ),
     held,
   );
   if (refreshed) return await sessionRenewEarly(refreshed);
@@ -289,6 +298,62 @@ export const authGet = async (): Promise<AuthorizationPayload> => {
 
   return fresh.auth;
 };
+
+/**
+ * Every call for PSN data goes through here. psn-api reads any answer as json
+ * and hands most refusals back as if they were data, so the shape is checked
+ * once, at the door, and a failure carries the name of the call it hit.
+ *
+ * A session PSN stopped honouring before its own end is dropped and the call
+ * asked once more. Held on to, it would fail every page until that end.
+ */
+export const psnCall = async <T extends object>(
+  name: string,
+  field: keyof T,
+  call: (auth: AuthorizationPayload) => Promise<T>,
+): Promise<T> => {
+  const auth = await authGet();
+
+  try {
+    return await psnAnswer(name, field, call(auth));
+  } catch (cause) {
+    if (!SESSION_REFUSED.test(messageOf(cause))) throw cause;
+
+    // Only the refused one: a call beside this may have signed in again already.
+    if (session?.auth === auth) session = null;
+
+    return await psnAnswer(name, field, call(await authGet()));
+  }
+};
+
+const psnAnswer = async <T extends object>(
+  name: string,
+  field: keyof T,
+  asked: Promise<T>,
+): Promise<T> => {
+  let answer: T & { error?: { message?: string } };
+  try {
+    answer = await timeLimit('PSN', asked);
+  } catch (cause) {
+    // fetch hides the socket error one level down, and `resolverExplain` reads it.
+    const root = cause instanceof Error ? (cause.cause ?? cause) : cause;
+    throw new Error(`${ name }: ${ messageOf(cause) }`, { cause: root });
+  }
+
+  if (answer[ field ] === undefined)
+    throw new Error(
+      `${ name }: ${ answer.error?.message ?? `PSN sent no ${ String(field) }` }`,
+    );
+
+  return answer;
+};
+
+const messageOf = (cause: unknown) =>
+  cause instanceof Error ? cause.message : String(cause);
+
+/** Never a bare «token»: an html answer fails as «Unexpected token '<'». */
+const SESSION_REFUSED =
+  /(?:access|expired|invalid) token|token (?:is |has )?(?:expired|invalid)|unauthori[sz]ed/iu;
 
 /**
  * PSN hands these back as strings, and a malformed one turns into NaN that
