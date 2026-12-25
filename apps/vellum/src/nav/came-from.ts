@@ -2,10 +2,21 @@
  * The part of a drawing he came from, for as long as this tab is in that job. It is
  * kept by its names and never as an address: a board in the loupe can write here too.
  */
-export const rememberDrawing = (from: CameFrom) =>
-  sessionStorage.setItem(KEY, JSON.stringify(from));
+export const rememberDrawing = (from: CameFrom) => {
+  try {
+    sessionStorage.setItem(KEY, JSON.stringify(from));
+  } catch {
+    // full or blocked: the way back is the browser's own
+  }
+};
 
-export const forgetDrawing = () => sessionStorage.removeItem(KEY);
+export const forgetDrawing = () => {
+  try {
+    sessionStorage.removeItem(KEY);
+  } catch {
+    // blocked, so it holds none
+  }
+};
 
 export const drawingBefore = (job: string): CameFrom | undefined => {
   try {

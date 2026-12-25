@@ -6,7 +6,7 @@ import type { Fault } from './check.ts';
 import { fieldsOf, isId, numbered, sayFull } from './draw-parts.ts';
 import type { Highest, Numbered } from './draw-parts.ts';
 import { faultsSeen, insideOf } from './levels.ts';
-import { isCutAt } from './part-size.ts';
+import { boardHigh, heightFor, isCutAt } from './part-size.ts';
 import type { Shapes } from './part-size.ts';
 import { readPartsFile } from './parts-file.ts';
 import type { Item } from './parts-file.ts';
@@ -128,12 +128,17 @@ export const digParts = (
     // a size that was given, or that its same words had, only grows
     const grown =
       pin === true || said.text === part.text
-        ? sizeWithWords(next, item.id, part, said)
+        ? larger(
+            size,
+            'board' in said
+              ? boardWith(said, size, shapes)
+              : sizeWithWords(next, item.id, part, said),
+          )
         : undefined;
-    const sized =
-      isSaidAnew && isCutAt(item.kind, said, size)
-        ? (grown ?? sizeWith(item, size))
-        : size;
+    const sized = isSaidAnew
+      ? (grown ??
+        (isCutAt(item.kind, said, size) ? sizeWith(item, size) : size))
+      : size;
     isLaid ||= sized.join() !== size.join();
     next.set(item.id, { ...said, at, size: sized });
   }
@@ -309,6 +314,21 @@ const rowsIn = (
   ]);
 };
 
+const larger = (size: Pair, needed: Pair | undefined): Pair | undefined =>
+  needed && [ Math.max(size[ 0 ], needed[ 0 ]), Math.max(size[ 1 ], needed[ 1 ]) ];
+/** a board as wide as it is, with room for its title */
+const boardWith = (
+  said: Parameters<typeof boardHigh>[ 0 ],
+  [ w ]: Pair,
+  shapes: Shapes,
+): Pair | undefined => {
+  const shape = shapes.get(said.board ?? '');
+  const high = shape
+    ? boardHigh(said, w, shape)
+    : heightFor('board', said, w).high;
+
+  return high === undefined ? undefined : [ w, high ];
+};
 /** in which letters its words stand */
 const facesIn = (part: object | undefined) =>
   JSON.stringify([
@@ -391,9 +411,11 @@ const sameArrows = (
         const alike = olds.filter(([ , old ]) => hasWordsOf(one, old));
         // which of several with these words is to go to another place, or to get another colour, nobody knows
         const isMoot = (old: Named) =>
-          alike.length > 1 &&
-          ((there.length === 0 && Boolean(one.fromAt ?? one.toAt)) ||
-            hasOtherColour(one, old[ 1 ]));
+          (alike.length > 1 &&
+            there.length === 0 &&
+            Boolean(one.fromAt ?? one.toAt)) ||
+          // no words are none to know it by
+          ((alike.length > 1 || !one.text) && hasOtherColour(one, old[ 1 ]));
 
         return olds.map((old) => {
           const hasWords = alike.includes(old);

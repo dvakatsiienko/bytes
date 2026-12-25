@@ -439,6 +439,63 @@ it.each([
   },
 );
 
+it.each([
+  [ 'with its page known', new Map([[ 'j/a.dc.html', [ 1200, 100 ] as const ]]) ],
+  [ 'with no page', undefined ],
+])(
+  'keeps the width he gave a design board under a longer title, %s',
+  (_what, shapes) => {
+    const canvas = new Map<string, CanvasPart>([
+      ...TILE,
+      [
+        'd1',
+        {
+          at:    [ 36, 56 ],
+          board: 'j/a.dc.html',
+          in:    's1',
+          pin:   true,
+          size:  [ 400, 76 ],
+          text:  'a',
+        },
+      ],
+    ]);
+    const draw = `board d1 j/a.dc.html: ${ 'some more words '.repeat(10) }`;
+    const after = applyEdit(
+      canvas,
+      { does: 'dig', draw, id: 'dig', part: 's1' },
+      highest,
+      shapes,
+    );
+    const { size } = ('canvas' in after && after.canvas.get('d1')) as Placed;
+    expect(size[ 0 ]).toBe(400);
+    expect(size[ 1 ]).toBeGreaterThan(76);
+  },
+);
+
+it('grows a part he sized for a word that large letters would break', () => {
+  const canvas = new Map<string, CanvasPart>([
+    ...TILE,
+    [ 'b1', { at: [ 36, 56 ], in: 's1', pin: true, size: [ 120, 200 ], text: 'is' }],
+  ]);
+  const { size } = dug(
+    canvas,
+    's1',
+    'box b1 large: internationalisation',
+  ).canvas.get('b1') as Placed;
+  expect(size[ 0 ]).toBeGreaterThan(200);
+  expect(size[ 1 ]).toBe(200);
+});
+
+it('writes no colour over where fewer arrows are said than there are, one with words among them', () => {
+  const canvas = drawn(
+    'level l: all\n  box one\n  box two\n  one -> two blue\n  one -> two: yes',
+  );
+  const after = dug(canvas, 's1', 'b1 -> b2 red').canvas;
+  expect(
+    [ ...after.values() ].flatMap((part) => ('to' in part ? [ part.colour ] : [])),
+  ).toEqual([ 'blue', undefined, 'red' ]);
+});
+
 it('measures new words of a part in the letters it has', () => {
   const canvas = drawn('level l: all\n  box one small: few');
   const words = 'some short words '.repeat(16).trim();
