@@ -196,6 +196,7 @@ export const createCanvasStore = ({
       return {
         canvas: made,
         edit:   {
+          ...aroundOf(canvas, changes),
           asked,
           changes,
           drawing,
@@ -346,32 +347,23 @@ export const createCanvasStore = ({
     const lasts = new Map(
       [ ...edits.values() ]
         .filter((edit) => edit.is === 'done')
-        .flatMap(({ at, changes, seq }) =>
-          changes.map((change) => [ change.id, { ...change, at, seq }] as const),
-        ),
+        .flatMap(({ around, at, changes, seq }) => {
+          const stood = around && new Map(Object.entries(around));
+
+          return changes.map(
+            (change) => [ change.id, { ...change, at, seq, stood }] as const,
+          );
+        }),
     );
-    const known = new Map<Canvas | number, Corners>();
-    /** the corners as they were after that line of the log, or in a drawing that was kept then */
-    const cornersAt = (seq: number, kept?: Canvas) => {
-      const its = [ ...edits ].filter(([ , edit ]) => edit.seq <= seq);
-      const then = () =>
-        new Map([
-          ...now,
-          ...its
-            .filter(([ , { is }]) => is === 'done')
-            .toSorted(([ , one ], [ , other ]) => one.seq - other.seq)
-            .flatMap(([ , { changes }]) =>
-              changes.flatMap(({ after, id }) =>
-                after ? [ [ id, after ] as const ] : [],
-              ),
-            ),
-        ]);
+    const known = new Map<Canvas, Corners>();
+    /** the corners of a drawing as it stood after that line of the log */
+    const cornersAt = (canvas: Canvas, seq: number) => {
       const corners =
-        known.get(kept ?? seq) ??
-        cornersIn(kept ?? (seq === Infinity ? now : then()), {
-          edits: new Map(its),
+        known.get(canvas) ??
+        cornersIn(canvas, {
+          edits: new Map([ ...edits ].filter(([ , edit ]) => edit.seq <= seq)),
         });
-      known.set(kept ?? seq, corners);
+      known.set(canvas, corners);
 
       return corners;
     };
@@ -379,17 +371,21 @@ export const createCanvasStore = ({
     const once = versions.partsOnce();
 
     return (id: string) =>
-      lastOf(id, edits, lasts.get(id), { cornersAt, once });
+      lastOf(id, edits, lasts.get(id), { cornersAt, now, once });
   };
   const lastOf = async (
     id: string,
     edits: EditLog[ 'edits' ],
-    last: (Change & { at: string; seq: number }) | undefined,
+    last:
+      | (Change & { at: string; seq: number; stood: Canvas | undefined })
+      | undefined,
     {
       cornersAt,
+      now,
       once,
     }: {
-      cornersAt: (seq: number, kept?: Canvas) => Corners;
+      cornersAt: (canvas: Canvas, seq: number) => Corners;
+      now:       Canvas;
       once:      ReturnType<typeof versions.partsOnce>;
     },
   ): Promise<Once | undefined> => {
@@ -405,8 +401,8 @@ export const createCanvasStore = ({
         .map(({ seq }) => seq);
       const until = kept ? Math.max(-1, ...seqs) : (last?.seq ?? -1);
       const [ is, was ] = [
-        cornersAt(Infinity),
-        cornersAt(until, kept?.whole),
+        cornersAt(now, Infinity),
+        cornersAt(kept?.whole ?? last?.stood ?? now, until),
       ].map((corners) => corners.get(section) ?? ([ 0, 0 ] as const)) as [
         Pair,
         Pair,
@@ -645,6 +641,18 @@ export const createCanvasStore = ({
 
 /** so many of his new parts can be on their way to his page */
 const MOST_ADDED = 50;
+
+/** the sections it took parts out of, as they stood: git can bring any of them back in another size, and a spot beside such a part is told from there */
+const aroundOf = (canvas: Canvas, changes: NewEdit[ 'changes' ]) => {
+  const around = changes.flatMap(({ after, before }) => {
+    const id = !after && isPlaced(before) ? before.in : undefined;
+    const section = id === undefined ? undefined : canvas.get(id);
+
+    return id !== undefined && section ? [ [ id, section ] as const ] : [];
+  });
+
+  return around.length > 0 ? { around: Object.fromEntries(around) } : {};
+};
 
 const saved = ({ asked, changes, dug, part }: NewEdit): Landed => ({
   also: changes.flatMap(({ id }) => (id === part ? [] : [ id ])),

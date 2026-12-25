@@ -27,6 +27,8 @@ const lineSchema = z.discriminatedUnion('kind', [
   /** a second one for the same edit: the file had changed, and this is what it makes of the new one */
   z.object({
     ...line,
+    /** what the parts it took away stood in, as that was then; none in a line from before that was said */
+    around:  z.record(partId, canvasPart).optional(),
     asked:   canvasEdit,
     changes: z.array(
       z.object({
@@ -125,6 +127,7 @@ export const readEdits = async (path: string): Promise<EditLog> => {
     }
     if (said.kind === 'edit') {
       const {
+        around,
         asked,
         at,
         changes,
@@ -139,6 +142,7 @@ export const readEdits = async (path: string): Promise<EditLog> => {
       // sent again after it could not land, it comes after all that did meanwhile
       if (edits.get(asked.id)?.is === 'dropped') edits.delete(asked.id);
       edits.set(asked.id, {
+        around,
         asked,
         at,
         changes,
@@ -366,6 +370,7 @@ export interface Past {
 }
 
 export interface NewEdit {
+  around?:  Readonly<Record<string, CanvasPart>> | undefined;
   asked:    CanvasEdit;
   changes:  readonly Change[];
   drawing?: number | undefined;

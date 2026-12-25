@@ -351,9 +351,9 @@ export const openCanvases = ({
         },
         () => inRepos(name).length === 0,
       )
-      .finally(() => {
+      .finally(async () => {
         // with no file it is no drawing yet, and one that git brings here later has its own store to bring along
-        if (!isIn(repo, name)) stores.delete(fileIn(place.path, name));
+        if (!isIn(repo, name)) await letGo(place, name);
       });
 
     return isMade
