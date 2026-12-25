@@ -5,6 +5,7 @@ import type {
   TrophyArchive,
 } from '../shared/types.ts';
 import { cached } from './cache.ts';
+import { errorLog, messageOf } from './error-log.ts';
 import type { TrophySet } from './psn.ts';
 import { libraryFetch, trophiesFetch } from './psn.ts';
 import type { StoredArchive } from './state.ts';
@@ -196,7 +197,7 @@ const archiveRead = async (): Promise<ArchiveRead> => {
   if (scanInFlight) return { archive, refresh: 'none' };
 
   return deltaSync(archive).catch((cause: unknown): ArchiveRead => {
-    console.error('archive not refreshed', cause);
+    errorLog('archive not refreshed', cause);
 
     return { archive, refresh: 'failed' };
   });
@@ -323,8 +324,7 @@ const deltaApply = async (
       if (earned >= earnedCount(game)) owed.delete(game.id);
       else misses.push(`${ game.id }: ${ earned } of ${ earnedCount(game) } sent`);
     } catch (cause) {
-      const reason = cause instanceof Error ? cause.message : String(cause);
-      misses.push(`${ game.id }: ${ reason }`);
+      misses.push(`${ game.id }: ${ messageOf(cause) }`);
     }
   });
 
@@ -370,7 +370,7 @@ const deltaApply = async (
   let isSaved = true;
   if (isAutoWriteSafe)
     await statsSave(merged).catch((cause: unknown) => {
-      console.error('archive not stored', cause);
+      errorLog('archive not stored', cause);
       isSaved = false;
     });
 
@@ -449,8 +449,7 @@ const scanRun = async (): Promise<StoredArchive> => {
       // The reason travels with the id: a run that lost 14 titles used to
       // report 14 ids and nothing about why, so diagnosing meant re-running
       // the whole fan-out.
-      const reason = error instanceof Error ? error.message : String(error);
-      failed.push(`${ game.id }: ${ reason }`);
+      failed.push(`${ game.id }: ${ messageOf(error) }`);
       failedIds.add(game.id);
     }
   });
@@ -462,20 +461,22 @@ const scanRun = async (): Promise<StoredArchive> => {
       `read no trophies from ${ games.length } titles — the archive is left alone`,
     );
 
-  // a game Sony did not answer for keeps the rows it had
-  const last = failedIds.size > 0 ? await statsLoad() : null;
+  // Only a game read just now gives up its stored rows. One Sony did not answer
+  // for keeps them, and so does one it no longer lists: he still earned those.
+  const readIds = new Set(
+    games.filter((game) => !failedIds.has(game.id)).map((game) => game.id),
+  );
+  const last = await statsLoad();
   if (last?.version === ARCHIVE_VERSION) {
-    trophies.push(...last.trophies.filter((row) => failedIds.has(row.gameId)));
-    remaining.push(
-      ...last.remaining.filter((row) => failedIds.has(row.gameId)),
-    );
+    trophies.push(...last.trophies.filter((row) => !readIds.has(row.gameId)));
+    remaining.push(...last.remaining.filter((row) => !readIds.has(row.gameId)));
   }
 
   trophies.sort((a, b) => a.at.localeCompare(b.at));
 
   const archive: StoredArchive = {
     failed,
-    games:    games.length - failed.length,
+    games:    new Set(trophies.map((row) => row.gameId)).size,
     remaining,
     stamps:   stampsBuild(games, failedIds),
     syncedAt: new Date().toISOString(),

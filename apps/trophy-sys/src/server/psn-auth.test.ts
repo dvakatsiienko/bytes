@@ -54,16 +54,18 @@ vi.mock('./state.ts', () => ({
   get isAutoWriteSafe() {
     return store.writeSafe;
   },
-  npssoDeathRecord:        vi.fn(),
+  npssoDeathRecord:        vi.fn(async () => undefined),
   npssoLoad:               () => Promise.resolve(store.npsso),
-  refreshGrantDeathRecord: vi.fn(),
+  refreshGrantDeathRecord: vi.fn(async () => undefined),
   refreshGrantLoad:        () => Promise.resolve(store.grant),
   refreshGrantSave:        vi.fn(),
 }));
 
 const { authGet, psnCall, sessionReset } = await import('./auth.ts');
-const { exchangeNpssoForAccessCode } = await import('psn-api');
-const { npssoDeathRecord, refreshGrantSave } = await import('./state.ts');
+const { exchangeNpssoForAccessCode, exchangeRefreshTokenForAuthTokens } =
+  await import('psn-api');
+const { npssoDeathRecord, refreshGrantDeathRecord, refreshGrantSave } =
+  await import('./state.ts');
 
 const DAY_S = 86_400;
 
@@ -108,6 +110,24 @@ test('a refused token is recorded when the process owns its store', async () => 
   await expect(authGet()).rejects.toThrow(NPSSO_INVALID);
 
   expect(npssoDeathRecord).toHaveBeenCalledWith(store.dead);
+});
+
+test('a death the store refuses to take hides neither the refusal nor a token', async () => {
+  const log = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+  const refusal = new Error(`quota, command was: ["SET","${ store.dead }"]`);
+  store.writeSafe = true;
+  // The grant dies first, then the npsso behind it.
+  grantStore(11, 0);
+  vi.mocked(exchangeRefreshTokenForAuthTokens).mockResolvedValueOnce(
+    {} as never,
+  );
+  vi.mocked(refreshGrantDeathRecord).mockRejectedValueOnce(refusal);
+  vi.mocked(npssoDeathRecord).mockRejectedValueOnce(refusal);
+
+  await expect(authGet()).rejects.toThrow(NPSSO_INVALID);
+
+  expect(log).toHaveBeenCalledTimes(2);
+  expect(JSON.stringify(log.mock.calls)).not.toContain(store.dead);
 });
 
 test("a refused token writes no death when the store is not this process's own", async () => {
@@ -170,7 +190,6 @@ test('a session PSN drops before its end is replaced, and the call asked again',
   const refused = { error: { message: 'Expired token' } } as Answer;
   const lists = { titles: [ 'A' ] };
   const slow = Promise.withResolvers<Answer>();
-  const { exchangeRefreshTokenForAuthTokens } = await import('psn-api');
   vi.mocked(exchangeRefreshTokenForAuthTokens).mockClear();
 
   // Asked together, refused one after the other: one new sign-in serves both.

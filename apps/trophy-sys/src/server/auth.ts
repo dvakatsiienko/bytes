@@ -6,6 +6,7 @@ import {
 } from 'psn-api';
 
 import { NPSSO_INVALID } from '../shared/types.ts';
+import { errorLog, messageOf } from './error-log.ts';
 import type { RefreshGrant } from './state.ts';
 import {
   isAutoWriteSafe,
@@ -114,7 +115,12 @@ const sessionMint = async (): Promise<Session> => {
     // can be compared against a measured lifetime rather than folklore.
     // Behind `isAutoWriteSafe` like the grant deaths: a local run on production
     // KV must not stamp its own refusal into the live lifetime history.
-    if (isAutoWriteSafe) await npssoDeathRecord(npsso);
+    // Caught, because the answer owed here is the refusal: a store that cannot
+    // take the record must not replace it with its own error.
+    if (isAutoWriteSafe)
+      await npssoDeathRecord(npsso).catch((unsaved: unknown) =>
+        errorLog('psn npsso death not recorded', unsaved),
+      );
     throw new Error(NPSSO_INVALID, { cause });
   }
 
@@ -166,7 +172,11 @@ const sessionRefreshOrMint = async (): Promise<Session> => {
   // 📌 Behind the same guard as the grant write, and for a stronger reason: a
   // death IS the measurement, so a local run on production KV turning one PSN
   // blip into a false sample is exactly what this record must not collect.
-  if (isAutoWriteSafe) await refreshGrantDeathRecord(held);
+  // Caught for the same reason as the npsso's, and the mint below still runs.
+  if (isAutoWriteSafe)
+    await refreshGrantDeathRecord(held).catch((cause: unknown) =>
+      errorLog('psn grant death not recorded', cause),
+    );
 
   return await sessionMint();
 };
@@ -196,7 +206,7 @@ const sessionRenewEarly = async (refreshed: Session): Promise<Session> => {
     return await sessionMint();
   } catch (cause) {
     if (!(cause instanceof Error && cause.message === NPSSO_INVALID))
-      console.error('psn early re-mint failed', cause);
+      errorLog('psn early re-mint failed', cause);
 
     return refreshed;
   }
@@ -240,7 +250,7 @@ const grantPersist = async (grant: RefreshGrant) => {
   try {
     await refreshGrantSave(grant);
   } catch (cause) {
-    console.error('psn refresh grant not persisted', cause);
+    errorLog('psn refresh grant not persisted', cause);
   }
 };
 
@@ -347,9 +357,6 @@ const psnAnswer = async <T extends object>(
 
   return answer;
 };
-
-const messageOf = (cause: unknown) =>
-  cause instanceof Error ? cause.message : String(cause);
 
 /** Never a bare «token»: an html answer fails as «Unexpected token '<'». */
 const SESSION_REFUSED =

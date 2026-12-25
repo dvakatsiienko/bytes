@@ -11,6 +11,8 @@ const sony = vi.hoisted(() => ({
   /** Every title asked for, in order. */
   asked:      [] as string[],
   isDown:     false,
+  /** Titles Sony has taken off the list. */
+  unlisted:   new Set<string>(),
   /** Titles whose newest trophy the list counts and the trophy call lacks. */
   late:       new Set<string>(),
   /** Titles with a second trophy, earned but sent without its date. */
@@ -42,17 +44,19 @@ vi.mock('./psn.ts', () => ({
     if (sony.isDown) throw new Error('html, not json');
 
     return {
-      games: [ 'A', 'B' ].map((id) => ({
-        earned: {
-          bronze:   sony.undated.has(id) || sony.late.has(id) ? 2 : 1,
-          gold:     0,
-          platinum: 0,
-          silver:   0,
-        },
-        id,
-        lastPlayedAt: sony.lastPlayed[ id ] ?? PLAYED_AT,
-        name:         id,
-      })),
+      games: [ 'A', 'B' ]
+        .filter((id) => !sony.unlisted.has(id))
+        .map((id) => ({
+          earned: {
+            bronze:   sony.undated.has(id) || sony.late.has(id) ? 2 : 1,
+            gold:     0,
+            platinum: 0,
+            silver:   0,
+          },
+          id,
+          lastPlayedAt: sony.lastPlayed[ id ] ?? PLAYED_AT,
+          name:         id,
+        })),
       isStale: false,
       readAt:  READ_AT,
     };
@@ -98,6 +102,7 @@ beforeEach(() => {
   sony.broken.clear();
   sony.late.clear();
   sony.undated.clear();
+  sony.unlisted.clear();
   sony.lastPlayed = {};
   vi.spyOn(console, 'error').mockImplementation(() => undefined);
 });
@@ -110,6 +115,16 @@ test('a game Sony fails on keeps the trophies stored before', async () => {
   await statsSync();
   expect(storedGames()).toStrictEqual([ 'A', 'B' ]);
   expect(store.archive?.failed).toHaveLength(1);
+});
+
+test('a game Sony no longer lists keeps its trophies through a full rescan', async () => {
+  await statsSync();
+  sony.unlisted.add('B');
+
+  const archive = await statsSync();
+
+  expect(storedGames()).toStrictEqual([ 'A', 'B' ]);
+  expect(archive.games).toBe(2);
 });
 
 test('one title Sony never answers for leaves the others settled', async () => {

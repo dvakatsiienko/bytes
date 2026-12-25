@@ -19,6 +19,7 @@ import type {
 } from '../shared/types.ts';
 import { numberOr, psnCall } from './auth.ts';
 import { cached } from './cache.ts';
+import { errorLog } from './error-log.ts';
 import {
   nameKey,
   nameKeyLoose,
@@ -147,7 +148,7 @@ const libraryRead = async () => {
     ),
     // One column of the list, so its failure costs that column and no more.
     playtimeFetch().catch((cause: unknown): PlayIndex => {
-      console.error('playtime unavailable', cause);
+      errorLog('playtime unavailable', cause);
       isWhole = false;
 
       return { byName: new Map(), byNamePlatform: new Map() };
@@ -156,7 +157,7 @@ const libraryRead = async () => {
     // works today. Loud on the way down — a silent empty here would look exactly
     // like owning nothing extra, which is the bug this whole path exists to fix.
     purchasedFetch().catch((cause: unknown) => {
-      console.error('purchased library unavailable', cause);
+      errorLog('purchased library unavailable', cause);
       isWhole = false;
 
       return [];
@@ -214,14 +215,14 @@ export const libraryFetch = (): Promise<Library> =>
       const { games, isWhole } = await libraryRead();
       if (isWhole && isAutoWriteSafe)
         await librarySave({ games, readAt }).catch((cause: unknown) =>
-          console.error('library not stored', cause),
+          errorLog('library not stored', cause),
         );
 
       return { games, isStale: false, readAt };
     } catch (cause) {
       const last = await libraryLoad();
       if (!last) throw cause;
-      console.error('library unavailable, serving the last one', cause);
+      errorLog('library unavailable, serving the last one', cause);
 
       return { ...last, isStale: true };
     }
