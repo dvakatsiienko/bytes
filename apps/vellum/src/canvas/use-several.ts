@@ -24,8 +24,9 @@ export const useSeveral = (given: Given) => {
   );
   const roots = useMemo(() => rootsOf(file, ids), [ file, ids ]);
   const partOf = (id: string) => file.get(id) as CanvasPart;
-  const marksNow = () =>
-    Object.fromEntries(ids.map((id) => [ id, ownMark(id, partOf(id)) ]));
+  const marksOf = (all: readonly string[]) =>
+    Object.fromEntries(all.map((id) => [ id, ownMark(id, partOf(id)) ]));
+  const marksNow = () => marksOf(ids);
   /** how each stood as he took them in hand: what an agent does to one meanwhile is named, and never gone over */
   const takenRef = useRef<SeveralEdit[ 'saw' ]>(undefined);
   const editAll = (
@@ -64,8 +65,11 @@ export const useSeveral = (given: Given) => {
     ids,
     /** all of the level he is in */
     level: () => pickAll(allBeside(drawn, file, ids[ 0 ] ?? selected)),
+    /** these, picked or not */
+    move:  (moves: SeveralEdit[ 'edits' ]) =>
+      editAll(moves, { saw: marksOf(moves.map(({ part }) => part)) }),
     pickAll,
-    put:   ({ others = [], ...first }: Held, hold: string | undefined) =>
+    put: ({ others = [], ...first }: Held, hold: string | undefined) =>
       editAll(
         [ first, ...others ].flatMap(({ at, id, in: into, isPut }) =>
           // the first one says «put» for all of them

@@ -62,7 +62,7 @@ export const listenForKeys = () => {
 };
 
 /** the browser goes on with these: what is copied travels with its own clipboard, so words copied since are never taken for parts */
-const GOES_ON: ReadonlySet<string> = new Set([ 'copy', 'paste' ]);
+const GOES_ON: ReadonlySet<string> = new Set([ 'copy', 'cut', 'paste' ]);
 const MOVES: ReadonlySet<string> = new Set([ 'moveEnd', 'nudge', 'stretch' ]);
 /** an end is moved in three ways, and each is another key */
 const nameOf = (act: Act | undefined) =>

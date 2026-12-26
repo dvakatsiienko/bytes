@@ -10,6 +10,7 @@ import type {
 } from '../../wire/index.ts';
 import { isArrow, isLevel, isPlaced, kindOf } from '../../wire/index.ts';
 import { pictureUrl } from '@/canvas/boards.ts';
+import { isCarried } from '@/canvas/hand.ts';
 import type { Held, Moved } from '@/canvas/hand.ts';
 import type { ArrowEdge, PartNode } from '@/canvas/parts';
 import { closedOver } from '@/canvas/place.ts';
@@ -23,6 +24,8 @@ export const useFlow = (given: Given) => {
     awake,
     boards,
     comments,
+    copy,
+    cut,
     drawn: { grounds, parts, rects, routes, seen },
     file,
     hasLevels,
@@ -93,6 +96,7 @@ export const useFlow = (given: Given) => {
           : undefined;
         const zIndex = layers.get(id) ?? (isSelected ? OVER_ALL : OVER_ARROWS);
         const isGround = grounds.has(id);
+        const isCut = cut.size > 0 && isCarried(file, id, cut);
 
         return [
           sameNode(
@@ -104,6 +108,7 @@ export const useFlow = (given: Given) => {
               zIndex,
               image,
               isHidden,
+              isCut,
               gone,
               isGround,
               isTop,
@@ -126,9 +131,13 @@ export const useFlow = (given: Given) => {
               id,
               position: { x: rect.x, y: rect.y },
               // the board itself stands in its place, or the line with its words
-              style:    isHidden ? { visibility: 'hidden' } : {},
-              type:     kind,
-              width:    rect.w,
+              style:    isHidden
+                ? { visibility: 'hidden' }
+                : isCut
+                  ? { opacity: 0.4 }
+                  : {},
+              type:  kind,
+              width: rect.w,
               zIndex,
             }),
           ),
@@ -137,6 +146,8 @@ export const useFlow = (given: Given) => {
     [
       awake,
       boards,
+      cut,
+      file,
       grounds,
       hasLevels,
       holds,
@@ -219,8 +230,49 @@ export const useFlow = (given: Given) => {
     [ edges, moved ],
   );
 
-  return { edges: edgesNow, nodes: nodesNow };
+  if (!copy) return { edges: edgesNow, nodes: nodesNow };
+
+  return {
+    edges: [
+      ...edges,
+      ...edges.flatMap((edge): ArrowEdge[] => {
+        const route = copy.routes.get(edge.id);
+
+        return route && edge.data
+          ? [
+              {
+                ...edge,
+                data:   { ...edge.data, route },
+                id:     copyOf(edge.id),
+                source: copyOf(edge.source),
+                target: copyOf(edge.target),
+              },
+            ]
+          : [];
+      }),
+    ],
+    nodes: [
+      ...nodes,
+      ...nodes.flatMap((node): PartNode[] => {
+        const rect = copy.rects.get(node.id);
+
+        return rect
+          ? [
+              {
+                ...node,
+                id:       copyOf(node.id),
+                position: { x: rect.x, y: rect.y },
+                zIndex:   (node.zIndex ?? 0) + OVER_ALL,
+              },
+            ]
+          : [];
+      }),
+    ],
+  };
 };
+
+/** no part has such an id, and it still tells the kind */
+const copyOf = (id: string) => `${ id }-copy`;
 
 /**
  * What was made of a part last time, while all it was made from is the same: an
@@ -267,6 +319,10 @@ interface Given {
   awake:     string | undefined;
   boards:    Readonly<Record<string, BoardOnCanvas>> | undefined;
   comments:  readonly CommentView[] | undefined;
+  /** the copies that go with his mouse */
+  copy:      Moved | undefined;
+  /** what he cut stands dimmed */
+  cut:       ReadonlySet<string>;
   drawn:     Drawn;
   file:      Parts;
   hasLevels: boolean;

@@ -25,7 +25,7 @@ export const heldIn = (
   drawn: Drawn,
   file: Parts,
   open: ReadonlySet<string>,
-  { corner, id, isEven, mouse, others, side }: Hand,
+  { corner, id, isCopy, isEven, mouse, others, side }: Hand,
   shapes?: Shapes,
 ): Held | undefined => {
   const [ part, rect ] = [ file.get(id), drawn.rects.get(id) ];
@@ -49,21 +49,24 @@ export const heldIn = (
     Math.round(corner.x - around.x),
     Math.round(corner.y - around.y),
   ] as const;
+  // a copy leaves all of it standing, so it stays right where he lets go of it
   const {
     at: place,
     hold,
     seen,
-  } = landingOf(
-    file,
-    open,
-    {
-      at:      [ ...at ],
-      id,
-      section: into,
-      size:    drawnSize(drawn.parts.get(id)) ?? part.size,
-    },
-    drawn.seen,
-  );
+  } = isCopy
+    ? copyLanding(drawn, id, into, part, at)
+    : landingOf(
+        file,
+        open,
+        {
+          at:      [ ...at ],
+          id,
+          section: into,
+          size:    drawnSize(drawn.parts.get(id)) ?? part.size,
+        },
+        drawn.seen,
+      );
 
   const held = {
     at:   place,
@@ -72,6 +75,7 @@ export const heldIn = (
     id,
     in:   into ?? null,
     into: into === undefined ? undefined : drawn.rects.get(into),
+    isCopy,
     isPut:
       place[ 0 ] !== part.at[ 0 ] || place[ 1 ] !== part.at[ 1 ] || into !== part.in,
     landing: {
@@ -92,6 +96,21 @@ export const heldIn = (
   };
 };
 const DESK = { x: 0, y: 0 };
+const copyLanding = (
+  { parts, seen }: Drawn,
+  id: string,
+  into: string | undefined,
+  part: Placed,
+  at: readonly [number, number],
+) => {
+  const [ x, y ] = (into === part.in && seen.offOf(id, into)) || [ 0, 0 ];
+
+  return {
+    at:   seen.fileAt(into, [ at[ 0 ] - x, at[ 1 ] - y ]),
+    hold: seen.hold(),
+    seen: { at, size: drawnSize(parts.get(id)) ?? part.size },
+  };
+};
 
 /**
  * What he picked beside the one he holds goes just as far, each into the section its own middle comes to. The file is asked for all of
@@ -111,12 +130,6 @@ const alongIn = (
     parts: drawn.parts,
     rects: new Map([ ...drawn.rects ].filter(([ id ]) => kindOf(id) === 'section')),
   };
-  const next = new Map(file);
-  const put = (id: string, at: Pair, into: string | undefined) => {
-    const { in: _in, ...rest } = file.get(id) as Placed;
-    next.set(id, { ...rest, at, ...(into !== undefined && { in: into }) });
-  };
-  put(first.id, first.at, first.in ?? undefined);
   const all = others.flatMap((id) => {
     const [ part, rect ] = [ file.get(id), drawn.rects.get(id) ];
     if (!isPlaced(part) || !rect) return [];
@@ -132,21 +145,16 @@ const alongIn = (
             corner.x - around.x - left,
             corner.y - around.y - top,
           ]);
-    put(id, at, into);
 
     return [{ at, corner, id, into, part, rect }];
   });
-  // an open level that goes to another section takes along the room it made
-  const isApart = [ ...open ].some((level) =>
-    [ level, ...sectionsAround(file, level) ].some(
-      (id) =>
-        carried.has(id) &&
-        (file.get(id) as Placed).in !== (next.get(id) as Placed).in,
-    ),
-  );
-  const then = drawn.seen.after(next, undefined, { isAnew: isApart });
+  const then = seenAfter(drawn, file, open, [
+    first,
+    ...all.map(({ at, id, into }) => ({ at, id, in: into ?? null })),
+  ]);
   // with no level open the file has every place he sees
-  const rects = open.size > 0 ? rectsOf(then.parts) : undefined;
+  const rects =
+    open.size > 0 && !first.isCopy ? rectsOf(then.parts) : undefined;
 
   return {
     hold:    then.hold(),
@@ -161,6 +169,32 @@ const alongIn = (
       rect:    { ...rect, ...corner },
     })),
   };
+};
+
+/** how he sees it all once these stand elsewhere */
+export const seenAfter = (
+  { seen }: Pick<Drawn, 'seen'>,
+  file: Parts,
+  open: ReadonlySet<string>,
+  moves: readonly Pick<Held, 'at' | 'id' | 'in'>[],
+) => {
+  const next = new Map(file);
+
+  for (const { at, id, in: into } of moves) {
+    const { in: _in, ...rest } = file.get(id) as Placed;
+    next.set(id, { ...rest, at, ...(into !== null && { in: into }) });
+  }
+  const moved = new Set(moves.map(({ id }) => id));
+  // an open level that goes to another section takes along the room it made
+  const isAnew = [ ...open ].some((level) =>
+    [ level, ...sectionsAround(file, level) ].some(
+      (id) =>
+        moved.has(id) &&
+        (file.get(id) as Placed).in !== (next.get(id) as Placed).in,
+    ),
+  );
+
+  return seen.after(next, undefined, { isAnew });
 };
 
 /** the innermost section he sees at a spot, a closed level too: not a part he carries, nor one in it */
@@ -378,7 +412,7 @@ const drawnSize = (part: CanvasPart | undefined) =>
 /** the drawing while he holds a part, or all he picked: that one, all that stands in it and their own arrows are elsewhere, and nothing else is */
 export const drawnHeld = (
   { parts, rects, routes }: Drawn,
-  { id, others = [], rect, resize }: Held,
+  { id, isCopy, others = [], rect, resize }: Held,
 ): Moved => {
   const was = rects.get(id) as Rect;
   const [ x, y ] = [ rect.x - was.x, rect.y - was.y ];
@@ -408,7 +442,8 @@ export const drawnHeld = (
     const ends = [ part.from, part.to ];
     const held = ends.filter((end) => along.has(end)).length;
     const route = routes.get(one);
-    if (held === 0 || !route) continue;
+    // the arrows to all else stay with the first ones
+    if (held === 0 || !route || (isCopy && held === 1)) continue;
     if (held === 2) {
       movedRoutes.set(one, {
         ...route,
@@ -513,6 +548,8 @@ export interface Hand {
   mouse?:  Point | undefined;
   /** what else he picked, which goes along */
   others?: readonly string[] | undefined;
+  /** ⌥ is down: it stays, and a copy goes with his mouse */
+  isCopy?: boolean | undefined;
   /** it keeps its shape */
   isEven?: boolean | undefined;
   /** he makes it larger or smaller by this one */
@@ -531,6 +568,7 @@ export interface Held {
   in:      string | null;
   /** that section, where he sees it */
   into?:   Rect | undefined;
+  isCopy?: boolean | undefined;
   /** that is another one than it has */
   isPut:   boolean;
   /** where he will see it then */

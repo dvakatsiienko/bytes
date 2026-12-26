@@ -194,7 +194,7 @@ export const usePress = ({
     const press = pressRef.current;
     pressRef.current = undefined;
     const at = { x: event.clientX, y: event.clientY };
-    hand.letGo(at);
+    hand.letGo(at, event.altKey);
     if (ends.letGo(at) || frame.letGo(event)) return;
     if (!press || press.id === ELSEWHERE) return;
     const far = Math.hypot(event.clientX - press.x, event.clientY - press.y);

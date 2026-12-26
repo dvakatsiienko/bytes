@@ -40,7 +40,7 @@ export const useHand = (given: Given) => {
   const moved = useMemo(() => held && drawnHeld(drawn, held), [ drawn, held ]);
 
   const handAt = (
-    { id, isEven, off, others, side }: Grip,
+    { id, isCopy, isEven, off, others, side }: Grip,
     at: Point,
   ): Hand | undefined => {
     const mouse = given.toCanvas(at);
@@ -50,6 +50,7 @@ export const useHand = (given: Given) => {
         corner: { x: mouse.x - off.x, y: mouse.y - off.y },
         drawing,
         id,
+        isCopy: isCopy && !side,
         isEven,
         mouse,
         others,
@@ -81,8 +82,9 @@ export const useHand = (given: Given) => {
     waysRef.current = [];
     setHand(undefined);
   };
-  const letGo = (at?: Point) => {
+  const letGo = (at?: Point, isCopy?: boolean) => {
     const grip = gripRef.current;
+    if (grip && isCopy !== undefined) grip.isCopy = isCopy;
     const way = waysRef.current.at(-1);
     putBack();
     if (way) {
@@ -127,6 +129,12 @@ export const useHand = (given: Given) => {
     if (isLost) dropLost();
   }, [ isLost ]);
   const letGoNow = useEffectEvent(letGo);
+  const copyNow = useEffectEvent((isCopy: boolean) => {
+    const grip = gripRef.current;
+    if (!grip?.isHeld || grip.isCopy === isCopy) return;
+    grip.isCopy = isCopy;
+    setHand(handAt(grip, grip.at));
+  });
   useEffect(() => {
     // no release is heard from another window
     const handleBlur = () => letGoNow();
@@ -138,11 +146,19 @@ export const useHand = (given: Given) => {
       if (left.length === 0) letGoNow();
       else waysRef.current = left;
     };
+    // ⌥ counts while the mouse stands still too
+    const handleAlt = (event: KeyboardEvent) => {
+      if (event.key === 'Alt') copyNow(event.type === 'keydown');
+    };
     window.addEventListener('blur', handleBlur);
+    window.addEventListener('keydown', handleAlt, true);
+    window.addEventListener('keyup', handleAlt, true);
     window.addEventListener('keyup', handleUp, true);
 
     return () => {
       window.removeEventListener('blur', handleBlur);
+      window.removeEventListener('keydown', handleAlt, true);
+      window.removeEventListener('keyup', handleAlt, true);
       window.removeEventListener('keyup', handleUp, true);
     };
   }, []);
@@ -166,6 +182,7 @@ export const useHand = (given: Given) => {
               at,
               from:   at,
               id,
+              isCopy: event.altKey,
               isEven: event.shiftKey,
               isHeld: false,
               off:    { x: mouse.x - held.x, y: mouse.y - held.y },
@@ -185,6 +202,7 @@ export const useHand = (given: Given) => {
         if (event.buttons === 0) return letGo();
         if (event.buttons !== 1) return putBack();
         grip.at = pointOf(event);
+        grip.isCopy = event.altKey;
         grip.isEven = event.shiftKey;
         if (!grip.isHeld) {
           const { at, from } = grip;
@@ -276,6 +294,8 @@ interface Grip {
   at:     Point;
   from:   Point;
   id:     string;
+  /** ⌥ is down */
+  isCopy: boolean;
   /** ⇧ is down: a size keeps its shape */
   isEven: boolean;
   /** it moved far enough to be a drag */

@@ -44,6 +44,7 @@ const KEYS = [
   '⌘c',
   '⌘d',
   '⌘v',
+  '⌘x',
 ] as const;
 type Key = (typeof KEYS)[ number ];
 /** what each key does with nothing on top: a state says only what is other there */
@@ -83,6 +84,7 @@ const BARE: Row = {
   '⌘c':         '·',
   '⌘d':         'drawing.paintNothing()',
   '⌘v':         'drawing.paste()',
+  '⌘x':         '·',
   Backspace:    '·',
   '⌥Backspace': '·',
   Tab:          '·',
@@ -103,7 +105,11 @@ const picked = (
   ...NOTHING,
   drawing: { isAwake: false, isHolding: false, picked: is },
 });
-const COPIES = { '⌘c': 'drawing.copy()', '⌘d': 'drawing.duplicate()' };
+const COPIES = {
+  '⌘c': 'drawing.copy()',
+  '⌘d': 'drawing.duplicate()',
+  '⌘x': 'drawing.cut()',
+};
 /** of the picked part itself */
 const CHANGES = {
   ...COPIES,
@@ -227,6 +233,10 @@ const STATES: Record<
       '⌥ArrowUp': CHANGES[ '⌥ArrowUp' ],
       Backspace:  CHANGES.Backspace,
     },
+  ],
+  'a part he cut, and none picked': [
+    { ...NOTHING, drawing: { ...NOTHING.drawing, hasCut: true } },
+    { Escape: 'drawing.endCut()' },
   ],
   'nothing picked':           [ NOTHING, {}],
   'pointing, nothing picked': [
@@ -395,7 +405,7 @@ const rowOf = (now: Now, more: Partial<Press>): Row =>
     KEYS.map((key) => [ key, says(pressOf(key, more), now) ]),
   ) as Row;
 
-/** ⌘A picks nothing under these, ⌘C and ⌘D copy nothing and ⌘V pastes nothing, and the browser does not either */
+/** ⌘A picks nothing under these, ⌘C, ⌘X and ⌘D copy nothing and ⌘V pastes nothing, and the browser does not either */
 const HAS_MORE_ON_TOP: ReadonlySet<string> = new Set([
   'an end his keys moved, not kept yet',
   'pointing, nothing picked',
@@ -424,6 +434,7 @@ describe('who has which key on a drawing', () => {
         '⌘c': '·',
         '⌘d': 'drawing.paintNothing()',
         '⌘v': '·',
+        '⌘x': '·',
       }),
     });
   });
@@ -464,6 +475,7 @@ describe('who has which key on a drawing', () => {
     expect(rowOf(picked('part'), { hasSelection: true })).toEqual({
       ...rowOf(picked('part'), {}),
       '⌘c': '·',
+      '⌘x': '·',
     });
   });
 

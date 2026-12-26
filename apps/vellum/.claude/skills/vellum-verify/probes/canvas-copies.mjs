@@ -2,11 +2,12 @@
  * What he copies: `node canvas-copies.mjs <port> <part> [folder for pictures]`. `beside`: `⌘D` on one part, on several, on a section and on a
  * level, pressed fast, with the server away, and what copies nothing. `paste`: `⌘C` and `⌘V` where his mouse rests, goes or is no more, into
  * a section, a level open and closed, out of sight, in a line, with words copied since and after a reload; chrome's headless clipboard is
- * its own, never the Mac's. In its own temp folder. Exit 1 on a miss.
+ * its own, never the Mac's. `cut`: `⌘X` and `⌘V`, `esc`, another level, an agent meanwhile. `drag`: `⌥` held from the start, taken or let go of on
+ * the way, on one, several and a section. In its own temp folder. Exit 1 on a miss.
  */
 import { middle, openHandRoom, same } from './hand-room.mjs';
 
-const PARTS = [ 'beside', 'paste' ];
+const PARTS = [ 'beside', 'paste', 'cut', 'drag' ];
 const [ , , port, part, shots ] = process.argv;
 if (!Number(port) || !PARTS.includes(part)) {
   console.error(`canvas-copies: <port> ${ PARTS.join(' | ') }`);
@@ -215,6 +216,19 @@ const beside = async () => {
   await open(`/${ you }`);
   await kill();
   await tap('d', COMMAND);
+  await tap('z', COMMAND);
+  await serve();
+  await rest(3500);
+  await settled();
+  check(
+    'a copy taken back before it landed leaves the first one picked',
+    (await pickedNow()) === you &&
+      JSON.stringify(await filed()) === JSON.stringify(first),
+    await pickedNow(),
+  );
+
+  await kill();
+  await tap('d', COMMAND);
   await tap('d', COMMAND);
   await rest(1500);
   const shown = await hand.js(
@@ -239,7 +253,7 @@ const beside = async () => {
   );
 };
 
-const COMMANDS = { c: 'copy', v: 'paste' };
+const COMMANDS = { c: 'copy', v: 'paste', x: 'cut' };
 /** the browser's own copy and paste come with the key, as they do for him */
 const board = async (key) => {
   await hand.key('keyDown', key, COMMAND, { commands: [ COMMANDS[ key ] ] });
@@ -463,6 +477,40 @@ const paste = async () => {
   );
   await undo();
 
+  await open(`/${ one }`);
+  await board('c');
+  await tap('x');
+  await settled();
+  edits = hisEdits();
+  await board('v');
+  const shut = await says();
+  await settled();
+  check(
+    'into a level he closed since it goes by no way, with a resting mouse too',
+    hisEdits() === edits && shut.includes('is closed and takes nothing'),
+    shut,
+  );
+
+  await open(`/${ you }`);
+  await hand.key('keyDown', 'c', 2);
+  await hand.key('keyUp', 'c', 2);
+  await tap('Enter');
+  await hand.key('keyDown', 'a', COMMAND, { commands: [ 'selectAll' ] });
+  await board('c');
+  await hand.key('keyDown', 'ArrowRight', 0, {
+    commands: [ 'moveToEndOfDocument' ],
+  });
+  await board('v');
+  await tap('Escape');
+  await settled();
+  const words = (await filed())[ you ].text;
+  check(
+    'a ⌃C before takes no words from a line',
+    words === 'where you are nowwhere you are now',
+    words,
+  );
+  await undo();
+
   edits = hisEdits();
   await board('v');
   await settled();
@@ -486,8 +534,367 @@ const paste = async () => {
   );
 };
 
+const dimmed = () =>
+  hand.js(() =>
+    [ ...document.querySelectorAll('.react-flow__node') ]
+      .filter((node) => getComputedStyle(node).opacity !== '1')
+      .map((node) => node.dataset.id)
+      .toSorted()
+      .join(' '),
+  );
+
+const cut = async () => {
+  const [ you, ok, shop, list, cart, store, one ] = [
+    'where you are now',
+    'it goes well',
+    'the shop',
+    'the list',
+    'the cart',
+    'the store',
+    'number one',
+  ].map(id);
+  const first = await filed();
+  const empty = [ 300, 700 ];
+  const isFirst = async () =>
+    JSON.stringify(await filed()) === JSON.stringify(first);
+  let edits = hisEdits();
+
+  await open(`/${ ok }`);
+  await board('x');
+  const [ dim, why ] = [ await dimmed(), await says() ];
+  shoot('cut');
+  check(
+    '⌘X dims the part, changes nothing, and a line says how it goes on',
+    dim === ok &&
+      why.includes('⌘V') &&
+      hisEdits() === edits &&
+      (await isFirst()),
+    { dim, why },
+  );
+  await tap('Escape');
+  const after = [ await dimmed(), await pickedNow() ];
+  await moveTo(empty);
+  await board('v');
+  await settled();
+  check(
+    'esc ends it, the part stays picked, and ⌘V does nothing any more',
+    after[ 0 ] === '' &&
+      after[ 1 ] === ok &&
+      hisEdits() === edits &&
+      (await isFirst()),
+    after,
+  );
+
+  await board('x');
+  await board('v');
+  await settled();
+  check(
+    'with a resting mouse ⌘V leaves it where it was, with no edit',
+    (await dimmed()) === '' && hisEdits() === edits && (await isFirst()),
+  );
+
+  await board('x');
+  await edit({ does: 'change', part: ok, set: { text: 'said meanwhile' } });
+  await settled();
+  const said = await filed();
+  edits = hisEdits();
+  await moveTo([ 320, 690 ]);
+  let seen;
+  let made;
+  ({ made, seen } = await pasted(said));
+  let now = await filed();
+  check(
+    'pasted it is the same part, under his mouse, with the words an agent gave it meanwhile and its arrow, as one edit',
+    Object.keys(made).length === 0 &&
+      now[ ok ].text === 'said meanwhile' &&
+      isUnder(seen.parts[ ok ], [ 320, 690 ]) &&
+      seen.loose === 0 &&
+      (await dimmed()) === '' &&
+      (await pickedNow()) === ok &&
+      hisEdits() === edits + 1,
+    { made, rect: seen.parts[ ok ] },
+  );
+  ({ made } = await pasted(said));
+  const [ copy ] = Object.values(made);
+  check(
+    'one more ⌘V makes a copy beside it',
+    Object.keys(made).length === 1 &&
+      copy.at.join() === now[ ok ].at.map((at) => at + 20).join(),
+    made,
+  );
+  await undo(2);
+  check(
+    'two ⌘Z give it all back',
+    JSON.stringify(await filed()) === JSON.stringify(said),
+  );
+
+  await open(`/${ shop }`);
+  await board('x');
+  const all = await dimmed();
+  await press(middle((await look()).parts[ store ]));
+  const before = await settled();
+  const inStore = [
+    before.parts[ one ][ 0 ] + before.parts[ one ][ 2 ] / 2,
+    before.parts[ one ][ 1 ] + before.parts[ one ][ 3 ] + 6,
+  ];
+  await moveTo(inStore);
+  await pasted(said);
+  now = await filed();
+  check(
+    'a section goes into an open level with all in it, and every arrow stays',
+    all === [ shop, list, cart ].toSorted().join(' ') &&
+      now[ shop ].in === store &&
+      now[ list ].in === shop &&
+      now[ cart ].in === shop &&
+      Object.keys(now).join() === Object.keys(said).join(),
+    { all, shop: now[ shop ] },
+  );
+  shoot('cut-level');
+  await undo();
+
+  await open(`/${ one }`);
+  await board('x');
+  await tap('x');
+  await settled();
+  await moveTo(empty);
+  ({ seen } = await pasted(said));
+  now = await filed();
+  check(
+    'out of a level he closed since it comes onto the desk',
+    now[ one ].in === undefined &&
+      isUnder(seen.parts[ one ], empty) &&
+      now[ one ].text === 'number one',
+    { part: now[ one ], rect: seen.parts[ one ] },
+  );
+  await undo();
+
+  await open();
+  now = await look();
+  await press(middle(now.parts[ you ]));
+  await press(middle(now.parts[ ok ]), SHIFT);
+  await board('x');
+  await edit({ does: 'delete', part: ok });
+  await settled();
+  edits = hisEdits();
+  await moveTo(empty);
+  await pasted(said);
+  now = await filed();
+  check(
+    'of two the one that an agent deleted meanwhile is gone, and the other one moves',
+    !(ok in now) &&
+      now[ you ].at.join() !== said[ you ].at.join() &&
+      hisEdits() === edits + 1,
+    now[ you ],
+  );
+};
+
+const ALT = 1;
+const carry = async (from, to, modifiers) => {
+  for (let step = 1; step <= 5; step += 1) {
+    await hand.mouse(
+      'mouseMoved',
+      from.map((side, axis) => side + ((to[ axis ] - side) * step) / 5),
+      { modifiers },
+    );
+    await hand.frame();
+  }
+};
+const drag = async () => {
+  const [ you, ok, shop, list, cart, store, one ] = [
+    'where you are now',
+    'it goes well',
+    'the shop',
+    'the list',
+    'the cart',
+    'the store',
+    'number one',
+  ].map(id);
+  const first = await filed();
+  const isFirst = async () =>
+    JSON.stringify(await filed()) === JSON.stringify(first);
+  const clones = ({ parts }) =>
+    Object.keys(parts)
+      .filter((name) => name.endsWith('-copy'))
+      .toSorted()
+      .join(' ');
+  const begin = async (at, modifiers) => {
+    await moveTo(at);
+    await hand.mouse('mousePressed', at, { modifiers });
+  };
+  const end = async (at, modifiers) => {
+    await hand.mouse('mouseReleased', at, { modifiers });
+
+    return settled();
+  };
+  const was = await open();
+  let from = middle(was.parts[ you ]);
+  let to = [ from[ 0 ] - 40, from[ 1 ] + 420 ];
+  let edits = hisEdits();
+
+  await begin(from, ALT);
+  await carry(from, to, ALT);
+  const held = await look();
+  shoot('drag');
+  await end(to, ALT);
+  let made = newIn(first, await filed());
+  let [ [ copy, its ] = [] ] = Object.entries(made);
+  check(
+    'a drag with ⌥ leaves the part and its arrows where they are, and a copy goes with the mouse',
+    clones(held) === `${ you }-copy` &&
+      same(was.parts, held.parts, []).length === 0 &&
+      held.loose === 0 &&
+      isUnder(held.parts[ `${ you }-copy` ], to) &&
+      held.cursor === 'copy',
+    { clones: clones(held), cursor: held.cursor, loose: held.loose },
+  );
+  check(
+    'let go of it is one edit, the copy stands there and is picked, and the first one stays',
+    Object.keys(made).length === 1 &&
+      its.at.join() ===
+        [ first[ you ].at[ 0 ] - 40, first[ you ].at[ 1 ] + 420 ].join() &&
+      its.text === first[ you ].text &&
+      (await pickedNow()) === copy &&
+      hisEdits() === edits + 1 &&
+      same(first, await filed(), []).length === 0,
+    { made, picked: await pickedNow() },
+  );
+  await undo();
+  check('one ⌘Z takes it back', await isFirst());
+
+  await begin(from, 0);
+  await carry(from, to, 0);
+  const plain = await look();
+  await hand.key('keyDown', 'Alt', ALT);
+  await hand.frame();
+  const pressed = await look();
+  await hand.key('keyUp', 'Alt', 0);
+  await hand.frame();
+  const left = await look();
+  await end(to, 0);
+  const moved = await filed();
+  check(
+    '⌥ taken and let go of on the way counts at once, with a resting mouse too, and at the end he moved it',
+    clones(plain) === '' &&
+      clones(pressed) === `${ you }-copy` &&
+      same(was.parts, pressed.parts, []).length === 0 &&
+      clones(left) === '' &&
+      isUnder(left.parts[ you ], to) &&
+      Object.keys(newIn(first, moved)).length === 0 &&
+      moved[ you ].at.join() !== first[ you ].at.join(),
+    [ clones(plain), clones(pressed), clones(left) ],
+  );
+  await undo();
+
+  edits = hisEdits();
+  await begin(from, ALT);
+  await carry(from, to, ALT);
+  await tap('Escape');
+  await end(to, ALT);
+  await begin(from, ALT);
+  await carry(from, to, ALT);
+  await carry(to, from, ALT);
+  await end(from, ALT);
+  check(
+    'esc drops it, and one brought back onto the first makes none',
+    hisEdits() === edits && (await isFirst()),
+    newIn(first, await filed()),
+  );
+
+  await press(from);
+  await press(middle(was.parts[ ok ]), SHIFT);
+  await begin(from, ALT);
+  await carry(from, to, ALT);
+  const two = await look();
+  shoot('drag-two');
+  await end(to, ALT);
+  made = newIn(first, await filed());
+  const both = Object.keys(made).filter((name) => !name.startsWith('a'));
+  check(
+    'two go together with the arrow between them, in one edit, and the copies are picked',
+    clones(two) === [ `${ you }-copy`, `${ ok }-copy` ].toSorted().join(' ') &&
+      two.loose === 0 &&
+      Object.keys(made).length === 3 &&
+      both.length === 2 &&
+      (await pickedNow()) === both.toSorted().join(' ') &&
+      hisEdits() === edits + 1,
+    { clones: clones(two), loose: two.loose, made },
+  );
+  await undo();
+
+  await open();
+  from = [ was.parts[ shop ][ 0 ] + 40, was.parts[ shop ][ 1 ] + 20 ];
+  to = [ from[ 0 ] - 420, from[ 1 ] + 20 ];
+  await begin(from, ALT);
+  await carry(from, to, ALT);
+  const section = await look();
+  await end(to, ALT);
+  made = newIn(first, await filed());
+  [ [ copy, its ] = [] ] = Object.entries(made).find(
+    ([ , part ]) => part.text === 'the shop',
+  )
+    ? [ Object.entries(made).find(([ , part ]) => part.text === 'the shop') ]
+    : [];
+  check(
+    'a section goes with all in it',
+    clones(section) ===
+      [ shop, list, cart ]
+        .map((name) => `${ name }-copy`)
+        .toSorted()
+        .join(' ') &&
+      Object.keys(made).length === 3 &&
+      Object.values(made).filter((part) => part.in === copy).length === 2,
+    { clones: clones(section), made },
+  );
+  await undo();
+
+  await open(`/${ one }`);
+  const level = await look();
+  from = [ level.parts[ store ][ 0 ] + 40, level.parts[ store ][ 1 ] + 20 ];
+  to = [ from[ 0 ] - 420, from[ 1 ] + 40 ];
+  await begin(from, ALT);
+  await carry(from, to, ALT);
+  const large = await look();
+  const seen = await end(to, ALT);
+  [ [ copy ] = [] ] = Object.entries(newIn(first, await filed())).filter(
+    ([ , part ]) => part.text === 'the store',
+  );
+  check(
+    'an open level is copied to right where he lets go of it, and nothing else moves',
+    [ 0, 1 ].every(
+      (axis) =>
+        Math.abs(seen.parts[ copy ][ axis ] - large.parts[ `${ store }-copy` ][ axis ]) <=
+        1.5,
+    ) && same(level.parts, seen.parts, []).length === 0,
+    {
+      held:  large.parts[ `${ store }-copy` ],
+      is:    seen.parts[ copy ],
+      moved: same(level.parts, seen.parts, []),
+    },
+  );
+  await undo();
+
+  await tap('x', SHIFT);
+  await settled();
+  await open();
+  from = middle(was.parts[ you ]);
+  to = [
+    was.parts[ list ][ 0 ] + was.parts[ list ][ 2 ] / 2,
+    was.parts[ list ][ 1 ] + was.parts[ list ][ 3 ] + 6,
+  ];
+  await begin(from, ALT);
+  await carry(from, to, ALT);
+  await end(to, ALT);
+  made = Object.values(newIn(first, await filed()));
+  check(
+    'over a section the copy goes into it',
+    made.length === 1 && made[ 0 ].in === shop,
+    made,
+  );
+  await undo();
+};
+
 try {
-  await { beside, paste }[ part ]();
+  await { beside, cut, drag, paste }[ part ]();
   check(
     'nothing an agent asked for was refused',
     room.told.length === 0,

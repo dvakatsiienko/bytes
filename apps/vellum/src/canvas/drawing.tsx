@@ -460,6 +460,10 @@ export const Drawing = (props: DrawingProps) => {
     several.put(held, endWith());
   };
   const handlePut = (held: Held) => {
+    if (held.isCopy)
+      return held.closed
+        ? setNote({ says: saysClosed(held.closed) })
+        : copies.drop(held);
     if (held.others) return handlePutAll(held, held.others);
     if (isComing(held.in)) {
       pick(held.id, true);
@@ -579,7 +583,7 @@ export const Drawing = (props: DrawingProps) => {
     picked: hasGrips ? selected : undefined,
     toCanvas,
   });
-  const moved = ends.held?.moved ?? hand.moved;
+  const moved = ends.held?.moved ?? (held?.isCopy ? undefined : hand.moved);
   /** what he made by keys comes to his hand once it has its number */
   const pickMade = (ids: readonly string[]) => {
     if (props.onPoint || line || talk?.openComment !== undefined) return;
@@ -670,7 +674,8 @@ export const Drawing = (props: DrawingProps) => {
     hand.putBack();
     ends.putBack();
   };
-  const { endWith } = useHold(name, held?.id ?? ends.held?.id, (part) => {
+  const heldId = held?.isCopy ? undefined : (held?.id ?? ends.held?.id);
+  const { endWith } = useHold(name, heldId, (part) => {
     putBack();
     const isAlone = part === selected;
     setNote({
@@ -698,6 +703,7 @@ export const Drawing = (props: DrawingProps) => {
   const mouseRef = useRef<Point>(undefined);
   const copies = useCopies({
     copied:    props.copied,
+    drawing,
     drawn,
     file,
     highest:   props.given ?? {},
@@ -705,6 +711,7 @@ export const Drawing = (props: DrawingProps) => {
     ids:       several.ids.length > 0 ? several.ids : [ selected ?? '' ],
     isComing,
     mouseNow:  () => mouseRef.current,
+    move:      several.move,
     name,
     onMade:    pickMade,
     open,
@@ -744,7 +751,9 @@ export const Drawing = (props: DrawingProps) => {
       closeAll,
       closeOne,
       copy:      copies.copy,
+      cut:       copies.cut,
       duplicate: copies.duplicate,
+      endCut:    copies.endCut,
       fit:       () => tell({ is: 'fits' }),
       goToPanel: () => {
         const panel = deskRef.current?.querySelector('[data-panel]');
@@ -797,6 +806,7 @@ export const Drawing = (props: DrawingProps) => {
         // a comment stays open though its list is folded
         talk?.openComment === undefined,
       ].every(Boolean),
+      hasCut:    copies.cutNow.size > 0,
       hasPanel,
       isAwake:   awake !== undefined,
       isHolding: held !== undefined || ends.held !== undefined,
@@ -879,6 +889,8 @@ export const Drawing = (props: DrawingProps) => {
     awake:    awake?.id,
     boards,
     comments: talk?.comments,
+    copy:     held?.isCopy ? hand.moved : undefined,
+    cut:      copies.cutNow,
     drawn,
     file,
     hasLevels,
@@ -989,8 +1001,11 @@ export const Drawing = (props: DrawingProps) => {
       // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex
       tabIndex = { 0 }
       style = {
-        held?.resize &&
-        ({ '--in-hand': CURSORS[ held.resize.side ] } as CSSProperties)
+        held?.resize || held?.isCopy
+          ? ({
+              '--in-hand': held.resize ? CURSORS[ held.resize.side ] : 'copy',
+            } as CSSProperties)
+          : undefined
       }
       onBlur = { (event) => {
         if (event.target === event.currentTarget) ends.goTo(undefined);

@@ -45,12 +45,19 @@ export const LISTED = {
       rows:  [
         [ '⌥ arrows', 'move it; hold it for faster' ],
         [ '⌥ ⇧ arrows', 'resize it; hold it for faster' ],
-        [ '⌘ c', 'copy it' ],
-        [ '⌘ v', 'paste it under your mouse' ],
-        [ '⌘ d', 'copy it, beside it' ],
         [ '⌫', 'delete' ],
         [ '⌘ z', 'undo' ],
         [ '⇧ ⌘ z', 'redo' ],
+      ],
+    },
+    {
+      title: 'copy',
+      rows:  [
+        [ '⌘ c', 'copy it' ],
+        [ '⌘ x', 'cut it, to move it' ],
+        [ '⌘ v', 'paste it under your mouse' ],
+        [ '⌘ d', 'copy it, beside it' ],
+        [ '⌥ drag', 'copy it where you let go' ],
       ],
     },
     {

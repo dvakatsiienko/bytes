@@ -490,7 +490,7 @@
   - and the hand, `h` or its button beside «select», moves the view and no part by a drag that begins anywhere, with a hand for a cursor; a press alone still picks, `v` or `esc` puts the hand down (dima, 2026-12-26)
   - and a frame round the window says that `tab` brought him there, till he presses; a press on empty room draws none
   - and `⌘A` paints no words on it, whatever is open over it; in a line it takes all the words there
-  - and `?` says the keys in plain words, all of them in sight at 1,440 × 900 with no scroll, in five groups: pick, change, draw, look around, comments; the keys that only an arrow’s end hears are not in it; the four arrows are one key in one row, so every key begins at the same place (dima, 2026-12-26)
+  - and `?` says the keys in plain words, all of them in sight at 1,440 × 900 with no scroll, in six groups: pick, change, copy, draw, look around, comments; the keys that only an arrow’s end hears are not in it; the four arrows are one key in one row, so every key begins at the same place (dima, 2026-12-26)
   - and a double press on a word of any part and a drag from there select words, to copy or have read aloud, and nothing moves meanwhile; on a phone a drag there still moves the drawing
   - and Tab leads into the drawing in one stop, to the part that is read first, or with a comment open to nothing, so that one stays, and the next Tab goes past all its parts; `esc` with nothing picked puts the comments beside it away, and in a half typed line the first `esc` only leaves the line, its words saved
   - and after a press by mouse on «+», «-» or «fit» the next `⏎` is for the picked part; «list» pressed by keyboard gives the focus to the button that hides it again
@@ -564,7 +564,9 @@
   - and with the server away it shows at once, and lands once it is back; held down the key makes one, and in a line of words it is the browser's
   - and `⌘C`, then `⌘V`, puts such a copy of what he picked, as it was then, with its middle under his mouse, in the section or open level there; several keep their shape; a closed level takes nothing, which a line says, and a section never goes into itself
   - and while his mouse rests where it was, or is off the drawing, each `⌘V` goes 20 px beside the one before, and into the middle of what he sees once that is out of sight
-  - and in a line, and with words selected, `⌘C` and `⌘V` are for the words; words copied since are never taken for parts; after a reload, or in another window, a line says to copy the part there
+  - and a drag with `⌥` leaves what he drags where it is, with its arrows, and takes a copy along to where he lets go; `⌥` counts at once, taken or let go of on the way too, `esc` drops the copy, and one brought back onto the first makes none
+  - and `⌘X`, then `⌘V`, moves the part itself, as one edit: what is said on it and its arrows stay, also into another level; until then it stands dimmed where it is and nothing is changed, `esc` ends that, and with a resting mouse it stays where it was; one more `⌘V` makes a copy of it
+  - and in a line, and with words selected, `⌘C`, `⌘X` and `⌘V` are for the words; words copied since are never taken for parts; after a reload, or in another window, a line says to copy the part there
 - ✅ he gives the picked part a colour, a size of letters and a look
   - makes: one edit by dima a press, taken back by one `⌘Z`
   - given a part is picked: a box, a circle, a text, a section, a level or an arrow

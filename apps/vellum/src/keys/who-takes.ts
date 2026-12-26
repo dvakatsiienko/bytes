@@ -11,14 +11,14 @@ export const actOf = (press: Press, now: Now): Act | undefined => {
   return undefined;
 };
 
-/** ⌘A picks all parts of the level he is in and ⌘D copies what is picked; the browser would paint the words of a drawing and keep a bookmark, so it gets neither, whatever is open over it. ⌘C and ⌘V are for parts where nothing else has a use for them. In a line all four are as ever */
+/** ⌘A picks all parts of the level he is in and ⌘D copies what is picked; the browser would paint the words of a drawing and keep a bookmark, so it gets neither, whatever is open over it. ⌘C, ⌘X and ⌘V are for parts where nothing else has a use for them. In a line all of them are as ever */
 const ofPicked: Taker = (
   { hasAlt, hasCommand, hasSelection, hasShift, isAgain, key, on },
   now,
 ) => {
   const { drawing: canvas, keys, pointer, tools } = now;
   if (!canvas || !hasCommand || hasAlt || hasShift) return undefined;
-  if (!'acdv'.includes(key) || on === 'line') return undefined;
+  if (!'acdvx'.includes(key) || on === 'line') return undefined;
   const isBusy =
     on === 'dialog' ||
     keys?.isOpen ||
@@ -29,10 +29,10 @@ const ofPicked: Taker = (
     tools?.tool;
 
   const hasPicked = canvas.picked !== undefined && canvas.picked !== 'covered';
-  if (key === 'c')
+  if (key === 'c' || key === 'x')
     return isBusy || !hasPicked || hasSelection || isAgain
       ? undefined
-      : [ 'drawing', 'copy' ];
+      : [ 'drawing', key === 'c' ? 'copy' : 'cut' ];
   if (key === 'v') return isBusy || isAgain ? undefined : [ 'drawing', 'paste' ];
   if (isBusy) return [ 'drawing', 'paintNothing' ];
   if (key === 'a') return [ 'drawing', 'pickAll' ];
@@ -240,6 +240,10 @@ const comment: Taker = ({ hasShift, isAgain, key }, { comments, tools }) => {
 const awake: Taker = ({ key }, { drawing }) =>
   key === 'Escape' && drawing?.isAwake ? [ 'drawing', 'letBoardGo' ] : undefined;
 
+/** what he cut stays where it is */
+const cut: Taker = ({ key }, { drawing }) =>
+  key === 'Escape' && drawing?.hasCut ? [ 'drawing', 'endCut' ] : undefined;
+
 const list: Taker = ({ isAgain, key }, { comments, drawing, panel }) => {
   // Esc steps out of what is picked first
   if (key === 'Escape' && drawing && drawing.picked === undefined)
@@ -335,6 +339,7 @@ const TAKERS: readonly Taker[] = [
   pointing,
   comment,
   awake,
+  cut,
   list,
   drawing,
   letters,
@@ -390,8 +395,12 @@ export interface KeyParts {
       closeOne:      () => void;
       /** what is picked goes with the browser's own copy, which comes right after */
       copy:          () => void;
+      /** the same, and it is to be moved */
+      cut:           () => void;
       /** a copy of what is picked, beside it */
       duplicate:     () => void;
+      /** what he cut stays where it is */
+      endCut:        () => void;
       fit:           () => void;
       /** the layout picks that place again */
       freeEnd:       () => void;
@@ -439,6 +448,8 @@ export interface KeyParts {
       end?:       'from' | 'none' | 'to' | undefined;
       /** an arrow is on the picked part */
       hasArrows?: boolean;
+      /** something stands dimmed until he pastes it */
+      hasCut?:    boolean;
       hasPanel?:  boolean;
       isAwake:    boolean;
       /** he holds a part */
