@@ -178,3 +178,25 @@ it('presses a refused edit again without the step behind it, once a later one wa
   });
   stop();
 });
+
+it('keeps a press another tab sent in force till the job is read again, and one thrown away there not', async () => {
+  const sender = createOutbox(undefined, locks);
+  const waiting = { request: () => new Promise(() => {}) };
+  const other = createOutbox(undefined, waiting as unknown as LockManager);
+  const end = other.start(() => new Promise(() => {}));
+  const landed = () => {
+    other.lookAgain();
+
+    return other.read().landed.map(({ id }) => id);
+  };
+  sender.add(press('e1', 'move', 'b1'));
+  sender.add(press('e2', 'move', 'b2'));
+  expect(landed()).toEqual([]);
+  sender.throwAway(sender.read().presses[ 1 ] as Press);
+  expect(landed()).toEqual([]);
+  const stop = sender.start(async () => {});
+  await vi.waitFor(() => expect(sender.read().presses).toEqual([]));
+  expect(landed()).toEqual([ 'e1' ]);
+  end();
+  stop();
+});

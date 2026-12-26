@@ -77,6 +77,8 @@ them needs a fresh `start`.
 - `$K still 5611` — **the view in every frame**, 7 checks, about 20 s: a refresh on an ask, where he panned to and on a comment, a job's bare link, and a trip far, near and with reduced motion
   - red: `src/surface/surface.tsx` `const view = kept?.view ?? framedIn(size);` → `const view = framedIn(size);` → `🐞 a refresh on an ask`;
     `src/surface/surface.tsx` `!isFarTrip(from, view, sizeOf(wrapper))` → `true` → `🐞 a far board fades over`
+- `$K first-pick 5641` — **the first pick holds**, 2 checks, about 40 s: twenty refreshes over two tabs, each with another option picked at once; the news a second late and out of order
+  - red: `src/outbox/outbox.ts` `    landElsewhere();` taken out → both `🐞`, 19 of the 20
 - `$K line 5299` — **the line from the panel to the spot**, 3 checks, about 25 s: read after every paint of a pinch, a drag, two glides and a scroll, at
   three zooms: one piece, ends on the ring, or on an arrow at the edge the spot lies behind. red: draw it in `requestAnimationFrame` on a move
 - `$K full 5941` — **a browser with no room left**, 23 checks, about 35 s: one job in two tabs, words an earlier or older page left on the disk, a disk that is slow or never answers

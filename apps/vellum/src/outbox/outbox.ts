@@ -67,7 +67,30 @@ export const createOutbox = (send = sendPress, locks = navigator.locks) => {
     };
   };
   let now = look();
+  /** laid over what the page has till it has read the job again */
+  const land = (press: Press) => {
+    landed.push(press);
+    onLanded(press).finally(() => {
+      landed.splice(landed.indexOf(press), 1);
+      tell();
+    });
+  };
+  /** what another tab sent is gone here before the server's news comes: his old pick would be back till then */
+  const landElsewhere = () => {
+    const left = new Set(read().map(({ place }) => place));
+
+    for (const press of now.presses)
+      if (
+        !left.has(press.place) &&
+        !landed.some(({ place }) => place === press.place) &&
+        landedLately(press.job).includes(press.place) &&
+        !isStopped(notOverLater(press))
+      )
+        land(press);
+  };
   const tell = () => {
+    landElsewhere();
+
     // nothing is left there that anybody could hold up: another tab sent it, or he threw it away
     for (const job of held.keys()) if (!nextOf(job)) held.delete(job);
 
@@ -140,11 +163,7 @@ export const createOutbox = (send = sendPress, locks = navigator.locks) => {
       if (!refused) {
         // a sweep takes what stays behind
         letGoOf(picturesOf(press)).catch(() => {});
-        landed.push(press);
-        onLanded(press).finally(() => {
-          landed.splice(landed.indexOf(press), 1);
-          tell();
-        });
+        land(press);
       }
 
       return true;
@@ -327,11 +346,29 @@ const noteLanded = (press: Press) => {
 
   try {
     localStorage.setItem(LANDED + press.job, JSON.stringify(places));
+    localStorage.setItem(
+      LATELY + press.job,
+      JSON.stringify(
+        [ ...landedLately(press.job), press.place ].slice(-LATELY_MOST),
+      ),
+    );
   } catch {
     // full or blocked: an undo is then as sure as the browser lets it be
   }
 };
 const LANDED = 'landed-press/';
+
+/** the last presses that landed, from any tab; written before each is let go of, so one that is gone and not in here was thrown away */
+const landedLately = (job: string): string[] => {
+  try {
+    return JSON.parse(localStorage.getItem(LATELY + job) ?? '[]');
+  } catch {
+    return [];
+  }
+};
+const LATELY = 'landed-lately/';
+/** more than one tab sends before the others look */
+const LATELY_MOST = 50;
 /** no part has such an id */
 const ANY_EDIT = 'any edit';
 
