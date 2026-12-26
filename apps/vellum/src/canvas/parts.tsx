@@ -271,7 +271,7 @@ const Section = memo((props: NodeProps<PartNode>) => {
       { ...props }
       className = { cn(
         'part-section items-start rounded-[22px] text-desk-ink',
-        level && 'gap-2',
+        level && 'part-open gap-2',
       ) }>
       <Words
         beside = { level ? SIGN : 0 }

@@ -1,5 +1,5 @@
 /**
- * What he sets on a picked part: `node canvas-panel.mjs <port> rows|around|grounds|worn|sizes|meanwhile [folder for pictures]`. `rows`: each kind of part has its
+ * What he sets on a picked part: `node canvas-panel.mjs <port> rows|around|grounds|levels|worn|sizes|meanwhile [folder for pictures]`. `rows`: each kind of part has its
  * own rows, whole in the window and over nothing of the part and no mark, at three zooms, wide and narrow; what closes it. `around`: off the card and the grips, and `.` with no room for it. `grounds`: plain words on a box and a circle of each colour can be read. `worn`: each
  * choice by mouse and by keys, large letters and back with no word cut, one ⌘Z each. `sizes`: a long text, a box, a
  * section's and a level's title to large and back, the page, the file and the command of one mind. `meanwhile`: an agent rewords and moves
@@ -14,10 +14,18 @@ const port = Number(process.argv[ 2 ]);
 const [ , , , part, shots ] = process.argv;
 if (
   !port ||
-  ![ 'around', 'grounds', 'meanwhile', 'rows', 'sizes', 'worn' ].includes(part)
+  ![
+    'around',
+    'grounds',
+    'levels',
+    'meanwhile',
+    'rows',
+    'sizes',
+    'worn',
+  ].includes(part)
 ) {
   console.error(
-    'canvas-panel: <port> rows|around|grounds|worn|sizes|meanwhile',
+    'canvas-panel: <port> rows|around|grounds|levels|worn|sizes|meanwhile',
   );
   process.exit(2);
 }
@@ -673,8 +681,73 @@ const meanwhile = async () => {
   );
 };
 
+/** a level in each colour, closed and then open, with a box of the same colour and a plain text in it */
+const levels = async () => {
+  const one = id('number one');
+  await edit({
+    // an agent's is refused there
+    by:   'dima',
+    does: 'add',
+    kind: 'text',
+    part: { at: [ 40, 60 ], in: store, text: 'plain in the store' },
+  });
+  const [ text ] = Object.entries(await filed()).find(
+    ([ , part ]) => part.text === 'plain in the store',
+  );
+  const groundOf = (part) =>
+    hand.js(
+      (one) =>
+        getComputedStyle(
+          document.querySelector(
+            `.react-flow__node[data-id="${ one }"] [data-id]`,
+          ),
+        ).backgroundColor,
+      part,
+    );
+  const seen = [];
+
+  for (const isOpen of [ false, true ]) {
+    await open(isOpen ? `/${ one }` : '');
+    await rest(600);
+
+    for (const theme of [ 'light', 'dark' ]) {
+      ab('set', 'media', theme);
+
+      for (const colour of [ 'blue', 'green', 'yellow', 'red' ]) {
+        for (const part of [ store, one ])
+          await edit({ does: 'change', part, set: { colour } });
+        await settled();
+        seen.push({
+          colour,
+          ground: await groundOf(store),
+          isOpen,
+          reads:
+            isOpen &&
+            Math.min(await contrast(text, store), await contrast(store, store)),
+          theme,
+        });
+        if (colour === 'green')
+          shoot(`level-${ theme }-${ isOpen ? 'open' : 'closed' }`);
+      }
+    }
+  }
+  ab('set', 'media', 'light');
+  const [ closed, opened ] = [ seen.slice(0, 8), seen.slice(8) ];
+  check(
+    'a level keeps its colour when it opens, in each colour, light and dark',
+    new Set(closed.map(({ ground }) => ground)).size === 8 &&
+      opened.every(({ ground }, index) => ground === closed[ index ].ground),
+    seen,
+  );
+  check(
+    'its name and a plain text in it read at 4.5:1 on that',
+    opened.every(({ reads }) => reads >= 4.5),
+    opened,
+  );
+};
+
 try {
-  await { around, grounds, meanwhile, rows, sizes, worn }[ part ]();
+  await { around, grounds, levels, meanwhile, rows, sizes, worn }[ part ]();
   check(
     'nothing an agent asked for was refused',
     room.told.length === 0,

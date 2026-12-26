@@ -796,7 +796,7 @@ case "${1:-}" in
     for part in places others drawn keys kinds; do
       in_turn; timeout 170 node "${kit}/probes/canvas-ends.mjs" $((port + ${#runs[@]})) "${part}" & runs+=($!)
     done
-    for part in rows around grounds worn sizes meanwhile; do
+    for part in rows around grounds levels worn sizes meanwhile; do
       in_turn; timeout 170 node "${kit}/probes/canvas-panel.mjs" $((port + ${#runs[@]})) "${part}" & runs+=($!)
     done
     for part in round covers long; do

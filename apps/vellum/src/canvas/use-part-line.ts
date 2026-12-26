@@ -382,7 +382,11 @@ const lookOf = (
   const part = file.get(to.part);
   const kind = kindOf(to.part);
   if (kind === 'section')
-    return isTile(part, to.part, open) ? 'level' : 'title';
+    return isTile(part, to.part, open)
+      ? 'level'
+      : isLevel(part)
+        ? 'opened'
+        : 'title';
   if (kind === 'board') return 'box';
   if (isGround(drawn, to.part)) return 'ground';
 

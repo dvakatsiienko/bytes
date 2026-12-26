@@ -563,6 +563,7 @@
   - then it shows at once, beside whatever an agent changed meanwhile, and as not saved until it is
   - and a part too small for its new letters or look grows as far as its words need, and nothing else moves
   - and a colour tints the ground of a part, the letters of a text and the line of an arrow, and is read aloud with the part's name
+  - and a level has one colour, open or closed, light and dark; a part of the same colour in it shows by its rim (dima, 2026-12-25)
 - ✅ he picks the kind of an arrow, and draws a plain line
   - makes: one edit by dima a press: one way, both ways, a line with no head, or dashed
   - given an arrow is picked

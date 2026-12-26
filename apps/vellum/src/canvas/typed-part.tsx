@@ -140,6 +140,9 @@ const LOOKS = {
   section:
     'part-section items-start rounded-[22px] font-semibold text-desk-ink',
   text: 'part-text items-start rounded-lg text-desk-ink outline-offset-4',
+  /** of a level that is open */
+  opened:
+    'items-start rounded-[22px] bg-(--tone,var(--tray)) font-semibold text-desk-ink',
   title:
     'items-start rounded-[22px] bg-(--tone-tray,var(--tray)) font-semibold text-desk-ink',
 } as const;

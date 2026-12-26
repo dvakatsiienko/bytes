@@ -372,6 +372,8 @@
   --tone-tray: #3a1819;
 }
 .part[data-colour] {
+  /* seen on an open level of the same colour too */
+  --edge-dark: color-mix(in srgb, var(--tone-line) 45%, transparent);
   background: var(--tone);
 }
 /* others stand on it, and words with no ground of their own too, so it is as dark as a section */
@@ -404,6 +406,14 @@
 }
 .part-section[data-colour] {
   background: var(--tone-tray);
+}
+/* a level has one colour, open or closed */
+.part-open[data-colour] {
+  background: var(--tone);
+}
+/* what stands in one is read on that colour, by the light theme's ink as it is */
+.dark .drawing {
+  --desk-ink: var(--muted-foreground);
 }
 /* a press picks a part, and the library lets none through to one that it does not select itself */
 .drawing .react-flow__node {
