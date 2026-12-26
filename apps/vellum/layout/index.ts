@@ -9,6 +9,7 @@ export {
   restMark,
 } from './part-line.ts';
 export { faultsOf, sayFault } from './check.ts';
+export { copyOf } from './copy.ts';
 export { drawParts } from './draw-parts.ts';
 export {
   applyEdit,

@@ -233,6 +233,7 @@ const Desk = (props: DeskProps) => {
             <Drawing
               added = { view.added }
               coming = { coming }
+              copied = { view.copied }
               drawing = { view.drawing }
               given = { view.given }
               isCovered = { about !== undefined && isFolded }

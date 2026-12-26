@@ -513,7 +513,7 @@
   - when he drags over empty room, on the desk, on an arrow or in the room of a section
   - then a frame follows the mouse, under an arrow cursor, the view stands still, and each part it touches is lit, and picked once he lets go; a section he sees into counts once the frame goes over its edge, `⇧` adds to what was picked, `esc` drops the frame, and one that touches nothing lets go of all
   - and `⇧` with a press adds a part or drops one, and opens no level; `⌘A` picks all parts of the level he is in, the one round what he picked, else the whole; a press alone picks that one, `esc` lets go of all; an arrow is never one of them, it goes with its ends
-  - and a drag from one of them, or `⌥` with an arrow key, moves them all, a section and a part inside it once; each goes into the section its middle comes to, the one he holds into the one under his mouse; one press in the panel beside them, colours alone, colours them all, design boards left out; `⌫` deletes them and says so, with the undo to press; one `⌘Z` gives all of it back
+  - and a drag from one of them, or `⌥` with an arrow key, moves them all, a section and a part inside it once; each goes into the section its middle comes to, the one he holds into the one under his mouse; one press in the panel beside them, colours alone, colours them all, design boards left out; `⌘D` copies them; `⌫` deletes them and says so, with the undo to press; one `⌘Z` gives all of it back
   - and when an agent changed or deleted one of them meanwhile none is changed, a line names that part, they stay picked and he can press again; an undo after an agent's later edit leaves what the agent said
   - and a reload lets go of them, for the path names one part; beside a design board that runs a drag still moves the view
   - decision: a frame picks what it touches, as he is used to; the view moves by the wheel, the hand or a finger (dima, 2026-12-26)
@@ -555,6 +555,13 @@
   - and an arrow he draws takes such a place too, where the drag begins or ends near an outline, or with `⇧`; far out a small part still has an inside, where an end is free
   - and an end in a closed level stays on its part in there, with its place, till he takes it to another part; a line says so
   - and by keys `tab` goes from a picked part onto its arrow, where the arrow keys go to the next one that way, and from the picked arrow to its start, then its end, then on; there an arrow key puts it on the next part that way, `⌥` with one goes along the outline, `⌥⇧` with one to the next of the five; `⏎`, going on, back or a reload keeps it, `esc` puts it back, `⌥⌫` frees it; with the focus outside of the drawing `tab` goes through the page as ever; each time a screen reader hears which end it is, on which part and side
+- ✅ he copies what he picked
+  - makes: one edit by dima a copy, taken back whole by one `⌘Z`
+  - given one part is picked, or several, by mouse or by keys
+  - when he presses `⌘D`
+  - then a copy stands 20 px right and down of each, with its words, colour, size, letters and look, picked, so the next `⌘D` goes on from it, pressed fast too; a section or a level comes with all that is in it, and an arrow with the two parts it joins, never alone, which a line says
+  - and what is said on a part stays with the first one; beside an open level nothing else moves, and the copy of a level is closed
+  - and with the server away it shows at once, and lands once it is back; held down the key makes one, and in a line of words it is the browser's
 - ✅ he gives the picked part a colour, a size of letters and a look
   - makes: one edit by dima a press, taken back by one `⌘Z`
   - given a part is picked: a box, a circle, a text, a section, a level or an arrow

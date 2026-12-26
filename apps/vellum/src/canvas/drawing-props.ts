@@ -22,6 +22,8 @@ export interface Pointed {
 export interface DrawingProps {
   /** the parts his last new ones got, by the id of the edit */
   added?:     CanvasView[ 'added' ] | undefined;
+  /** the parts each copy of his made, by its edit */
+  copied?:    CanvasView[ 'copied' ] | undefined;
   /** what he drew and the server has not told of */
   coming?:    readonly string[] | undefined;
   /** which of the drawings that had this name it is */

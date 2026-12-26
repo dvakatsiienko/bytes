@@ -227,6 +227,25 @@ export const canvasEdit = z.discriminatedUnion('does', [
     /** the mark of each part he had picked, one that goes along with another too */
     saw: z.record(partId, seenMark),
   }),
+  /** parts as they were when he copied them, there or gone by now, each with a number of its own: what is said on one stays there */
+  z.object({
+    ...asked,
+    does:  z.literal('copy'),
+    /** by the ids they had; what one of them is in or joins is among them, but for the section of a root */
+    parts: z
+      .record(partId, canvasPart)
+      .refine((parts) => Object.keys(parts).length <= MOST_TAKEN),
+    /** those that stand in no other of them, and where each goes */
+    roots: z
+      .array(
+        z.object({
+          at: placed.at,
+          id: partId,
+          in: sectionId.nullable(),
+        }),
+      )
+      .min(1),
+  }),
   /** lays the whole canvas out anew, or one section, round what is pinned */
   z.object({ ...asked, does: z.literal('tidy'), part: sectionId.optional() }),
   /** draws a parts file into one level, whole or not at all; a name in it that is an id of that level means that part */
@@ -276,6 +295,7 @@ export const giveBackBody = z.object({ name: z.string() });
 
 export type Kind = (typeof KINDS)[ keyof typeof KINDS ];
 export type CanvasEdit = z.infer<typeof canvasEdit>;
+export type CopyEdit = Extract<CanvasEdit, { does: 'copy' }>;
 export type SeveralEdit = Extract<CanvasEdit, { does: 'several' }>;
 /** the parts an edit names */
 export const partsNamedIn = (edit: CanvasEdit): readonly string[] => {
@@ -375,6 +395,8 @@ export type Landed =
 export interface CanvasView extends CanvasComments {
   /** the parts his last «add»s made, by the id of the edit */
   added:        Record<string, string>;
+  /** and the parts that each copy of his made, but for those in another of them */
+  copied:       Record<string, readonly string[]>;
   /** which of the drawings that had this name `parts` is, from 0 */
   drawing:      number;
   /** the places in its edit log that nobody can read: such an edit, sent again, lands twice */

@@ -190,6 +190,7 @@ export type {
   BoardOnCanvas,
   Theme,
   CanvasEdit,
+  CopyEdit,
   SeveralEdit,
   HoldBody,
   Side,

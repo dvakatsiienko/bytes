@@ -41,6 +41,7 @@ const KEYS = [
   '⌘z',
   '⇧⌘z',
   '⌘a',
+  '⌘d',
 ] as const;
 type Key = (typeof KEYS)[ number ];
 /** what each key does with nothing on top: a state says only what is other there */
@@ -77,6 +78,7 @@ const BARE: Row = {
   '⌘z':         'drawing.undo()',
   '⇧⌘z':        'drawing.redo()',
   '⌘a':         'drawing.pickAll()',
+  '⌘d':         'drawing.paintNothing()',
   Backspace:    '·',
   '⌥Backspace': '·',
   Tab:          '·',
@@ -99,6 +101,7 @@ const picked = (
 });
 /** of the picked part itself */
 const CHANGES = {
+  '⌘d':        'drawing.duplicate()',
   '⌥ArrowUp':  'drawing.nudge(ArrowUp)',
   '⌥⇧ArrowUp': 'drawing.stretch(ArrowUp)',
   Backspace:   'drawing.remove()',
@@ -109,6 +112,7 @@ const onEnd = (end: 'from' | 'none' | 'to', isHolding = false): Now => ({
 });
 /** on an end of the picked arrow the arrow keys are its own, and ⌫ alone deletes nothing */
 const ENDS = {
+  '⌘d':         CHANGES[ '⌘d' ],
   ArrowUp:      'drawing.moveEnd(toPart, ArrowUp)',
   Enter:        'drawing.putEnd()',
   Escape:       'drawing.goToEnd(none)',
@@ -169,6 +173,7 @@ const STATES: Record<
   'in the panel, where arrows walk and Enter picks': [
     picked('words'),
     {
+      '⌘d':       CHANGES[ '⌘d' ],
       ArrowUp:    '·',
       '.':        'drawing.leavePanel()',
       Escape:     'drawing.leavePanel()',
@@ -212,7 +217,11 @@ const STATES: Record<
   ],
   'several parts': [
     picked('several'),
-    { '⌥ArrowUp': CHANGES[ '⌥ArrowUp' ], Backspace: CHANGES.Backspace },
+    {
+      '⌘d':       CHANGES[ '⌘d' ],
+      '⌥ArrowUp': CHANGES[ '⌥ArrowUp' ],
+      Backspace:  CHANGES.Backspace,
+    },
   ],
   'nothing picked':           [ NOTHING, {}],
   'pointing, nothing picked': [
@@ -278,6 +287,7 @@ const STATES: Record<
   'a part picked, a button has the focus': [
     picked('part'),
     {
+      '⌘d':        CHANGES[ '⌘d' ],
       '⌥ArrowUp':  CHANGES[ '⌥ArrowUp' ],
       '⌥⇧ArrowUp': CHANGES[ '⌥⇧ArrowUp' ],
     },
@@ -380,7 +390,7 @@ const rowOf = (now: Now, more: Partial<Press>): Row =>
     KEYS.map((key) => [ key, says(pressOf(key, more), now) ]),
   ) as Row;
 
-/** ⌘A picks nothing under these, and paints no words either */
+/** ⌘A picks nothing under these and ⌘D copies nothing, and the browser does not either */
 const HAS_MORE_ON_TOP: ReadonlySet<string> = new Set([
   'an end his keys moved, not kept yet',
   'pointing, nothing picked',
@@ -404,7 +414,10 @@ describe('who has which key on a drawing', () => {
     expect(rowOf(now, { on })).toEqual({
       ...BARE,
       ...other,
-      ...(HAS_MORE_ON_TOP.has(name) && { '⌘a': 'drawing.paintNothing()' }),
+      ...(HAS_MORE_ON_TOP.has(name) && {
+        '⌘a': 'drawing.paintNothing()',
+        '⌘d': 'drawing.paintNothing()',
+      }),
     });
   });
 

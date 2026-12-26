@@ -86,6 +86,7 @@ export const routeCanvas = async (
       const {
         added,
         broken,
+        copied,
         corners,
         drawing,
         drawn,
@@ -101,6 +102,7 @@ export const routeCanvas = async (
         ...(await comments.view({ corners, drawing, drawn })),
         added,
         broken:  [ ...broken ],
+        copied,
         drawing,
         given,
         isLast,

@@ -23,6 +23,7 @@ import type {
   Placed,
 } from '../wire/index.ts';
 import { sayFault } from './check.ts';
+import { namedAnew } from './copy.ts';
 import { digParts } from './dig-parts.ts';
 import { sayMost } from './draw-parts.ts';
 import { besideGrown, crowdsSeen, MOST_PARTS, openSize } from './levels.ts';
@@ -320,6 +321,23 @@ const applyOne = (
       }
 
       return done(canvas, undefined, [ ...all.values() ]);
+    }
+    case 'copy': {
+      const all = namedAnew(edit, everGiven(canvas, highest));
+      if ('refused' in all) return all;
+      const next = new Map(canvas);
+
+      for (const [ id, asked ] of all.parts) {
+        const read = readPart(next, id, asked);
+        if ('refused' in read) return read;
+        next.set(id, read.part);
+      }
+
+      return done(
+        canvas,
+        undefined,
+        all.parts.map(([ id ]) => ({ after: next.get(id), id })),
+      );
     }
     case 'tidy': {
       const { part: section } = edit;
@@ -1050,6 +1068,19 @@ export const roomFor = (title: Titled): [number, number] => [
 
 /** one part new or changed; what it leans on has to be there */
 const putPart = (canvas: Canvas, id: string, asked: unknown): Applied => {
+  const read = readPart(canvas, id, asked);
+
+  return 'refused' in read
+    ? read
+    : done(canvas, id, [{ after: read.part, before: canvas.get(id), id }]);
+};
+
+/** a part as asked for, held to its rules in this drawing */
+const readPart = (
+  canvas: Canvas,
+  id: string,
+  asked: unknown,
+): { part: Part } | { refused: string } => {
   const read = partShapes[ kindOf(id) ].safeParse(asked);
   if (!read.success) return refused(`${ id } ${ slipOf(read.error) }`);
   const part: Part = read.data;
@@ -1068,7 +1099,7 @@ const putPart = (canvas: Canvas, id: string, asked: unknown): Applied => {
   } else if (part.in !== undefined && !canvas.has(part.in))
     return missing(part.in);
 
-  return done(canvas, id, [{ after: part, before, id }]);
+  return { part };
 };
 
 const done = (

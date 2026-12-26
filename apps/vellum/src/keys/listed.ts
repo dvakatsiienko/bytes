@@ -45,6 +45,7 @@ export const LISTED = {
       rows:  [
         [ '⌥ arrows', 'move it; hold it for faster' ],
         [ '⌥ ⇧ arrows', 'resize it; hold it for faster' ],
+        [ '⌘ d', 'copy it, beside it' ],
         [ '⌫', 'delete' ],
         [ '⌘ z', 'undo' ],
         [ '⇧ ⌘ z', 'redo' ],

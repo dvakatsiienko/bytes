@@ -5,6 +5,7 @@ import type {
   BoardOnCanvas,
   CanvasEntry,
   CanvasView,
+  CopyEdit,
   HoldBody,
   SeveralEdit,
   Side,
@@ -41,13 +42,21 @@ const canvasOptions = (name: string) =>
 /** a server that runs since before this page was built says none of these */
 const withSteps = ({
   added = {},
+  copied = {},
   given = {},
   placedByDima = [],
   steps = { redo: false, undo: false },
   ...view
-}: ToldOfOld): CanvasView => ({ ...view, added, given, placedByDima, steps });
+}: ToldOfOld): CanvasView => ({
+  ...view,
+  added,
+  copied,
+  given,
+  placedByDima,
+  steps,
+});
 type ToldOfOld = Omit<CanvasView, Newer> & Partial<Pick<CanvasView, Newer>>;
-type Newer = 'added' | 'given' | 'placedByDima' | 'steps';
+type Newer = 'added' | 'copied' | 'given' | 'placedByDima' | 'steps';
 
 /** a canvas, read again whenever its file changes, comes or goes; the last good one stays while it cannot be read */
 export const useCanvas = (name: string) => {
@@ -116,6 +125,7 @@ export const editDrawing = (
 };
 const saysOf = (edit: HisWork) => {
   if (edit.does === 'add') return `a new ${ edit.kind }`;
+  if (edit.does === 'copy') return `a copy of ${ edit.roots.length } parts`;
   if (edit.does === 'several')
     return `${ edit.edits[ 0 ]?.does } ${ edit.edits.length } parts`;
 
@@ -156,6 +166,7 @@ type HisWork =
     }
   /** all the parts he had picked, each with how he saw it */
   | Pick<SeveralEdit, 'does' | 'edits' | 'saw'>
+  | Pick<CopyEdit, 'does' | 'parts' | 'roots'>
   | { does: 'resize'; part: string; side: Side; size: [number, number] }
   /** `edit`: that one, else his last */
   | { does: 'redo' | 'undo'; edit?: string };

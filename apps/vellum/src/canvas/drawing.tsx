@@ -32,6 +32,7 @@ import { DrawnArrow } from '@/canvas/drawn-arrow';
 import { DrawnShape } from '@/canvas/drawn-shape';
 import { EndGrips, EndPoints } from '@/canvas/end-grips';
 import type { Along, Hand, Held } from '@/canvas/hand.ts';
+import { withMoved } from '@/canvas/hand.ts';
 import { HeldPlace } from '@/canvas/held-place';
 import { keepPlace, takePlace } from '@/canvas/kept-place.ts';
 import { LineHolder, Marks } from '@/canvas/marks';
@@ -76,6 +77,7 @@ import {
 import { CURSORS, SizeHandles } from '@/canvas/size-handles';
 import { TypedPart } from '@/canvas/typed-part';
 import { useByTab } from '@/canvas/use-by-tab.ts';
+import { useCopies } from '@/canvas/use-copies.ts';
 import { useDeskChanges } from '@/canvas/use-desk-changes.ts';
 import { useDraw } from '@/canvas/use-draw.ts';
 import { useEnds } from '@/canvas/use-ends.ts';
@@ -93,6 +95,7 @@ import type { Drawn, Looking, Scene, ViewEvent } from '@/canvas/view.ts';
 import {
   drawnWith,
   firstLook,
+  freeIn,
   holdsOf,
   isWholeAgain,
   lookAfter,
@@ -236,11 +239,7 @@ export const Drawing = (props: DrawingProps) => {
   const sceneWith = (levels: ReadonlySet<string>): Scene => {
     const made = levels === open ? drawn : drawnWith(file, levels);
     const size = sizeNow();
-    const free = !props.isCovered
-      ? size
-      : size.w < NARROW
-        ? { h: size.h * 0.53, w: size.w }
-        : { h: size.h, w: size.w - ABOUT_PX };
+    const free = freeIn(size, props.isCovered);
 
     return {
       all:     made.all,
@@ -614,6 +613,13 @@ export const Drawing = (props: DrawingProps) => {
     toCanvas,
   });
   const moved = ends.held?.moved ?? hand.moved;
+  /** what he made by keys comes to his hand once it has its number */
+  const pickMade = (ids: readonly string[]) => {
+    if (props.onPoint || line || talk?.openComment !== undefined) return;
+    if (ids.length > 1) return several.pickAll(ids);
+    [ putRef.current ] = ids;
+    pick(ids[ 0 ], true);
+  };
   const partLine = usePartLine({
     added:     props.added,
     drawn,
@@ -623,11 +629,7 @@ export const Drawing = (props: DrawingProps) => {
     name,
     newArrow,
     onEmptied: (id, was) => removePart(id, was),
-    onMade:    (id) => {
-      if (props.onPoint || line || talk?.openComment !== undefined) return;
-      putRef.current = id;
-      pick(id, true);
-    },
+    onMade:    (id) => pickMade([ id ]),
     open,
     openIds,
     selected,
@@ -706,14 +708,8 @@ export const Drawing = (props: DrawingProps) => {
   });
   /** as it is drawn, with the part he holds under his hand */
   const [ rectsNow, routesNow ] = useMemo(
-    () =>
-      moved
-        ? [
-            new Map([ ...rects, ...moved.rects ]),
-            new Map([ ...routes, ...moved.routes ]),
-          ]
-        : [ rects, routes ],
-    [ moved, rects, routes ],
+    () => withMoved(drawn, moved),
+    [ moved, drawn ],
   );
   const nudge = (way: Way) => {
     const [ first, ...others ] = several.roots;
@@ -726,10 +722,25 @@ export const Drawing = (props: DrawingProps) => {
   const stretch = (way: Way) => {
     if (canSize && selected !== undefined) hand.stretch(selected, way);
   };
+  const holdStill = (next: Hold) => {
+    if (openIds) setStill({ hold: next, openIds });
+  };
+  const duplicate = useCopies({
+    copied:  props.copied,
+    drawn,
+    file,
+    highest: props.given ?? {},
+    holdStill,
+    ids:     several.ids.length > 0 ? several.ids : [ selected ?? '' ],
+    isComing,
+    name,
+    onMade:  pickMade,
+    setNote,
+  });
   const { remove, removePart, step } = useRemove({
     drawn,
     file,
-    holdStill: (hold) => openIds && setStill({ hold, openIds }),
+    holdStill,
     name,
     open,
     pick,
@@ -756,6 +767,7 @@ export const Drawing = (props: DrawingProps) => {
     does: {
       closeAll,
       closeOne,
+      duplicate,
       fit:       () => tell({ is: 'fits' }),
       goToPanel: () => {
         const panel = deskRef.current?.querySelector('[data-panel]');
@@ -1180,10 +1192,6 @@ export const Drawing = (props: DrawingProps) => {
 /** the view travels fast enough to be followed and never waited for */
 const glideMs = () =>
   matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 200;
-
-/** the card with more about a part and its air, in screen px; in a narrow window it stands below */
-const ABOUT_PX = 336;
-const NARROW = 768;
 
 const partIn = (spot: CanvasSpot | undefined) =>
   spot && 'part' in spot ? spot.part : undefined;

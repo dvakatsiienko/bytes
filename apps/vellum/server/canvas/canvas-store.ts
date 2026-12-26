@@ -612,10 +612,22 @@ export const createCanvasStore = ({
             ? [ [ asked.id, part ] as const ]
             : [],
         );
+        const copied = [ ...edits.values() ].flatMap(({ asked, changes, is }) =>
+          is === 'done' && asked.by === DIMA && asked.does === 'copy'
+            ? [
+                [
+                  asked.id,
+                  // the roots come first
+                  changes.slice(0, asked.roots.length).map(({ id }) => id),
+                ] as const,
+              ]
+            : [],
+        );
 
         return {
           added:        Object.fromEntries(added.slice(-MOST_ADDED)),
           broken,
+          copied:       Object.fromEntries(copied.slice(-MOST_ADDED)),
           corners:      cornersIn(drawn ?? new Map(), logged),
           drawing,
           drawn,

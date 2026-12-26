@@ -11,11 +11,14 @@ export const actOf = (press: Press, now: Now): Act | undefined => {
   return undefined;
 };
 
-/** ⌘A picks all parts of the level he is in and paints no words of a drawing, whatever is open over it; in a line it takes the words as ever */
-const all: Taker = ({ hasAlt, hasCommand, hasShift, key, on }, now) => {
+/** ⌘A picks all parts of the level he is in and ⌘D copies what is picked; the browser would paint the words of a drawing and keep a bookmark, so it gets neither, whatever is open over it. In a line both are as ever */
+const ofPicked: Taker = (
+  { hasAlt, hasCommand, hasShift, isAgain, key, on },
+  now,
+) => {
   const { drawing: canvas, keys, pointer, tools } = now;
   if (!canvas || !hasCommand || hasAlt || hasShift) return undefined;
-  if (key !== 'a' || on === 'line') return undefined;
+  if ((key !== 'a' && key !== 'd') || on === 'line') return undefined;
   const isBusy =
     on === 'dialog' ||
     keys?.isOpen ||
@@ -25,7 +28,12 @@ const all: Taker = ({ hasAlt, hasCommand, hasShift, key, on }, now) => {
     tools?.isDrawing ||
     tools?.tool;
 
-  return [ 'drawing', isBusy ? 'paintNothing' : 'pickAll' ];
+  if (isBusy) return [ 'drawing', 'paintNothing' ];
+  if (key === 'a') return [ 'drawing', 'pickAll' ];
+  const hasPicked = canvas.picked !== undefined && canvas.picked !== 'covered';
+
+  // held down it would make a heap of them
+  return [ 'drawing', hasPicked && !isAgain ? 'duplicate' : 'paintNothing' ];
 };
 
 const dialog: Taker = ({ on }) => (on === 'dialog' ? 'its own' : undefined);
@@ -307,7 +315,7 @@ const page: Taker = ({ isAgain, key }, now) => {
 
 /** what lies on top comes first */
 const TAKERS: readonly Taker[] = [
-  all,
+  ofPicked,
   dialog,
   hint,
   shownKeys,
@@ -373,6 +381,8 @@ export interface KeyParts {
     does: {
       closeAll:      () => void;
       closeOne:      () => void;
+      /** a copy of what is picked, beside it */
+      duplicate:     () => void;
       fit:           () => void;
       /** the layout picks that place again */
       freeEnd:       () => void;
@@ -389,7 +399,7 @@ export interface KeyParts {
       /** the picked part, one step of the grid that way */
       nudge:         (way: Way) => void;
       openOver:      () => void;
-      /** the browser would paint every word on the page */
+      /** the browser would paint every word on the page, or keep a bookmark */
       paintNothing:  () => void;
       pan:           (way: Way) => void;
       /** every part of the level he is in */

@@ -37,25 +37,27 @@ export const drawnWithEdits = <View extends Drawn>(
 
   for (const edit of edits) {
     // the server told of it already, or another of his would get its number
-    if (edit.does === 'add' && (!view.added || edit.id in view.added)) continue;
-    const made = applyEdit(canvas, edit, view.given ?? {});
-    if ('refused' in made) {
+    const isNew = edit.does === 'add' || edit.does === 'copy';
+    const made = edit.does === 'copy' ? view.copied : view.added;
+    if (isNew && (!made || edit.id in made)) continue;
+    const next = applyEdit(canvas, edit, view.given ?? {});
+    if ('refused' in next) {
       // it stands in what the server told already, and one of his before it was laid over that anew
       if (edit.does === 'several' && isToldIn(told, edit)) {
-        const next = new Map(canvas);
+        const anew = new Map(canvas);
 
         for (const id of Object.keys(edit.saw)) {
           const part = told.get(id);
-          if (part) next.set(id, part);
-          else next.delete(id);
+          if (part) anew.set(id, part);
+          else anew.delete(id);
         }
-        canvas = next;
+        canvas = anew;
       }
       continue;
     }
-    ({ canvas } = made);
+    ({ canvas } = next);
 
-    for (const change of made.changes) {
+    for (const change of next.changes) {
       const by = cornerBy(change);
       // what is said on an empty spot of that section stands still
       if (by)
@@ -65,7 +67,7 @@ export const drawnWithEdits = <View extends Drawn>(
             : comment,
         );
     }
-    const { canvas: now } = made;
+    const { canvas: now } = next;
     // and one that holds to a part goes where that went
     comments = comments.map((comment) =>
       comment.spot && comment.near
@@ -100,6 +102,7 @@ interface Drawn {
   /** none for what the page keeps: a new part shows there once the server is read again, for its number is the server's to give */
   added?:   CanvasView[ 'added' ];
   comments: readonly CommentView[] | CommentView[];
+  copied?:  CanvasView[ 'copied' ];
   given?:   CanvasView[ 'given' ];
   parts:    CanvasView[ 'parts' ];
 }

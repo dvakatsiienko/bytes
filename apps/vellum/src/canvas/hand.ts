@@ -446,6 +446,18 @@ export const drawnHeld = (
   return { rects: movedRects, routes: movedRoutes };
 };
 
+/** all as it is drawn, with the parts he holds under his hand */
+export const withMoved = (
+  { rects, routes }: Pick<Drawn, 'rects' | 'routes'>,
+  moved: Moved | undefined,
+): [Drawn[ 'rects' ], Drawn[ 'routes' ]] =>
+  moved
+    ? [
+        new Map([ ...rects, ...moved.rects ]),
+        new Map([ ...routes, ...moved.routes ]),
+      ]
+    : [ rects, routes ];
+
 /** it is one of these, or stands in one */
 export const isCarried = (
   parts: Parts,

@@ -128,11 +128,14 @@ const doneIn = (edits: EditLog[ 'edits' ]) =>
 const isPlacedAs = (one: CanvasPart, other: CanvasPart) =>
   !changedIn(one, other).some((field) => PLACED.has(field));
 /** the parts this edit gave their place by hand */
-const placedIn = ({ asked, part }: Edit): readonly string[] => {
+const placedIn = ({ asked, changes, part }: Edit): readonly string[] => {
   if (asked.does === 'several')
     return asked.edits.flatMap((one) =>
       one.does === 'move' && one.at !== undefined ? [ one.part ] : [],
     );
+  // the roots come first
+  if (asked.does === 'copy')
+    return changes.slice(0, asked.roots.length).map(({ id }) => id);
   const isByHand =
     asked.does === 'resize' ||
     (asked.does === 'move' && asked.at !== undefined) ||

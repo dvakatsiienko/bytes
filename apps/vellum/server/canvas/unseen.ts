@@ -284,6 +284,7 @@ const sawsOf = (
     case 'free':
       return asked.part === undefined ? [] : [[ asked.part, asked.saw ]];
     case 'add':
+    case 'copy':
     case 'tidy':
       return [];
     // each was held against its mark as the edit was made

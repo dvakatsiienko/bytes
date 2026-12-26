@@ -379,6 +379,16 @@ const heldView = (
     : undefined;
 };
 
+/** the window less the card with more about a part: beside it, or in a narrow window below */
+export const freeIn = ({ h, w }: Size, isCovered = false): Size => {
+  if (!isCovered) return { h, w };
+
+  return w < NARROW ? { h: h * 0.53, w } : { h, w: w - ABOUT_PX };
+};
+/** with its air, in screen px */
+const ABOUT_PX = 336;
+const NARROW = 768;
+
 const isInSight = ({ rects, size }: Scene, { scale, x, y }: View) =>
   rects.size === 0 ||
   [ ...rects.values() ].some(
