@@ -68,8 +68,9 @@ export const PartPanel = (props: PartPanelProps) => {
   if (!anchor) return null;
   const rows = rowsFor(id, part);
   const high = matchMedia('(pointer: coarse)').matches ? 44 : 36;
+  const wide = rows.some((groups) => groups.length > 1) ? WIDE : WIDE_OF_ONE;
   const at = panelSpot(
-    { h: rows.length * (high + 4) + 4, w: WIDE },
+    { h: rows.length * (high + 4) + 4, w: wide },
     {
       anchor: isNarrow ? { h: 0, w, x: 0, y: free.y + free.h } : anchor,
       free,
@@ -100,7 +101,7 @@ export const PartPanel = (props: PartPanelProps) => {
   });
 
   return (
-    <Slab at = { at } onGone = { props.onLeave }>
+    <Slab at = { at } wide = { wide } onGone = { props.onLeave }>
       { rowListJSX }
     </Slab>
   );
@@ -108,14 +109,14 @@ export const PartPanel = (props: PartPanelProps) => {
 
 /** one thing he can set, each of its choices drawn as what it is; the one it has is pressed */
 const Choices = (props: ChoicesProps) => {
-  const { all, isNamed, now, onLeave, onSet, says } = props;
+  const { all, isBare, now, onLeave, onSet, says } = props;
   const itemListJSX = all.map(({ drawn, name, set }) => {
     return (
       <ToggleGroupItem
         key = { name }
         aria-label = { name }
         className = 'h-9 w-9 min-w-0 rounded-xl px-0 aria-pressed:bg-primary aria-pressed:text-primary-foreground pointer-coarse:h-11'
-        title = { name }
+        title = { isBare ? undefined : name }
         value = { name }
         onClick = { ({ detail }) => {
           // the next key after a press of his mouse is for the drawing
@@ -128,22 +129,15 @@ const Choices = (props: ChoicesProps) => {
   });
 
   return (
-    <>
-      <ToggleGroup aria-label = { says } spacing = { 1 } value = { [ now ] }>
-        { itemListJSX }
-      </ToggleGroup>
-      { isNamed ? (
-        <span aria-hidden className = 'w-14 pr-2 text-right text-xs'>
-          { now }
-        </span>
-      ) : null }
-    </>
+    <ToggleGroup aria-label = { says } spacing = { 1 } value = { [ now ] }>
+      { itemListJSX }
+    </ToggleGroup>
   );
 };
 
 const Slab = (props: SlabProps) => {
   const slabRef = useRef<HTMLDivElement>(null);
-  const { at, children } = props;
+  const { at, children, wide } = props;
   const goneWithFocus = useEffectEvent(props.onGone);
   // a tool he takes by its letter, or a pan, takes the panel away under his keys
   useLayoutEffect(() => {
@@ -160,7 +154,7 @@ const Slab = (props: SlabProps) => {
       data-panel
       className = 'slab absolute top-0 left-0 z-10 flex flex-col gap-1 rounded-2xl p-1'
       style = {{
-        width:     WIDE,
+        width:     wide,
         transform: `translate(${ Math.round(at.x) }px, ${ Math.round(at.y) }px)`,
       }}
       onKeyDownCapture = { handleWalk }>
@@ -219,9 +213,9 @@ const rowsFor = (id: string, part: CanvasPart): Choice[][] => {
       name: one ?? 'none',
       set:  { colour: one ?? null },
     })),
-    isNamed: true,
-    now:     ('colour' in part && part.colour) || 'none',
-    says:    'colour',
+    isBare: true,
+    now:    ('colour' in part && part.colour) || 'none',
+    says:   'colour',
   };
   if (isArrow(part))
     return [
@@ -373,6 +367,8 @@ const TINY = 62;
 
 /** of the panel, and of what stands at the edges of the window, in screen px */
 const WIDE = 252;
+/** with one group in each row: five colours are the widest */
+const WIDE_OF_ONE = 204;
 const EDGE = 12;
 const HEAD = 72;
 const FOOT = 76;
@@ -384,11 +380,11 @@ const CARD_HIGH = 0.32;
 const NARROW = 672;
 
 interface Choice {
-  all:      readonly { drawn: ReactNode; name: string; set: Wear }[];
-  /** what it has now is said beside it, in letters */
-  isNamed?: boolean;
-  now:      string;
-  says:     string;
+  all:     readonly { drawn: ReactNode; name: string; set: Wear }[];
+  /** its names are for a screen reader alone, with no hint: he sees what each one is */
+  isBare?: boolean;
+  now:     string;
+  says:    string;
 }
 
 interface ChoicesProps extends Choice {
@@ -401,6 +397,7 @@ interface SlabProps {
   children: ReactNode;
   /** it went away with the focus in it */
   onGone:   () => void;
+  wide:     number;
 }
 
 interface PartPanelProps {

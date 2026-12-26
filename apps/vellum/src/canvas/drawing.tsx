@@ -584,11 +584,7 @@ export const Drawing = (props: DrawingProps) => {
     const grown = grownBy(file, drawn, selected, set);
     if (openIds && grown) setStill({ hold: grown.hold, openIds });
     editDrawing(name, { does: 'change', part: selected, set });
-    setNote(
-      grown?.isLarger
-        ? { of: selected, says: 'larger, so its words fit' }
-        : undefined,
-    );
+    setNote(undefined);
   };
   const ends = useEnds({
     drawing,

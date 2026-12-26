@@ -543,10 +543,10 @@
   - makes: one edit by dima a press, taken back by one `⌘Z`
   - given a part is picked: a box, a circle, a text, a section, a level or an arrow
   - then a small panel stands beside it, over nothing of it, no mark and no card, in a narrow window at the lower edge; where there is no such room, near a part that fills the window or in a low window with the card open, there is none until he zooms out or closes the card, and `.` says so
-  - and it holds only what fits the part: five colours, none, blue, green, yellow and red, their name in letters beside them; small, normal and large letters for all but an arrow; plain, card and pill for a box; its four kinds for an arrow; a design board has no panel
+  - and it holds only what fits the part: five colours, none, blue, green, yellow and red, each named to a screen reader alone; small, normal and large letters for all but an arrow; plain, card and pill for a box; its four kinds for an arrow; a design board has no panel
   - when he presses one, or by keys goes in with `.`, walks with the arrow keys, picks with `⏎` and is back with `esc`
   - then it shows at once, beside whatever an agent changed meanwhile, and as not saved until it is
-  - and a part too small for its new letters or look grows as far as its words need, nothing else moves, and a line says so
+  - and a part too small for its new letters or look grows as far as its words need, and nothing else moves
   - and a colour tints the ground of a part, the letters of a text and the line of an arrow, and is read aloud with the part's name
 - ✅ he picks the kind of an arrow, and draws a plain line
   - makes: one edit by dima a press: one way, both ways, a line with no head, or dashed

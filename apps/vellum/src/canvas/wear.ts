@@ -28,8 +28,5 @@ export const grownBy = (
   if (!isPlaced(was) || !isPlaced(is) || was.size.join() === is.size.join())
     return undefined;
 
-  return {
-    hold:     seen.after(then.canvas).hold(),
-    isLarger: is.size.some((side, axis) => side > (was.size[ axis ] ?? 0)),
-  };
+  return { hold: seen.after(then.canvas).hold() };
 };

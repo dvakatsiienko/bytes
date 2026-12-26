@@ -96,8 +96,12 @@ const panel = () =>
 
         return x < own.x || x + w > own.x + own.w;
       }).length,
-      focus: document.activeElement?.ariaLabel,
-      isOn:  all
+      focus:  document.activeElement?.ariaLabel,
+      // a colour's name is for a screen reader alone
+      isTold: /none|blue|green|yellow|red/u.test(
+        box.innerText + all.map(({ title }) => title).join(),
+      ),
+      isOn: all
         .filter((one) => one.ariaPressed === 'true')
         .map((one) => one.ariaLabel)
         .join(),
@@ -175,11 +179,14 @@ const rows = async () => {
         )
           misses.push({ key, one, there });
       }
-      if (now && (now.isOver.length > 0 || !now.isWhole || now.cut > 0))
+      if (
+        now &&
+        (now.isOver.length > 0 || !now.isWhole || now.cut > 0 || now.isTold)
+      )
         misses.push({ now, one });
     }
     check(
-      `each kind has its own rows at ${ w } px, over nothing of the part, no handle, no mark and no card, near and far`,
+      `each kind has its own rows at ${ w } px, no colour's name in sight or in a hover, over nothing of the part, no handle, no mark and no card, near and far`,
       misses.length === 0,
       misses.slice(0, 3),
     );
@@ -441,6 +448,10 @@ const worn = async () => {
     if ((await cut()).length > 0) misses.push({ cut: await cut(), name });
     const others = same(before, now, [ list ]);
     if (others.length > 0) misses.push({ others });
+    const note = await hand.js(
+      () => document.querySelector('output.slab')?.innerText,
+    );
+    if (note) misses.push({ name, note });
     const [ , , w, h ] = parts[ list ];
     if (!w || !h) misses.push({ h, w });
   }
