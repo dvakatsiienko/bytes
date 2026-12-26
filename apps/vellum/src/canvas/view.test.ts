@@ -219,6 +219,35 @@ it('leaves a piece of a large section in his window where he put it, and shows i
   expect(back?.view.x).toBeGreaterThan(0);
 });
 
+it.each([
+  [{ h: 900, w: 1440 }],
+  [{ h: 1050, w: 1920 }],
+  [{ h: 1300, w: 2560 }],
+])('a drawing of a few parts opens at 100 %%, in the middle of %o', (size) => {
+  const file = new Map([
+    [ 'b1', box([ 900, 40 ]) ],
+    [ 'b2', box([ 1200, 300 ]) ],
+  ]);
+  const { all, rects } = drawnWith(file, new Set());
+  const { view } = firstLook(
+    {
+      all,
+      drawing: 0,
+      file,
+      free:    size,
+      hasOpen: false,
+      holds:   [],
+      rects,
+      size,
+    },
+    false,
+  );
+  const { h, w, x, y } = seenAt(all, view);
+  expect([ view.scale, x - (size.w - x - w), y - (size.h - y - h) ]).toEqual([
+    1, 0, 0,
+  ]);
+});
+
 it('a place he found himself stays in another window, but never with nothing of the drawing in it', () => {
   const file = new Map([[ 'b1', box([ 900, 0 ]) ]]);
   const made = drawnWith(file, new Set());
@@ -434,9 +463,13 @@ it.each(PARTS)(
         const jumped = moves.find(({ isGlide }) => !isGlide)?.view ?? before.at;
         const [ from, to ] = [ seenAt(was, before.at), seenAt(is, jumped) ];
         expect(Math.hypot(to.x - from.x, to.y - from.y)).toBeLessThan(2);
+        // all of it, beside the card too
+        const { h, w, x, y } = seenAt(is, looking.goal ?? jumped);
+        const { free } = looking.scene;
         expect(
-          isInWindow(seenAt(is, looking.goal ?? jumped), looking.scene.size),
-        ).toBe(true);
+          Math.min(x, y, free.w - x - w, free.h - y - h),
+          `walk ${ seed }, step ${ step }`,
+        ).toBeGreaterThanOrEqual(0);
       }
     }
     expect(opened).toBeGreaterThan(WALKS / 8);

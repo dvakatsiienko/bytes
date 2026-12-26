@@ -36,6 +36,7 @@ export const LISTED = {
         [ '⏎', 'write in it, or open it' ],
         [ '⌥ ⏎', 'write a section’s name' ],
         [ '.', 'its colour, letters, look' ],
+        [ 'tab', 'onto its arrow, and its ends' ],
         [ 'esc', 'come back out' ],
       ],
     },
@@ -57,17 +58,6 @@ export const LISTED = {
         ...LETTERS,
         [ '⏎', 'put it in the middle' ],
         [ '⇧ drag', 'equal sides' ],
-      ],
-    },
-    {
-      title: 'the picked part’s arrow',
-      rows:  [
-        [ 'tab', 'onto it, its start, its end' ],
-        [ 'arrows', 'its end to another part' ],
-        [ '⌥ arrows', 'along the part’s edge' ],
-        [ '⌥ ⇧ arrows', 'to a middle of the edge' ],
-        [ '⏎', 'keep it there' ],
-        [ '⌥ ⌫', 'let vellum pick the place' ],
       ],
     },
     {

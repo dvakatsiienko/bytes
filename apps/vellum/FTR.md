@@ -486,10 +486,11 @@
 - ✅ he looks, and the view goes where he wants it
   - given a drawing open, by mouse or by keys alone
   - then the wheel, one finger or `⇧` with an arrow key pans, a pinch, `⌘` with the wheel, `+` and `-` zoom, `f` fits it all, each arrow and its words too, a press selects a part and the arrow keys walk from part to part, `⏎` goes into a section and `esc` out of it; an empty section or level says «nothing inside», which goes once he picks something else, and the view stands still
+  - and a drawing he opens anew stands whole in the middle, as large as the window has room for, up to 100 %; a level he opens comes whole into sight, beside its card too, from any zoom
   - and the hand, `h` or its button beside «select», moves the view and no part by a drag that begins anywhere, with a hand for a cursor; a press alone still picks, `v` or `esc` puts the hand down (dima, 2026-12-26)
   - and a frame round the window says that `tab` brought him there, till he presses; a press on empty room draws none
   - and `⌘A` paints no words on it, whatever is open over it; in a line it takes all the words there
-  - and `?` says the keys in plain words, all of them in sight at 1,440 × 900 with no scroll, in six groups: pick, change, draw, the picked part’s arrow, look around, comments; the four arrows are one key in one row, so every key begins at the same place (dima, 2026-12-26)
+  - and `?` says the keys in plain words, all of them in sight at 1,440 × 900 with no scroll, in five groups: pick, change, draw, look around, comments; the keys that only an arrow’s end hears are not in it; the four arrows are one key in one row, so every key begins at the same place (dima, 2026-12-26)
   - and a double press on a word of any part and a drag from there select words, to copy or have read aloud, and nothing moves meanwhile; on a phone a drag there still moves the drawing
   - and Tab leads into the drawing in one stop, to the part that is read first, or with a comment open to nothing, so that one stays, and the next Tab goes past all its parts; `esc` with nothing picked puts the comments beside it away, and in a half typed line the first `esc` only leaves the line, its words saved
   - and after a press by mouse on «+», «-» or «fit» the next `⏎` is for the picked part; «list» pressed by keyboard gives the focus to the button that hides it again

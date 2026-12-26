@@ -554,8 +554,8 @@ const answered = (states: readonly Now[]) =>
       }),
     ),
   );
-/** answered and not in the list: what shows it, the second name of a key that is there, and the way back of Tab */
-const UNLISTED = [ '?', '=', '_', 'Delete', '⌥Delete', '⇧Tab' ];
+/** answered and not in the list: what shows it, the second name of a key that is there, the way back of Tab, and what only an arrow’s end hears */
+const UNLISTED = [ '?', '=', '_', 'Delete', '⌥Backspace', '⌥Delete', '⇧Tab' ];
 
 describe('what «?» says, against the keys the page answers', () => {
   const inOrder = (keys: readonly string[]) => [ ...new Set(keys) ].toSorted();
