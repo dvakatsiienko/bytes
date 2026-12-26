@@ -29,7 +29,13 @@ import {
   useWriteComment,
 } from '@/comments';
 import { isMissing, isUnreachable } from '@/http';
-import { drawingBefore, handleLinkClick, leadOn, leaveLine } from '@/nav';
+import {
+  drawingBefore,
+  handleLinkClick,
+  isSeenBefore,
+  leadOn,
+  leaveLine,
+} from '@/nav';
 import type { JobInForce } from '@/outbox';
 import { CommentPointer, useCommentPointer } from '@/shell/comment-pointer';
 import { UnfoldButton, useFold } from '@/shell/fold';
@@ -111,7 +117,8 @@ const Job = (props: JobProps) => {
 
   // a job's bare link leads to the first that waits for him; inside the job the same path is the overview
   const arrive = useEffectEvent(() => {
-    if (target.kind !== 'overview') return;
+    // a refresh of the overview stays there
+    if (target.kind !== 'overview' || isSeenBefore()) return;
     const firstAsk = nextOpenAsk(job.asks);
     const firstComment = nextNeedsYou(job.comments);
     if (firstAsk) leadOn(askPath(job.name, firstAsk));

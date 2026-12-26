@@ -152,8 +152,8 @@ export const STOPS = {
   title:  'no narrower: its title needs this room',
   words:  'no smaller: its words need this room',
 } as const satisfies Record<Stop, string>;
-export const DRAG_HERE =
-  'drag to draw over it, or press it twice to write in it';
+export const saysDrag = (hasWords: boolean) =>
+  `drag to draw over it${ hasWords ? ', or press it twice to write in it' : '' }`;
 export const NOT_SAVED =
   'that section is not saved yet, and takes nothing until it is';
 export const PART_NOT_SAVED =

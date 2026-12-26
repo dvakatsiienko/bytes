@@ -236,7 +236,9 @@ const row = async () => {
       { lined, made, on },
     );
     const [ x, y, w, h ] = parts[ made[ 0 ] ];
-    const at = name === 'section' ? [ x + 30, y + 12 ] : [ x + w / 2, y + h / 2 ];
+    // the room of a section, where nothing stands in it
+    const at =
+      name === 'section' ? [ x + 14, y + h - 10 ] : [ x + w / 2, y + h / 2 ];
     await twice(at);
     const isOpen = await isLined();
     await say(`my ${ name }`);
@@ -327,6 +329,23 @@ const row = async () => {
     'one press on a box draws nothing over it, and says how to',
     newIn(was, await filed()).length === 1 && told.includes('drag to draw'),
     told,
+  );
+  const others = [ 'the shop', 'page' ].map((words) => parts[ id(words) ]);
+  const saidOf = [];
+
+  for (const [ left, top, wide, high ] of others) {
+    await rest(600);
+    await hand.down([ left + wide / 2, top + high - 8 ]);
+    await hand.up();
+    saidOf.push(await says());
+  }
+  await settled();
+  check(
+    'nor in the room of a section, nor on a design board',
+    newIn(was, await filed()).length === 1 &&
+      saidOf.every((said) => said.includes('drag to draw')) &&
+      !saidOf[ 1 ].includes('write'),
+    saidOf,
   );
   await tap('t');
   await hand.down([ x + w / 2, y + h / 2 ]);

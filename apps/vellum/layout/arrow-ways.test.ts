@@ -279,3 +279,15 @@ it('turns where the step between two parts is a long one, and keeps the two arro
   expect(Math.min(...(other ?? []))).toBeGreaterThan(Math.min(...(one ?? [])));
   expect(one).not.toEqual(other?.toReversed());
 });
+
+it('leaves the step in the arrows of a pair whose ends a hand crossed, for both would come to lie on one line', () => {
+  const pair = drawn([ 300, 0 ], { fromAt: 'right 40', toAt: 'left 60' });
+  pair.set('a2', { from: 'b1', fromAt: 'right 60', to: 'b2', toAt: 'left 40' });
+  const routes = routesOf(pair, rectsOf(pair), true);
+  expect([ 'a1', 'a2' ].map((id) => routes.get(id)?.corners.length)).toEqual([
+    4, 4,
+  ]);
+  // one that goes round is not in its way
+  pair.set('a2', { from: 'b1', fromAt: 'top 50', to: 'b2', toAt: 'top 48' });
+  expect(wayIn(pair)).toHaveLength(2);
+});

@@ -141,6 +141,7 @@ const round = async (ids) => {
     // the tool is put down
     await tap('Escape');
     const after = await settled();
+    const stillSaid = await says();
     const is = await filed();
     const [ made, ...more ] = newIn(was, is);
     shoot(`round-${ isOpen }-there`);
@@ -149,6 +150,7 @@ const round = async (ids) => {
       more.length === 0 &&
         inOf(is, made).join() === [ one, two ].toSorted().join() &&
         said === '2 parts went into it' &&
+        stillSaid === said &&
         hisEdits() === count + 1 &&
         after.view === now.view &&
         Object.keys(now.parts).every((id) =>
@@ -169,6 +171,7 @@ const round = async (ids) => {
         more,
         now:   now.parts,
         said,
+        stillSaid,
         to,
       },
       same(was, is, [ one, two ]),

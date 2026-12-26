@@ -433,7 +433,7 @@ describe('who has which key on a drawing', () => {
   });
 
   it('with ⌘ or ⌥ every other key is the browser’s', () => {
-    const theirs = [ '⌘c', '⌘r', '⌘ArrowUp', '⌥Enter', '⌥x', '⌥⌘z' ];
+    const theirs = [ '⌘c', '⇧⌘a', '⌘r', '⌘ArrowUp', '⌥Enter', '⌥x', '⌥⌘z' ];
     const { drawing: _drawing, ...loupe } = QUESTION;
     expect(says(pressOf('⌘z'), loupe)).toBe('·');
 

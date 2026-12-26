@@ -80,6 +80,12 @@ export const Surface = (props: SurfaceProps) => {
   const goalRef = useRef<View>(undefined);
   /** the boards on their way out before a far trip */
   const fadeRef = useRef<Animation>(undefined);
+  /** a glide that still runs would write over a view set at once: only another one, of a frame, ends it */
+  const land = ({ scale, x, y }: View, ms: number) => {
+    const { current: zoom } = zoomRef;
+    const isGliding = Boolean(zoom?.instance.animation);
+    zoom?.setTransform(x, y, scale, ms === 0 && isGliding ? 1 : ms, 'easeOut');
+  };
   /** near it glides; a far place fades over where it is, for a glide would show all that lies between */
   const goTo = (view: View, ms: number) => {
     const { current: zoom } = zoomRef;
@@ -90,7 +96,7 @@ export const Surface = (props: SurfaceProps) => {
     if (ms > 0 && fadeRef.current) return;
     const content = contentRef.current;
     if (!content || ms === 0 || !isFarTrip(from, view, sizeOf(wrapper))) {
-      zoom.setTransform(view.x, view.y, view.scale, ms, 'easeOut');
+      land(view, ms);
 
       return;
     }
@@ -103,7 +109,7 @@ export const Surface = (props: SurfaceProps) => {
       fadeRef.current = undefined;
       // where he asked to go meanwhile, maybe
       const { current: goal = view } = goalRef;
-      zoom.setTransform(goal.x, goal.y, goal.scale, 0);
+      land(goal, 0);
       out.cancel();
       content.animate(
         { opacity: [ 0, 1 ] },

@@ -174,7 +174,7 @@ them needs a fresh `start`.
   - `--allow 'tab=«loupe»: jumps back up and left from'` — the boards come first, so the walk wraps
     once from the last board cover to the panel's wordmark
   - `--allow 'tab=button «use T1 …'` — the boards' covers stand in the canvas file's order, not left to right
-  - on a canvas, by `run.sh` itself with `--wait .react-flow__node`: at 390 «wake it» comes after the bar at the bottom, `--allow 'tab=«wake it»: jumps back'`, and the drawing, as large as the page, comes after the buttons over it, `--allow 'tab=section .* a drawing»: jumps back'`; each tool of the bar is a stop of its own, as the spec asks (8.5-7), for the arrow keys are the drawing's: `--allow 'tab=button.* «select» and 6 more'`
+  - on a canvas, by `run.sh` itself with `--wait .react-flow__node`: at 390 «wake it» comes after the bar at the bottom, `--allow 'tab=«wake it»: jumps back'`, and the drawing, as large as the page, comes after the buttons over it, `--allow 'tab=section .* a drawing»: jumps back'`; each tool of the bar is a stop of its own, as the spec asks (8.5-7), for the arrow keys are the drawing's: `--allow 'tab=button.* «select» and [0-9]+ more'`; and from a picked part `tab` walks on to its arrow and that one's two ends inside of the drawing: `--allow 'tab=section .* a drawing»: repeats at stops'`
   - `--allow 'covered=^a «comment …'` — a bubble past the surface edge sits under the panel, as its board does; under
     another bubble or a board's cover it stays a fail
   - `--allow 'axe=target-size'` — axe counts those clipped covers as overlapping the ask rows; the

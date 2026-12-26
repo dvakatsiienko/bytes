@@ -12,8 +12,13 @@ export const actOf = (press: Press, now: Now): Act | undefined => {
 };
 
 /** ⌘A paints no words of a drawing, whatever is open over it; in a line it takes the words as ever */
-const all: Taker = ({ hasAlt, hasCommand, key, on }, now) =>
-  now.drawing && hasCommand && !hasAlt && key === 'a' && on !== 'line'
+const all: Taker = ({ hasAlt, hasCommand, hasShift, key, on }, now) =>
+  now.drawing &&
+  hasCommand &&
+  !hasAlt &&
+  !hasShift &&
+  key === 'a' &&
+  on !== 'line'
     ? [ 'drawing', 'paintNothing' ]
     : undefined;
 

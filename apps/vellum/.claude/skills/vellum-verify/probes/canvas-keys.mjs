@@ -730,6 +730,22 @@ const frame = async () => {
     await key('⇧Tab');
     back = await drawn();
   }
+  await open('/b1');
+  let there;
+
+  for (let tries = 0; tries < 20 && !there?.hasFocus; tries += 1) {
+    await key('Tab');
+    there = await drawn();
+  }
+  await key('.');
+  const inPanel = await drawn();
+  await key('Escape');
+  const outAgain = await drawn();
+  check(
+    'from the panel of a part he is back in the frame that tab drew',
+    !inPanel.hasFocus && outAgain.hasFocus && outAgain.isDrawn,
+    { inPanel, outAgain, there },
+  );
   check(
     'he comes there by tab, either way, and the frame says so till he presses',
     byTab.hasFocus &&

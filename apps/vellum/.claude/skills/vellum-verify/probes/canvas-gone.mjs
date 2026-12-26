@@ -125,6 +125,8 @@ try {
     name: 'map',
     repo: 'frame',
   });
+  // it reads the light pictures, and the Mac goes dark in the evening
+  ab('set', 'media', 'light');
   ab('set', 'viewport', '1440', '900');
   open();
   const first = await until(now, (seen) => all(seen, ({ picture }) => picture));

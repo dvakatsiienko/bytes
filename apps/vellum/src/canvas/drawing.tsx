@@ -68,11 +68,11 @@ import {
 import { KEYS_OF } from '@/canvas/press.ts';
 import type { Press } from '@/canvas/press.ts';
 import {
-  DRAG_HERE,
   NO_PANEL,
   NOT_SAVED,
   NOTHING_INSIDE,
   PART_NOT_SAVED,
+  saysDrag,
   saysDrawn,
   saysGone,
   saysPut,
@@ -205,8 +205,8 @@ export const Drawing = (props: DrawingProps) => {
   const pick = (id: string | undefined, isInHand = false) => {
     // its number may still be another one's
     if (id !== undefined && coming?.includes(id)) return;
-    // said of what he was on
-    setNote(undefined);
+    // said of what he was on; what comes to his hand by itself says its own
+    if (!isInHand) setNote(undefined);
     // a comment that is open is let go of like a part
     if (id !== selected || talk?.openComment !== undefined)
       leadOn(canvasPath(name, id), isInHand);
@@ -608,7 +608,7 @@ export const Drawing = (props: DrawingProps) => {
     newArrow,
     onEmptied: (id, was) => removePart(id, was),
     onMade:    (id) => {
-      if (props.onPoint) return;
+      if (props.onPoint || line || talk?.openComment !== undefined) return;
       putRef.current = id;
       pick(id, true);
     },
@@ -842,7 +842,7 @@ export const Drawing = (props: DrawingProps) => {
       props.onTool?.(undefined);
       reword(id);
     },
-    sayDrag:  () => setNote({ says: DRAG_HERE }),
+    sayDrag:  (hasWords) => setNote({ says: saysDrag(hasWords) }),
     selected,
     shownNow: () => lookingRef.current?.shown ?? 'all',
     tell,

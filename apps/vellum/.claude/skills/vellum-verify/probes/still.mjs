@@ -75,6 +75,27 @@ check('so it is on a comment', seen.isStill, seen);
 
 ab('open', page);
 ab('wait', '[data-ring]');
+move('');
+await rest(900);
+ab('mouse', 'wheel', '200', '100');
+await rest(300);
+const [ whole ] = (await moves()).slice(-1);
+ab('reload');
+ab('wait', '[data-board]');
+await rest(1200);
+const again = await moves();
+check(
+  'and on all the boards, with an ask still open',
+  !isRung() &&
+    again.length === 1 &&
+    again[ 0 ].every((one, index) => Math.abs(one - whole[ index ]) < 0.1),
+  again,
+  whole,
+);
+
+ab('open', 'about:blank');
+ab('open', page);
+ab('wait', '[data-ring]');
 const [ first ] = await moves();
 check(
   'a job’s bare link begins at its first ask, not at all the boards',
@@ -123,6 +144,37 @@ check(
   near.places > 3 && near.all.every(([ , , , opacity ]) => opacity === 1),
   near,
 );
+// where he is now is a glide away from its board
+ab('mouse', 'wheel', '100', '300');
+await rest(300);
+js(() => {
+  window.moves.length = 0;
+});
+js(
+  (to) => {
+    window.dispatchEvent(
+      new CustomEvent('loupe:reframe', { detail: { isInPlace: false } }),
+    );
+    setTimeout(() => {
+      history.pushState(null, '', to);
+      window.dispatchEvent(new PopStateEvent('popstate'));
+    }, 100);
+  },
+  new URL(`${ page }${ boardPath(BOARDS[ 0 ]) }`).pathname,
+);
+await rest(1500);
+const quick = await moves();
+await trip(boardPath(BOARDS.at(-1)));
+const asked = await trip(boardPath(BOARDS[ 0 ]));
+check(
+  'a far board asked for in the middle of a glide is where he ends',
+  quick.length > 3 &&
+    [ 0, 1, 2 ].every(
+      (axis) => Math.abs(quick.at(-1)[ axis ] - asked.all.at(-1)[ axis ]) < 0.1,
+    ),
+  { asked: asked.all.at(-1), quick },
+);
+await trip(boardPath(BOARDS.at(-1)));
 ab('set', 'media', 'light', 'reduced-motion');
 const cut = await trip(boardPath(BOARDS[ 0 ]));
 check(

@@ -41,6 +41,8 @@ export const usePress = ({
   tool,
 }: Pressing) => {
   const pressRef = useRef<Press>(undefined);
+  const isOpenSection = (id: string) =>
+    kindOf(id) === 'section' && (open.has(id) || !isLevel(file.get(id)));
   /** what the first of two quick presses was on */
   const firstRef = useRef<string>(undefined);
 
@@ -164,18 +166,30 @@ export const usePress = ({
       press.id !== undefined &&
       !press.isOnFold &&
       (KEYS_OF[ kindOf(press.id) ] === 'words' ||
-        (press.isOnTitle && open.has(press.id)) ||
-        (press.isOnTitle && !isLevel(file.get(press.id))));
+        (press.isOnTitle && isOpenSection(press.id)));
+    /** a double press in the room of a section means its title */
+    const hasWords =
+      isWords ||
+      (press.id !== undefined && !press.isOnFold && isOpenSection(press.id));
+    const isBoard = press.id !== undefined && kindOf(press.id) === 'board';
     if (press.isDrawing) {
       if (far >= SLOP) return pen.letGo(event);
-      const isRewording = isWords && (press.isDouble || tool === 'text');
+      const isRewording = press.isDouble
+        ? hasWords
+        : tool === 'text' && isWords;
       // the first of the two may have drawn one here
       const isSecond = press.isStray || press.isDouble;
-      if (!isRewording && !isSecond && (!isWords || isArrowTool(tool)))
+      const isTaken = tool === 'text' ? isBoard : hasWords || isBoard;
+      if (!isRewording && !isSecond && (!isTaken || isArrowTool(tool)))
         return pen.letGo(event);
-      pen.leave();
-      if (isRewording) reword(press.id);
-      else if (!isSecond) sayDrag();
+      if (isRewording) {
+        pen.leave();
+        reword(press.id);
+      } else {
+        // an arrow the first one began goes on
+        pen.drop();
+        if (!isSecond) sayDrag(hasWords);
+      }
 
       return;
     }
@@ -184,7 +198,7 @@ export const usePress = ({
     if (press.isStray) return;
     if (!pointAt) {
       if (awake !== undefined && press.id === awake) return;
-      if (press.isDouble && isWords) {
+      if (press.isDouble && hasWords) {
         getSelection()?.removeAllRanges();
 
         return reword(press.id);
@@ -237,7 +251,7 @@ interface Pressing {
   pointAt:    ((press: NonNullable<Press>) => void) | undefined;
   reword:     (id: string | undefined) => void;
   /** a press alone on a part draws nothing over it */
-  sayDrag:    () => void;
+  sayDrag:    (hasWords: boolean) => void;
   selected:   string | undefined;
   /** what he looks at, before this press */
   shownNow:   () => Shown;

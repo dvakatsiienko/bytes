@@ -8,25 +8,37 @@ export const useByTab = (ref: RefObject<HTMLElement | null>) => {
     const own = ref.current;
     if (!own) return;
     let isTabLast = false;
+    /** the focus went into something of its own, and comes back from there */
+    let isInside = false;
+    let isShown = false;
+    const show = (next: boolean) => {
+      isShown = next;
+      setIsByTab(next);
+    };
     const handleKey = ({ key }: KeyboardEvent) => {
       isTabLast = key === 'Tab';
     };
     const handlePress = () => {
       isTabLast = false;
-      setIsByTab(false);
+      isInside = false;
+      show(false);
     };
     const handleFocus = () => {
-      if (isTabLast) setIsByTab(true);
+      if (isTabLast || isInside) show(true);
+      isInside = false;
     };
-    const handleBlur = () => {
+    const handleBlur = ({ relatedTarget }: FocusEvent) => {
       // in another window meanwhile it keeps the focus
-      if (document.activeElement !== own) setIsByTab(false);
+      if (document.activeElement === own) return;
+      isInside =
+        isShown && relatedTarget instanceof Node && own.contains(relatedTarget);
+      show(false);
     };
     // from the browser's own bar the page hears the key go up alone
     const handleKeyUp = (event: KeyboardEvent) => {
       const { altKey, ctrlKey, key, metaKey, target } = event;
       if (key !== 'Tab' || altKey || ctrlKey || metaKey) return;
-      if (!isTabLast && target === own) setIsByTab(true);
+      if (!isTabLast && target === own) show(true);
     };
     window.addEventListener('keydown', handleKey, true);
     window.addEventListener('keyup', handleKeyUp, true);

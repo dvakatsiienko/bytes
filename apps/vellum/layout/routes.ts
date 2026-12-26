@@ -67,25 +67,41 @@ export const routesOf = (
       },
     ] as const;
 
+    const plain = tidied(
+      a.place || b.place
+        ? plainBetween(a, b, was.get(id))
+        : cornersOf(endsOf(a, b, spreads.get(id) ?? 0)),
+    );
+
     return [
       {
         arrow,
-        direct: levelled(
-          tidied(
-            a.place || b.place
-              ? plainBetween(a, b, was.get(id))
-              : cornersOf(endsOf(a, b, spreads.get(id) ?? 0)),
-          ),
-          a,
-          b,
-          (spreads.get(id) ?? 0) === 0,
-        ),
-        from: a,
+        direct: levelled(plain, a, b, (spreads.get(id) ?? 0) === 0),
+        from:   a,
         id,
-        to:   b,
+        plain,
+        to:     b,
       },
     ];
   });
+  const steps = arrows.filter(
+    ({ direct, id, plain }) => direct !== plain && spreads.get(id) !== 0,
+  );
+  // two a hand put across each other would come to lie on one line: these keep their step
+  const isOnOther = ({ arrow, direct, id }: Asked) =>
+    arrows.some(
+      (one) =>
+        one.id !== id &&
+        [ one.arrow.from, one.arrow.to ].every(
+          (end) => end === arrow.from || end === arrow.to,
+        ) &&
+        linesIn(one.direct).some((line) =>
+          linesIn(direct).some((own) => isAlong(line, own)),
+        ),
+    );
+
+  for (const one of steps.filter(isOnOther)) one.direct = one.plain;
+
   const routes = new Map<string, Route>();
   const take = (asked: Asked) => {
     let route: Route | undefined;
@@ -122,11 +138,11 @@ export const routesOf = (
   for (const asked of arrows)
     if (asked.from.place ?? asked.to.place) take(asked);
 
-  // then the straight ones: no other arrow bends them
+  // then the straight ones: no other arrow bends them. one that had a step waits its turn, so the others stay as they were
   for (const asked of arrows)
     if (
       !routes.has(asked.id) &&
-      asked.direct.length === 2 &&
+      asked.plain.length === 2 &&
       isClear(desk, asked, asked.direct)
     )
       take(asked);
@@ -263,7 +279,8 @@ const levelled = (
         : (one + other) / 2;
   const at = Math.min(most, Math.max(least, wanted));
   // two that join the same parts would come to lie on each other
-  if (least > most || (at !== wanted && !isAlone)) return way;
+  if (least > most) return way;
+  if (!isAlone && at !== wanted) return way;
   const onPart = (part: End, next: Point): Point => {
     const depth = depthAt(part, at, isFlat);
     const [ x, y ] = [ part.x + depth, part.y + depth ];
@@ -1104,6 +1121,8 @@ interface Asked {
   direct: Point[];
   from:   End;
   id:     string;
+  /** the same with a small step still in it */
+  plain:  Point[];
   to:     End;
 }
 

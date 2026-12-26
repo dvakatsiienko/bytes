@@ -510,7 +510,7 @@
   - given a drawing open, an empty one too, with a mouse or by keys
   - when he takes a tool from the bar below, or by the letter under it, `r` box, `o` circle, `s` section, `t` text, and drags on the drawing
   - then the shape follows the mouse on the grid of 4 px, stands as he let go of it in the section he began in, picked, the view stands still, and the tool stays on for the next one, till `v` or `esc` puts it down; a press alone on the bare desk makes one of the usual size, `⏎` one in the section he is at while it has room, else in the middle of what he sees, on nothing else
-  - and no line opens by itself: a double press on a part writes in it, with a tool on too, which is put down then, and draws nothing; one press alone on a part draws nothing either, and a line says so
+  - and no line opens by itself: a double press on a part writes in it, with a tool on too, which is put down then, and draws nothing; one press alone on a part, in the room of a section or on a design board draws nothing either, and a line says so; a press with the text tool in a section's room begins a text there
   - and a text has its line at once, and the tool goes back to `v` select: once he leaves it, by `esc`, `⌘⏎` or a press elsewhere, the text and its words are one edit, and it is picked by a key; with no words it was never there; the `⏎` that opened it writes nothing into it, however long he holds it. pressed on a part that has words, the text tool writes in that one
   - and the words of a new shape or arrow half typed on an older page, where a line opened by itself, are in their line again
   - decision: he draws several in a row, and words are a double press (dima, 2026-12-26)
@@ -561,7 +561,7 @@
 - ✅ he types words in a part
   - makes: one edit by dima a line he leaves with other words, the part as large as they need
   - given a drawing open
-  - when he double-clicks a box, a circle, a text, an arrow or a section's title, or the strip at its top where one would stand, or presses `⏎` on a picked box, circle, text or arrow, `⌥⏎` on a section or a level
+  - when he double-clicks a box, a circle, a text, an arrow or a section, in its room too, or presses `⏎` on a picked box, circle, text or arrow, `⌥⏎` on a section or a level
   - then a line with its words opens in its place and look, never smaller than 12 px on the screen: `⏎` is a new line, `esc`, `⌘⏎` and a press elsewhere keep the words, and nothing he did not change is written
   - and the part grows with them where it stands, no word is cut, and one `⌘Z` brings the words and the size back; a text he empties goes, and a line says so
   - and the words are kept from the first key: after a reload or in the next window they are in the line again, a new text too; one window at a time writes in a part
