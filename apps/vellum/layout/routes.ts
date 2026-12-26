@@ -8,6 +8,7 @@ import {
 } from '../wire/index.ts';
 import type { Arrow, CanvasPart } from '../wire/index.ts';
 import {
+  depthAt,
   EDGE_WAYS,
   givenPoint,
   offBox,
@@ -69,10 +70,15 @@ export const routesOf = (
     return [
       {
         arrow,
-        direct: tidied(
-          a.place || b.place
-            ? plainBetween(a, b, was.get(id))
-            : cornersOf(endsOf(a, b, spreads.get(id) ?? 0)),
+        direct: levelled(
+          tidied(
+            a.place || b.place
+              ? plainBetween(a, b, was.get(id))
+              : cornersOf(endsOf(a, b, spreads.get(id) ?? 0)),
+          ),
+          a,
+          b,
+          (spreads.get(id) ?? 0) === 0,
         ),
         from: a,
         id,
@@ -220,6 +226,58 @@ const plainBetween = (from: End, to: End, was: Route | undefined) => {
     ends && [ ends[ 0 ] ?? 0, ends[ 1 ] ?? 0 ],
   );
 };
+/**
+ * Between two parts that are almost level, or almost under one another, a line with a small step in its middle reads as a slip: it runs
+ * straight there. Both ends give way for it, one with a place of its own too, but neither goes to a corner of its part.
+ */
+const levelled = (
+  way: Point[],
+  from: End,
+  to: End,
+  isAlone: boolean,
+): Point[] => {
+  const [ start, a, b, end ] = way;
+  if (way.length !== 4 || !start || !a || !b || !end) return way;
+  if (isWithin(from, to) || isWithin(to, from)) return way;
+  // an end in the true middle is on no side
+  if (from.place === 'centre' || to.place === 'centre') return way;
+  const isFlat = start.y === a.y;
+  const [ one, other ] = isFlat ? [ start.y, end.y ] : [ start.x, end.x ];
+  // it comes back on the side it left
+  if (wayOf(start, a) !== wayOf(b, end)) return way;
+  if (Math.abs(other - one) > KINK) return way;
+  const spans = [ from, to ].map((part) => {
+    const [ first, long ] = isFlat ? [ part.y, part.h ] : [ part.x, part.w ];
+    const reach = Math.max(long / 6, part.isRound ? 0 : long / 2 - CORNER);
+
+    return [ first + long / 2 - reach, first + long / 2 + reach ] as const;
+  });
+  const least = Math.max(...spans.map(([ low ]) => low));
+  const most = Math.min(...spans.map(([ , high ]) => high));
+  // the one that was put there stays, if one was
+  const wanted =
+    from.place && !to.place
+      ? one
+      : to.place && !from.place
+        ? other
+        : (one + other) / 2;
+  const at = Math.min(most, Math.max(least, wanted));
+  // two that join the same parts would come to lie on each other
+  if (least > most || (at !== wanted && !isAlone)) return way;
+  const onPart = (part: End, next: Point): Point => {
+    const depth = depthAt(part, at, isFlat);
+    const [ x, y ] = [ part.x + depth, part.y + depth ];
+
+    return isFlat
+      ? { x: next.x > part.x ? x + part.w - 2 * depth : x, y: at }
+      : { x: at, y: next.y > part.y ? y + part.h - 2 * depth : y };
+  };
+
+  return [ onPart(from, end), onPart(to, start) ];
+};
+/** a longer step is a turn, and stays one */
+const KINK = 24;
+
 /** right, down, left or up */
 const wayOf = (at: Point | undefined, next: Point | undefined) => {
   if (!at || !next) return undefined;

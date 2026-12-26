@@ -231,7 +231,7 @@ const meanwhile = async () => {
   // the section he draws in goes away under his words
   const { parts } = await open();
   const shop = parts[ id('the shop') ];
-  await tap('r');
+  await tap('t');
   const at = [ shop[ 0 ] + 12, shop[ 1 ] + shop[ 3 ] - 12 ];
   await hand.drag(at, [ at[ 0 ] + 140, at[ 1 ] + 80 ]);
   await type('homeless');
@@ -245,7 +245,7 @@ const meanwhile = async () => {
     ([ , one ]) => one.text === 'homeless',
   );
   check(
-    'the section he draws in is deleted under his words: the shape lands on the desk where he sees it',
+    'the section he draws in is deleted under his words: the text lands on the desk where he sees it',
     more.length === 0 &&
       made?.[ 1 ].in === undefined &&
       near(was.rect, stays.rect, 3) &&

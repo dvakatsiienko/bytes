@@ -429,7 +429,7 @@
   - makes: a new canvas from a parts file, a line a part, with no place and no size
   - given nine boxes in two sections with ten arrows, a chain, a hub with eight spokes, or a section in a section
   - when it runs `vellum canvas <name> draw <repo> <file>`
-  - then the drawing reads in the order of the lines, no arrow runs behind a part or along another one, each word stands by its own arrow, and at 1,440 by 900 the words are 11 px or more
+  - then the drawing reads in the order of the lines, no arrow runs behind a part or along another one, one between two parts almost level or almost under one another runs straight, each word stands by its own arrow, and at 1,440 by 900 the words are 11 px or more
   - and words alone over all the rest are its title: no wider than the drawing, 720 px at most in normal letters and less or more by their size, and a short one as wide as its words, on one line, and a tidy leaves it so; in a column it is as wide as the parts it stands with
   - and a line that can't be read, words too many for a part, a title of a section past 360 px in normal letters, less or more by their size, a word on an arrow past 160 px, or a name that exists is refused by its line or its part, with the limit, and nothing is saved; a path on an arrow goes on in the next line after a slash. a single edit that gives a section such a title, or an arrow such a word, is refused the same way
   - and an empty section, however it was made, has room for its first box, a new one or one moved in: one too small grows round it, and is small again once that is undone, unless something there counts on the room by then. one a hand made small stays so in a tidy
@@ -537,6 +537,7 @@
   - when he drags a grip along a part's outline or to another part
   - then the part it would take has a ring, a dot stands on the very point, and the end stays there however the parts move and grow
   - and with `⇧` held it keeps to the nearest of five, shown as dots: the middle of each side and the part's own
+  - and between two parts that face each other almost level, or almost under one another, a step of up to 24 px in the arrow is none: it runs straight, and both ends give way for it by a few px, never onto a corner; the place he gave stays in the file (codie, 2026-12-26)
   - and let go further inside a part the end is free: vellum picks the place, and a line says so; over the desk or on the arrow's other part it goes back, and a line says why
   - and an arrow he draws takes such a place too, where the drag begins or ends near an outline, or with `⇧`; far out a small part still has an inside, where an end is free
   - and an end in a closed level stays on its part in there, with its place, till he takes it to another part; a line says so

@@ -87,6 +87,23 @@ const partOfRay = (
   return (half + Math.sqrt(Math.max(0, half * half - square * rest))) / square;
 };
 
+/** how far in from its box the outline lies there, for a line that comes to it square: across, at that height, or down */
+export const depthAt = (
+  { h, roundness, w, x, y }: PlacedEnd,
+  at: number,
+  isFlat: boolean,
+) => {
+  const [ long, deep, off ] = isFlat
+    ? [ h / 2, w / 2, Math.abs(at - y - h / 2) ]
+    : [ w / 2, h / 2, Math.abs(at - x - w / 2) ];
+  if (roundness === 'ellipse')
+    return deep * (1 - Math.sqrt(Math.max(0, 1 - (off / long) ** 2)));
+  const r = Math.min(roundness, long, deep);
+  const past = Math.max(0, off - long + r);
+
+  return r - Math.sqrt(Math.max(0, r * r - past * past));
+};
+
 /** the place on the outline that is nearest to a point, and how far the outline itself is; `sticky`: one of the four middles and the true middle alone */
 export const placeNear = (
   rect: Rect,
@@ -139,16 +156,13 @@ export const offBox = (
   corners: readonly Point[],
   { from, to }: { from: PlacedEnd; to: PlacedEnd },
 ): readonly Point[] => {
-  if (!from.place && !to.place) return corners;
   const last = corners.length - 1;
 
   return corners.map((at, index) => {
     const end = index === 0 ? from : index === last ? to : undefined;
     const next = corners[ index === 0 ? 1 : index - 1 ];
 
-    return end?.place && next && !isInBox(next, end)
-      ? sideOn(end, at, next)
-      : at;
+    return end && next && !isInBox(next, end) ? sideOn(end, at, next) : at;
   });
 };
 /** it goes to a part in there, and leaves no box */

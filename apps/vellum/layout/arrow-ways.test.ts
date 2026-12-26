@@ -215,3 +215,67 @@ it('takes the place on the outline that is under his mouse, on every form of a p
           if (share > 0 && share < 100) expect(place).toBe(`${ edge } ${ share }`);
         }
 });
+
+it.each([
+  [ 'two boxes', [ 'b1', 'b2' ], {}],
+  [ 'a box and a circle', [ 'b1', 'c2' ], {}],
+  [ 'two circles', [ 'c1', 'c2' ], {}],
+  [ 'two texts', [ 't1', 't2' ], {}],
+  [
+    'ends a hand put there',
+    [ 'b1', 'b2' ],
+    { fromAt: 'right 46', toAt: 'left 52' },
+  ],
+  [ 'one end a hand put there', [ 'b1', 'c2' ], { fromAt: 'right 50' }],
+] as [string, [string, string], { fromAt?: string; toAt?: string }][])(
+  'runs straight between two parts that are almost level, or almost under one another, well inside their corners: %s',
+  (_, ids, ends) => {
+    for (const isUnder of [ false, true ])
+      for (const off of [ -16, -10, -2, 2, 10, 16 ])
+        for (const isDirect of [ false, true ]) {
+          const down = { fromAt: 'bottom 46', toAt: 'top 52' };
+          const way = wayIn(
+            drawn(
+              isUnder ? [ off, 200 ] : [ 300, off ],
+              isUnder
+                ? Object.fromEntries(
+                    Object.keys(ends).map((end) => [
+                      end,
+                      down[ end as keyof typeof down ],
+                    ]),
+                  )
+                : ends,
+              ids,
+            ),
+            isDirect,
+          );
+          const told = [ isUnder, off, isDirect, way ];
+          expect([ ...told, way.length ]).toEqual([ ...told, 2 ]);
+
+          for (const [ index, id ] of ids.entries()) {
+            const { x = 0, y = 0 } = way[ index ] ?? {};
+            const start = index === 0 ? 0 : off;
+            const [ at, long ] = isUnder ? [ x, 120 ] : [ y, 60 ];
+            // a round corner of 14, or the flatter third of a circle
+            const free = id.startsWith('c') ? long / 3 : 14;
+            expect([
+              ...told,
+              at >= start + free,
+              at <= start + long - free,
+            ]).toEqual([ ...told, true, true ]);
+          }
+        }
+  },
+);
+
+it('turns where the step between two parts is a long one, and keeps the two arrows of a pair apart', () => {
+  expect(wayIn(drawn([ 300, 28 ], {}))).toHaveLength(4);
+  const pair = drawn([ 300, 16 ], {});
+  pair.set('a2', { from: 'b2', to: 'b1' });
+  const routes = routesOf(pair, rectsOf(pair));
+  const [ one, other ] = [ 'a1', 'a2' ].map(
+    (id) => routes.get(id)?.corners.map(({ y }) => y) ?? [],
+  );
+  expect(Math.min(...(other ?? []))).toBeGreaterThan(Math.min(...(one ?? [])));
+  expect(one).not.toEqual(other?.toReversed());
+});
