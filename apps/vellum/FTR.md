@@ -207,7 +207,7 @@
   - when dima makes the window smaller, down to 390 px, or larger
   - then the question and its spot are both on screen, and the line with its tick is whole; on a phone of 390 by 844 four choices stand above it, or three and a half once the list has its line for settled asks
   - and an answered ask is one line: the question keeps at least half of it, at 390 px too, and a long answer beside it is the one cut, whole in its hint and read aloud whole; with nothing open the lamp sits on the first one that waits for him
-  - and every key stands behind `?`, which its key, its button, `esc` or a press anywhere else puts away, on a drawing too
+  - and every key stands behind `?`, in groups with a title, a row a line and its keys in one column; a check holds it against the keys the page answers; its key, its button, `esc` or a press anywhere else puts it away, on a drawing too
 - ✅ the panel put away
   - given the panel beside the boards
   - when dima presses `p`, or its button
@@ -489,7 +489,7 @@
   - and the hand, `h` or its button beside «select», moves the view and no part by a drag that begins anywhere, with a hand for a cursor; a press alone still picks, `v` or `esc` puts the hand down (dima, 2026-12-26)
   - and a frame round the window says that `tab` brought him there, till he presses; a press on empty room draws none
   - and `⌘A` paints no words on it, whatever is open over it; in a line it takes all the words there
-  - and `?` says the keys in plain words, among them: enter writes in the picked part, goes inside a picked section or starts the picked board, esc comes back out, x closes what you opened, shift with an arrow key moves the view, the letters of the tools draw and enter puts the shape in the middle; the arrow keys are drawn as they lie on the keyboard
+  - and `?` says the keys in plain words, all of them in sight at 1,440 × 900 with no scroll, in six groups: pick, change, draw, the picked part’s arrow, look around, comments; the four arrows are one key in one row, so every key begins at the same place (dima, 2026-12-26)
   - and a double press on a word of any part and a drag from there select words, to copy or have read aloud, and nothing moves meanwhile; on a phone a drag there still moves the drawing
   - and Tab leads into the drawing in one stop, to the part that is read first, or with a comment open to nothing, so that one stays, and the next Tab goes past all its parts; `esc` with nothing picked puts the comments beside it away, and in a half typed line the first `esc` only leaves the line, its words saved
   - and after a press by mouse on «+», «-» or «fit» the next `⏎` is for the picked part; «list» pressed by keyboard gives the focus to the button that hides it again

@@ -467,20 +467,31 @@ const long = async (ids) => {
     await rest(200);
     await tap('?', SHIFT);
     const list = await hand.js(() => {
-      const node = document.querySelector('header dl');
+      const node = document.querySelector('[data-keys]');
       const rows = [ ...node.querySelectorAll('dd') ].filter((one) =>
         one.textContent.includes('hold it'),
       );
 
+      const left = (one) => Math.round(one.getBoundingClientRect().left);
+
       return {
-        hidden: node.scrollHeight - node.clientHeight,
-        rows:   rows.length,
+        hidden:   node.scrollHeight - node.clientHeight,
+        isColumn: [ ...node.querySelectorAll('section') ].every(
+          (one) =>
+            new Set([ ...one.querySelectorAll('dt') ].map(left)).size === 1 &&
+            new Set([ ...one.querySelectorAll('dd') ].map(left)).size === 1,
+        ),
+        // words of two lines, or keys that run into the words
+        isCut: [ ...node.querySelectorAll('dt, dd') ].some(
+          (one) => one.clientHeight > 24 || one.scrollWidth > one.clientWidth,
+        ),
+        rows: rows.length,
       };
     });
     shoot(`keys-${ w }x${ h }`);
     check(
-      `at ${ w }×${ h } «?» says «hold it» beside both keys, all of it in sight`,
-      list.rows === 2 && list.hidden <= 0,
+      `at ${ w }×${ h } «?» says «hold it» beside both keys, all of it in sight, a row a line, its keys in one column`,
+      list.rows === 2 && list.hidden <= 0 && list.isColumn && !list.isCut,
       list,
     );
     await tap('Escape');

@@ -50,26 +50,44 @@ ab('wait', 'aside');
 await rest(1500);
 
 // the list of keys goes with a press elsewhere, on a board too
-const isListed = () =>
-  js(() => document.querySelector('button[aria-label=keys] + dl') !== null);
+const isListed = () => js(() => document.querySelector('[data-keys]') !== null);
 const pressAt = ([ x, y ]) => {
   ab('mouse', 'move', String(x), String(y));
   ab('mouse', 'down');
   ab('mouse', 'up');
 };
+/** each of its corners is seen: the panel cuts what stands out of it */
+const isWhole = () =>
+  js(() => {
+    const list = document.querySelector('[data-keys]');
+    const { bottom, left, right, top } = list.getBoundingClientRect();
+
+    return [ left + 12, right - 12 ].every((x) =>
+      [ top + 12, bottom - 12 ].every((y) =>
+        list.contains(document.elementFromPoint(x, y)),
+      ),
+    );
+  });
 const lists = [];
+const whole = [];
 
 for (const elsewhere of [ '[data-ring]', 'button[aria-label=keys]' ]) {
   pressAt(spotOf('button[aria-label=keys]'));
   await rest(200);
   const opened = isListed();
-  pressAt(spotOf('button[aria-label=keys] + dl'));
+  whole.push(isWhole());
+  pressAt(spotOf('[data-keys]'));
   await rest(200);
   const inside = isListed();
   pressAt(spotOf(elsewhere));
   await rest(300);
   lists.push([ opened, inside, isListed() ]);
 }
+check(
+  'the list of keys stands whole in the panel',
+  whole.every(Boolean),
+  JSON.stringify(whole),
+);
 check(
   'the list of keys: a press in it leaves it, one on a board or its own button puts it away',
   lists.every(([ opened, inside, after ]) => opened && inside && !after),

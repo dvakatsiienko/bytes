@@ -89,18 +89,18 @@ const first = async () => {
   );
   await tap('?', 8);
   const rows = await hand.js(() =>
-    [ ...document.querySelectorAll('header dd') ]
-      .filter(({ textContent }) => textContent.startsWith('draw;'))
+    [ ...document.querySelectorAll('[data-keys] section') ]
+      .filter((one) => one.querySelector('h2').textContent === 'draw')
       .map((one) => ({
         isSeen: one.getBoundingClientRect().bottom < innerHeight,
-        keys:   one.previousElementSibling.textContent,
+        keys:   [ ...one.querySelectorAll('dt') ].map((key) => key.textContent),
       })),
   );
   const isListed = () =>
-    hand.js(() => document.querySelector('header dl') !== null);
+    hand.js(() => document.querySelector('[data-keys]') !== null);
   const [ x, y ] = await hand.js(() => {
     const { bottom, left } = document
-      .querySelector('header dl')
+      .querySelector('[data-keys]')
       .getBoundingClientRect();
 
     return [ left + 60, bottom - 20 ];
@@ -118,7 +118,9 @@ const first = async () => {
   );
   check(
     '«?» names the letter of each tool, in sight with no scroll',
-    rows.length === 1 && rows[ 0 ].isSeen && rows[ 0 ].keys === 'rosalt',
+    rows.length === 1 &&
+      rows[ 0 ].isSeen &&
+      rows[ 0 ].keys.join('').startsWith('vhrosalt'),
     rows,
   );
   let at = [ 300, 200 ];

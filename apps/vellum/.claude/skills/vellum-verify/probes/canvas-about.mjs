@@ -401,7 +401,7 @@ try {
   await open('/canvas/mods');
   await inkey('?');
   const keys = js(() => {
-    const list = document.querySelector('dl');
+    const list = document.querySelector('[data-keys]');
 
     return { has: list?.clientHeight, needs: list?.scrollHeight };
   });

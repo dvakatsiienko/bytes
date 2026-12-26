@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
+import { LISTED } from './listed.ts';
 import type { Now, Press } from './who-takes.ts';
 import { actOf } from './who-takes.ts';
 
@@ -483,6 +484,92 @@ describe('who has which key on a drawing', () => {
 
     expect(theirs.map((key) => says(pressOf(key), QUESTION))).toEqual(
       theirs.map(() => '·'),
+    );
+  });
+});
+
+/** an arrow is on the picked part, or he stands on it: Tab goes there */
+const BY_TAB: Now = {
+  ...NOTHING,
+  drawing: {
+    hasArrows: true,
+    isAwake:   false,
+    isHolding: false,
+    picked:    'words',
+  },
+};
+/** the open comment, in the loupe */
+const LOUPE: readonly Now[] = [
+  QUESTION,
+  SAID,
+  STATES[ 'pointing, nothing picked' ]![ 0 ],
+].map(({ comments = { open: undefined }, keys, panel, pointer }) => ({
+  comments,
+  keys,
+  panel,
+  pointer,
+}));
+const NAMES: Record<string, string> = {
+  arrows: 'ArrowUp',
+  esc:    'Escape',
+  tab:    'Tab',
+  '⌫':    'Backspace',
+  '⏎':    'Enter',
+};
+/** as the list writes it, `⌥ ⇧ arrows`, and as a press is said here, `⌥⇧ArrowUp` */
+const listed = (page: keyof typeof LISTED) =>
+  LISTED[ page ]
+    .flatMap(({ rows }) => rows.map(([ press ]) => press))
+    .filter((press) => !/click|drag/u.test(press))
+    .map((press) =>
+      press
+        .split(' ')
+        .map((cap) => NAMES[ cap ] ?? cap)
+        .join(''),
+    );
+const EVERY_KEY = [
+  ...Object.values(NAMES),
+  'Delete',
+  // each sign of a keyboard; a capital is its letter with ⇧
+  ...Array.from({ length: 94 }, (_, at) => String.fromCodePoint(33 + at)),
+].filter((key) => key.length > 1 || key === key.toLowerCase());
+const HELD = [ '', '⇧', '⌘', '⌥', '⇧⌘', '⌥⇧', '⌥⌘', '⌥⇧⌘' ];
+/** the keys this page answers, in one state or another; with ⇧, ⌘ or ⌥ only if it does something else then */
+const answered = (states: readonly Now[]) =>
+  EVERY_KEY.flatMap((key) =>
+    HELD.map((held) => held + key).filter((press) =>
+      states.some((now) => {
+        const does = (one: string) =>
+          says({ ...pressOf(one), isInDrawing: true }, now);
+        const it = does(press);
+
+        return (
+          it !== '·' &&
+          it !== 'drawing.paintNothing()' &&
+          [ ...'⇧⌘⌥' ].every(
+            (one) =>
+              !press.includes(one) || it !== does(press.replace(one, '')),
+          )
+        );
+      }),
+    ),
+  );
+/** answered and not in the list: what shows it, the second name of a key that is there, and the way back of Tab */
+const UNLISTED = [ '?', '=', '_', 'Delete', '⌥Delete', '⇧Tab' ];
+
+describe('what «?» says, against the keys the page answers', () => {
+  const inOrder = (keys: readonly string[]) => [ ...new Set(keys) ].toSorted();
+
+  it('on a drawing', () => {
+    const states = Object.values(STATES).map(([ now ]) => now);
+    expect(inOrder([ ...listed('canvas'), ...UNLISTED ])).toEqual(
+      inOrder(answered([ ...states, BY_TAB ])),
+    );
+  });
+
+  it('on the comments of a job', () => {
+    expect(inOrder([ ...listed('comments'), '?' ])).toEqual(
+      inOrder(answered(LOUPE)),
     );
   });
 });
