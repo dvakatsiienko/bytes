@@ -1,7 +1,8 @@
 /**
- * Who has a key on a drawing: `node canvas-keys.mjs <port> two|moves`. `two`: where two parts of the page want one key, by the
+ * Who has a key on a drawing: `node canvas-keys.mjs <port> two|moves|frame`. `two`: where two parts of the page want one key, by the
  * browser's own input, a cell at a time; every other cell is a line of `src/keys/who-takes.test.ts`. `moves`: his view, his line
- * and the focus, as an agent edits, a comment opens, a button is pressed and git brings another drawing. In its own temp folder. Exit 1 on a miss.
+ * and the focus, as an agent edits, a comment opens, a button is pressed and git brings another drawing. `frame`:
+ * the frame round the window, by tab alone. In its own temp folder. Exit 1 on a miss.
  */
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -12,8 +13,8 @@ import { drive } from './drive.mjs';
 
 const port = Number(process.argv[ 2 ]);
 const part = process.argv[ 3 ];
-if (!port || ![ 'moves', 'two' ].includes(part)) {
-  console.error('canvas-keys: <port> two|moves');
+if (!port || ![ 'frame', 'moves', 'two' ].includes(part)) {
+  console.error('canvas-keys: <port> two|moves|frame');
   process.exit(2);
 }
 const root = mkdtempSync(join(tmpdir(), 'vellum-canvas-keys-'));
@@ -149,7 +150,7 @@ const send = (method, params) =>
     waits.set(next, resolve);
     ws.send(JSON.stringify({ id: next, method, params }));
   });
-const NUMBER = { '?': 191, ArrowRight: 39, Enter: 13, Escape: 27 };
+const NUMBER = { '?': 191, ArrowRight: 39, Enter: 13, Escape: 27, Tab: 9 };
 const key = async (said) => {
   const isShifted = said.startsWith('⇧');
   const name = said.replace('⇧', '');
@@ -668,6 +669,79 @@ const moves = async () => {
   );
 };
 
+/** the frame round the window says where the Tab key brought him, and nothing else draws it */
+const frame = async () => {
+  const drawn = () =>
+    js(() => {
+      const desk = document.querySelector('[data-drawing]');
+      const { outlineStyle, outlineWidth } = getComputedStyle(desk);
+
+      return {
+        hasFocus: document.activeElement === desk,
+        isDrawn:  outlineStyle !== 'none' && Number.parseFloat(outlineWidth) > 0,
+      };
+    });
+  const pressEmpty = async () => {
+    for (const type of [ 'mousePressed', 'mouseReleased' ])
+      await send('Input.dispatchMouseEvent', {
+        button:     'left',
+        clickCount: 1,
+        type,
+        x:          700,
+        y:          800,
+      });
+    await settled();
+
+    return drawn();
+  };
+  const seen = [];
+  await open('');
+  await connect();
+  seen.push(await pressEmpty());
+
+  // a press after any key, a script gives the focus after it
+  for (const said of [ 'x', 'ArrowRight', 'v', 'Escape' ]) {
+    await key(said);
+    seen.push(await drawn(), await pressEmpty());
+  }
+  await key('Enter');
+  await pressEmpty();
+  js(() => document.querySelector('[aria-label^="zoom in"]').focus());
+  seen.push(await pressEmpty());
+  check(
+    'a press on empty room, before and after a key, draws no frame round the window',
+    seen.every(({ isDrawn }) => !isDrawn),
+    seen,
+  );
+  await open('');
+  let byTab;
+
+  for (let tries = 0; tries < 20 && !byTab?.hasFocus; tries += 1) {
+    await key('Tab');
+    byTab = await drawn();
+  }
+  await key('ArrowRight');
+  const walked = await drawn();
+  const pressed = await pressEmpty();
+  js(() => document.querySelector('[aria-label^="zoom in"]').focus());
+  let back;
+
+  for (let tries = 0; tries < 20 && !back?.hasFocus; tries += 1) {
+    await key('⇧Tab');
+    back = await drawn();
+  }
+  check(
+    'he comes there by tab, either way, and the frame says so till he presses',
+    byTab.hasFocus &&
+      byTab.isDrawn &&
+      walked.isDrawn &&
+      !pressed.isDrawn &&
+      back.hasFocus &&
+      back.isDrawn,
+    { back, byTab, pressed, walked },
+  );
+};
+
 try {
   const { VELLUM_URL: _others, ...inherited } = process.env;
   server = await serveCanvas({
@@ -683,7 +757,7 @@ try {
     repo: 'frame',
   });
   ab('set', 'viewport', '1440', '900');
-  await (part === 'two' ? two() : moves());
+  await { frame, moves, two }[ part ]();
 } finally {
   ws?.close();
   try {

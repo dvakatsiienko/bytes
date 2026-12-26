@@ -82,6 +82,7 @@ import {
 } from '@/canvas/says.ts';
 import { CURSORS, SizeHandles } from '@/canvas/size-handles';
 import { TypedPart } from '@/canvas/typed-part';
+import { useByTab } from '@/canvas/use-by-tab.ts';
 import { useDeskChanges } from '@/canvas/use-desk-changes.ts';
 import { useDraw } from '@/canvas/use-draw.ts';
 import { useEnds } from '@/canvas/use-ends.ts';
@@ -193,6 +194,7 @@ export const Drawing = (props: DrawingProps) => {
   const theme = useTheme();
   const { awake, letGo, wake, why } = useAwake(name);
   const deskRef = useRef<HTMLElement>(null);
+  const isByTab = useByTab(deskRef);
   const flowRef = useRef<ReactFlowInstance<PartNode, ArrowEdge>>(undefined);
   const lookingRef = useRef<Looking>(undefined);
   /** the first view is worked out before anything is drawn, so the drawing never jumps into its place */
@@ -960,7 +962,8 @@ export const Drawing = (props: DrawingProps) => {
       ref = { deskRef }
       data-drawing
       aria-label = { `${ name }, a drawing` }
-      className = 'drawing absolute inset-0 -outline-offset-2 outline-ring not-focus-visible:outline-none focus-visible:outline-2'
+      className = 'drawing absolute inset-0 -outline-offset-2 outline-ring not-data-by-tab:outline-none data-by-tab:outline-2'
+      data-by-tab = { isByTab ? '' : undefined }
       data-in-hand = { held || ends.held ? '' : undefined }
       data-picture = { isDrawn ? 'drawn' : undefined }
       data-pointing = { props.onPoint ? '' : undefined }
