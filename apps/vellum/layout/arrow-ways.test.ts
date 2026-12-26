@@ -268,16 +268,41 @@ it.each([
   },
 );
 
-it('turns where the step between two parts is a long one, and keeps the two arrows of a pair apart', () => {
+it('turns where the step between two parts is a long one', () => {
   expect(wayIn(drawn([ 300, 28 ], {}))).toHaveLength(4);
-  const pair = drawn([ 300, 16 ], {});
+});
+
+it.each([ 'b1', 'b2' ])(
+  'two arrows between two parts almost level run straight beside each other, never on one line: the second from %s',
+  (from) => {
+    for (const isUnder of [ false, true ])
+      for (const off of [ -16, -14, -6, 2, 10, 16 ])
+        for (const isDirect of [ false, true ]) {
+          const pair = drawn(isUnder ? [ off, 200 ] : [ 300, off ], {});
+          pair.set('a2', { from, to: from === 'b1' ? 'b2' : 'b1' });
+          const routes = routesOf(pair, rectsOf(pair), isDirect);
+          const [ one = [], other = [] ] = [ 'a1', 'a2' ].map(
+            (id) =>
+              routes.get(id)?.corners.map(({ x, y }) => (isUnder ? x : y)) ??
+              [],
+          );
+          const told = [ isUnder, off, isDirect, one, other ];
+          expect([ ...told, one.length, other.length ]).toEqual([ ...told, 2, 2 ]);
+          expect([ ...told, (other[ 0 ] ?? 0) - (one[ 0 ] ?? 0) >= 8 ]).toEqual([
+            ...told,
+            true,
+          ]);
+        }
+  },
+);
+
+it('keeps the steps of a pair where both have no room to run straight', () => {
+  const pair = drawn([ 300, 20 ], {});
   pair.set('a2', { from: 'b2', to: 'b1' });
   const routes = routesOf(pair, rectsOf(pair));
-  const [ one, other ] = [ 'a1', 'a2' ].map(
-    (id) => routes.get(id)?.corners.map(({ y }) => y) ?? [],
-  );
-  expect(Math.min(...(other ?? []))).toBeGreaterThan(Math.min(...(one ?? [])));
-  expect(one).not.toEqual(other?.toReversed());
+  expect([ 'a1', 'a2' ].map((id) => routes.get(id)?.corners.length)).toEqual([
+    4, 4,
+  ]);
 });
 
 it('leaves the step in the arrows of a pair whose ends a hand crossed, for both would come to lie on one line', () => {

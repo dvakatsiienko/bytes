@@ -101,7 +101,14 @@ const endsBetween = (from: End, to: End, spread: number): ArrowEnds => {
     reach:  (isAcross ? h : w) / 2 - CORNER,
   })) as [Line, Line];
   const small = one.reach < other.reach ? one : other;
-  const straight = [ small, one, other ].find(({ middle }) =>
+  // the arrows of one pair count from the same line, whichever way each runs
+  const inOrder =
+    spread === 0
+      ? [ small, one, other ]
+      : [ one, other ].toSorted(
+          (a, b) => a.reach - b.reach || a.middle - b.middle,
+        );
+  const straight = inOrder.find(({ middle }) =>
     [ one, other ].every(
       (end) => Math.abs(end.middle - middle) <= (end.isRound ? 0 : end.reach),
     ),
@@ -120,7 +127,7 @@ const endsBetween = (from: End, to: End, spread: number): ArrowEnds => {
   };
 };
 /** between two arrows that join the same two parts */
-const GAP = 20;
+export const GAP = 20;
 /** a box's corners are round, and no arrow ends on one */
 export const CORNER = 18;
 

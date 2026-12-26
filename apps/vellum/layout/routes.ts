@@ -21,6 +21,7 @@ import {
   CORNER,
   cornersOf,
   endsOf,
+  GAP,
   isRound,
   rectsOf,
   spreadsOf,
@@ -47,6 +48,10 @@ export const routesOf = (
 ): ReadonlyMap<string, Route> => {
   const desk = layDesk(parts, rects);
   const spreads = spreadsOf(parts);
+  /** as many as join the two parts, for one that is not alone there */
+  const countOf = (arrow: Arrow) =>
+    [ ...parts.values() ].filter((one) => isArrow(one) && isPair(one, arrow))
+      .length;
   const arrows = [ ...parts ].flatMap(([ id, arrow ]): Asked[] => {
     if (!isArrow(arrow)) return [];
     const from = rects.get(arrow.from);
@@ -76,11 +81,14 @@ export const routesOf = (
     return [
       {
         arrow,
-        direct: levelled(plain, a, b, (spreads.get(id) ?? 0) === 0),
-        from:   a,
+        direct: levelled(plain, a, b, {
+          count:  spreads.get(id) ? countOf(arrow) : 1,
+          spread: spreads.get(id) ?? 0,
+        }),
+        from: a,
         id,
         plain,
-        to:     b,
+        to:   b,
       },
     ];
   });
@@ -92,9 +100,7 @@ export const routesOf = (
     arrows.some(
       (one) =>
         one.id !== id &&
-        [ one.arrow.from, one.arrow.to ].every(
-          (end) => end === arrow.from || end === arrow.to,
-        ) &&
+        isPair(one.arrow, arrow) &&
         linesIn(one.direct).some((line) =>
           linesIn(direct).some((own) => isAlong(line, own)),
         ),
@@ -250,7 +256,7 @@ const levelled = (
   way: Point[],
   from: End,
   to: End,
-  isAlone: boolean,
+  { count, spread }: { count: number; spread: number },
 ): Point[] => {
   const [ start, a, b, end ] = way;
   if (way.length !== 4 || !start || !a || !b || !end) return way;
@@ -270,17 +276,31 @@ const levelled = (
   });
   const least = Math.max(...spans.map(([ low ]) => low));
   const most = Math.min(...spans.map(([ , high ]) => high));
-  // the one that was put there stays, if one was
-  const wanted =
-    from.place && !to.place
-      ? one
-      : to.place && !from.place
-        ? other
-        : (one + other) / 2;
-  const at = Math.min(most, Math.max(least, wanted));
-  // two that join the same parts would come to lie on each other
   if (least > most) return way;
-  if (!isAlone && at !== wanted) return way;
+  const spot = () => {
+    if (count > 1 && !from.place && !to.place) {
+      // where the room is small those of one pair stand nearer to each other, and never on one line
+      const apart = Math.min(GAP, (most - least) / (count - 1));
+      const half = (apart * (count - 1)) / 2;
+      const [ a = 0, b = 0 ] = spans.map(([ low, high ]) => (low + high) / 2);
+      const middle = Math.min(most - half, Math.max(least + half, (a + b) / 2));
+
+      return apart < NEAREST ? undefined : middle + spread * apart;
+    }
+    // the one that was put there stays, if one was
+    const wanted =
+      from.place && !to.place
+        ? one
+        : to.place && !from.place
+          ? other
+          : (one + other) / 2;
+    const near = Math.min(most, Math.max(least, wanted));
+
+    // two that join the same parts would come to lie on each other
+    return count > 1 && near !== wanted ? undefined : near;
+  };
+  const at = spot();
+  if (at === undefined) return way;
   const onPart = (part: End, next: Point): Point => {
     const depth = depthAt(part, at, isFlat);
     const [ x, y ] = [ part.x + depth, part.y + depth ];
@@ -294,6 +314,8 @@ const levelled = (
 };
 /** a longer step is a turn, and stays one */
 const KINK = 24;
+/** two lines nearer than that read as one */
+const NEAREST = 8;
 
 /** right, down, left or up */
 const wayOf = (at: Point | undefined, next: Point | undefined) => {
@@ -417,6 +439,9 @@ const isWithin = (inner: Rect, outer: Rect) =>
   inner.x + inner.w <= outer.x + outer.w &&
   inner.y + inner.h <= outer.y + outer.h;
 
+/** they join the same two parts, whichever way */
+const isPair = (one: Arrow, other: Arrow) =>
+  [ one.from, one.to ].every((end) => end === other.from || end === other.to);
 /** two arrows that leave one part, or come to one; the two of one pair are no fork, and a dashed line shows on no plain one */
 const isFork = ({ arrow }: Line, other: Arrow) =>
   arrow !== undefined && areFork(arrow, other);
