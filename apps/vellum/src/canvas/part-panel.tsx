@@ -1,4 +1,10 @@
-import { useEffectEvent, useLayoutEffect, useMemo, useRef } from 'react';
+import {
+  Fragment,
+  useEffectEvent,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+} from 'react';
 import type { KeyboardEvent, ReactNode } from 'react';
 import { ToggleGroup, ToggleGroupItem } from '@ui/kit/components/toggle-group';
 import { useViewportStore } from '@xyflow/react';
@@ -92,14 +98,18 @@ export const PartPanel = (props: PartPanelProps) => {
         key = { groups[ 0 ]?.says }
         data-row
         className = 'flex items-center justify-between'>
-        { groups.map((group) => {
+        { groups.map((group, index) => {
           return (
-            <Choices
-              key = { group.says }
-              { ...group }
-              onLeave = { props.onLeave }
-              onSet = { props.onSet }
-            />
+            <Fragment key = { group.says }>
+              { index > 0 ? (
+                <span
+                  aria-hidden
+                  data-between
+                  className = 'h-5 w-px bg-foreground/25'
+                />
+              ) : null }
+              <Choices { ...group } onLeave = { props.onLeave } onSet = { props.onSet } />
+            </Fragment>
           );
         }) }
       </div>
@@ -382,7 +392,7 @@ const HANDLES = 13;
 const TINY = 62;
 
 /** of the panel, and of what stands at the edges of the window, in screen px */
-const WIDE = 252;
+const WIDE = 260;
 /** with one group in each row: five colours are the widest */
 const WIDE_OF_ONE = 204;
 const EDGE = 12;

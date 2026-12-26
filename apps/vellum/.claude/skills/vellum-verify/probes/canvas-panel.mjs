@@ -717,9 +717,20 @@ const levels = async () => {
         for (const part of [ store, one ])
           await edit({ does: 'change', part, set: { colour } });
         await settled();
+        let ground = await groundOf(store);
+
+        // an agent's edit can be slow to come to a page on a full Mac
+        for (
+          let tries = 0;
+          tries < 30 && ground === seen.at(-1)?.ground;
+          tries += 1
+        ) {
+          await rest(100);
+          ground = await groundOf(store);
+        }
         seen.push({
           colour,
-          ground: await groundOf(store),
+          ground,
           isOpen,
           reads:
             isOpen &&
