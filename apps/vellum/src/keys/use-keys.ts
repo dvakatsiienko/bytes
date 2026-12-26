@@ -47,7 +47,7 @@ export const listenForKeys = () => {
         return;
       }
       if (!act) return;
-      event.preventDefault();
+      if (!GOES_ON.has(act[ 1 ])) event.preventDefault();
       // it was for this one, and for nothing under it
       event.stopPropagation();
       const [ part, does, ...given ] = act;
@@ -61,6 +61,8 @@ export const listenForKeys = () => {
   );
 };
 
+/** the browser goes on with these: what is copied travels with its own clipboard, so words copied since are never taken for parts */
+const GOES_ON: ReadonlySet<string> = new Set([ 'copy', 'paste' ]);
 const MOVES: ReadonlySet<string> = new Set([ 'moveEnd', 'nudge', 'stretch' ]);
 /** an end is moved in three ways, and each is another key */
 const nameOf = (act: Act | undefined) =>
@@ -68,10 +70,11 @@ const nameOf = (act: Act | undefined) =>
 
 /** what a key press is, for whoever asks: the letter whatever his layout, and what had the focus */
 const pressOf = (event: KeyboardEvent): Press => ({
-  hasAlt:     event.altKey,
-  hasCommand: event.metaKey || event.ctrlKey,
-  hasShift:   event.shiftKey,
-  isAgain:    event.repeat,
+  hasAlt:       event.altKey,
+  hasCommand:   event.metaKey || event.ctrlKey,
+  hasSelection: getSelection()?.isCollapsed === false,
+  hasShift:     event.shiftKey,
+  isAgain:      event.repeat,
   isInDrawing:
     event.target instanceof Element &&
     event.target.closest('[data-drawing]') !== null,

@@ -1,0 +1,85 @@
+import { useEffect, useEffectEvent, useMemo, useState } from 'react';
+
+import type { Hold } from '../../layout/index.ts';
+import type { CanvasSpot } from '../../wire/index.ts';
+import { isLevel } from '../../wire/index.ts';
+import {
+  keepOpenLevels,
+  openLevelsNow,
+  useOpenLevels,
+} from '@/canvas/open-levels.ts';
+import { neededFor } from '@/canvas/place.ts';
+import type { Parts } from '@/canvas/place.ts';
+import { isByLink, isSeenBefore } from '@/nav';
+
+/** the levels that are open: those he opened, and those round what the path leads to and what he writes on; and how all else stands aside for them */
+export const useOpen = ({
+  drawing,
+  file,
+  isComment,
+  name,
+  only,
+  target,
+  written,
+}: Given) => {
+  const stored = useOpenLevels(name, drawing);
+  const needed = neededFor(file, target, isByLink()).join(' ');
+  /** what the path needed is stored by now: from then on it is open or closed as his other tabs say, but never over a comment */
+  const neededBy = `${ needed } for ${ JSON.stringify(target) }`;
+  const [ kept, setKept ] = useState(isSeenBefore() ? neededBy : '');
+  const openIds = (
+    only ?? [
+      ...new Set([
+        ...stored,
+        ...(neededBy === kept && !isComment ? [] : needed.split(' ')),
+        // never closed over a line he writes
+        ...written.flatMap((spot) => neededFor(file, spot, false)),
+      ]),
+    ]
+  )
+    .filter(Boolean)
+    .join(' ');
+  const open = useMemo(
+    // one that is gone, or is a level no more, is not open
+    () => new Set(openIds.split(' ').filter((id) => isLevel(file.get(id)))),
+    [ file, openIds ],
+  );
+  /** how all of it stood aside for the open levels when he put a part somewhere: nothing else moves for that */
+  const [ still, setStill ] = useState<{ hold: Hold; openIds: string }>();
+  // it lasts until a level opens or closes, and the same ones open again are no reason to have it back
+  if (still && still.openIds !== openIds) setStill(undefined);
+
+  const keepNeeded = useEffectEvent(() => {
+    if (neededBy === kept && !isComment) return;
+    const now = openLevelsNow(name, drawing);
+    const more = needed.split(' ').filter((id) => id && !now.includes(id));
+    if (!only && more.length > 0)
+      keepOpenLevels(name, drawing, [ ...now, ...more ]);
+    setKept(neededBy);
+  });
+  useEffect(() => keepNeeded(), [ neededBy ]);
+
+  return {
+    hold:      still?.openIds === openIds ? still.hold : undefined,
+    /** with none open nothing stands aside */
+    holdStill: (hold: Hold) => {
+      if (openIds) setStill({ hold, openIds });
+    },
+    open,
+    openIds,
+  };
+};
+
+interface Given {
+  drawing:   number;
+  file:      Parts;
+  /** the target is what a comment that is open is about */
+  isComment: boolean;
+  name:      string;
+  /** a picture has these open, whatever he has */
+  only:      readonly string[] | undefined;
+  /** what the path leads to */
+  target:    CanvasSpot | undefined;
+  /** what he writes on */
+  written:   readonly (CanvasSpot | undefined)[];
+}

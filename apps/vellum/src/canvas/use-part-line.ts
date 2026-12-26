@@ -111,7 +111,7 @@ export const usePartLine = (given: Given) => {
         landing.size.every((side, axis) => side === grown[ axis ]) &&
         round.takes.every((one) => within.has(one)));
     const at = isAsDrawn ? landing.at : drawnAt;
-    if (openIds && isAsDrawn) given.setStill({ hold, openIds });
+    if (isAsDrawn) given.holdStill(hold);
     const edit = editDrawing(
       name,
       {
@@ -164,7 +164,7 @@ export const usePartLine = (given: Given) => {
         {},
       );
       if ('canvas' in then)
-        given.setStill({ hold: drawn.seen.after(then.canvas).hold(), openIds });
+        given.holdStill(drawn.seen.after(then.canvas).hold());
     }
     editDrawing(
       name,
@@ -506,6 +506,8 @@ interface Given {
   drawn:     Drawn;
   file:      Parts;
   highest:   Highest;
+  /** nothing else moves for it, beside an open level */
+  holdStill: (hold: Hold) => void;
   /** he has a part in his hand, a tool, the comment pointer or a running board: no line opens by itself */
   isBusy:    boolean;
   name:      string;
@@ -517,7 +519,6 @@ interface Given {
   open:      ReadonlySet<string>;
   openIds:   string;
   selected:  string | undefined;
-  setStill:  (still: { hold: Hold; openIds: string }) => void;
   toDesk:    () => void;
   writing:   Writing;
 }

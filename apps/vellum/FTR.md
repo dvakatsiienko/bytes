@@ -562,6 +562,9 @@
   - then a copy stands 20 px right and down of each, with its words, colour, size, letters and look, picked, so the next `⌘D` goes on from it, pressed fast too; a section or a level comes with all that is in it, and an arrow with the two parts it joins, never alone, which a line says
   - and what is said on a part stays with the first one; beside an open level nothing else moves, and the copy of a level is closed
   - and with the server away it shows at once, and lands once it is back; held down the key makes one, and in a line of words it is the browser's
+  - and `⌘C`, then `⌘V`, puts such a copy of what he picked, as it was then, with its middle under his mouse, in the section or open level there; several keep their shape; a closed level takes nothing, which a line says, and a section never goes into itself
+  - and while his mouse rests where it was, or is off the drawing, each `⌘V` goes 20 px beside the one before, and into the middle of what he sees once that is out of sight
+  - and in a line, and with words selected, `⌘C` and `⌘V` are for the words; words copied since are never taken for parts; after a reload, or in another window, a line says to copy the part there
 - ✅ he gives the picked part a colour, a size of letters and a look
   - makes: one edit by dima a press, taken back by one `⌘Z`
   - given a part is picked: a box, a circle, a text, a section, a level or an arrow

@@ -11,14 +11,14 @@ export const actOf = (press: Press, now: Now): Act | undefined => {
   return undefined;
 };
 
-/** ⌘A picks all parts of the level he is in and ⌘D copies what is picked; the browser would paint the words of a drawing and keep a bookmark, so it gets neither, whatever is open over it. In a line both are as ever */
+/** ⌘A picks all parts of the level he is in and ⌘D copies what is picked; the browser would paint the words of a drawing and keep a bookmark, so it gets neither, whatever is open over it. ⌘C and ⌘V are for parts where nothing else has a use for them. In a line all four are as ever */
 const ofPicked: Taker = (
-  { hasAlt, hasCommand, hasShift, isAgain, key, on },
+  { hasAlt, hasCommand, hasSelection, hasShift, isAgain, key, on },
   now,
 ) => {
   const { drawing: canvas, keys, pointer, tools } = now;
   if (!canvas || !hasCommand || hasAlt || hasShift) return undefined;
-  if ((key !== 'a' && key !== 'd') || on === 'line') return undefined;
+  if (!'acdv'.includes(key) || on === 'line') return undefined;
   const isBusy =
     on === 'dialog' ||
     keys?.isOpen ||
@@ -28,9 +28,14 @@ const ofPicked: Taker = (
     tools?.isDrawing ||
     tools?.tool;
 
+  const hasPicked = canvas.picked !== undefined && canvas.picked !== 'covered';
+  if (key === 'c')
+    return isBusy || !hasPicked || hasSelection || isAgain
+      ? undefined
+      : [ 'drawing', 'copy' ];
+  if (key === 'v') return isBusy || isAgain ? undefined : [ 'drawing', 'paste' ];
   if (isBusy) return [ 'drawing', 'paintNothing' ];
   if (key === 'a') return [ 'drawing', 'pickAll' ];
-  const hasPicked = canvas.picked !== undefined && canvas.picked !== 'covered';
 
   // held down it would make a heap of them
   return [ 'drawing', hasPicked && !isAgain ? 'duplicate' : 'paintNothing' ];
@@ -349,18 +354,20 @@ export type EndMove = 'alongOutline' | 'toMiddle' | 'toPart';
 type Taker = (press: Press, now: Now) => Act | 'its own' | undefined;
 
 export interface Press {
-  hasAlt:       boolean;
-  hasCommand:   boolean;
-  hasShift:     boolean;
+  hasAlt:        boolean;
+  hasCommand:    boolean;
+  /** words on the page are selected */
+  hasSelection?: boolean;
+  hasShift:      boolean;
   /** the key is held down */
-  isAgain:      boolean;
+  isAgain:       boolean;
   /** the drawing itself has the focus, or something in it */
-  isInDrawing?: boolean;
+  isInDrawing?:  boolean;
   /** a link's hint is open, with its whole address */
-  isUnderHint:  boolean;
+  isUnderHint:   boolean;
   /** a letter is small, with Shift too */
-  key:          string;
-  on:           'button' | 'dialog' | 'line' | 'page' | 'panel';
+  key:           string;
+  on:            'button' | 'dialog' | 'line' | 'page' | 'panel';
 }
 
 /** each part of a page that takes keys: how it stands, which says whether a key is for it, and what it does with one */
@@ -381,6 +388,8 @@ export interface KeyParts {
     does: {
       closeAll:      () => void;
       closeOne:      () => void;
+      /** what is picked goes with the browser's own copy, which comes right after */
+      copy:          () => void;
       /** a copy of what is picked, beside it */
       duplicate:     () => void;
       fit:           () => void;
@@ -402,6 +411,8 @@ export interface KeyParts {
       /** the browser would paint every word on the page, or keep a bookmark */
       paintNothing:  () => void;
       pan:           (way: Way) => void;
+      /** and comes back with its paste */
+      paste:         () => void;
       /** every part of the level he is in */
       pickAll:       () => void;
       pointAtPicked: () => void;

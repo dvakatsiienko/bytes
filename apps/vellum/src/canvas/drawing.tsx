@@ -11,7 +11,6 @@ import type { ReactFlowInstance } from '@xyflow/react';
 import { Background, ConnectionMode, ReactFlow } from '@xyflow/react';
 
 import { seenWith } from '../../layout/index.ts';
-import type { Hold } from '../../layout/index.ts';
 import type { CanvasSpot } from '../../wire/index.ts';
 import {
   canvasHome,
@@ -36,11 +35,7 @@ import { withMoved } from '@/canvas/hand.ts';
 import { HeldPlace } from '@/canvas/held-place';
 import { keepPlace, takePlace } from '@/canvas/kept-place.ts';
 import { LineHolder, Marks } from '@/canvas/marks';
-import {
-  keepOpenLevels,
-  openLevelsNow,
-  useOpenLevels,
-} from '@/canvas/open-levels.ts';
+import { keepOpenLevels } from '@/canvas/open-levels.ts';
 import { usePartsKept } from '@/canvas/part-drafts.ts';
 import { PartPanel } from '@/canvas/part-panel';
 import type { ArrowEdge, PartNode } from '@/canvas/parts';
@@ -58,7 +53,7 @@ import {
   pointOf,
   spotAt,
 } from '@/canvas/place.ts';
-import { KEYS_OF } from '@/canvas/press.ts';
+import { ELSEWHERE, idAt, KEYS_OF } from '@/canvas/press.ts';
 import type { Press } from '@/canvas/press.ts';
 import { SaidNote } from '@/canvas/said-note.tsx';
 import {
@@ -86,6 +81,7 @@ import { useFrame } from '@/canvas/use-frame.ts';
 import { useHand } from '@/canvas/use-hand.ts';
 import { useHold } from '@/canvas/use-hold.ts';
 import { useNote } from '@/canvas/use-note.ts';
+import { useOpen } from '@/canvas/use-open.ts';
 import { useNewArrow, usePartLine } from '@/canvas/use-part-line.ts';
 import { usePress } from '@/canvas/use-press.ts';
 import { useRemove } from '@/canvas/use-remove.ts';
@@ -106,11 +102,11 @@ import { walksOf } from '@/canvas/walks.ts';
 import type { Wear } from '@/canvas/wear.ts';
 import { grownBy } from '@/canvas/wear.ts';
 import { ZoomBar } from '@/canvas/zoom-bar';
-import type { Size, View } from '@/geometry';
+import type { Rect, Size, View } from '@/geometry';
 import { MAX_SCALE, MIN_SCALE } from '@/geometry';
 import type { Way } from '@/keys';
 import { useKeys } from '@/keys';
-import { isByLink, isInPlace, isSeenBefore, leadOn } from '@/nav';
+import { isInPlace, leadOn } from '@/nav';
 import { useTheme } from '@/theme/index.ts';
 
 /**
@@ -134,35 +130,16 @@ export const Drawing = (props: DrawingProps) => {
     () => new Map(Object.entries(props.parts)),
     [ props.parts ],
   );
-  const stored = useOpenLevels(name, drawing);
   const writing = useWriting(canvasHome(name), !picture);
-  const needed = neededFor(file, target, isByLink()).join(' ');
-  /** what the path needed is stored by now: from then on it is open or closed as his other tabs say, but never over a comment */
-  const neededBy = `${ needed } for ${ JSON.stringify(target) }`;
-  const [ kept, setKept ] = useState(isSeenBefore() ? neededBy : '');
-  const openIds = (
-    picture?.open ?? [
-      ...new Set([
-        ...stored,
-        ...(neededBy === kept && !opened ? [] : needed.split(' ')),
-        // never closed over a line he writes
-        ...neededFor(file, line?.spot, false),
-        ...neededFor(file, writing.spot, false),
-      ]),
-    ]
-  )
-    .filter(Boolean)
-    .join(' ');
-  const open = useMemo(
-    // one that is gone, or is a level no more, is not open
-    () => new Set(openIds.split(' ').filter((id) => isLevel(file.get(id)))),
-    [ file, openIds ],
-  );
-  /** how all of it stood aside for the open levels when he put a part somewhere: nothing else moves for that */
-  const [ still, setStill ] = useState<{ hold: Hold; openIds: string }>();
-  // it lasts until a level opens or closes, and the same ones open again are no reason to have it back
-  if (still && still.openIds !== openIds) setStill(undefined);
-  const hold = still?.openIds === openIds ? still.hold : undefined;
+  const { hold, holdStill, open, openIds } = useOpen({
+    drawing,
+    file,
+    isComment: opened !== undefined,
+    name,
+    only:      picture?.open,
+    target,
+    written:   [ line?.spot, writing.spot ],
+  });
   /** as he sees it */
   const [ inHand, setInHand ] = useState<Hand>();
   const isInHand = inHand !== undefined;
@@ -385,16 +362,6 @@ export const Drawing = (props: DrawingProps) => {
   });
   useLayoutEffect(() => start(), []);
 
-  const keepNeeded = useEffectEvent(() => {
-    if (neededBy === kept && !opened) return;
-    const now = openLevelsNow(name, drawing);
-    const more = needed.split(' ').filter((id) => id && !now.includes(id));
-    if (!picture && more.length > 0)
-      keepOpenLevels(name, drawing, [ ...now, ...more ]);
-    setKept(neededBy);
-  });
-  useEffect(() => keepNeeded(), [ neededBy ]);
-
   const redraw = useEffectEvent(() =>
     tell({ is: 'drawn', isHis: coming !== undefined && coming.length > 0 }),
   );
@@ -489,7 +456,7 @@ export const Drawing = (props: DrawingProps) => {
       return setNote({ says: NOT_SAVED });
     if (held.closed) return setNote({ says: saysClosed(held.closed) });
     if (!held.isPut) return;
-    if (openIds) setStill({ hold: held.hold, openIds });
+    holdStill(held.hold);
     several.put(held, endWith());
   };
   const handlePut = (held: Held) => {
@@ -505,7 +472,7 @@ export const Drawing = (props: DrawingProps) => {
       return setNote({ of: held.id, says: saysClosed(held.closed) });
     }
     if (held.isPut) {
-      if (openIds) setStill({ hold: held.hold, openIds });
+      holdStill(held.hold);
       editDrawing(
         name,
         held.resize
@@ -599,7 +566,7 @@ export const Drawing = (props: DrawingProps) => {
     if (several.ids.length > 0) return several.wear(set);
     if (selected === undefined) return;
     const grown = grownBy(file, drawn, selected, set);
-    if (openIds && grown) setStill({ hold: grown.hold, openIds });
+    if (grown) holdStill(grown.hold);
     editDrawing(name, { does: 'change', part: selected, set });
     setNote(undefined);
   };
@@ -625,6 +592,7 @@ export const Drawing = (props: DrawingProps) => {
     drawn,
     file,
     highest:   props.given ?? {},
+    holdStill,
     isBusy:    [ awake, held, ends.held, props.onPoint, tool ].some(Boolean),
     name,
     newArrow,
@@ -633,7 +601,6 @@ export const Drawing = (props: DrawingProps) => {
     open,
     openIds,
     selected,
-    setStill,
     toDesk,
     writing,
   });
@@ -676,15 +643,20 @@ export const Drawing = (props: DrawingProps) => {
     toCanvas,
     tool,
   });
+  /** what he sees with nothing over it, on the canvas */
+  const sightNow = (): Rect => {
+    const { free } = sceneWith(open);
+    const { scale, x, y } = viewNow() ?? { scale: 1, x: 0, y: 0 };
+
+    return {
+      h: free.h / scale,
+      w: free.w / scale,
+      x: -x / scale,
+      y: -y / scale,
+    };
+  };
   const placeShape = () => {
-    const [ view, { free }] = [ viewNow(), sceneWith(open) ];
-    if (view)
-      pen.place({
-        h: free.h / view.scale,
-        w: free.w / view.scale,
-        x: -view.x / view.scale,
-        y: -view.y / view.scale,
-      });
+    if (viewNow()) pen.place(sightNow());
   };
   const arrowOn = lit === undefined ? undefined : arrowAt(drawn, lit, coming);
   /** a level is as large as its title closed, and as what it holds open */
@@ -722,20 +694,24 @@ export const Drawing = (props: DrawingProps) => {
   const stretch = (way: Way) => {
     if (canSize && selected !== undefined) hand.stretch(selected, way);
   };
-  const holdStill = (next: Hold) => {
-    if (openIds) setStill({ hold: next, openIds });
-  };
-  const duplicate = useCopies({
-    copied:  props.copied,
+  /** where his mouse is on the screen; none beside the drawing or on what lies over it */
+  const mouseRef = useRef<Point>(undefined);
+  const copies = useCopies({
+    copied:    props.copied,
     drawn,
     file,
-    highest: props.given ?? {},
+    highest:   props.given ?? {},
     holdStill,
-    ids:     several.ids.length > 0 ? several.ids : [ selected ?? '' ],
+    ids:       several.ids.length > 0 ? several.ids : [ selected ?? '' ],
     isComing,
+    mouseNow:  () => mouseRef.current,
     name,
-    onMade:  pickMade,
+    onMade:    pickMade,
+    open,
+    sayClosed: (level) => setNote({ says: saysClosed(level) }),
     setNote,
+    sightNow,
+    toCanvas,
   });
   const { remove, removePart, step } = useRemove({
     drawn,
@@ -767,7 +743,8 @@ export const Drawing = (props: DrawingProps) => {
     does: {
       closeAll,
       closeOne,
-      duplicate,
+      copy:      copies.copy,
+      duplicate: copies.duplicate,
       fit:       () => tell({ is: 'fits' }),
       goToPanel: () => {
         const panel = deskRef.current?.querySelector('[data-panel]');
@@ -792,6 +769,7 @@ export const Drawing = (props: DrawingProps) => {
       openOver:     () => lit !== undefined && openLevel(lit),
       paintNothing: () => undefined,
       pan,
+      paste:        copies.paste,
       pickAll:      several.level,
       pointAtPicked,
       putBack,
@@ -1044,7 +1022,14 @@ export const Drawing = (props: DrawingProps) => {
         frame.drop();
       } }
       onPointerDown = { handlePress }
+      onPointerLeave = { () => {
+        mouseRef.current = undefined;
+      } }
       onPointerMove = { (event) => {
+        mouseRef.current =
+          event.pointerType === 'touch' || idAt(event.target) === ELSEWHERE
+            ? undefined
+            : { x: event.clientX, y: event.clientY };
         hand.move(event);
         ends.move(event);
         pen.move(event);

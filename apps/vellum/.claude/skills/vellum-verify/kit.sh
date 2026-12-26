@@ -802,7 +802,7 @@ case "${1:-}" in
     for part in round covers long; do
       in_turn; timeout 170 node "${kit}/probes/canvas-round.mjs" $((port + ${#runs[@]})) "${part}" & runs+=($!)
     done
-    for part in beside; do
+    for part in beside paste; do
       in_turn; timeout 170 node "${kit}/probes/canvas-copies.mjs" $((port + ${#runs[@]})) "${part}" & runs+=($!)
     done
     for part in hand frame several; do

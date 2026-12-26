@@ -150,6 +150,8 @@ export const saysDrag = (hasWords: boolean) =>
 /** of ⌘D with nothing but an arrow picked */
 export const ARROW_ALONE =
   'an arrow is copied with the two parts it joins: pick those';
+export const COPIED_ELSEWHERE =
+  'that was copied in another window, or before a reload: copy it here';
 export const NOT_SAVED =
   'that section is not saved yet, and takes nothing until it is';
 export const PART_NOT_SAVED =
