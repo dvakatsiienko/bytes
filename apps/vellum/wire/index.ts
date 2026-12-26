@@ -152,6 +152,7 @@ export type {
 export type { PictureView } from './links.ts';
 export {
   canvasEdit,
+  partsNamedIn,
   MARK_LETTERS,
   readMarked,
   canvasName,
@@ -189,6 +190,7 @@ export type {
   BoardOnCanvas,
   Theme,
   CanvasEdit,
+  SeveralEdit,
   HoldBody,
   Side,
   CanvasEntry,

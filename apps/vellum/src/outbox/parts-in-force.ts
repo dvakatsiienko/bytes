@@ -1,6 +1,16 @@
 import { applyEdit, cornerBy } from '../../layout/index.ts';
-import type { Canvas, CanvasView, CommentView } from '../../wire/index.ts';
-import { spotMoved, spotNow } from '../../wire/index.ts';
+import type {
+  Canvas,
+  CanvasView,
+  CommentView,
+  SeveralEdit,
+} from '../../wire/index.ts';
+import {
+  isPlaced,
+  partsNamedIn,
+  spotMoved,
+  spotNow,
+} from '../../wire/index.ts';
 import type { Press } from '@/outbox/outbox.ts';
 
 /**
@@ -22,13 +32,27 @@ export const drawnWithEdits = <View extends Drawn>(
   );
   if (!parts || edits.length === 0) return view;
   let { comments } = view;
-  let canvas: Canvas = new Map(Object.entries(parts));
+  const told: Canvas = new Map(Object.entries(parts));
+  let canvas = told;
 
   for (const edit of edits) {
     // the server told of it already, or another of his would get its number
     if (edit.does === 'add' && (!view.added || edit.id in view.added)) continue;
     const made = applyEdit(canvas, edit, view.given ?? {});
-    if ('refused' in made) continue;
+    if ('refused' in made) {
+      // it stands in what the server told already, and one of his before it was laid over that anew
+      if (edit.does === 'several' && isToldIn(told, edit)) {
+        const next = new Map(canvas);
+
+        for (const id of Object.keys(edit.saw)) {
+          const part = told.get(id);
+          if (part) next.set(id, part);
+          else next.delete(id);
+        }
+        canvas = next;
+      }
+      continue;
+    }
     ({ canvas } = made);
 
     for (const change of made.changes) {
@@ -53,6 +77,25 @@ export const drawnWithEdits = <View extends Drawn>(
   return { ...view, comments, parts: Object.fromEntries(canvas) };
 };
 
+/** all that he did to several parts is there */
+const isToldIn = (told: Canvas, { edits }: SeveralEdit) =>
+  edits.every((one) => {
+    const part = told.get(one.part);
+    if (one.does === 'delete') return !part;
+    if (!part) return false;
+    if (one.does === 'change')
+      return Object.entries(one.set).every(
+        ([ field, value ]) =>
+          (part[ field as keyof typeof part ] ?? null) === value,
+      );
+
+    return (
+      isPlaced(part) &&
+      part.at.join() === one.at?.join() &&
+      (part.in ?? null) === (one.in ?? null)
+    );
+  });
+
 interface Drawn {
   /** none for what the page keeps: a new part shows there once the server is read again, for its number is the server's to give */
   added?:   CanvasView[ 'added' ];
@@ -65,11 +108,8 @@ interface Drawn {
 export const partsEdited = (presses: readonly Press[]) =>
   new Set(
     presses.flatMap((press) =>
-      press.call === 'edit' &&
-      'part' in press.body &&
-      typeof press.body.part === 'string' &&
-      press.refused === undefined
-        ? [ press.body.part ]
+      press.call === 'edit' && press.refused === undefined
+        ? partsNamedIn(press.body)
         : [],
     ),
   );

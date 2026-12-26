@@ -282,7 +282,7 @@ export const createCanvasStore = ({
               undoes:  undone.id,
             },
           }),
-      refused: `the ${ undone.does } of edit ${ undone.id } can't be taken back: ${ made.refused }${ isNamed || isKept ? '' : `. the next ${ asked.does } goes past it` }`,
+      refused: `the ${ undone.does === 'several' ? 'change of several parts' : undone.does } of edit ${ undone.id } can't be taken back: ${ made.refused }${ isNamed || isKept ? '' : `. the next ${ asked.does } goes past it` }`,
     };
   };
 

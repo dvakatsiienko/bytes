@@ -7,7 +7,7 @@ import { endAt, NEAR_PX, placeAt } from '@/canvas/draw-arrow.ts';
 import type { NewArrow } from '@/canvas/draw-arrow.ts';
 import { freeSpot, shapeIn } from '@/canvas/draw.ts';
 import type { NewShape, Pen, ShapeTool } from '@/canvas/draw.ts';
-import { sectionAt } from '@/canvas/hand.ts';
+import { NONE, sectionAt } from '@/canvas/hand.ts';
 import type { Parts, Point } from '@/canvas/place.ts';
 import { useDrawArrow } from '@/canvas/use-draw-arrow.ts';
 import { useStroke } from '@/canvas/use-stroke.ts';
@@ -63,7 +63,7 @@ export const useDraw = (given: Given) => {
     begin: (event: PointerEvent) =>
       tool &&
       pen.begin(event, tool, (at, px) => {
-        const section = sectionAt(drawn, '', at);
+        const section = sectionAt(drawn, NONE, at);
         const part = isArrowTool(tool)
           ? endAt(drawn, at, NEAR_PX * px)
           : undefined;

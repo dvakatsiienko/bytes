@@ -3,12 +3,14 @@ import {
   landingOf,
   levelsAround,
   partAlone,
+  rectsOf,
   resizeTo,
   routesOf,
+  sectionsAround,
 } from '../../layout/index.ts';
 import type { Hold, Route, Shapes, Stop } from '../../layout/index.ts';
 import { DIMA, isArrow, isLevel, isPlaced, kindOf } from '../../wire/index.ts';
-import type { CanvasPart, Side } from '../../wire/index.ts';
+import type { CanvasPart, Placed, Side } from '../../wire/index.ts';
 import { depthOf } from '@/canvas/place.ts';
 import type { Parts, Point } from '@/canvas/place.ts';
 import type { Drawn } from '@/canvas/view.ts';
@@ -23,7 +25,7 @@ export const heldIn = (
   drawn: Drawn,
   file: Parts,
   open: ReadonlySet<string>,
-  { corner, id, isEven, mouse, side }: Hand,
+  { corner, id, isEven, mouse, others, side }: Hand,
   shapes?: Shapes,
 ): Held | undefined => {
   const [ part, rect ] = [ file.get(id), drawn.rects.get(id) ];
@@ -31,9 +33,10 @@ export const heldIn = (
   if (levelsAround(file, id).some((level) => !open.has(level)))
     return undefined;
   if (side) return sizedIn(drawn, file, { corner, id, isEven, side }, shapes);
+  const carried = new Set([ id, ...(others ?? []) ]);
   const over = mouse
-    ? sectionAt(drawn, id, mouse)
-    : sectionByKeys(drawn, open, part.in, id, corner);
+    ? sectionAt(drawn, carried, mouse)
+    : sectionByKeys(drawn, open, part.in, carried, rect, corner);
   const closed =
     over !== undefined && isLevel(file.get(over)) && !open.has(over)
       ? over
@@ -62,7 +65,7 @@ export const heldIn = (
     drawn.seen,
   );
 
-  return {
+  const held = {
     at:   place,
     closed,
     hold,
@@ -79,13 +82,91 @@ export const heldIn = (
     },
     rect: { ...rect, x: around.x + at[ 0 ], y: around.y + at[ 1 ] },
   };
+  if (!others) return held;
+  const along = alongIn(drawn, file, open, held, others);
+
+  return {
+    ...held,
+    ...along,
+    isPut: held.isPut || along.others.some(({ isPut }) => isPut),
+  };
 };
 const DESK = { x: 0, y: 0 };
 
-/** the innermost section he sees at a spot, a closed level too: not the part he carries, nor one in it */
+/**
+ * What he picked beside the one he holds goes just as far, each into the section its own middle comes to. The file is asked for all of
+ * their places in one go, for a drawing can hold thousands and he drags at sixty looks a second.
+ */
+const alongIn = (
+  drawn: Drawn,
+  file: Parts,
+  open: ReadonlySet<string>,
+  first: Omit<Held, 'others'>,
+  others: readonly string[],
+): Pick<Held, 'hold' | 'landing'> & { others: Along[] } => {
+  const was = drawn.rects.get(first.id) as Rect;
+  const [ x, y ] = [ first.rect.x - was.x, first.rect.y - was.y ];
+  const carried = new Set([ first.id, ...others ]);
+  const sections = {
+    parts: drawn.parts,
+    rects: new Map([ ...drawn.rects ].filter(([ id ]) => kindOf(id) === 'section')),
+  };
+  const next = new Map(file);
+  const put = (id: string, at: Pair, into: string | undefined) => {
+    const { in: _in, ...rest } = file.get(id) as Placed;
+    next.set(id, { ...rest, at, ...(into !== undefined && { in: into }) });
+  };
+  put(first.id, first.at, first.in ?? undefined);
+  const all = others.flatMap((id) => {
+    const [ part, rect ] = [ file.get(id), drawn.rects.get(id) ];
+    if (!isPlaced(part) || !rect) return [];
+    const corner = { x: rect.x + x, y: rect.y + y };
+    const into = sectionByKeys(sections, open, part.in, carried, rect, corner);
+    const around = into === undefined ? DESK : drawn.rects.get(into);
+    if (!around) return [];
+    const [ left, top ] = drawn.seen.offOf(id, into) ?? [ 0, 0 ];
+    const at =
+      x === 0 && y === 0
+        ? part.at
+        : drawn.seen.fileAt(into, [
+            corner.x - around.x - left,
+            corner.y - around.y - top,
+          ]);
+    put(id, at, into);
+
+    return [{ at, corner, id, into, part, rect }];
+  });
+  // an open level that goes to another section takes along the room it made
+  const isApart = [ ...open ].some((level) =>
+    [ level, ...sectionsAround(file, level) ].some(
+      (id) =>
+        carried.has(id) &&
+        (file.get(id) as Placed).in !== (next.get(id) as Placed).in,
+    ),
+  );
+  const then = drawn.seen.after(next, undefined, { isAnew: isApart });
+  // with no level open the file has every place he sees
+  const rects = open.size > 0 ? rectsOf(then.parts) : undefined;
+
+  return {
+    hold:    then.hold(),
+    landing: rects?.get(first.id) ?? first.landing,
+    others:  all.map(({ at, corner, id, into, part, rect }) => ({
+      at,
+      id,
+      in:      into ?? null,
+      into:    into === part.in ? undefined : drawn.rects.get(into ?? ''),
+      isPut:   at.join() !== part.at.join() || into !== part.in,
+      landing: rects?.get(id) ?? { ...rect, ...corner },
+      rect:    { ...rect, ...corner },
+    })),
+  };
+};
+
+/** the innermost section he sees at a spot, a closed level too: not a part he carries, nor one in it */
 export const sectionAt = (
-  { parts, rects }: Drawn,
-  carried: string,
+  { parts, rects }: Pick<Drawn, 'parts' | 'rects'>,
+  carried: ReadonlySet<string>,
   { x, y }: Point,
 ) => {
   let found: { depth: number; id: string } | undefined;
@@ -93,12 +174,11 @@ export const sectionAt = (
   for (const [ id, rect ] of rects) {
     if (
       kindOf(id) !== 'section' ||
-      id === carried ||
       x < rect.x ||
       x >= rect.x + rect.w ||
       y < rect.y ||
       y >= rect.y + rect.h ||
-      isWithin(parts, id, carried)
+      isCarried(parts, id, carried)
     )
       continue;
     const depth = depthOf(parts, id);
@@ -107,22 +187,23 @@ export const sectionAt = (
 
   return found?.id;
 };
+export const NONE: ReadonlySet<string> = new Set();
 
 /** step by step it goes into a section, or out of one, once its middle crosses the edge; it passes over a closed level */
 const sectionByKeys = (
-  drawn: Drawn,
+  drawn: Pick<Drawn, 'parts' | 'rects'>,
   open: ReadonlySet<string>,
   own: string | undefined,
-  id: string,
+  carried: ReadonlySet<string>,
+  rect: Rect,
   corner: Point,
 ) => {
-  const rect = drawn.rects.get(id) as Rect;
   const middleAt = ({ x, y }: Point) => ({
     x: x + rect.w / 2,
     y: y + rect.h / 2,
   });
   const [ was, is ] = [ rect, corner ].map((at) =>
-    sectionAt(drawn, id, middleAt(at)),
+    sectionAt(drawn, carried, middleAt(at)),
   );
   const isClosed =
     is !== undefined && isLevel(drawn.parts.get(is)) && !open.has(is);
@@ -294,16 +375,17 @@ export const GRID = 4;
 const drawnSize = (part: CanvasPart | undefined) =>
   isPlaced(part) ? part.size : undefined;
 
-/** the drawing while he holds a part: that one, all that stands in it and their own arrows are elsewhere, and nothing else is */
+/** the drawing while he holds a part, or all he picked: that one, all that stands in it and their own arrows are elsewhere, and nothing else is */
 export const drawnHeld = (
   { parts, rects, routes }: Drawn,
-  { id, rect, resize }: Held,
+  { id, others = [], rect, resize }: Held,
 ): Moved => {
   const was = rects.get(id) as Rect;
   const [ x, y ] = [ rect.x - was.x, rect.y - was.y ];
+  const carried = new Set([ id, ...others.map((one) => one.id) ]);
   const along = new Set(
-    [ ...rects.keys() ].filter(
-      (one) => one === id || (!resize && isWithin(parts, one, id)),
+    [ ...rects.keys() ].filter((one) =>
+      resize ? one === id : isCarried(parts, one, carried),
     ),
   );
   const movedRects = new Map(
@@ -364,6 +446,21 @@ export const drawnHeld = (
   return { rects: movedRects, routes: movedRoutes };
 };
 
+/** it is one of these, or stands in one */
+export const isCarried = (
+  parts: Parts,
+  id: string | undefined,
+  carried: ReadonlySet<string>,
+) => {
+  for (let at = id; at !== undefined;) {
+    if (carried.has(at)) return true;
+    const part = parts.get(at);
+    at = isPlaced(part) ? part.in : undefined;
+  }
+
+  return false;
+};
+
 /** it stands in this section, or in one in it */
 export const isWithin = (parts: Parts, id: string, section: string) => {
   for (let part = parts.get(id); isPlaced(part) && part.in !== undefined;) {
@@ -402,6 +499,8 @@ export interface Hand {
   id:      string;
   /** where the mouse is, on the canvas; none by keys */
   mouse?:  Point | undefined;
+  /** what else he picked, which goes along */
+  others?: readonly string[] | undefined;
   /** it keeps its shape */
   isEven?: boolean | undefined;
   /** he makes it larger or smaller by this one */
@@ -424,6 +523,8 @@ export interface Held {
   isPut:   boolean;
   /** where he will see it then */
   landing: Rect;
+  /** what else he picked, each with its own place */
+  others?: readonly Along[];
   /** where he sees it now */
   rect:    Rect;
   /** its size in the file once he lets go, and what kept it from going further */
@@ -434,6 +535,12 @@ export interface Held {
     stop:   Stop | undefined;
   };
 }
+
+/** one that goes along with the part he holds; `into` where that is another section than it has */
+export type Along = Pick<
+  Held,
+  'at' | 'id' | 'in' | 'into' | 'isPut' | 'landing' | 'rect'
+>;
 
 /** what is elsewhere while he holds a part */
 export interface Moved {

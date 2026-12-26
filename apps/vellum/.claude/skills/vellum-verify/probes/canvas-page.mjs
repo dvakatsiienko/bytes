@@ -504,20 +504,23 @@ const lookPart = async () => {
   key('Enter');
   press(at);
   press(at);
-  // on the bare desk
+  // on the bare desk, with the hand; esc only leaves the line that Enter opened
+  key('Escape');
+  key('h');
   ab('mouse', 'move', '700', '780');
   ab('mouse', 'down');
   ab('mouse', 'move', '640', '720');
   ab('mouse', 'up');
   await rest(400);
   const dragged = look();
+  key('v');
 
   for (const name of [ 'ArrowRight', 'ArrowDown', 'ArrowLeft', 'ArrowUp' ])
     key(name);
   await rest(400);
   const walked = look();
   check(
-    'Enter, two clicks and the arrows on a selected part, and a drag on the desk: the file’s bytes and every part the same, the drag moved the view',
+    'Enter, two clicks and the arrows on a selected part, and a drag on the desk with the hand: the file’s bytes and every part the same, the drag moved the view',
     readFileSync(fileOf('map')).equals(before[ 0 ]) &&
       JSON.stringify(walked.parts) === JSON.stringify(before[ 1 ].parts) &&
       dragged.view !== before[ 1 ].view &&

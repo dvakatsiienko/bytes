@@ -151,6 +151,8 @@ export const NOT_SAVED =
   'that section is not saved yet, and takes nothing until it is';
 export const PART_NOT_SAVED =
   'that part is not saved yet, and nothing can hold to it until it is';
+export const STEP_NOT_SAVED =
+  'your step back is not saved yet: do this again once it is';
 export const SEVERAL =
   'several arrows run as one here: open the part they lead into to write on one';
 export const NOTHING_INSIDE = 'nothing inside';

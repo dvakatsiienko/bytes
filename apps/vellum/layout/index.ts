@@ -33,6 +33,7 @@ export {
   levelsAround,
   levelsFor,
   MOST_PARTS,
+  sectionsAround,
   seenWith,
   tooFull,
 } from './levels.ts';

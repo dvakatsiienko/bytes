@@ -41,11 +41,15 @@ export type Press =
       id:           string | undefined;
       /** his pen is on the desk */
       isDrawing:    boolean;
+      /** a drag from there draws a frame that picks what it touches */
+      isFraming:    boolean;
       /** a drag from there moves the part, and not the desk */
       isHeld:       boolean;
       /** the key of an open level that closes it */
       isOnFold:     boolean;
       isOnTitle:    boolean;
+      /** ⇧ was down: the part comes to the picked ones, or leaves them */
+      isMore:       boolean;
       /** the second of two quick ones: with no drag after it, it opens the line of the words */
       isDouble?:    boolean;
       /** the second of two quick ones, and the first was on something else that the drawing took away from under it */

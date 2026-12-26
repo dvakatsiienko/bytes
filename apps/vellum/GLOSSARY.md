@@ -243,6 +243,10 @@ _Avoid_: drag (that is the mouse's alone), grab
 What a press of the mouse means on a drawing: to pick, to draw a box, a circle, a section, a text, an arrow or a plain line, or to comment. One is on at a time, each has a letter.
 _Avoid_: mode, pen, brush
 
+**Frame**:
+What he draws over empty room with no tool on: it picks each part it touches.
+_Avoid_: marquee, lasso, selection box
+
 **Handle**:
 One of the eight small squares round the picked part, by which he makes it larger or smaller: four corners, four sides.
 _Avoid_: grip (that is an arrow's), knob, resizer

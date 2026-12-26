@@ -70,7 +70,9 @@ export const UnsavedPresses = (props: {
           not done: { press.refused }
         </p>
         <div className = '-ml-2.5 flex flex-wrap gap-1'>
-          { isGone || (isMark(press) && !lacksPicture(press)) ? null : (
+          { isGone ||
+          isOfSeveral(press) ||
+          (isMark(press) && !lacksPicture(press)) ? null : (
             <Button
               size = 'sm'
               variant = 'ghost'
@@ -178,6 +180,10 @@ export const LEAVE_OPEN =
   'The browser does not have all of it, so leave this page open';
 
 /** a tick is a yes to what he read: refused, the question changed, and he ticks the new one himself; not so when a picture was all that failed */
+/** it says how he saw each part, which is over: he does it anew on the drawing */
+const isOfSeveral = (press: Press) =>
+  press.call === 'edit' && press.body.does === 'several';
+
 const isMark = (press: Press) =>
   press.call === 'comments' &&
   press.body.writes.some(

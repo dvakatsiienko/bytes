@@ -67,7 +67,7 @@ export const placedByHand = (
     if (edit.seq <= seq || edit.asked.by === who) return [];
     const { root, steps } = rootOf(edit);
     if (isBack(root) !== (steps % 2 === 1)) return [];
-    const placed = isByHand(root) && root.part !== undefined ? [ root.part ] : [];
+    const placed = placedIn(root);
     if (steps === 0)
       return placed.filter(
         (id) => byGitAt(lines.get(id) ?? []) < edit.seq || !isAsThen(id),
@@ -127,9 +127,18 @@ const doneIn = (edits: EditLog[ 'edits' ]) =>
     .toSorted((one, other) => one.seq - other.seq);
 const isPlacedAs = (one: CanvasPart, other: CanvasPart) =>
   !changedIn(one, other).some((field) => PLACED.has(field));
-const isByHand = ({ asked }: Edit) =>
-  asked.does === 'resize' ||
-  (asked.does === 'move' && asked.at !== undefined) ||
-  (asked.does === 'add' && 'at' in asked.part);
+/** the parts this edit gave their place by hand */
+const placedIn = ({ asked, part }: Edit): readonly string[] => {
+  if (asked.does === 'several')
+    return asked.edits.flatMap((one) =>
+      one.does === 'move' && one.at !== undefined ? [ one.part ] : [],
+    );
+  const isByHand =
+    asked.does === 'resize' ||
+    (asked.does === 'move' && asked.at !== undefined) ||
+    (asked.does === 'add' && 'at' in asked.part);
+
+  return isByHand && part !== undefined ? [ part ] : [];
+};
 const isPinned = (part: CanvasPart | undefined) =>
   isPlaced(part) && part.pin === true;

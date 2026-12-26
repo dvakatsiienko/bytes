@@ -112,7 +112,7 @@ try {
       );
     }
 
-    // the room in a section, an arrow, the desk: the drawing moves, and no part of it
+    // the room in a section is for the frame that picks (`canvas-modes frame`)
     now = await open();
     {
       const count = hisEdits();
@@ -126,9 +126,9 @@ try {
       await hand.drag(room, [ room[ 0 ] - 60, room[ 1 ] - 30 ]);
       const atEnd = await settled();
       check(
-        'a drag in the room of a section moves the drawing, and its cursor said so',
-        under === 'grab' &&
-          near(atEnd.parts[ ids.section ].slice(0, 2), [ x - 60, y - 30 ], 6) &&
+        'a drag in the room of a section moves neither the drawing nor a part, and its cursor said so',
+        under === 'default' &&
+          near(atEnd.parts[ ids.section ].slice(0, 2), [ x, y ], 0.5) &&
           hisEdits() === count,
         under,
         now.parts[ ids.section ],

@@ -40,7 +40,7 @@ export const useHand = (given: Given) => {
   const moved = useMemo(() => held && drawnHeld(drawn, held), [ drawn, held ]);
 
   const handAt = (
-    { id, isEven, off, side }: Grip,
+    { id, isEven, off, others, side }: Grip,
     at: Point,
   ): Hand | undefined => {
     const mouse = given.toCanvas(at);
@@ -52,6 +52,7 @@ export const useHand = (given: Given) => {
         id,
         isEven,
         mouse,
+        others,
         side,
       }
     );
@@ -148,7 +149,11 @@ export const useHand = (given: Given) => {
 
   return {
     /** a press on a part that a drag moves */
-    grip: (id: string, event: PointerEvent, side?: Side) => {
+    grip: (
+      id: string,
+      event: PointerEvent,
+      { others, side }: Pick<Hand, 'others' | 'side'> = {},
+    ) => {
       // one that his keys hold stays where it is
       if (waysRef.current.length > 0) letGo();
       const at = pointOf(event);
@@ -164,6 +169,7 @@ export const useHand = (given: Given) => {
               isEven: event.shiftKey,
               isHeld: false,
               off:    { x: mouse.x - held.x, y: mouse.y - held.y },
+              others,
               side,
             }
           : undefined;
@@ -192,7 +198,7 @@ export const useHand = (given: Given) => {
     },
     moved,
     /** by keys, a step of the grid, and faster while the key is held; it is let go of with the key */
-    nudge: (id: string, way: Way) => {
+    nudge: (id: string, way: Way, others?: readonly string[]) => {
       const rect = drawn.rects.get(id);
       // the same keys with ⇧ let go first
       if (gripRef.current?.isHeld || !rect || hand?.side) return;
@@ -203,6 +209,7 @@ export const useHand = (given: Given) => {
         corner: { x: corner.x + x * far, y: corner.y + y * far },
         drawing,
         id,
+        others,
       });
     },
     putBack,
@@ -275,6 +282,8 @@ interface Grip {
   isHeld: boolean;
   /** how far from the part's corner he holds it, on the canvas */
   off:    Point;
+  /** what goes along */
+  others: readonly string[] | undefined;
   /** he makes it larger or smaller by this one */
   side:   Side | undefined;
 }

@@ -16,7 +16,7 @@ import {
   tilesIn,
 } from '../../wire/index.ts';
 import type { Placed } from '../../wire/index.ts';
-import { GRID, sectionAt } from '@/canvas/hand.ts';
+import { GRID, NONE, sectionAt } from '@/canvas/hand.ts';
 import type { Parts, Point } from '@/canvas/place.ts';
 import type { Drawn } from '@/canvas/view.ts';
 import type { Rect } from '@/geometry';
@@ -36,7 +36,9 @@ export const shapeIn = (
   { from, id, isEven, section, to }: Pen,
 ): Shape | undefined => {
   const over =
-    section === undefined ? sectionAt(drawn, '', from) : (section ?? undefined);
+    section === undefined
+      ? sectionAt(drawn, NONE, from)
+      : (section ?? undefined);
   if (over !== undefined && isLevel(file.get(over)) && !open.has(over))
     return { closed: over };
   const around = over === undefined ? DESK : drawn.rects.get(over);

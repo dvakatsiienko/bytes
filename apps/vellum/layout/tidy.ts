@@ -339,12 +339,13 @@ export const spotFor = (
     ? [ tight.size[ 0 ] - MARGIN, tight.size[ 1 ] - MARGIN ]
     : [ WIDEST_ROW, HIGHEST_COLUMN ];
   const [ gap, between ] = GAPS[ 0 ];
-  const left = Math.min(...own.map(({ x }) => x));
-  const top = Math.min(...own.map(({ y }) => y));
+  // his own parts stand on no grid
+  const left = onGrid(Math.min(...own.map(({ x }) => x)));
+  const top = onGrid(Math.min(...own.map(({ y }) => y)));
   const wide = Math.max(...own.map((one) => one.x + one.w));
   const high = Math.max(...own.map((one) => one.y + one.h));
-  const beside: Pair = [ onGrid(last.x + last.w + gap), last.y ];
-  const under: Pair = [ last.x, onGrid(last.y + last.h + between) ];
+  const beside: Pair = [ onGrid(last.x + last.w + gap), onGrid(last.y) ];
+  const under: Pair = [ onGrid(last.x), onGrid(last.y + last.h + between) ];
   const newRow: Pair = [ left, onGrid(high + between) ];
   const newColumn: Pair = [ onGrid(wide + gap), top ];
   // as the layout puts a short one: in the middle a row looks like no column

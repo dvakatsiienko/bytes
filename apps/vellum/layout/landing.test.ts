@@ -251,7 +251,7 @@ const hisHand = (
     now:    () => now,
     /** what he throws away leaves the rest as it is held */
     remove: (id: string) => {
-      const left = holdWithout(now, open, id, seen());
+      const left = holdWithout(now, open, [ id ], seen());
       put({ ...his, does: 'delete', part: id }, () => left);
     },
     resize: (id: string, side: Side, size: Box[ 'size' ]) =>

@@ -6,6 +6,7 @@ import type {
   CanvasEntry,
   CanvasView,
   HoldBody,
+  SeveralEdit,
   Side,
   Theme,
 } from '../../wire/index.ts';
@@ -115,6 +116,8 @@ export const editDrawing = (
 };
 const saysOf = (edit: HisWork) => {
   if (edit.does === 'add') return `a new ${ edit.kind }`;
+  if (edit.does === 'several')
+    return `${ edit.edits[ 0 ]?.does } ${ edit.edits.length } parts`;
 
   return 'part' in edit ? `${ edit.does } ${ edit.part }` : edit.does;
 };
@@ -151,6 +154,8 @@ type HisWork =
       part: string;
       set:  EndSet | Wear;
     }
+  /** all the parts he had picked, each with how he saw it */
+  | Pick<SeveralEdit, 'does' | 'edits' | 'saw'>
   | { does: 'resize'; part: string; side: Side; size: [number, number] }
   /** `edit`: that one, else his last */
   | { does: 'redo' | 'undo'; edit?: string };

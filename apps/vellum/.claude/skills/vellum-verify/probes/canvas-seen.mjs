@@ -163,7 +163,7 @@ try {
     );
   }
 
-  // an arrow is no part to take: from there the desk moves
+  // an arrow is no part to take: from there a frame begins
   {
     const { parts, view } = await open();
     const [ x, y, w ] = parts[ box ];
@@ -188,8 +188,8 @@ try {
     await hand.wheel(0, 50);
     const wheeled = await settled();
     check(
-      'a drag and a wheel that begin on an arrow move the view, and select no words',
-      near(dragged.parts[ box ], [ x + 60, y + 40, w, parts[ box ][ 3 ] ], 5) &&
+      'a drag that begins on an arrow draws a frame and moves no view, a wheel there does, and no words are selected',
+      dragged.view === view &&
         near(
           wheeled.parts[ box ].slice(0, 2),
           [ dragged.parts[ box ][ 0 ], dragged.parts[ box ][ 1 ] - 50 ],

@@ -11,16 +11,22 @@ export const actOf = (press: Press, now: Now): Act | undefined => {
   return undefined;
 };
 
-/** ⌘A paints no words of a drawing, whatever is open over it; in a line it takes the words as ever */
-const all: Taker = ({ hasAlt, hasCommand, hasShift, key, on }, now) =>
-  now.drawing &&
-  hasCommand &&
-  !hasAlt &&
-  !hasShift &&
-  key === 'a' &&
-  on !== 'line'
-    ? [ 'drawing', 'paintNothing' ]
-    : undefined;
+/** ⌘A picks all parts of the level he is in and paints no words of a drawing, whatever is open over it; in a line it takes the words as ever */
+const all: Taker = ({ hasAlt, hasCommand, hasShift, key, on }, now) => {
+  const { drawing: canvas, keys, pointer, tools } = now;
+  if (!canvas || !hasCommand || hasAlt || hasShift) return undefined;
+  if (key !== 'a' || on === 'line') return undefined;
+  const isBusy =
+    on === 'dialog' ||
+    keys?.isOpen ||
+    canvas.isAwake ||
+    canvas.isHolding ||
+    pointer?.isOn ||
+    tools?.isDrawing ||
+    tools?.tool;
+
+  return [ 'drawing', isBusy ? 'paintNothing' : 'pickAll' ];
+};
 
 const dialog: Taker = ({ on }) => (on === 'dialog' ? 'its own' : undefined);
 
@@ -185,7 +191,9 @@ const changing: Taker = (
     canvas.picked !== 'covered' &&
     (canvas.isHolding || !canvas.isAwake) &&
     !pointer?.isOn &&
-    !tools?.tool
+    !tools?.tool &&
+    // several have no one size
+    !(hasShift && canvas.picked === 'several')
     ? [ 'drawing', hasShift ? 'stretch' : 'nudge', key ]
     : undefined;
 };
@@ -194,7 +202,9 @@ const pointing: Taker = ({ key }, { drawing, pointer }) => {
   if (!pointer?.isOn) return undefined;
   if (key === 'Escape') return [ 'pointer', 'end' ];
 
-  return key === 'Enter' && drawing?.picked !== undefined
+  return key === 'Enter' &&
+    drawing?.picked !== undefined &&
+    drawing.picked !== 'several'
     ? [ 'drawing', 'pointAtPicked' ]
     : undefined;
 };
@@ -273,6 +283,7 @@ const drawing: Taker = ({ hasShift, isAgain, isInDrawing, key, on }, now) => {
       return [ 'drawing', 'stepOut' ];
     case 'Enter':
       return now.drawing.picked === undefined ||
+        now.drawing.picked === 'several' ||
         (isAgain && now.drawing.picked === 'words')
         ? undefined
         : [ 'drawing', ENTER[ now.drawing.picked ] ];
@@ -381,6 +392,8 @@ export interface KeyParts {
       /** the browser would paint every word on the page */
       paintNothing:  () => void;
       pan:           (way: Way) => void;
+      /** every part of the level he is in */
+      pickAll:       () => void;
       pointAtPicked: () => void;
       /** the part in his hand is where it was */
       putBack:       () => void;
@@ -409,8 +422,8 @@ export interface KeyParts {
       isAwake:    boolean;
       /** he holds a part */
       isHolding:  boolean;
-      /** `covered`: away in a closed level; `words`: nothing is ever in it but words */
-      picked:     'board' | 'covered' | 'part' | 'words' | undefined;
+      /** `covered`: away in a closed level; `several`: more than one part; `words`: nothing is ever in it but words */
+      picked:     'board' | 'covered' | 'part' | 'several' | 'words' | undefined;
     };
   };
   keys: {

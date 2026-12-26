@@ -410,9 +410,10 @@
   pointer-events: all !important;
   cursor: move;
 }
-/* in the room of a section a drag moves the desk */
+/* over empty room, in a section too, a drag draws a frame that picks */
+.drawing .react-flow__pane,
 .drawing .react-flow__node-section:has(> .part-section) {
-  cursor: grab;
+  cursor: default;
 }
 .part-section > :is([data-words], [data-edge]) {
   cursor: move;

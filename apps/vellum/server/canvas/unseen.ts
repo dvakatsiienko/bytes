@@ -286,6 +286,9 @@ const sawsOf = (
     case 'add':
     case 'tidy':
       return [];
+    // each was held against its mark as the edit was made
+    case 'several':
+      return [];
     default:
       return asked satisfies never;
   }

@@ -212,22 +212,25 @@ const less = (a: Pair, b: Pair): Pair => [ a[ 0 ] - b[ 0 ], a[ 1 ] - b[ 1 ] ];
 export const holdWithout = (
   parts: Parts,
   open: ReadonlySet<string>,
-  id: string,
+  ids: readonly string[],
   seen: Seen,
 ): Hold => {
-  const made = applyEdit(
-    parts,
-    { by: DIMA, does: 'delete', id: 'his', part: id },
-    {},
-  );
+  let left = parts;
 
-  return (
-    'refused' in made
-      ? seen
-      : seen.after(made.canvas, undefined, {
-          isAnew: isRoundOpen(parts, open, id),
-        })
-  ).hold();
+  for (const id of ids) {
+    const made = applyEdit(
+      left,
+      { by: DIMA, does: 'delete', id: 'his', part: id },
+      {},
+    );
+    if (!('refused' in made)) left = made.canvas;
+  }
+
+  return seen
+    .after(left, undefined, {
+      isAnew: ids.some((id) => isRoundOpen(parts, open, id)),
+    })
+    .hold();
 };
 
 const isRoundOpen = (parts: Parts, open: ReadonlySet<string>, id: string) =>

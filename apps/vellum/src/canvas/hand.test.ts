@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { applyEdit, holdWithout } from '../../layout/index.ts';
+import { applyEdit, holdWithout, ownMark } from '../../layout/index.ts';
 import type { NewWork } from '../../layout/index.ts';
 import { SIDES } from '../../wire/index.ts';
 import type { CanvasPart, Side } from '../../wire/index.ts';
@@ -157,13 +157,74 @@ const hisHand = (
     rects,
     remove: (id: string) => {
       const { seen } = drawnWith(file, open, hold);
-      const left = holdWithout(file, open, id, seen);
+      const left = holdWithout(file, open, [ id ], seen);
       put({ by: 'dima', does: 'delete', id: 'x', part: id });
       hold = left;
     },
     steps,
   };
 };
+
+it('sets all he picked down where he saw them beside open levels, each in the section its middle came to', () => {
+  const drawn = drawnWith(FILE, OPEN);
+  const [ b1, s5 ] = [ 'b1', 's5' ].map((id) => drawn.rects.get(id)) as [
+    Rect,
+    Rect,
+  ];
+  const held = heldIn(drawn, FILE, OPEN, {
+    corner:  { x: s5.x + 20, y: s5.y + 60 },
+    drawing: 1,
+    id:      'b1',
+    mouse:   { x: s5.x + 30, y: s5.y + 70 },
+    others:  [ 'b8', 's2' ],
+  });
+  if (!held?.others) throw new Error('not held');
+  const all = [ held, ...held.others ];
+  const made = applyEdit(
+    FILE,
+    {
+      by:    'dima',
+      does:  'several',
+      edits: all.map(({ at, id, in: into }) => ({
+        at,
+        does: 'move',
+        in:   into,
+        part: id,
+      })),
+      id:  'x',
+      saw: {},
+    },
+    {},
+  );
+  if ('refused' in made) throw new Error(made.refused);
+  const { rects } = drawnWith(made.canvas, OPEN, held.hold);
+  expect(held.in).toBe('s5');
+
+  for (const { id, landing, rect } of all) {
+    const was = drawn.rects.get(id) as Rect;
+    expect(rect.x - was.x, id).toBeCloseTo(s5.x + 20 - b1.x, 0);
+    expect(rects.get(id), id).toEqual(landing);
+  }
+  // one of them stands otherwise than he saw it: none goes
+  const saw = ownMark('b8', FILE.get('b8') as CanvasPart);
+  const other = new Map(FILE).set('b8', box([ 100, 700 ], { colour: 'red' }));
+  expect(
+    applyEdit(
+      other,
+      {
+        by:    'dima',
+        does:  'several',
+        edits: [{ does: 'delete', part: 's2' }],
+        id:    'x',
+        saw:   { b8: saw },
+      },
+      {},
+    ),
+  ).toEqual({
+    refused:
+      'b8 «some words» was changed since, so all of them stay as they were',
+  });
+});
 const BESIDE = {
   b1: box([ 800, 60 ], { in: 's1' }),
   b3: box([ 400, 0 ]),

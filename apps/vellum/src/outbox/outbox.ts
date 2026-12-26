@@ -13,6 +13,7 @@ import {
   addedPicture,
   homeApi,
   kindOfPicture,
+  partsNamedIn,
   PICTURE_GONE,
 } from '../../wire/index.ts';
 import { isUnreachable, post, put, UnreachableError } from '@/http';
@@ -540,9 +541,7 @@ const subjectsOf = (press: Press): readonly (number | string)[] => {
         'comment' in write ? [ write.comment ] : [],
       );
     case 'edit':
-      return 'part' in press.body && typeof press.body.part === 'string'
-        ? [ press.body.part ]
-        : [];
+      return partsNamedIn(press.body);
     case 'send':
       return [];
     default:

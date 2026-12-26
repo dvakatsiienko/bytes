@@ -485,10 +485,10 @@
   - and another drawing under the same name, brought by git, is looked at from the start, all of it in the window, or the part the path names when it has one; a board he has awake stays
 - ✅ he looks, and the view goes where he wants it
   - given a drawing open, by mouse or by keys alone
-  - then a drag on the desk, on an arrow or in the room of a section, the wheel or `⇧` with an arrow key pans, a pinch, `⌘` with the wheel, `+` and `-` zoom, `f` fits it all, each arrow and its words too, a press selects a part and the arrow keys walk from part to part, `⏎` goes into a section and `esc` out of it; an empty section or level says «nothing inside», which goes once he picks something else, and the view stands still
+  - then the wheel, one finger or `⇧` with an arrow key pans, a pinch, `⌘` with the wheel, `+` and `-` zoom, `f` fits it all, each arrow and its words too, a press selects a part and the arrow keys walk from part to part, `⏎` goes into a section and `esc` out of it; an empty section or level says «nothing inside», which goes once he picks something else, and the view stands still
   - and the hand, `h` or its button beside «select», moves the view and no part by a drag that begins anywhere, with a hand for a cursor; a press alone still picks, `v` or `esc` puts the hand down (dima, 2026-12-26)
   - and a frame round the window says that `tab` brought him there, till he presses; a press on empty room draws none
-  - and `⌘A` paints no words on it; in a line it takes all the words there
+  - and `⌘A` paints no words on it, whatever is open over it; in a line it takes all the words there
   - and `?` says the keys in plain words, among them: enter writes in the picked part, goes inside a picked section or starts the picked board, esc comes back out, x closes what you opened, shift with an arrow key moves the view, the letters of the tools draw and enter puts the shape in the middle; the arrow keys are drawn as they lie on the keyboard
   - and a double press on a word of any part and a drag from there select words, to copy or have read aloud, and nothing moves meanwhile; on a phone a drag there still moves the drawing
   - and Tab leads into the drawing in one stop, to the part that is read first, or with a comment open to nothing, so that one stays, and the next Tab goes past all its parts; `esc` with nothing picked puts the comments beside it away, and in a half typed line the first `esc` only leaves the line, its words saved
@@ -506,6 +506,16 @@
   - and a press that shook by less than 4 px picks and moves nothing; a finger moves the drawing and no part
   - and let go of so that it covers other parts whole it stays there, and a line says which one it lies on, by its words or its kind, or how many; one that the page draws over it, a smaller one or a section that comes later, lies on it now, not inside it, and the line says that; what it covers only in part, or lay on before, is not said
   - and by keys `⌥` with an arrow moves the picked part by 4 px; held down it goes on and gets faster by the time he holds it, up to a speed he can stop at, near and far out alike, and the whole hold is one edit; `?` says «hold it»; beside an open level one press goes on to the next place that lasts
+- ✅ he picks several parts and changes them together
+  - makes: one edit by dima, whatever he does to them
+  - given a drawing open, with `v` on
+  - when he drags over empty room, on the desk, on an arrow or in the room of a section
+  - then a frame follows the mouse, under an arrow cursor, the view stands still, and each part it touches is lit, and picked once he lets go; a section he sees into counts once the frame goes over its edge, `⇧` adds to what was picked, `esc` drops the frame, and one that touches nothing lets go of all
+  - and `⇧` with a press adds a part or drops one, and opens no level; `⌘A` picks all parts of the level he is in, the one round what he picked, else the whole; a press alone picks that one, `esc` lets go of all; an arrow is never one of them, it goes with its ends
+  - and a drag from one of them, or `⌥` with an arrow key, moves them all, a section and a part inside it once; each goes into the section its middle comes to, the one he holds into the one under his mouse; one press in the panel beside them, colours alone, colours them all, design boards left out; `⌫` deletes them and says so, with the undo to press; one `⌘Z` gives all of it back
+  - and when an agent changed or deleted one of them meanwhile none is changed, a line names that part, they stay picked and he can press again; an undo after an agent's later edit leaves what the agent said
+  - and a reload lets go of them, for the path names one part; beside a design board that runs a drag still moves the view
+  - decision: a frame picks what it touches, as he is used to; the view moves by the wheel, the hand or a finger (dima, 2026-12-26)
 - ✅ he draws a box, a circle, a section or a text
   - makes: one edit by dima a shape, pinned where he drew it in the drawing's file
   - given a drawing open, an empty one too, with a mouse or by keys

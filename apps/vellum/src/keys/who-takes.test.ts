@@ -75,7 +75,7 @@ const BARE: Row = {
   '⌥⇧ArrowUp':  '·',
   '⌘z':         'drawing.undo()',
   '⇧⌘z':        'drawing.redo()',
-  '⌘a':         'drawing.paintNothing()',
+  '⌘a':         'drawing.pickAll()',
   Backspace:    '·',
   '⌥Backspace': '·',
   Tab:          '·',
@@ -90,7 +90,9 @@ const NOTHING = {
   pointer: { isOn: false },
   tools:   { isDrawing: false, tool: undefined },
 } satisfies Now;
-const picked = (is: 'board' | 'covered' | 'part' | 'words'): Now => ({
+const picked = (
+  is: 'board' | 'covered' | 'part' | 'several' | 'words',
+): Now => ({
   ...NOTHING,
   drawing: { isAwake: false, isHolding: false, picked: is },
 });
@@ -192,7 +194,7 @@ const STATES: Record<
       '?':        'keys.toggle()',
       '⇧ArrowUp': 'drawing.pan(ArrowUp)',
       '⇧Tab':     'drawing.goToEnd(from)',
-      '⌘a':       BARE[ '⌘a' ],
+      '⌘a':       'drawing.paintNothing()',
       '⌥Enter':   '·',
       Escape:     'drawing.putBack()',
       f:          'drawing.fit()',
@@ -206,6 +208,10 @@ const STATES: Record<
   'a level that covers what is picked': [
     picked('covered'),
     { Enter: 'drawing.openOver()' },
+  ],
+  'several parts': [
+    picked('several'),
+    { '⌥ArrowUp': CHANGES[ '⌥ArrowUp' ], Backspace: CHANGES.Backspace },
   ],
   'nothing picked':           [ NOTHING, {}],
   'pointing, nothing picked': [
@@ -344,7 +350,7 @@ const STATES: Record<
       '?':        BARE[ '?' ],
       '+':        BARE[ '+' ],
       '⇧ArrowUp': BARE[ '⇧ArrowUp' ],
-      '⌘a':       BARE[ '⌘a' ],
+      '⌘a':       'drawing.paintNothing()',
       Escape:     'tools.dropShape()',
       f:          BARE.f,
     },
@@ -373,9 +379,32 @@ const rowOf = (now: Now, more: Partial<Press>): Row =>
     KEYS.map((key) => [ key, says(pressOf(key, more), now) ]),
   ) as Row;
 
+/** ⌘A picks nothing under these, and paints no words either */
+const HAS_MORE_ON_TOP: ReadonlySet<string> = new Set([
+  'an end his keys moved, not kept yet',
+  'pointing, nothing picked',
+  'pointing, a part picked',
+  '«?» open over a question',
+  'a board awake, he is beside it',
+  'a board awake, pointing',
+  'a board awake, a question open',
+  'a question open, pointing',
+  'a part in his hand, a question open',
+  'a large picture',
+  'a tool on, a part picked',
+  'a tool on, a question open',
+  'a tool on, its button has the focus',
+  'a tool on, a board awake',
+  'a shape under his pen, a question open',
+]);
+
 describe('who has which key on a drawing', () => {
-  it.each(Object.entries(STATES))('%s', (_, [ now, other, on = 'page' ]) => {
-    expect(rowOf(now, { on })).toEqual({ ...BARE, ...other });
+  it.each(Object.entries(STATES))('%s', (name, [ now, other, on = 'page' ]) => {
+    expect(rowOf(now, { on })).toEqual({
+      ...BARE,
+      ...other,
+      ...(HAS_MORE_ON_TOP.has(name) && { '⌘a': 'drawing.paintNothing()' }),
+    });
   });
 
   it.each(Object.entries(STATES))(

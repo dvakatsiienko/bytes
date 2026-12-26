@@ -71,7 +71,7 @@ export const useFlow = (given: Given) => {
         const part = parts.get(id);
         if (!isPlaced(part)) return [];
         const kind = kindOf(id);
-        const isSelected = id === lit;
+        const isSelected = lit.has(id);
         const isAwake = id === awake;
         const isHidden = isAwake || id === written;
         const isUnsaved = unsaved?.has(id) === true;
@@ -157,8 +157,8 @@ export const useFlow = (given: Given) => {
     return [ ...routes ].flatMap(([ id, route ]): ArrowEdge[] => {
       const arrow = parts.get(id);
       if (!arrow || !isArrow(arrow)) return [];
-      const isSelected = id === lit;
-      const isLit = isSelected || arrow.from === lit || arrow.to === lit;
+      const isSelected = lit.has(id);
+      const isLit = isSelected || lit.has(arrow.from) || lit.has(arrow.to);
 
       return [
         sameEdge(arrow, [ id, route, isLit, isSelected ], () => ({
@@ -272,7 +272,7 @@ interface Given {
   hasLevels: boolean;
   held:      Held | undefined;
   /** what is shown as picked */
-  lit:       string | undefined;
+  lit:       ReadonlySet<string>;
   moved:     Moved | undefined;
   name:      string;
   open:      ReadonlySet<string>;

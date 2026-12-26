@@ -152,6 +152,34 @@ const adding = <K extends Kind>(kind: K) =>
 /** a drawing holds far fewer in one section */
 const MOST_TAKEN = 5000;
 
+const changing = z.object({
+  ...seen,
+  does: z.literal('change'),
+  part: partId,
+  /** only what is named changes; null takes a field off */
+  set:  z.record(z.string(), z.json()),
+  /** the words he saw as he wrote his over them: with others there by now it is refused */
+  was:  z.string().optional(),
+});
+const moving = z.object({
+  ...seen,
+  /** with none it stays where it is on the screen, whatever it sits in then */
+  at:   placed.at.optional(),
+  does: z.literal('move'),
+  /** null takes it out of every section */
+  in:   sectionId.nullable().optional(),
+  part: partId,
+});
+const deleting = z.object({
+  ...seen,
+  does: z.literal('delete'),
+  part: partId,
+  /** the words he saw as he emptied it */
+  was:  z.string().optional(),
+});
+/** the edit round several of them says who, which and what he saw */
+const ROUND_IT = { by: true, id: true, saw: true } as const;
+
 /** one change to one canvas, the cli's and the page's alike */
 export const canvasEdit = z.discriminatedUnion('does', [
   z.discriminatedUnion(
@@ -169,24 +197,8 @@ export const canvasEdit = z.discriminatedUnion('does', [
     ],
     { error: `is none of ${ Object.values(KINDS).join(', ') }` },
   ),
-  z.object({
-    ...seen,
-    does: z.literal('change'),
-    part: partId,
-    /** only what is named changes; null takes a field off */
-    set:  z.record(z.string(), z.json()),
-    /** the words he saw as he wrote his over them: with others there by now it is refused */
-    was:  z.string().optional(),
-  }),
-  z.object({
-    ...seen,
-    /** with none it stays where it is on the screen, whatever it sits in then */
-    at:   placed.at.optional(),
-    does: z.literal('move'),
-    /** null takes it out of every section */
-    in:   sectionId.nullable().optional(),
-    part: partId,
-  }),
+  changing,
+  moving,
   /** by one of its sides or corners: what is not held stays, and so does what stands in a section */
   z.object({
     ...seen,
@@ -197,12 +209,23 @@ export const canvasEdit = z.discriminatedUnion('does', [
     side:   z.enum(SIDES),
     size:   placed.size,
   }),
+  deleting,
+  /** what he did to all the parts he had picked: all of it, or nothing once one of them stands otherwise than he saw it */
   z.object({
-    ...seen,
-    does: z.literal('delete'),
-    part: partId,
-    /** the words he saw as he emptied it */
-    was:  z.string().optional(),
+    ...asked,
+    does:  z.literal('several'),
+    edits: z
+      .array(
+        z.discriminatedUnion('does', [
+          changing.omit(ROUND_IT),
+          moving.omit(ROUND_IT),
+          deleting.omit(ROUND_IT),
+        ]),
+      )
+      .min(1)
+      .max(MOST_TAKEN),
+    /** the mark of each part he had picked, one that goes along with another too */
+    saw: z.record(partId, seenMark),
   }),
   /** lays the whole canvas out anew, or one section, round what is pinned */
   z.object({ ...asked, does: z.literal('tidy'), part: sectionId.optional() }),
@@ -253,6 +276,13 @@ export const giveBackBody = z.object({ name: z.string() });
 
 export type Kind = (typeof KINDS)[ keyof typeof KINDS ];
 export type CanvasEdit = z.infer<typeof canvasEdit>;
+export type SeveralEdit = Extract<CanvasEdit, { does: 'several' }>;
+/** the parts an edit names */
+export const partsNamedIn = (edit: CanvasEdit): readonly string[] => {
+  if (edit.does === 'several') return edit.edits.map(({ part }) => part);
+
+  return 'part' in edit && typeof edit.part === 'string' ? [ edit.part ] : [];
+};
 export type Arrow = z.infer<(typeof partShapes)[ 'arrow' ]>;
 type Section = z.infer<(typeof partShapes)[ 'section' ]>;
 export type Placed = z.infer<

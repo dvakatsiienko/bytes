@@ -7,11 +7,11 @@ import { SLOP } from '@/canvas/use-hand.ts';
 import type { Tool } from '@/keys';
 
 /** his mouse with a tool, from the press to where he lets go. It is kept by where he pressed on the canvas, so a view that moves under it changes nothing */
-export const useStroke = (
+export const useStroke = <Kind extends string = Tool>(
   /** a place in the window, on the canvas */
   toCanvas: (at: Point) => Point | undefined,
 ) => {
-  const [ stroke, setStroke ] = useState<Stroke>();
+  const [ stroke, setStroke ] = useState<Stroke<Kind>>();
   const lastRef = useRef<Point>(undefined);
   const drop = () => {
     lastRef.current = undefined;
@@ -23,10 +23,10 @@ export const useStroke = (
     return here && beside && beside.x - here.x;
   };
   const strokeTo = (
-    one: Stroke,
+    one: Stroke<Kind>,
     at: Point,
     isSticky = one.isSticky,
-  ): Stroke => {
+  ): Stroke<Kind> => {
     const isFar = Math.hypot(at.x - one.at.x, at.y - one.at.y) >= SLOP;
 
     // the view may be nearer by now than at the press
@@ -60,7 +60,7 @@ export const useStroke = (
   return {
     begin: (
       event: PointerEvent,
-      kind: Tool,
+      kind: Kind,
       /** what it begins on; `px` is one of the screen, on the canvas */
       on: (
         at: Point,
@@ -111,7 +111,7 @@ const pointOf = (event: PointerEvent): Point => ({
   y: event.clientY,
 });
 
-export interface Stroke {
+export interface Stroke<Kind extends string = Tool> {
   /** the press, in the window */
   at:       Point;
   /** the place the press took on that part: near its outline, or with ⇧ */
@@ -124,7 +124,7 @@ export interface Stroke {
   in?:      string | undefined;
   /** ⇧ is down */
   isSticky: boolean;
-  kind:     Tool;
+  kind:     Kind;
   /** the part an arrow begins on: it may go elsewhere under his pen */
   part?:    string | undefined;
   /** a px of the screen, on the canvas */

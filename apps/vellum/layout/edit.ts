@@ -8,6 +8,7 @@ import {
   LETTER_SIZES,
   letterOf,
   numberOf,
+  oneLine,
   partId,
   partShapes,
   placeOf,
@@ -25,7 +26,7 @@ import { sayFault } from './check.ts';
 import { digParts } from './dig-parts.ts';
 import { sayMost } from './draw-parts.ts';
 import { besideGrown, crowdsSeen, MOST_PARTS, openSize } from './levels.ts';
-import { goneWith } from './part-line.ts';
+import { goneWith, ownMark } from './part-line.ts';
 import { closedSize, sizeFor, titleSize, titleTooLong } from './part-size.ts';
 import type { Shapes, Titled } from './part-size.ts';
 import { EMPTY, MARGIN, TITLE } from './place-parts.ts';
@@ -279,6 +280,46 @@ const applyOne = (
           return { before, id, ...(lost.length > 0 ? { lost } : {}) };
         }),
       );
+    }
+    case 'several': {
+      const [ other ] =
+        Object.entries(edit.saw).find(([ id, saw ]) => {
+          const now = canvas.get(id);
+
+          return !now || ownMark(id, now) !== saw;
+        }) ?? [];
+      if (other !== undefined) {
+        const now = canvas.get(other);
+
+        return refused(
+          `${ now ? nameWithWords(other, now) : other } was ${ now ? 'changed' : 'deleted' } since, so all of them stay as they were`,
+        );
+      }
+      const all = new Map<string, Change>();
+      let next = canvas;
+
+      for (const one of edit.edits) {
+        // it went with another one of them
+        if (one.does === 'delete' && !next.has(one.part)) continue;
+        const made = applyOne(
+          next,
+          { ...one, by: edit.by, id: edit.id },
+          highest,
+          shapes,
+        );
+        if ('refused' in made) return made;
+        next = made.canvas;
+
+        for (const change of made.changes) {
+          const first = all.get(change.id);
+          all.set(
+            change.id,
+            first ? { ...change, before: first.before } : change,
+          );
+        }
+      }
+
+      return done(canvas, undefined, [ ...all.values() ]);
     }
     case 'tidy': {
       const { part: section } = edit;
@@ -1046,6 +1087,8 @@ const done = (
 };
 
 const refused = (why: string) => ({ refused: why });
+const nameWithWords = (id: string, { text }: Part) =>
+  text ? `${ id } «${ oneLine(text, 40) }»` : id;
 const missing = (id: string) => refused(`there is no ${ id }`);
 
 interface Unplaced {

@@ -8,6 +8,7 @@ import type { Route } from '../../layout/index.ts';
 import { COLOURS, isArrow, kindOf } from '../../wire/index.ts';
 import type { CanvasPart, LetterSize } from '../../wire/index.ts';
 import { gripsAt } from '@/canvas/end-grips';
+import { roundAll } from '@/canvas/group.ts';
 import { markRect, marksAt } from '@/canvas/marks';
 import type { MarksProps } from '@/canvas/marks';
 import { panelSpot } from '@/canvas/panel-spot.ts';
@@ -15,12 +16,12 @@ import type { Point } from '@/canvas/place.ts';
 import type { Wear } from '@/canvas/wear.ts';
 import type { Rect } from '@/geometry';
 
-/** what he can set on the picked part, beside it and never over it: only what such a part has */
+/** what he can set on the picked part, or on all he picked, beside it and never over it: only what such a part has */
 export const PartPanel = (props: PartPanelProps) => {
   const [ x, y, zoom ] = useViewportStore(({ transform }) => transform);
   const w = useViewportStore(({ width }) => width);
   const h = useViewportStore(({ height }) => height);
-  const { id, isCovered, marks, part, rects, route } = props;
+  const { ids, isCovered, isGroup, marks, parts, rects, route } = props;
   // a pan moves all of it together
   const on = useMemo(() => {
     const onScreen = (one: Rect): Rect => ({
@@ -29,19 +30,20 @@ export const PartPanel = (props: PartPanelProps) => {
       x: one.x * zoom,
       y: one.y * zoom,
     });
-    const own = rects.get(id);
+    const own = roundAll(rects, ids);
 
     return {
       grips:  route ? gripsAt(route.corners, zoom).map(onScreen) : [],
       line:   route ? piecesOf(route.corners).map(onScreen) : [],
       marks:  marks ? marksAt(marks, zoom).map(markRect) : [],
       others: [ ...rects ].flatMap(([ one, rect ]) =>
-        one === id ? [] : [ onScreen(rect) ],
+        // round several it may stand between them, if there is no other room
+        !isGroup && one === ids[ 0 ] ? [] : [ onScreen(rect) ],
       ),
-      own:   own && withHandles(onScreen(own)),
+      own:   own && (isGroup ? onScreen(own) : withHandles(onScreen(own))),
       words: route?.words && onScreen(route.words),
     };
-  }, [ id, marks, rects, route, zoom ]);
+  }, [ ids, isGroup, marks, rects, route, zoom ]);
   const moved = (one: Rect): Rect => ({ ...one, x: one.x + x, y: one.y + y });
   const isNarrow = w < NARROW;
   const isCardBelow = isCovered && w < CARD_BELOW;
@@ -66,18 +68,22 @@ export const PartPanel = (props: PartPanelProps) => {
     )[ 0 ];
   // of one that is out of sight there is nothing to stand beside
   if (!anchor) return null;
-  const rows = rowsFor(id, part);
+  const rows = isGroup ? [[ colourFor(parts) ]] : rowsFor(ids[ 0 ], parts[ 0 ]);
   const high = matchMedia('(pointer: coarse)').matches ? 44 : 36;
   const wide = rows.some((groups) => groups.length > 1) ? WIDE : WIDE_OF_ONE;
-  const at = panelSpot(
-    { h: rows.length * (high + 4) + 4, w: wide },
-    {
-      anchor: isNarrow ? { h: 0, w, x: 0, y: free.y + free.h } : anchor,
-      free,
-      never:  [ ...its, ...[ ...on.grips, ...on.marks ].map(moved) ],
-      others: on.others.map(moved).filter((one) => within(one, free)),
-    },
-  );
+  const size = { h: rows.length * (high + 4) + 4, w: wide };
+  const over = [ ...on.grips, ...on.marks ].map(moved);
+  const around = {
+    anchor: isNarrow ? { h: 0, w, x: 0, y: free.y + free.h } : anchor,
+    free,
+    never:  [ ...its, ...over ],
+    others: on.others.map(moved).filter((one) => within(one, free)),
+  };
+  const beside = panelSpot(size, around);
+  const at =
+    isGroup && !beside.isClear
+      ? panelSpot(size, { ...around, never: over })
+      : beside;
   // so near that it fills the window, or with the card in a low one: a step out and it is back
   if (!at.isClear) return null;
   const rowListJSX = rows.map((groups) => {
@@ -200,9 +206,11 @@ const WAYS = {
   ArrowUp:    [ 0, -1 ],
 } as const;
 
-/** what a part of this kind has to set, a row a line */
-const rowsFor = (id: string, part: CanvasPart): Choice[][] => {
-  const colour: Choice = {
+/** the colours, for one or for several; with more than one colour among them none is pressed */
+const colourFor = (parts: readonly CanvasPart[]): Choice => {
+  const now = new Set(parts.map((one) => colourOf(one)));
+
+  return {
     all: [ undefined, ...COLOURS ].map((one) => ({
       drawn: (
         <span
@@ -214,9 +222,15 @@ const rowsFor = (id: string, part: CanvasPart): Choice[][] => {
       set:  { colour: one ?? null },
     })),
     isBare: true,
-    now:    ('colour' in part && part.colour) || 'none',
+    now:    now.size === 1 ? ([ ...now ][ 0 ] ?? '') : '',
     says:   'colour',
   };
+};
+
+/** what a part of this kind has to set, a row a line */
+const rowsFor = (id = '', part?: CanvasPart): Choice[][] => {
+  if (!part) return [];
+  const colour = colourFor([ part ]);
   if (isArrow(part))
     return [
       [
@@ -271,6 +285,8 @@ const rowsFor = (id: string, part: CanvasPart): Choice[][] => {
 
   return [[ colour ], kindOf(id) === 'box' ? [ letters, look ] : [ letters ] ];
 };
+const colourOf = (part: CanvasPart) =>
+  ('colour' in part && part.colour) || 'none';
 const LETTERS_OF: readonly (readonly [LetterSize | undefined, string])[] = [
   [ 'small', 'small letters' ],
   [ undefined, 'normal letters' ],
@@ -401,7 +417,10 @@ interface SlabProps {
 }
 
 interface PartPanelProps {
-  id:        string;
+  /** what is picked; of several the colour alone */
+  ids:       readonly string[];
+  /** he picked several, of which these can be coloured */
+  isGroup:   boolean;
   /** the card about a part stands at the right */
   isCovered: boolean;
   /** none on a picture */
@@ -409,7 +428,8 @@ interface PartPanelProps {
   /** back to the part */
   onLeave:   () => void;
   onSet:     (set: Wear) => void;
-  part:      CanvasPart;
+  /** those of them that have something to set */
+  parts:     readonly CanvasPart[];
   rects:     ReadonlyMap<string, Rect>;
   /** of an arrow alone */
   route:     Route | undefined;

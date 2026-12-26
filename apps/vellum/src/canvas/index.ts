@@ -1,4 +1,4 @@
 /** a canvas on the page: the drawing itself, and what is read of it. It knows no job and no ask */
 export { makeCanvas, useCanvas, useCanvases } from './client.ts';
 export { Drawing } from './drawing';
-export type { Pointed } from './drawing';
+export type { Pointed } from './drawing-props.ts';

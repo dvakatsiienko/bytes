@@ -6,12 +6,16 @@ import type { Rect } from '@/geometry';
 
 /** the section he would drop it into, and where it will stand there when that is not where he holds it: an outline, and a line to it from afar */
 export const HeldPlace = (props: { held: Seen }) => {
-  const { closed, into, resize } = props.held;
+  const { closed, into, others = [], resize } = props.held;
+  const otherListJSX = others.map((one) => {
+    return <HeldPlace key = { one.id } held = { one } />;
+  });
 
   return (
     <>
       { into && !closed && !resize ? <Into rect = { into } /> : null }
       { closed ? null : <Landing held = { props.held } /> }
+      { closed ? null : otherListJSX }
     </>
   );
 };
@@ -82,7 +86,10 @@ const FAR_PX = 60;
 /** and under the part in his hand */
 const OVER_PARTS = 3400;
 
-type Seen = Pick<Held, 'closed' | 'into' | 'landing' | 'rect' | 'resize'>;
+type Seen = Pick<
+  Held,
+  'closed' | 'into' | 'landing' | 'others' | 'rect' | 'resize'
+>;
 
 interface Middle {
   x: number;

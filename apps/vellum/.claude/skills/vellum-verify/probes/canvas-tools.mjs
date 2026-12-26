@@ -664,8 +664,8 @@ const held = async () => {
     all.closed.push((await settled()).view === whole);
   }
   check(
-    'a level closed by two quick presses, the second with a shake of 2 px: the next one that closes brings the whole back; after a real drag his own place stands',
-    all.opened.every(Boolean) && all.closed.join() === 'true,true,false',
+    'a level closed by two quick presses, the second with a shake of 2 px: the next one that closes brings the whole back, and so after a frame of 30 px, which moves no view',
+    all.opened.every(Boolean) && all.closed.join() === 'true,true,true',
     all,
   );
 };
