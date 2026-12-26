@@ -43,7 +43,7 @@
 #                               leads itself, a restart under four open boards, and the ring on every ask and comment; in three parts side by side
 #   way <port>                  the way through a round: the next one that waits, the keys after a click on a board, where the
 #                               view goes, a job's bare link; two servers, <port> and the one above it
-#   still <port>                the view in every frame: a refresh on an ask, on a comment and where he panned to; its own server
+#   still <port>                the view in every frame: a refresh on an ask, on a comment and where he panned to, a trip far and near; its own server
 #   settled <port>              the asks he is done with, away and back by one switch, over a send, a reload, two tabs, two jobs, a new round
 #   line <port>                 the line from the panel to the open ask's spot, read in every frame of a drag at three zooms
 #   canvas <port>               a drawing an agent makes: the command, a parts file, the page, git, a killed server, how wide words are and

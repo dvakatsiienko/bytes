@@ -22,6 +22,7 @@ import {
   boundsOf,
   frameElement,
   frameRect,
+  isFarTrip,
   MAX_SCALE,
   MIN_SCALE,
   revealRect,
@@ -77,10 +78,44 @@ export const Surface = (props: SurfaceProps) => {
   };
   /** where the view is on its way to, or stands since; none once his hand is on it */
   const goalRef = useRef<View>(undefined);
+  /** the boards on their way out before a far trip */
+  const fadeRef = useRef<Animation>(undefined);
+  /** near it glides; a far place fades over where it is, for a glide would show all that lies between */
   const goTo = (view: View, ms: number) => {
+    const { current: zoom } = zoomRef;
+    const from = viewNow();
+    const wrapper = zoom?.instance.wrapperComponent;
+    if (!(zoom && from && wrapper)) return;
     goalRef.current = view;
-    zoomRef.current?.setTransform(view.x, view.y, view.scale, ms, 'easeOut');
+    if (ms > 0 && fadeRef.current) return;
+    const content = contentRef.current;
+    if (!content || ms === 0 || !isFarTrip(from, view, sizeOf(wrapper))) {
+      zoom.setTransform(view.x, view.y, view.scale, ms, 'easeOut');
+
+      return;
+    }
+    const out = content.animate(
+      { opacity: 0 },
+      { duration: FADE_OUT_MS, easing: 'ease-in', fill: 'forwards' },
+    );
+    fadeRef.current = out;
+    out.onfinish = () => {
+      fadeRef.current = undefined;
+      // where he asked to go meanwhile, maybe
+      const { current: goal = view } = goalRef;
+      zoom.setTransform(goal.x, goal.y, goal.scale, 0);
+      out.cancel();
+      content.animate(
+        { opacity: [ 0, 1 ] },
+        { duration: GLIDE_MS - FADE_OUT_MS, easing: 'ease-out' },
+      );
+    };
   };
+  const stay = () => {
+    fadeRef.current?.cancel();
+    fadeRef.current = undefined;
+  };
+  useEffect(() => stay, []);
   const frameTarget = (box: Rect, view: View | undefined, ms: number) => {
     const next = viewOf(box, view);
     if (next) goTo(next, ms);
@@ -137,6 +172,7 @@ export const Surface = (props: SurfaceProps) => {
   const letGo = () => {
     isByHandRef.current = true;
     goalRef.current = undefined;
+    stay();
     wantedRef.current = undefined;
     clearTimeout(boardFirstRef.current);
   };
@@ -266,7 +302,7 @@ export const Surface = (props: SurfaceProps) => {
     // the surface places itself once it stands
     if (!isPlacedRef.current) return;
     if (isInPlace()) viewRef.current.letGo();
-    else viewRef.current.showPlace(viewNow());
+    else viewRef.current.showPlace(goalRef.current ?? viewNow());
   }, [ props.place ]);
 
   const { isPointing } = props;
@@ -492,6 +528,8 @@ const stepOf = ({ scale }: Pick<View, 'scale'>) =>
 const glideMs = () =>
   matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : GLIDE_MS;
 const GLIDE_MS = 200;
+/** of a far trip, the rest of it fades in */
+const FADE_OUT_MS = 80;
 
 /** a board that loads, its late fonts and pictures: so long its element is still brought into sight */
 const WANTED_MS = 4000;

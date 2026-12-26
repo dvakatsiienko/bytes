@@ -4,7 +4,7 @@ const lookAtView = () => {
   const view = document.querySelector('.react-transform-component');
   if (view) {
     const { a, e, f } = new DOMMatrix(getComputedStyle(view).transform);
-    const opacity = Number(getComputedStyle(view).opacity);
+    const opacity = Number(getComputedStyle(view.firstElementChild).opacity);
     const now = [ a, e, f, opacity ].map((one) => Math.round(one * 100) / 100);
     if (now.join() !== window.moves.at(-1)?.join()) window.moves.push(now);
   }

@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import {
   frameElement,
   frameRect,
+  isFarTrip,
   revealRect,
   spreadPoints,
   wheelView,
@@ -17,6 +18,27 @@ const wheel = {
   pointX:    300,
   pointY:    200,
 };
+
+describe('isFarTrip', () => {
+  const size = { h: 900, w: 1000 };
+  const at = (x: number, scale = 1) => ({ scale, x: -x * scale, y: 0 });
+  it.each([
+    [ 'a window’s width at most', at(0), at(1000), false ],
+    [ 'more than that', at(0), at(1001), true ],
+    [
+      'far on the canvas, near on a small screen',
+      at(0, 0.1),
+      at(9000, 0.1),
+      false,
+    ],
+  ])('%s', (_, from, to, isFar) => {
+    expect(isFarTrip(from, to, size)).toBe(isFar);
+  });
+  it('counts what a zoom on the way would show', () => {
+    const far = { scale: 1, x: 500 - 9000, y: 450 };
+    expect(isFarTrip({ scale: 0.05, x: 500, y: 450 }, far, size)).toBe(true);
+  });
+});
 
 describe('frameRect', () => {
   it('centres the rect in the viewport with the pad on its tighter side', () => {

@@ -6,6 +6,7 @@ export {
   frameDrawing,
   frameElement,
   frameRect,
+  isFarTrip,
   MAX_SCALE,
   MIN_SCALE,
   NEAR_MARGIN,

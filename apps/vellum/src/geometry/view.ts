@@ -36,6 +36,17 @@ export const frameRect = (
   };
 };
 
+/** more than a window's width lies between the middles of the two: a glide there would race past all of it */
+export const isFarTrip = (from: View, to: View, { h, w }: Size) => {
+  const middle = ({ scale, x, y }: View) => ({
+    x: (w / 2 - x) / scale,
+    y: (h / 2 - y) / scale,
+  });
+  const [ a, b ] = [ middle(from), middle(to) ];
+
+  return Math.hypot(b.x - a.x, b.y - a.y) * Math.max(from.scale, to.scale) > w;
+};
+
 export const MIN_SCALE = 0.02;
 export const MAX_SCALE = 8;
 /** px of wheel per doubling: a 100 px mouse notch with ⌘ is ×1.19 */

@@ -27,6 +27,11 @@
   - when dima refreshes the page
   - then the first frame drawn stands where he was, and nothing slides; a window of another size, or a link he opens anew, shows what the link shows
   - and a job's bare link begins at its first open ask, never at all the boards
+- ✅ a trip to another place is smooth
+  - given two asks, comments or boards
+  - when dima goes from one to the other, by a key, a press, the minimap or `tab`
+  - then one less than a window's width away glides there, and one farther fades over where it is: no frame shows a board that lies between
+  - and with reduced motion both are there at once
 - ✅ an ask whose spot is gone says so
   - given an ask whose pin is gone from its board
   - when vellum loads
