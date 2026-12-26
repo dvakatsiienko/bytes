@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Button } from '@ui/kit/components/button';
 import { Kbd } from '@ui/kit/components/kbd';
 import { cn } from 'cn';
@@ -13,7 +13,7 @@ import {
 import { TOOLS, useKeys } from '@/keys';
 import { dropFocus } from '@/nav';
 
-/** every key of the page, on demand: `?` or its button shows them, either or Esc puts them away */
+/** every key of the page, on demand: `?` or its button shows them, either, Esc or a press elsewhere puts them away */
 export const Keys = (props: { shows: 'asks' | 'canvas' | 'comments' }) => {
   const [ isOpen, setIsOpen ] = useState(false);
   useKeys('keys', {
@@ -24,9 +24,29 @@ export const Keys = (props: { shows: 'asks' | 'canvas' | 'comments' }) => {
     is: { isOpen },
   });
 
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!isOpen) return;
+    const handlePress = ({ target }: PointerEvent) => {
+      if (!ref.current?.contains(target as Node)) setIsOpen(false);
+    };
+    // a press in a board is heard by nobody here: the focus goes there
+    const handleBlur = () => {
+      if (document.activeElement instanceof HTMLIFrameElement) setIsOpen(false);
+    };
+    window.addEventListener('pointerdown', handlePress, true);
+    window.addEventListener('blur', handleBlur);
+
+    return () => {
+      window.removeEventListener('pointerdown', handlePress, true);
+      window.removeEventListener('blur', handleBlur);
+    };
+  }, [ isOpen ]);
+
   return (
     // on a drawing the list hangs from the whole head, which can be shorter than it
     <div
+      ref = { ref }
       className = { cn(
         'ml-auto shrink-0',
         props.shows === 'canvas' || 'relative',

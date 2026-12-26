@@ -207,7 +207,7 @@
   - when dima makes the window smaller, down to 390 px, or larger
   - then the question and its spot are both on screen, and the line with its tick is whole; on a phone of 390 by 844 four choices stand above it, or three and a half once the list has its line for settled asks
   - and an answered ask is one line: the question keeps at least half of it, at 390 px too, and a long answer beside it is the one cut, whole in its hint and read aloud whole; with nothing open the lamp sits on the first one that waits for him
-  - and every key stands behind `?`
+  - and every key stands behind `?`, which its key, its button, `esc` or a press anywhere else puts away, on a drawing too
 - ✅ the panel put away
   - given the panel beside the boards
   - when dima presses `p`, or its button

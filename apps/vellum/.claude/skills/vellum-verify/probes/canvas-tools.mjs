@@ -96,7 +96,26 @@ const first = async () => {
         keys:   one.previousElementSibling.textContent,
       })),
   );
-  await tap('Escape');
+  const isListed = () =>
+    hand.js(() => document.querySelector('header dl') !== null);
+  const [ x, y ] = await hand.js(() => {
+    const { bottom, left } = document
+      .querySelector('header dl')
+      .getBoundingClientRect();
+
+    return [ left + 60, bottom - 20 ];
+  });
+  await hand.down([ x, y ]);
+  await hand.up();
+  const isStill = await isListed();
+  await hand.down([ 1300, 500 ]);
+  await hand.up();
+  await hand.frame();
+  check(
+    'a press in the list leaves it open, and one on the drawing puts it away',
+    isStill && !(await isListed()),
+    isStill,
+  );
   check(
     '«?» names the letter of each tool, in sight with no scroll',
     rows.length === 1 && rows[ 0 ].isSeen && rows[ 0 ].keys === 'rosalt',

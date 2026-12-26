@@ -49,6 +49,33 @@ ab('open', `${ page }/ask/1`);
 ab('wait', 'aside');
 await rest(1500);
 
+// the list of keys goes with a press elsewhere, on a board too
+const isListed = () =>
+  js(() => document.querySelector('button[aria-label=keys] + dl') !== null);
+const pressAt = ([ x, y ]) => {
+  ab('mouse', 'move', String(x), String(y));
+  ab('mouse', 'down');
+  ab('mouse', 'up');
+};
+const lists = [];
+
+for (const elsewhere of [ '[data-ring]', 'button[aria-label=keys]' ]) {
+  pressAt(spotOf('button[aria-label=keys]'));
+  await rest(200);
+  const opened = isListed();
+  pressAt(spotOf('button[aria-label=keys] + dl'));
+  await rest(200);
+  const inside = isListed();
+  pressAt(spotOf(elsewhere));
+  await rest(300);
+  lists.push([ opened, inside, isListed() ]);
+}
+check(
+  'the list of keys: a press in it leaves it, one on a board or its own button puts it away',
+  lists.every(([ opened, inside, after ]) => opened && inside && !after),
+  JSON.stringify(lists),
+);
+
 // the words of a closed ask: a drag selects them, a click opens it
 const box = js(() => {
   const { height, x, y } = document
