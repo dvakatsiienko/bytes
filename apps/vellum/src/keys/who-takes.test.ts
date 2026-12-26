@@ -38,6 +38,7 @@ const KEYS = [
   '⇧Tab',
   '⌘z',
   '⇧⌘z',
+  '⌘a',
 ] as const;
 type Key = (typeof KEYS)[ number ];
 /** what each key does with nothing on top: a state says only what is other there */
@@ -72,6 +73,7 @@ const BARE: Row = {
   '⌥⇧ArrowUp':  '·',
   '⌘z':         'drawing.undo()',
   '⇧⌘z':        'drawing.redo()',
+  '⌘a':         'drawing.paintNothing()',
   Backspace:    '·',
   '⌥Backspace': '·',
   Tab:          '·',
@@ -188,6 +190,7 @@ const STATES: Record<
       '?':        'keys.toggle()',
       '⇧ArrowUp': 'drawing.pan(ArrowUp)',
       '⇧Tab':     'drawing.goToEnd(from)',
+      '⌘a':       BARE[ '⌘a' ],
       '⌥Enter':   '·',
       Escape:     'drawing.putBack()',
       f:          'drawing.fit()',
@@ -284,13 +287,14 @@ const STATES: Record<
       '?':         BARE[ '?' ],
       '+':         BARE[ '+' ],
       '⇧ArrowUp':  BARE[ '⇧ArrowUp' ],
+      '⌘a':        BARE[ '⌘a' ],
       Escape:      'drawing.putBack()',
       f:           BARE.f,
       '⌥ArrowUp':  'drawing.nudge(ArrowUp)',
       '⌥⇧ArrowUp': 'drawing.stretch(ArrowUp)',
     },
   ],
-  'a large picture':          [ QUESTION, NONE, 'dialog' ],
+  'a large picture':          [ QUESTION, { ...NONE, '⌘a': BARE[ '⌘a' ] }, 'dialog' ],
   // what he picked stays as it is while he draws
   'a tool on, a part picked': [
     { ...picked('part'), tools: { isDrawing: false, tool: 'box' } },
@@ -326,6 +330,7 @@ const STATES: Record<
       '?':        BARE[ '?' ],
       '+':        BARE[ '+' ],
       '⇧ArrowUp': BARE[ '⇧ArrowUp' ],
+      '⌘a':       BARE[ '⌘a' ],
       Escape:     'tools.dropShape()',
       f:          BARE.f,
     },

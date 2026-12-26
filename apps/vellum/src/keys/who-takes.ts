@@ -11,6 +11,12 @@ export const actOf = (press: Press, now: Now): Act | undefined => {
   return undefined;
 };
 
+/** ⌘A paints no words of a drawing, whatever is open over it; in a line it takes the words as ever */
+const all: Taker = ({ hasAlt, hasCommand, key, on }, now) =>
+  now.drawing && hasCommand && !hasAlt && key === 'a' && on !== 'line'
+    ? [ 'drawing', 'paintNothing' ]
+    : undefined;
+
 const dialog: Taker = ({ on }) => (on === 'dialog' ? 'its own' : undefined);
 
 /** Esc puts a hint away, which hears of it after us */
@@ -282,6 +288,7 @@ const page: Taker = ({ isAgain, key }, now) => {
 
 /** what lies on top comes first */
 const TAKERS: readonly Taker[] = [
+  all,
   dialog,
   hint,
   shownKeys,
@@ -363,6 +370,8 @@ export interface KeyParts {
       /** the picked part, one step of the grid that way */
       nudge:         (way: Way) => void;
       openOver:      () => void;
+      /** the browser would paint every word on the page */
+      paintNothing:  () => void;
       pan:           (way: Way) => void;
       pointAtPicked: () => void;
       /** the part in his hand is where it was */

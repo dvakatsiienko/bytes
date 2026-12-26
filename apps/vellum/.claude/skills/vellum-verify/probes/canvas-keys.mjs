@@ -170,6 +170,28 @@ const key = async (said) => {
   return settled();
 };
 const type = (text) => send('Input.insertText', { text });
+/** ⌘A as the browser has it: the key, and the command chrome makes of it when the page leaves it alone */
+const selectAll = async () => {
+  await send('Input.dispatchKeyEvent', {
+    code:                  'KeyA',
+    commands:              [ 'selectAll' ],
+    key:                   'a',
+    modifiers:             4,
+    type:                  'rawKeyDown',
+    windowsVirtualKeyCode: 65,
+  });
+  await rest(100);
+};
+/** what ⌘A took: in a line, and on the page */
+const painted = () =>
+  js(() => {
+    const line = document.activeElement;
+
+    return {
+      line: line.value?.slice(line.selectionStart, line.selectionEnd) ?? '',
+      page: getSelection().type === 'Range' ? String(getSelection()) : '',
+    };
+  });
 
 let server;
 
@@ -379,6 +401,12 @@ const moves = async () => {
     again,
   );
   await open('/b1');
+  await selectAll();
+  const onDrawing = painted();
+  js(() => document.querySelector('[aria-label^="zoom in"]').focus());
+  await selectAll();
+  const onButton = painted();
+  await open('/b1');
   const typing = await key('Enter');
   check(
     'Enter on a box opens the line of its words, and says nothing',
@@ -391,11 +419,18 @@ const moves = async () => {
   press(placeOf(partOf('b1')));
   await until(look, ({ focus }) => focus === 'open');
   await type('keep me');
+  await selectAll();
+  const inLine = painted();
   const fromPart = ([ x, y ]) => {
     const [ partX, partY ] = placeOf(partOf('b1'));
 
     return [ Math.round(x - partX), Math.round(y - partY) ];
   };
+  check(
+    '⌘A paints no words on the drawing, nor with the focus on a button, and takes all of them in a line',
+    onDrawing.page === '' && onButton.page === '' && inLine.line === 'keep me',
+    { inLine, onButton, onDrawing },
+  );
   const written = await settled();
   const beside = fromPart(written.line);
   const { at } = (await call('/map')).parts.b1;

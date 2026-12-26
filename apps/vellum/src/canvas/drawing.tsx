@@ -766,13 +766,14 @@ export const Drawing = (props: DrawingProps) => {
         ends.goTo(end === 'none' ? undefined : end);
       },
       letBoardGo,
-      moveEnd:  ends.moveBy,
+      moveEnd:      ends.moveBy,
       nudge,
-      openOver: () => lit !== undefined && openLevel(lit),
+      openOver:     () => lit !== undefined && openLevel(lit),
+      paintNothing: () => undefined,
       pan,
       pointAtPicked,
       putBack,
-      putEnd:   () => {
+      putEnd:       () => {
         ends.goTo(ends.on);
         putRef.current = selected;
         setPut({});
