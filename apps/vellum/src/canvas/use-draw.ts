@@ -78,7 +78,12 @@ export const useDraw = (given: Given) => {
         };
       }),
     isDrawing: stroke !== undefined,
-    letGo:     (event: PointerEvent) => {
+    /** his press meant something else than to draw */
+    leave:     () => {
+      pen.drop();
+      arrow.forget();
+    },
+    letGo: (event: PointerEvent) => {
       const done = pen.letGo(event);
       if (done && isArrowTool(done.kind)) arrow.letGo(done);
       else if (done && isThere(done)) make(ofStroke(done));
@@ -110,7 +115,7 @@ interface Given {
   highest:  Highest;
   /** what is shown as picked */
   lit:      string | undefined;
-  onArrow:  (ends: NewArrow) => void;
+  onArrow:  (ends: NewArrow, isByKey: boolean) => void;
   /** he began on a closed level, which takes nothing */
   onClosed: (level: string) => void;
   onDrawn:  (shape: NewShape) => void;

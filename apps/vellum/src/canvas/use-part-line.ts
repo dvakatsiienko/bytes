@@ -73,7 +73,7 @@ export const usePartLine = (given: Given) => {
   const saveNew = (
     { at: drawnAt, in: into, key, kind, size, round, text }: Made,
     seenAt: Rect,
-    isByKey: boolean,
+    shouldPick: boolean,
   ) => {
     const around = into === undefined ? DESK : drawn.rects.get(into);
     const section = around ? into : undefined;
@@ -129,13 +129,13 @@ export const usePartLine = (given: Given) => {
       },
       { id: key, onKept: writing.kept(key) },
     );
-    if (isByKey) newRef.current = { edit, was: selected };
+    if (shouldPick) newRef.current = { edit, was: selected };
   };
   const saveArrow = (
     { from, fromAt, line, to, toAt }: NewArrow,
     text: string,
     key: string,
-    isByKey: boolean,
+    shouldPick: boolean,
   ) => {
     const part = {
       from,
@@ -150,7 +150,7 @@ export const usePartLine = (given: Given) => {
       { does: 'add', kind: 'arrow', part },
       { id: key, onKept: writing.kept(key) },
     );
-    if (isByKey) newRef.current = { edit: key, was: selected };
+    if (shouldPick) newRef.current = { edit: key, was: selected };
   };
   const saveOld = (id: string, part: CanvasPart, text: string, key: string) => {
     // nobody would find a text with no words again
@@ -216,37 +216,19 @@ export const usePartLine = (given: Given) => {
   const ask = draft && askOf(draft, file);
 
   return {
-    /** the two parts he joined, and a line on the arrow */
-    beginArrow: (ends: NewArrow) =>
-      void writing.begin({ text: '', to: { is: 'arrow', ...ends } }),
-    /** the shape he let go of, and a line in it */
-    beginNew: ({
-      at,
-      in: into,
-      isUsual,
-      kind,
-      landing,
-      ...shape
-    }: NewShape) => {
-      const around = shape.into ?? DESK;
-      setMade({
-        off: [ landing.x - around.x, landing.y - around.y ],
-        openIds,
-        to:  at,
-      });
-      void writing.begin({
-        text: '',
-        to:   {
-          at,
-          in:   into,
-          is:   'new',
-          kind,
-          size: isUsual && shape.takes.length === 0 ? undefined : shape.size,
-          ...(shape.takes.length > 0 && {
-            round: { size: shape.fileSize, takes: shape.takes },
-          }),
-        },
-      });
+    /** the two parts he joined, with no words yet; by keys he goes on from the part he is on */
+    addArrow: (ends: NewArrow, isByKey: boolean) =>
+      saveArrow(ends, '', crypto.randomUUID(), !isByKey),
+    /** the shape he let go of: a text has a line at once, any other its words by a double press */
+    addNew: (shape: NewShape) => {
+      const { off, to } = newOf(shape);
+      const seenAt = { off, openIds, to: to.at };
+      const rect = seenOf({ text: '', to }, given, seenAt);
+      if (shape.kind === 'text') {
+        setMade(seenAt);
+        void writing.begin({ text: '', to });
+      } else if (rect)
+        saveNew({ ...to, key: crypto.randomUUID(), text: '' }, rect, true);
     },
     /** false when another window of his has it open */
     beginOld: (id: string) => {
@@ -409,9 +391,35 @@ const lookOf = (
   return (part && 'look' in part && part.look) || kind;
 };
 
+/** the shape he drew as a draft has it, and how far from the corner of what it is in he saw it */
+const newOf = ({
+  at,
+  in: into,
+  isUsual,
+  kind,
+  landing,
+  ...shape
+}: NewShape) => {
+  const around = shape.into ?? DESK;
+
+  return {
+    off: [ landing.x - around.x, landing.y - around.y ] as Pair,
+    to:  {
+      at,
+      in:   into,
+      is:   'new' as const,
+      kind,
+      size: isUsual && shape.takes.length === 0 ? undefined : shape.size,
+      ...(shape.takes.length > 0 && {
+        round: { size: shape.fileSize, takes: shape.takes },
+      }),
+    },
+  };
+};
+
 /** where the line stands, on the canvas; none while what it stands in is not there */
 const seenOf = (
-  { text, to }: PartDraft,
+  { text, to }: Pick<PartDraft, 'text' | 'to'>,
   {
     drawn,
     file,

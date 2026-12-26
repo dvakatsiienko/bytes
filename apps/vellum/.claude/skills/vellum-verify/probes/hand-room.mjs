@@ -192,6 +192,31 @@ export const openHandRoom = async (port, name, draw = DRAW) => {
 
     return settled();
   };
+  /** words for the shape he has just drawn: the tool put down, and Enter on the part, which is picked once it has its number */
+  const sayOnNew = async (words) => {
+    const tap = async (key, modifiers = 0) => {
+      await hand.key('keyDown', key, modifiers);
+      await hand.key('keyUp', key, modifiers);
+      await hand.frame();
+    };
+    const { path } = await settled();
+    await tap('Escape');
+    // Enter alone goes into a section
+    await tap('Enter', path.startsWith('/s') ? 1 : 0);
+    await hand.type(words);
+    await tap('Escape');
+
+    return settled();
+  };
+  /** the line that is open, as a page from before the tools stayed on kept it: `to` is what its words belong to */
+  const asOldDraft = (to) =>
+    hand.js((given) => {
+      const all = JSON.parse(localStorage.getItem('unsaved-parts'));
+
+      for (const draft of Object.values(all)) Object.assign(draft.to, given);
+
+      localStorage.setItem('unsaved-parts', JSON.stringify(all));
+    }, to);
   const env = {
     ...process.env,
     PORT:         String(port),
@@ -233,6 +258,7 @@ export const openHandRoom = async (port, name, draw = DRAW) => {
 
     return {
       ab,
+      asOldDraft,
       call,
       check,
       close,
@@ -248,6 +274,7 @@ export const openHandRoom = async (port, name, draw = DRAW) => {
       made,
       open,
       rest,
+      sayOnNew,
       serve,
       settled,
       tally,

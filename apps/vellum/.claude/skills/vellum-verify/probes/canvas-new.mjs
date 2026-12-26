@@ -181,7 +181,7 @@ try {
     { desk, made },
   );
   if (shots) ab('screenshot', `${ shots }/new-desk.png`);
-  await tap('r');
+  await tap('t');
   await tap('Enter');
   await hand.type('first');
   await tap('Escape');

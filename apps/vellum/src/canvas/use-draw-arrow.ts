@@ -39,16 +39,18 @@ export const useDrawArrow = (given: Given) => {
     from: string | undefined,
     to: string | undefined,
     places: Pick<NewArrow, 'fromAt' | 'toAt'> = {},
+    isByKey = false,
   ) => {
     const why = whyNone(from, to);
     if (why) sayNone(why);
-    else if (from !== undefined && to !== undefined)
-      given.onArrow({
-        from,
-        to,
-        ...(isLine && { line: 'plain' }),
-        ...places,
-      });
+    else if (from !== undefined && to !== undefined) {
+      // the next one begins anew
+      setBegun(undefined);
+      given.onArrow(
+        { from, to, ...(isLine && { line: 'plain' }), ...places },
+        isByKey,
+      );
+    }
   };
   const shown = useMemo((): DrawnArrow | undefined => {
     if (isArrowTool(stroke?.kind) && stroke?.to) {
@@ -92,7 +94,9 @@ export const useDrawArrow = (given: Given) => {
   }, [ drawn, isLine, isOn, lit, picked, start, stroke ]);
 
   return {
-    letGo: (stroke: Stroke) => {
+    /** the part he pressed first begins none */
+    forget: () => setBegun(undefined),
+    letGo:  (stroke: Stroke) => {
       const { part, px, to } = stroke;
       const one = isEnd(drawn, part) ? part : undefined;
       if (to) {
@@ -108,7 +112,7 @@ export const useDrawArrow = (given: Given) => {
     shown,
     /** Enter on the part he picked */
     take: () => {
-      if (start) return make(start.id, picked);
+      if (start) return make(start.id, picked, {}, true);
       if (picked === undefined) return sayNone('start');
       setBegun({ id: picked, isPick: false, lit });
     },
@@ -154,7 +158,7 @@ interface Begun {
 interface Given {
   drawn:   Drawn;
   lit:     string | undefined;
-  onArrow: (ends: NewArrow) => void;
+  onArrow: (ends: NewArrow, isByKey: boolean) => void;
   onNone:  (why: string) => void;
   stroke:  Stroke | undefined;
   tool:    Tool | undefined;

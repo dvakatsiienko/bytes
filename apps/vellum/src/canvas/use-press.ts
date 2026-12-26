@@ -14,6 +14,7 @@ import { SLOP } from '@/canvas/use-hand.ts';
 import type { useHand } from '@/canvas/use-hand.ts';
 import type { Shown, ViewEvent } from '@/canvas/view.ts';
 import type { Tool } from '@/keys';
+import { isArrowTool } from '@/keys';
 import { leaveLine } from '@/nav';
 
 /** a press of his mouse on a drawing: what it is on as it goes down, and what it means once it comes up */
@@ -33,6 +34,7 @@ export const usePress = ({
   pick,
   pointAt,
   reword,
+  sayDrag,
   selected,
   shownNow,
   tell,
@@ -156,20 +158,33 @@ export const usePress = ({
     const at = { x: event.clientX, y: event.clientY };
     hand.letGo(at);
     if (ends.letGo(at)) return;
-    if (press?.isDrawing) return pen.letGo(event);
     if (!press || press.id === ELSEWHERE) return;
     const far = Math.hypot(event.clientX - press.x, event.clientY - press.y);
+    const isWords =
+      press.id !== undefined &&
+      !press.isOnFold &&
+      (KEYS_OF[ kindOf(press.id) ] === 'words' ||
+        (press.isOnTitle && open.has(press.id)) ||
+        (press.isOnTitle && !isLevel(file.get(press.id))));
+    if (press.isDrawing) {
+      if (far >= SLOP) return pen.letGo(event);
+      const isRewording = isWords && (press.isDouble || tool === 'text');
+      // the first of the two may have drawn one here
+      const isSecond = press.isStray || press.isDouble;
+      if (!isRewording && !isSecond && (!isWords || isArrowTool(tool)))
+        return pen.letGo(event);
+      pen.leave();
+      if (isRewording) reword(press.id);
+      else if (!isSecond) sayDrag();
+
+      return;
+    }
     if (far >= SLOP) return;
     tell({ is: 'clicks', shown: press.shown });
     if (press.isStray) return;
     if (!pointAt) {
       if (awake !== undefined && press.id === awake) return;
-      const isWords =
-        press.id !== undefined &&
-        (KEYS_OF[ kindOf(press.id) ] === 'words' ||
-          (press.isOnTitle && open.has(press.id)) ||
-          (press.isOnTitle && !isLevel(file.get(press.id))));
-      if (press.isDouble && isWords && !press.isOnFold) {
+      if (press.isDouble && isWords) {
         getSelection()?.removeAllRanges();
 
         return reword(press.id);
@@ -221,6 +236,8 @@ interface Pressing {
   /** the comment pointer is on: a press means a spot, and picks nothing */
   pointAt:    ((press: NonNullable<Press>) => void) | undefined;
   reword:     (id: string | undefined) => void;
+  /** a press alone on a part draws nothing over it */
+  sayDrag:    () => void;
   selected:   string | undefined;
   /** what he looks at, before this press */
   shownNow:   () => Shown;

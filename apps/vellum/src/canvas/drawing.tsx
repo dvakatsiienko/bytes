@@ -68,6 +68,7 @@ import {
 import { KEYS_OF } from '@/canvas/press.ts';
 import type { Press } from '@/canvas/press.ts';
 import {
+  DRAG_HERE,
   NO_PANEL,
   NOT_SAVED,
   NOTHING_INSIDE,
@@ -626,8 +627,9 @@ export const Drawing = (props: DrawingProps) => {
     if (shape.takes.some(isComing)) return setNote({ says: PART_NOT_SAVED });
     const says = saysDrawn(file, shape);
     setNote(says ? { says } : undefined);
-    props.onTool?.(undefined);
-    partLine.beginNew(shape);
+    // the others are drawn in a row
+    if (shape.kind === 'text') props.onTool?.(undefined);
+    partLine.addNew(shape);
   };
   const reword = (id: string | undefined) => {
     if (id === undefined || !file.has(id) || kindOf(id) === 'board' || awake)
@@ -645,12 +647,11 @@ export const Drawing = (props: DrawingProps) => {
     file,
     highest: props.given ?? {},
     lit,
-    onArrow: (ends) => {
+    onArrow: (ends, isByKey) => {
       if (isComing(ends.from) || isComing(ends.to))
         return setNote({ says: PART_NOT_SAVED });
       setNote(undefined);
-      props.onTool?.(undefined);
-      partLine.beginArrow(ends);
+      partLine.addArrow(ends, isByKey);
     },
     onClosed: (level) => setNote({ says: saysClosed(level) }),
     onDrawn:  handleDrawn,
@@ -836,9 +837,15 @@ export const Drawing = (props: DrawingProps) => {
     pen,
     pick,
     pointAt:   props.onPoint && pointAt,
-    reword,
+    reword:    (id) => {
+      setNote(undefined);
+      // a press beside the line is to end it, and not to draw
+      props.onTool?.(undefined);
+      reword(id);
+    },
+    sayDrag:  () => setNote({ says: DRAG_HERE }),
     selected,
-    shownNow:  () => lookingRef.current?.shown ?? 'all',
+    shownNow: () => lookingRef.current?.shown ?? 'all',
     tell,
     tool,
   });

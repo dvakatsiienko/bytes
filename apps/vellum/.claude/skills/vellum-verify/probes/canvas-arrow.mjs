@@ -87,12 +87,18 @@ const drawn = async () => {
     await tap('a');
     const mid = await make();
     const typing = await seen();
-    await say(words);
-    const after = await picked();
+    // the tool is put down first
+    await tap('Escape');
+    let after = await picked();
+    if (words) {
+      await tap('Enter');
+      await say(words);
+      after = await settled();
+    }
     const is = await filed();
     const [ made, ...more ] = newIn(was, is);
     check(
-      `${ name }: one arrow, one edit, both parts ringed, a line for its words, picked`,
+      `${ name }: one arrow, one edit and one for its words, both parts ringed, no line open and the tool still on, picked`,
       more.length === 0 &&
         made?.startsWith('a') &&
         JSON.stringify(is[ made ]) ===
@@ -104,12 +110,11 @@ const drawn = async () => {
           }) &&
         mid.rings.join() === `${ from },${ to }` &&
         mid.isDrawn &&
-        typing.line === '' &&
-        typing.isDrawn &&
-        typing.tool === null &&
+        typing.line === null &&
+        typing.tool === 'arrow' &&
         after.loose === 0 &&
         after.path === `/${ made }` &&
-        hisEdits() === count + 1,
+        hisEdits() === count + (words ? 2 : 1),
       { after, is: is[ made ], made, mid, more, typing },
     );
 
@@ -183,8 +188,7 @@ const drawn = async () => {
   }
   await tap('Enter');
   const typing = await seen();
-  await say('by keys');
-  const after = await picked();
+  const after = await settled();
   const is = await filed();
   const [ made, ...more ] = newIn(was, is);
   check(
@@ -192,12 +196,13 @@ const drawn = async () => {
     begun.rings.join() === you &&
       there.rings.length === 2 &&
       there.isDrawn &&
-      typing.line === '' &&
+      typing.line === null &&
+      typing.tool === 'arrow' &&
       more.length === 0 &&
       is[ made ].from === you &&
       is[ made ].to === there.rings[ 1 ] &&
-      is[ made ].text === 'by keys' &&
-      after.path === `/${ made }`,
+      // he goes on from the part he came to
+      after.path === `/${ there.rings[ 1 ] }`,
     { after, begun, is: is[ made ], more, there, typing },
   );
   await tap('Escape');
@@ -330,14 +335,19 @@ const none = async () => {
 };
 
 const lost = async () => {
-  const { parts } = await open();
-  const at = (one) => middle(parts[ one ]);
-  const was = await filed();
-  await tap('a');
-  await drag(at(you), at(cart));
-  await hand.type('half a');
-  await rest(100);
   await open();
+  const was = await filed();
+  // a line on a new arrow opens by itself no more; one half typed on an older page is still his
+  const typedBefore = async (from, to, words) => {
+    await tap('t');
+    await hand.down([ 1200, 720 ]);
+    await hand.up();
+    await hand.type(words);
+    await rest(200);
+    await room.asOldDraft({ from, is: 'arrow', to });
+    await open();
+  };
+  await typedBefore(you, cart, 'half a');
   const back = await seen();
   check(
     'a reload brings the line back, with its words and its arrow',
@@ -358,9 +368,7 @@ const lost = async () => {
   );
 
   await tap('Escape');
-  await tap('a');
-  await drag(at(ok), at(cart));
-  await hand.type('kept');
+  await typedBefore(ok, cart, 'kept');
   await edit({ does: 'delete', part: ok });
   await rest(400);
   await tap('Escape');
@@ -388,7 +396,6 @@ const lost = async () => {
   const now = (await room.look()).parts;
   await tap('a');
   await drag(middle(now[ you ]), middle(now[ store ]));
-  await say('offline');
   await rest(300);
   const alone = await room.look();
   await serve();
@@ -397,7 +404,7 @@ const lost = async () => {
 
   for (let tries = 0; tries < 60; tries += 1) {
     there = Object.values(await filed()).filter(
-      (one) => one.text === 'offline',
+      (one) => one.from === you && one.to === store,
     );
     if (there.length > 0) break;
     await rest(200);
@@ -421,7 +428,6 @@ const lost = async () => {
     const { parts: then } = await room.look();
     await hand.go(middle(then[ cart ]));
     await hand.up();
-    await tap('Escape');
     await settled();
     const drawn = await filed();
     const [ one ] = newIn(before, drawn);
@@ -438,7 +444,7 @@ const page = async () => {
   const boxed = async (words, [ x, y ], to) => {
     await tap('r');
     await drag([ x, y ], to);
-    await say(words);
+    await room.sayOnNew(words);
   };
   // the list first, the page round it, then the form in it
   await boxed('list', [ 400, 260 ], [ 600, 600 ]);
@@ -446,8 +452,7 @@ const page = async () => {
   await boxed('form', [ 720, 260 ], [ 1040, 600 ]);
   await tap('a');
   await drag([ 500, 430 ], [ 880, 430 ]);
-  await say('opens');
-  await settled();
+  await room.sayOnNew('opens');
   await tap('Escape');
   await settled();
   const is = await filed();

@@ -101,9 +101,11 @@ const round = async (ids) => {
     await hand.up();
     await hand.frame();
     const said = await says();
-    const frame = await hand.js(() => {
+    await settled();
+    const [ drawnNow ] = newIn(was, await filed());
+    const frame = await hand.js((of) => {
       const { height, width, x, y } = document
-        .querySelector('[data-typed] > div')
+        .querySelector(`[data-id="${ of }"]`)
         .getBoundingClientRect();
       const box = [ ...document.querySelectorAll('.react-flow__node') ].find(
         (node) => node.innerText.includes('a list'),
@@ -126,17 +128,17 @@ const round = async (ids) => {
         }).length,
         rect: [ x, y, width, height ],
       };
-    });
+    }, drawnNow);
     shoot(`round-${ isOpen }-typed`);
     check(
-      'while he types its title the frame stands where he drew it, and the parts in it are in sight',
+      'the frame stands where he drew it, and the parts in it are in sight',
       near(frame.rect, [ ...from, to[ 0 ] - from[ 0 ], to[ 1 ] - from[ 1 ] ], 5) &&
         frame.hides === 0,
       frame,
       from,
       to,
     );
-    await hand.type('Page');
+    // the tool is put down
     await tap('Escape');
     const after = await settled();
     const is = await filed();
@@ -146,7 +148,6 @@ const round = async (ids) => {
       `${ isOpen ? 'beside an open level' : 'a section round two boxes' }: both are in it, the third is not, a line says how many, one edit, and nothing on the screen moved`,
       more.length === 0 &&
         inOf(is, made).join() === [ one, two ].toSorted().join() &&
-        is[ made ].text === 'Page' &&
         said === '2 parts went into it' &&
         hisEdits() === count + 1 &&
         after.view === now.view &&
@@ -209,6 +210,11 @@ const round = async (ids) => {
         ),
       same(was, again, []),
       newIn(was, again),
+      {
+        isOpen,
+        back: [ back.view, back.path, back.parts ],
+        now:  [ now.view, now.path, now.parts ],
+      },
     );
   }
 
@@ -221,7 +227,6 @@ const round = async (ids) => {
   const [ from, to ] = roundOf(now.parts, [ one, two ]);
   await tap('s');
   await hand.drag(from, to);
-  await hand.type('Two');
   await edit({ at: [ 1200, 1400 ], does: 'move', in: null, part: two });
   await rest(300);
   shoot('round-taken-away');
@@ -231,7 +236,7 @@ const round = async (ids) => {
   const is = await filed();
   const [ made ] = newIn(was, is);
   check(
-    'one that an agent took elsewhere while he typed stays there',
+    'one that an agent took elsewhere right after he let go stays there',
     inOf(is, made).join() === one && is[ two ].at.join() === '1200,1400',
     is[ made ],
     is[ one ],

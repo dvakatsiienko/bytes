@@ -1,14 +1,17 @@
 /**
- * What he draws with the tools: `node canvas-tools.mjs <port> first|strays|held|over|looks [folder for pictures]`. `first`: an empty drawing, each shape by mouse and
- * by keys, one edit each, and one ⌘Z each. `strays`: what comes while a tool is on, and makes no part; `held`: a key held down as a line opens, and a hand that shakes as a level closes; `over`: on a comment's mark, on a board that runs, under a pinch. `looks`: the toolbar at four
+ * What he draws with the tools: `node canvas-tools.mjs <port> first|row|strays|held|over|looks [folder for pictures]`. `first`: an empty drawing, each shape by mouse and
+ * by keys, one edit each, and one ⌘Z each. `row`: several in a row with one tool, and words by a double press. `strays`: what comes while a tool is on, and makes no part; `held`: a key held down as a line opens, and a hand that shakes as a level closes; `over`: on a comment's mark, on a board that runs, under a pinch. `looks`: the toolbar at four
  * widths, light and dark. In its own temp folder. Exit 1 on a miss.
  */
 import { near, openHandRoom } from './hand-room.mjs';
 
 const port = Number(process.argv[ 2 ]);
 const [ , , , part, shots ] = process.argv;
-if (!port || ![ 'first', 'held', 'looks', 'over', 'strays' ].includes(part)) {
-  console.error('canvas-tools: <port> first|strays|held|over|looks');
+if (
+  !port ||
+  ![ 'first', 'held', 'looks', 'over', 'row', 'strays' ].includes(part)
+) {
+  console.error('canvas-tools: <port> first|row|strays|held|over|looks');
   process.exit(2);
 }
 const room = await openHandRoom(
@@ -110,24 +113,28 @@ const first = async () => {
     await hand.go([ at[ 0 ] + 203, at[ 1 ] + 122 ]);
     const mid = await drawnNow();
     await hand.up();
-    await say(`a ${ name }`);
+    if (name === 'text') await say('a text');
+    const isLined = await hand.js(
+      () => document.querySelector('[data-typed]') !== null,
+    );
     const after = await settled();
     const is = await filed();
     const [ made, ...more ] = newIn(was, is);
     check(
-      `${ name }: a drag draws it where the pen went, one edit, picked, the view still and the tool put down`,
+      `${ name }: a drag draws it where the pen went, one edit, picked, the view still${ name === 'text' ? ' and the tool put down' : ', no line for words, and the tool still on' }`,
       on === name &&
         more.length === 0 &&
         made?.startsWith(sign) &&
         near(mid, [ ...at, 203, 122 ], 5) &&
         // a text is as high as its lines
         near(after.parts[ made ], [ ...at, 203, name === 'text' ? 40 : 122 ], 5) &&
-        is[ made ].text === `a ${ name }` &&
+        !isLined &&
+        is[ made ].text === (name === 'text' ? 'a text' : '') &&
         after.view === view &&
         after.path === `/${ made }` &&
         hisEdits() === count + 1 &&
-        (await isOn()) === 'select',
-      { after, is: is[ made ], made, mid, more, on, view },
+        (await isOn()) === (name === 'text' ? 'select' : name),
+      { after, isLined, is: is[ made ], made, mid, more, on, view },
     );
     at = [ at[ 0 ] + 260, at[ 1 ] ];
   }
@@ -137,7 +144,9 @@ const first = async () => {
     const count = hisEdits();
     await tap(letter);
     await tap('Enter');
-    await say(name === 'box' ? '' : `keys ${ name }`);
+    if (name === 'text') await say('keys text');
+    // the tool is put down, and what he made stays picked
+    else await tap('Escape');
     const after = await settled();
     const is = await filed();
     const [ made, ...more ] = newIn(was, is);
@@ -188,6 +197,148 @@ const first = async () => {
     counts.map(([ count ]) => count).join() === '7,6,5,4,3,2,1,0' &&
       !end.includes('there is no'),
     { counts, end },
+  );
+};
+
+/** three in a row with one tool, and his words by a double press on what stands, with that tool still on */
+const row = async () => {
+  await open();
+  const twice = async (at) => {
+    await hand.down(at);
+    await hand.up();
+    await rest(80);
+    await hand.down(at, 2);
+    await hand.up(2);
+    await hand.frame();
+  };
+  const isLined = () =>
+    hand.js(() => document.querySelector('[data-typed]') !== null);
+
+  for (const [ index, [ name, letter ]] of TOOLS.slice(0, 3).entries()) {
+    const was = await filed();
+    const lined = [];
+    await tap(letter);
+
+    for (let one = 0; one < 3; one += 1) {
+      const at = [ 760 + one * 150, 150 + index * 170 ];
+      await hand.down(at);
+      await hand.go([ at[ 0 ] + 90, at[ 1 ] + 70 ]);
+      await hand.up();
+      lined.push(await isLined());
+    }
+    const on = await isOn();
+    const { parts } = await settled();
+    const is = await filed();
+    const made = newIn(was, is);
+    check(
+      `three of the ${ name } in a row: three parts, no line opened, the tool still on`,
+      made.length === 3 && !lined.includes(true) && on === name,
+      { lined, made, on },
+    );
+    const [ x, y, w, h ] = parts[ made[ 0 ] ];
+    const at = name === 'section' ? [ x + 30, y + 12 ] : [ x + w / 2, y + h / 2 ];
+    await twice(at);
+    const isOpen = await isLined();
+    await say(`my ${ name }`);
+    await settled();
+    const then = await filed();
+    check(
+      `a double press on it with the ${ name } on opens its words and draws nothing`,
+      isOpen &&
+        newIn(is, then).length === 0 &&
+        then[ made[ 0 ] ].text === `my ${ name }`,
+      { isOpen, more: newIn(is, then), text: then[ made[ 0 ] ].text },
+    );
+  }
+
+  for (const [ tool, letter ] of [
+    [ 'arrow', 'a' ],
+    [ 'line', 'l' ],
+  ]) {
+    await open();
+    const was = await filed();
+    const lined = [];
+    const { parts } = await settled();
+    const of = (words) => parts[ id(words) ];
+    const at = ([ x, y, w, h ]) => [ x + w / 2, y + h / 2 ];
+    await tap(letter);
+
+    for (const [ from, to ] of [
+      [ 'it goes well', 'some words to be selected' ],
+      [ 'the list', 'where you are now' ],
+      [ 'it goes well', 'the cart' ],
+    ]) {
+      await hand.down(at(of(from)));
+      await hand.go(at(of(to)));
+      await hand.up();
+      lined.push(await isLined());
+    }
+    const on = await isOn();
+    await settled();
+    const is = await filed();
+    const made = newIn(was, is);
+    await twice(
+      await hand.js((one) => {
+        const path = document.querySelector(
+          `.react-flow__edge[data-id="${ one }"] path`,
+        );
+        const { x, y } = path
+          .getPointAtLength(path.getTotalLength() / 2)
+          .matrixTransform(path.getScreenCTM());
+
+        return [ x, y ];
+      }, made[ 0 ]),
+    );
+    const isOpen = await isLined();
+    await say('said on it');
+    await settled();
+    const then = await filed();
+    check(
+      `three of the ${ tool } in a row, no line opened and the tool still on; a double press on one opens its words and draws nothing`,
+      made.length === 3 &&
+        !lined.includes(true) &&
+        on === tool &&
+        isOpen &&
+        newIn(is, then).length === 0 &&
+        // the one that lies on top there, maybe an older one
+        Object.keys(then).filter((one) => then[ one ].text !== is[ one ].text)
+          .length === 1,
+      { isOpen, lined, made, more: newIn(is, then), on },
+    );
+  }
+
+  const was = await filed();
+  await tap('r');
+  await twice([ 120, 760 ]);
+  const { parts } = await settled();
+  const one = newIn(was, await filed());
+  check(
+    'a double press on the bare desk makes one box, not two',
+    one.length === 1 && !(await isLined()),
+    one,
+  );
+  const [ x, y, w, h ] = parts[ one[ 0 ] ];
+  await rest(500);
+  await hand.down([ x + w / 2, y + h / 2 ]);
+  await hand.up();
+  const told = await says();
+  await settled();
+  check(
+    'one press on a box draws nothing over it, and says how to',
+    newIn(was, await filed()).length === 1 && told.includes('drag to draw'),
+    told,
+  );
+  await tap('t');
+  await hand.down([ x + w / 2, y + h / 2 ]);
+  await hand.up();
+  await rest(150);
+  await say('by the text tool');
+  await settled();
+  const now = await filed();
+  check(
+    'the text tool pressed on a box writes in that box',
+    now[ one[ 0 ] ].text === 'by the text tool' && newIn(was, now).length === 1,
+    now[ one[ 0 ] ],
   );
 };
 
@@ -360,11 +511,9 @@ const strays = async () => {
   });
   await rest(400);
   await hand.up();
-  await say('along');
   await settled();
-  const along = Object.values(await filed()).find(
-    ({ text }) => text === 'along',
-  );
+  const [ drawnAlong ] = newIn(was, await filed());
+  const along = (await filed())[ drawnAlong ];
   check(
     'an agent moves the section he draws in: the shape is still in it',
     went.is === 'saved' && along?.in === id('the shop'),
@@ -414,6 +563,17 @@ const held = async () => {
   };
   await open();
   await tap('r');
+  const before = await filed();
+  await holdEnter();
+  await settled();
+  const inRow = [ await line(), newIn(before, await filed()).length ];
+  await tap('Escape');
+  check(
+    'Enter held with the box on puts one box there, and opens no line',
+    inRow.join() === ',1',
+    inRow,
+  );
+  await tap('t');
   await holdEnter();
   const placed = await line();
   await holdEnter();
@@ -705,7 +865,7 @@ const looks = async () => {
 };
 
 try {
-  await { first, held, looks, over, strays }[ part ]();
+  await { first, held, looks, over, row, strays }[ part ]();
 } finally {
   await room.close();
 }

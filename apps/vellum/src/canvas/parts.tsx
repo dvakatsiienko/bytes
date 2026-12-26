@@ -71,6 +71,8 @@ const Words = (props: WordsProps) => {
         props.className,
       ) }
       style = {{
+        // with no words yet a section still has the strip he holds it by, and presses twice for a title
+        minHeight:       (line * size) / own,
         WebkitLineClamp: isSelected ? 'none' : lines,
         ...(size === LETTERS && own === LETTERS
           ? {}

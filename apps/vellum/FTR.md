@@ -507,10 +507,13 @@
   - makes: one edit by dima a shape, pinned where he drew it in the drawing's file
   - given a drawing open, an empty one too, with a mouse or by keys
   - when he takes a tool from the bar below, or by the letter under it, `r` box, `o` circle, `s` section, `t` text, and drags on the drawing
-  - then the shape follows the mouse on the grid of 4 px, stands as he let go of it in the section he began in, the view stands still, the tool goes back to `v` select, and a line in the shape waits for its words; a press alone makes one of the usual size, `⏎` one in the section he is at while it has room, else in the middle of what he sees, on nothing else
-  - and once he leaves the line, by `esc`, `⌘⏎` or a press elsewhere, the shape and its words are one edit; by a key it is picked then. a text with no words was never there, the others may be empty; the `⏎` that opened it writes nothing into it, however long he holds it
+  - then the shape follows the mouse on the grid of 4 px, stands as he let go of it in the section he began in, picked, the view stands still, and the tool stays on for the next one, till `v` or `esc` puts it down; a press alone on the bare desk makes one of the usual size, `⏎` one in the section he is at while it has room, else in the middle of what he sees, on nothing else
+  - and no line opens by itself: a double press on a part writes in it, with a tool on too, which is put down then, and draws nothing; one press alone on a part draws nothing either, and a line says so
+  - and a text has its line at once, and the tool goes back to `v` select: once he leaves it, by `esc`, `⌘⏎` or a press elsewhere, the text and its words are one edit, and it is picked by a key; with no words it was never there; the `⏎` that opened it writes nothing into it, however long he holds it. pressed on a part that has words, the text tool writes in that one
+  - and the words of a new shape or arrow half typed on an older page, where a line opened by itself, are in their line again
+  - decision: he draws several in a row, and words are a double press (dima, 2026-12-26)
   - and beside an open level an outline shows the place it will take; a closed level takes nothing, and a line says so
-  - and a section drawn round parts takes in all that lie whole in it as he lets go, at the place where he sees them, with their arrows and comments; a line says how many, and they stay in sight while he types its title. one that is partly in it stays out, what another section holds comes with that section alone, and one that an agent took elsewhere meanwhile stays there; it is one edit, one `⌘Z` takes back both. a section an agent adds takes nothing by itself
+  - and a section drawn round parts takes in all that lie whole in it as he lets go, at the place where he sees them, with their arrows and comments; a line says how many. one that is partly in it stays out, what another section holds comes with that section alone, and one that an agent took elsewhere meanwhile stays there; it is one edit, one `⌘Z` takes back both. a section an agent adds takes nothing by itself
   - and `esc` drops the shape under his mouse, then the tool; a window that loses the focus drops it too, and a wheel, a pinch, another letter or a press on a comment's mark makes no part
   - and `⌘Z` takes the whole shape back; with the server away it stands there marked «not saved yet», and nobody can take it in hand before it is saved
   - and in a narrow window «draw» opens the tools; a finger draws nothing
@@ -522,10 +525,10 @@
   - makes: one edit by dima an arrow, one-way, with the words he gave it; where it touches a part is the layout's, as for an agent's, but for an end he put near an outline
   - given a drawing with two parts, with a mouse or by keys
   - when he takes the arrow from the bar below, or by `a`, and drags from one part to another; or presses one, then the other; or by keys presses `a` on the picked part, walks to another and presses `⏎`
-  - then both parts have a ring and the arrow runs between them, the tool goes back to `v` select, and a line on the arrow waits for its words, which it may do without; once he leaves the line the arrow and its words are one edit, and one `⌘Z` takes both back
+  - then both parts have a ring and the arrow runs between them, no line opens for its words, and the tool stays on for the next one, till `v` or `esc`; a double press on the arrow writes on it, with the tool on too; one `⌘Z` takes the arrow back. drawn by the mouse it is picked; by keys he stays on the part he came to, and `⏎` begins the next one there
   - and it ends on a closed level as on one part; in the room of a section on the section, but from a part in it on its title or its edge alone; up to 8 px beside a part is still that part
   - and let go over the desk, over its own part or begun on the desk it is gone, and a line says why; `esc` drops the arrow under his mouse, then the tool
-  - and words he typed on it stay through a reload; when a part it joins is deleted meanwhile he is asked, and can put them into a text
+  - and words he types on it stay through a reload; when a part it joins is deleted meanwhile he is asked, and can put them into a text
 - ✅ he puts an end of an arrow where he wants it
   - makes: one edit by dima, with the part and the place on it: a side and how far along it, or its middle
   - given an arrow is picked, with a round grip at each end
@@ -555,10 +558,10 @@
 - ✅ he types words in a part
   - makes: one edit by dima a line he leaves with other words, the part as large as they need
   - given a drawing open
-  - when he double-clicks a box, a circle, a text, a section's title or an arrow, or presses `⏎` on a picked box, circle, text or arrow, `⌥⏎` on a section or a level
+  - when he double-clicks a box, a circle, a text, an arrow or a section's title, or the strip at its top where one would stand, or presses `⏎` on a picked box, circle, text or arrow, `⌥⏎` on a section or a level
   - then a line with its words opens in its place and look, never smaller than 12 px on the screen: `⏎` is a new line, `esc`, `⌘⏎` and a press elsewhere keep the words, and nothing he did not change is written
   - and the part grows with them where it stands, no word is cut, and one `⌘Z` brings the words and the size back; a text he empties goes, and a line says so
-  - and the words are kept from the first key: after a reload or in the next window they are in the line again, a new shape round them too; one window at a time writes in a part
+  - and the words are kept from the first key: after a reload or in the next window they are in the line again, a new text too; one window at a time writes in a part
   - and when an agent moves the part the line goes along; when it changed the words he sees them and says which stay; when the part is gone his words go into a new one, if he likes; when the section of a new shape is gone the shape lands on the desk where he sees it
   - given his words left the line while the server was away, or in the same second as an agent's edit of that part
   - then they never go over words he did not see, and none are lost: refused, they stand in their line again as soon as he writes nowhere else, he is asked the same as above, and what was refused for another reason says why, with «try again»; until then a line over the drawing says that they are kept

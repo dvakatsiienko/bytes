@@ -75,9 +75,11 @@ const until = async (isSo) => {
 const draw = async (key, from, to, words) => {
   await tap(key);
   await hand.drag(from, to);
-  await hand.type(words);
-  await tap('Escape');
-  await settled();
+  if (key === 't') {
+    await hand.type(words);
+    await tap('Escape');
+    await settled();
+  } else await room.sayOnNew(words);
 };
 
 try {
@@ -88,6 +90,9 @@ try {
   // the list takes the right of the window
   await draw('r', [ 200, 600 ], [ 360, 680 ], 'a list');
   await draw('o', [ 450, 600 ], [ 610, 700 ], 'a mistake');
+  // the words, then the circle
+  await tap('z', COMMAND);
+  await settled();
   await tap('z', COMMAND);
   await settled();
   await draw('t', [ 700, 640 ], [ 860, 680 ], 'a thought');

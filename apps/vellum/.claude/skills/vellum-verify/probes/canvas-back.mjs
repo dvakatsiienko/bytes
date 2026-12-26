@@ -126,9 +126,9 @@ try {
   );
 
   await build('the one after');
-  await tap('r');
+  await tap('t');
   await hand.down([ 60, 700 ]);
-  await hand.go([ 200, 790 ]);
+  await hand.go([ 200, 740 ]);
   const isSaid = await until(saysNew, 14);
   await rest(4500);
   const whileDrawn = await isOld();

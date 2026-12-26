@@ -257,27 +257,34 @@ const meanwhile = async () => {
 const lost = async () => {
   const box = id('where you are now');
   await open();
-  await tap('o');
-  await hand.drag([ 1000, 600 ], [ 1160, 700 ]);
+  // only a text opens its line by itself now; a circle half typed on an older page is still his
+  await tap('t');
+  await hand.drag([ 1000, 600 ], [ 1160, 640 ]);
   await type('half a w');
   const was = await line();
+  await rest(200);
+  await room.asOldDraft({ kind: 'circle' });
   await open();
   const back = await until(line, (is) => is !== null);
   check(
     'a reload with a new shape half typed: the shape and its words are back in the line, with no edit yet',
     back?.text === 'half a w' &&
       back.isFocus &&
-      near(back.rect, was.rect, 3) &&
+      near(back.rect.slice(0, 2), was.rect.slice(0, 2), 3) &&
       hisEdits() === 0,
     { back, was },
   );
   await type('ord');
   await tap('Escape');
   await settled();
-  const made = Object.values(await filed()).filter(
-    ({ text }) => text === 'half a word',
+  const made = Object.entries(await filed()).filter(
+    ([ , { text }]) => text === 'half a word',
   );
-  check('and it is one shape once he leaves the line', made.length === 1, made);
+  check(
+    'and it is one circle once he leaves the line',
+    made.length === 1 && made[ 0 ][ 0 ].startsWith('c'),
+    made,
+  );
 
   // the part goes while no page is open
   const cart = id('the cart');
@@ -325,8 +332,8 @@ const lost = async () => {
     }),
     box,
   );
-  await tap('r');
-  await hand.drag([ 1000, 400 ], [ 1120, 460 ]);
+  await tap('t');
+  await hand.drag([ 1000, 400 ], [ 1120, 440 ]);
   await type('while it is away');
   await tap('Escape');
   await rest(400);
@@ -524,8 +531,8 @@ const refused = async () => {
   await late(async () => {
     const { parts } = await open();
     const at = [ parts[ shop ][ 0 ] + 12, parts[ shop ][ 1 ] + parts[ shop ][ 3 ] - 12 ];
-    await tap('r');
-    await hand.drag(at, [ at[ 0 ] + 140, at[ 1 ] + 80 ]);
+    await tap('t');
+    await hand.drag(at, [ at[ 0 ] + 140, at[ 1 ] + 40 ]);
     await type('homeless');
     await tap('Escape');
   }, [{ does: 'delete', part: shop }]);
