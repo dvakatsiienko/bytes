@@ -3,7 +3,7 @@
  * large section; a bundle closed over the arrow he picked; the line that says «deleted»; a step back behind an edit that is refused;
  * ⌥ let go of first; a server from before his steps; a new build while an edit is on its way. In its own temp folder. Exit 1 on a miss.
  */
-import { holdOf, middle, near, openHandRoom } from './hand-room.mjs';
+import { holdOf, middle, near, openHandRoom, same } from './hand-room.mjs';
 
 const port = Number(process.argv[ 2 ]);
 if (!port) {
@@ -224,14 +224,64 @@ try {
   }
 
   {
+    // he does something else before he presses it: it brings back that part alone
+    now = await open(`/${ third }`);
+    await tap('Backspace');
+    await settled();
+    const place = (await filed())[ circle ].at.join();
+    await drag(circle, [ 24, 0 ]);
+    await settled();
+    const moved = (await filed())[ circle ].at.join();
+    const isLeft = (await says()) !== '';
+    if (!isLeft) {
+      await tap('z', COMMAND);
+      await settled();
+      await tap('z', COMMAND);
+      await settled();
+    }
+    check(
+      'a part he takes in hand ends the line, so its undo never means another edit',
+      place !== moved && !isLeft && third in (await filed()),
+      { isLeft, moved, place },
+    );
+  }
+
+  {
+    const was = await filed();
+    await open(`/${ third }`);
+    await tap('Backspace');
+    await settled();
+    const gone = await filed();
+    const at = await hand.js(() => {
+      const { height, width, x, y } = document
+        .querySelector('.drawing > output button')
+        .getBoundingClientRect();
+
+      return [ x + width / 2, y + height / 2 ];
+    });
+    await hand.down(at);
+    await hand.up();
+    await settled();
+    const back = await filed();
+    check(
+      'a press on the undo of «deleted» brings it back with its arrows, and the line goes',
+      !(third in gone) &&
+        same(was, back, []).length === 0 &&
+        (await says()) === '',
+      await says(),
+      same(was, back, []),
+    );
+  }
+
+  {
     await open(`/${ third }`);
     await tap('Backspace');
     const said = await says();
     await tap('z', COMMAND);
     await settled();
     check(
-      'a delete taken back: the line that said «⌘Z brings it back» is gone',
-      said.includes('⌘Z brings it back') &&
+      'a delete taken back by ⌘Z: the line that said «deleted» is gone',
+      said.includes('deleted') &&
         (await says()) === '' &&
         third in (await filed()),
       said,

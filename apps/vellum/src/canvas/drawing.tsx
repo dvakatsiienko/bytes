@@ -67,6 +67,7 @@ import {
 } from '@/canvas/place.ts';
 import { KEYS_OF } from '@/canvas/press.ts';
 import type { Press } from '@/canvas/press.ts';
+import { SaidNote } from '@/canvas/said-note.tsx';
 import {
   NO_PANEL,
   NOT_SAVED,
@@ -74,7 +75,6 @@ import {
   PART_NOT_SAVED,
   saysDrag,
   saysDrawn,
-  saysGone,
   saysPut,
   SEVERAL,
   STOPS,
@@ -713,15 +713,16 @@ export const Drawing = (props: DrawingProps) => {
         says: `${ arrows } arrows run as one here: open the part they lead into to delete one`,
       });
     if (openIds) setStill({ hold: holdWithout(file, open, id, seen), openIds });
-    editDrawing(name, { does: 'delete', part: id, was });
+    const edit = editDrawing(name, { does: 'delete', part: id, was });
     if (isUnder(canvasPath(name))) pick(undefined);
-    setNote({ says: saysGone(file, id) });
+    setNote({ onUndo: () => step('undo', edit), says: 'deleted' });
   };
-  const step = (does: 'redo' | 'undo') => {
-    // «⌘Z brings it back» is over once it does
+  const step = (does: 'redo' | 'undo', edit?: string) => {
+    // «deleted» is over once it is back
     setNote(undefined);
     steppedRef.current = selected;
-    editDrawing(name, { does });
+    editDrawing(name, { does, ...(edit !== undefined && { edit }) });
+    if (edit !== undefined) deskRef.current?.focus({ preventScroll: true });
   };
   /** the part that was picked as he took a step back */
   const steppedRef = useRef<string>(undefined);
@@ -1127,11 +1128,7 @@ export const Drawing = (props: DrawingProps) => {
           </span>
         </p>
       ) : null }
-      { says === undefined ? null : (
-        <output className = 'slab absolute bottom-20 left-1/2 z-20 w-max max-w-[calc(100%-1.5rem)] -translate-x-1/2 rounded-xl px-3.5 py-2.5 text-sm wrap-anywhere'>
-          { says }
-        </output>
-      ) }
+      { says === undefined ? null : <SaidNote note = { note } says = { says } /> }
       <p aria-live = 'polite' className = 'sr-only'>
         { awake
           ? `${ awake.title } is awake, Esc lets it go`

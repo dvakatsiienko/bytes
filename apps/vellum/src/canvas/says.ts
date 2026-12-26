@@ -1,5 +1,4 @@
 import {
-  goneWith,
   groundsIn,
   layersIn,
   MOST_PARTS,
@@ -34,17 +33,11 @@ const fullIn = (
     : `${ titleOf(file, level) } holds ${ others + 1 } parts now, and one look takes in ${ MOST_PARTS }`;
 };
 
-/** how many went into the section he drew round them; else what a shape alone may fill */
+/** what a shape alone may fill; one round parts only takes in what was there */
 export const saysDrawn = (
   file: Parts,
   shape: { in: string | undefined; takes: readonly string[] },
-) => {
-  const { length } = shape.takes;
-
-  return length === 0
-    ? fullIn(file, shape)
-    : `${ length } ${ length === 1 ? 'part' : 'parts' } went into it`;
-};
+) => (shape.takes.length === 0 ? fullIn(file, shape) : undefined);
 
 /** why a part he let go of went no further, or what is under it there: one that is covered whole looks as if it were deleted */
 export const saysPut = (
@@ -163,15 +156,3 @@ export const SEVERAL =
 export const NOTHING_INSIDE = 'nothing inside';
 export const NO_PANEL =
   'what you can set on it shows once it is in sight, with room beside it';
-/** what went with a part he deleted, and the way back */
-export const saysGone = (file: Parts, id: string) => {
-  const gone = [ ...goneWith(new Map(file), id) ].filter((one) => one !== id);
-  const arrows = gone.filter((one) => kindOf(one) === 'arrow').length;
-  const parts = gone.length - arrows;
-  const more = [
-    ...(parts > 0 ? [ `${ parts } ${ parts === 1 ? 'part' : 'parts' } in it` ] : []),
-    ...(arrows > 0 ? [ `${ arrows } ${ arrows === 1 ? 'arrow' : 'arrows' }` ] : []),
-  ].join(' and ');
-
-  return `deleted: ${ firstLine(file.get(id)?.text || id) }${ more && `, with ${ more }` }. ⌘Z brings it back`;
-};

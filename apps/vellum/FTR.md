@@ -516,7 +516,7 @@
   - decision: he draws several in a row, and words are a double press (dima, 2026-12-26)
   - decision: his mouse knows no grid; what an agent adds keeps its 4 px, and his keys go by it (dima, 2026-12-26)
   - and beside an open level an outline shows the place it will take; a closed level takes nothing, and a line says so
-  - and a section drawn round parts takes in all that lie whole in it as he lets go, at the place where he sees them, with their arrows and comments; a line says how many. one that is partly in it stays out, what another section holds comes with that section alone, and one that an agent took elsewhere meanwhile stays there; it is one edit, one `⌘Z` takes back both. a section an agent adds takes nothing by itself
+  - and a section drawn round parts takes in all that lie whole in it as he lets go, at the place where he sees them, with their arrows and comments, and no line says so. one that is partly in it stays out, what another section holds comes with that section alone, and one that an agent took elsewhere meanwhile stays there; it is one edit, one `⌘Z` takes back both. a section an agent adds takes nothing by itself
   - and `esc` drops the shape under his mouse, then the tool; a window that loses the focus drops it too, and a wheel, a pinch, another letter or a press on a comment's mark makes no part
   - and `⌘Z` takes the whole shape back; with the server away it stands there marked «not saved yet», and nobody can take it in hand before it is saved
   - and in a narrow window «draw» opens the tools; a finger draws nothing
@@ -574,7 +574,7 @@
   - makes: one edit by dima a press
   - given a part picked, no comment open and no line being written
   - when he presses `⌫`
-  - then it goes with all that is in it and the arrows on it, a line says what went and that `⌘Z` brings it back, and a comment on it says «gone»; a part he can't see and a board that runs stay (🐞 one he panned out of the window goes; one in a closed level stays); nothing else moves by it, but an open level takes the room it made along
+  - then it goes with all that is in it and the arrows on it, a line says «deleted» for 8 s with an undo to press, which brings back that part and no other edit, and a comment on it says «gone»; a part he can't see and a board that runs stay (🐞 one he panned out of the window goes; one in a closed level stays); nothing else moves by it, but an open level takes the room it made along
   - and `⌘Z` takes back his last edit of this drawing, whichever tab he made it in, and once more the one before, until a line says nothing is left; what an agent said or did since stays; pressed after an edit that is then refused, it waits with that one and takes back no older edit; `⇧⌘Z` does each again; two buttons beside the zoom do the same, dim while there is nothing to do; in a line of words both keys are the line's own
 - ✅ a part, an arrow and a comment have their links
   - given `/canvas/<name>/<part>`, an arrow's too, or `/canvas/<name>/comment/<n>`

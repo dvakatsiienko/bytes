@@ -5,7 +5,10 @@ export const useNote = () => {
   const [ note, setNote ] = useState<Note>();
   useEffect(() => {
     if (note === undefined) return;
-    const late = setTimeout(() => setNote(undefined), NOTE_MS);
+    const late = setTimeout(
+      () => setNote(undefined),
+      note.onUndo ? UNDO_MS : NOTE_MS,
+    );
 
     return () => clearTimeout(late);
   }, [ note ]);
@@ -14,9 +17,13 @@ export const useNote = () => {
 };
 /** long enough to be read */
 const NOTE_MS = 5000;
+/** and to go there with the mouse */
+const UNDO_MS = 8000;
 
-interface Note {
+export interface Note {
   /** what it is said of: a part he picked, or the comment that is open; none for one that is gone */
-  of?:  string;
-  says: string;
+  of?:     string;
+  /** it took something away, and this brings it back */
+  onUndo?: () => void;
+  says:    string;
 }

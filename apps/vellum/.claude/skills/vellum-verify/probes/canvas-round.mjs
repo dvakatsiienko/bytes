@@ -146,11 +146,11 @@ const round = async (ids) => {
     const [ made, ...more ] = newIn(was, is);
     shoot(`round-${ isOpen }-there`);
     check(
-      `${ isOpen ? 'beside an open level' : 'a section round two boxes' }: both are in it, the third is not, a line says how many, one edit, and nothing on the screen moved`,
+      `${ isOpen ? 'beside an open level' : 'a section round two boxes' }: both are in it, the third is not, no line says so, one edit, and nothing on the screen moved`,
       more.length === 0 &&
         inOf(is, made).join() === [ one, two ].toSorted().join() &&
-        said === '2 parts went into it' &&
-        stillSaid === said &&
+        said === '' &&
+        stillSaid === '' &&
         hisEdits() === count + 1 &&
         after.view === now.view &&
         Object.keys(now.parts).every((id) =>
@@ -259,9 +259,7 @@ const round = async (ids) => {
   const [ outer ] = newIn(is, last);
   check(
     'a section round a section takes it with all that is in it, as one part',
-    said === '1 part went into it' &&
-      inOf(last, outer).join() === made &&
-      last[ one ].in === made,
+    said === '' && inOf(last, outer).join() === made && last[ one ].in === made,
     said,
     inOf(last, outer),
     last[ one ],

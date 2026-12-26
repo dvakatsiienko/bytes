@@ -710,10 +710,9 @@ try {
     const without = await filed();
     const lost = (await call('/map')).comments[ 0 ];
     check(
-      '⌫ deletes the picked part with its arrow, says what went and how it comes back, and nothing is picked',
+      '⌫ deletes the picked part with its arrow, says «deleted» with an undo, and nothing is picked',
       !(ids.circle in without) &&
-        said.includes('deleted: it goes well, with 1 arrow') &&
-        said.includes('⌘Z') &&
+        said.replaceAll(/\s+/gu, ' ').trim() === 'deleted undo' &&
         gone.path === '' &&
         lost.place.is !== 'here',
       said,

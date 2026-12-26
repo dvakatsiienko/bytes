@@ -152,7 +152,8 @@ type HisWork =
       set:  EndSet | Wear;
     }
   | { does: 'resize'; part: string; side: Side; size: [number, number] }
-  | { does: 'redo' | 'undo' };
+  /** `edit`: that one, else his last */
+  | { does: 'redo' | 'undo'; edit?: string };
 
 /** he has this part in his hand, or has it no more; false when another page of his does. A server that is away hears the next one */
 export const signHold = (name: string, body: HoldBody) =>
