@@ -1,4 +1,4 @@
-import { useEffect, useEffectEvent, useState } from 'react';
+import { useEffect, useEffectEvent, useLayoutEffect, useState } from 'react';
 import { BuildBadge } from '@ui/kit/components/build-badge';
 import { ArrowLeftIcon } from 'lucide-react';
 
@@ -118,7 +118,12 @@ const Job = (props: JobProps) => {
     else if (firstComment !== undefined)
       leadOn(commentPath(job.name, firstComment));
   });
-  useEffect(() => arrive(), []);
+  // before anything is drawn: the boards begin at the place it leads to
+  const [ isArrived, setIsArrived ] = useState(target.kind !== 'overview');
+  useLayoutEffect(() => {
+    arrive();
+    setIsArrived(true);
+  }, []);
 
   // a board made of a template tells only once it is drawn whether an element is there
   const [ drawn, setDrawn ] = useState<ReadonlyMap<number, boolean>>(new Map());
@@ -147,40 +152,44 @@ const Job = (props: JobProps) => {
           </p>
         ) : null }
         <Section name = 'surface'>
-          <Surface
-            boardFiles = { job.boardFiles }
-            boards = { job.boards }
-            comments = { shownComments(job.comments, openComment, withResolved) }
-            framed = { framed }
-            isPointing = { pointer.isPointing }
-            job = { job.name }
-            openComment = { openComment }
-            place = { place }
-            title = { job.title }
-            line = {
-              spot && {
-                ...spot,
-                node: (
-                  <NewLine
-                    key = { spot.id }
-                    id = { spot.id }
-                    job = { job.name }
-                    to = {{ address: spot.address, board: spot.board }}
-                    write = { write }
-                    onClose = { () => pointer.leave(spot.id) }
-                  />
-                ),
+          { isArrived ? (
+            <Surface
+              boardFiles = { job.boardFiles }
+              boards = { job.boards }
+              comments = { shownComments(job.comments, openComment, withResolved) }
+              framed = { framed }
+              isPointing = { pointer.isPointing }
+              job = { job.name }
+              openComment = { openComment }
+              place = { place }
+              title = { job.title }
+              line = {
+                spot && {
+                  ...spot,
+                  node: (
+                    <NewLine
+                      key = { spot.id }
+                      id = { spot.id }
+                      job = { job.name }
+                      to = {{ address: spot.address, board: spot.board }}
+                      write = { write }
+                      onClose = { () => pointer.leave(spot.id) }
+                    />
+                  ),
+                }
               }
-            }
-            pin = {
-              ask && !ask.isMoved ? { board: ask.board, id: ask.id } : undefined
-            }
-            onDrawn = { (some) =>
-              setDrawn((before) => new Map([ ...before, ...some ]))
-            }
-            onPress = { leaveLine }
-            onSpot = { pointer.point }
-          />
+              pin = {
+                ask && !ask.isMoved
+                  ? { board: ask.board, id: ask.id }
+                  : undefined
+              }
+              onDrawn = { (some) =>
+                setDrawn((before) => new Map([ ...before, ...some ]))
+              }
+              onPress = { leaveLine }
+              onSpot = { pointer.point }
+            />
+          ) : null }
         </Section>
         <div className = 'absolute top-3 left-3 z-10 flex max-w-[calc(100%-1.5rem)] flex-col items-start gap-2 @3xl:max-w-[calc(100%-29rem)]'>
           { before ? (

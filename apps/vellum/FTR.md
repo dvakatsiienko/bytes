@@ -22,6 +22,11 @@
   - and the ring follows its pin when the board's own layout moves: late fonts, a panel opened in a live board, a scroll
   - decision: the ring is drawn by the app over the board, never injected into the comp — the board stays the comp
   - decision: the link is a path (`/speak/ask/2`, `/speak/board/<name>`), the job in its first segment — an ask is a place (bytes AGENTS.md, url shape); moves are client-side, so the boards never reload (dima, 2026-10-02)
+- ✅ a refresh opens in place
+  - given an ask, a comment, a board or all of them open, at the view vellum chose or one he panned and zoomed to
+  - when dima refreshes the page
+  - then the first frame drawn stands where he was, and nothing slides; a window of another size, or a link he opens anew, shows what the link shows
+  - and a job's bare link begins at its first open ask, never at all the boards
 - ✅ an ask whose spot is gone says so
   - given an ask whose pin is gone from its board
   - when vellum loads

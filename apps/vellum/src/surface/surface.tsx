@@ -1,5 +1,12 @@
-import type { PointerEvent, ReactNode } from 'react';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import type { CSSProperties, PointerEvent, ReactNode } from 'react';
+import {
+  useEffect,
+  useEffectEvent,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 import type { ReactZoomPanPinchContentRef } from 'react-zoom-pan-pinch';
 import {
   MiniMap,
@@ -22,6 +29,7 @@ import {
 } from '@/geometry';
 import type { Reframe } from '@/nav';
 import { isInPlace, REFRAME_EVENT } from '@/nav';
+import { keepView, takeView } from '@/surface/kept-view.ts';
 
 /**
  * Every board it is given on one pan / zoom surface, placed where the canvas
@@ -32,6 +40,9 @@ export const Surface = (props: SurfaceProps) => {
   const zoomRef = useRef<ReactZoomPanPinchContentRef>(null);
   const contentRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<HTMLDivElement>(null);
+  const deskRef = useRef<HTMLDivElement>(null);
+  /** worked out before anything is drawn, so the boards never slide into place */
+  const [ first, setFirst ] = useState<View>();
   const mapPressRef = useRef<MapPress | null>(null);
   const [ liveBoard, setLiveBoard ] = useState<string | null>(null);
   // the zoom in steps of a fifth: enough to say which bubbles touch, and no render for every wheel event
@@ -60,14 +71,19 @@ export const Surface = (props: SurfaceProps) => {
       { h: box.h, w: box.w, x: x + box.x, y: y + box.y },
       { h: board.h, w: board.w, x, y },
       view,
-      size ?? { h: wrapper.clientHeight, w: wrapper.clientWidth },
+      size ?? sizeOf(wrapper),
       coverOf(mapRef.current?.closest('.loupe-map'), wrapper),
     );
   };
+  /** where the view is on its way to, or stands since; none once his hand is on it */
+  const goalRef = useRef<View>(undefined);
+  const goTo = (view: View, ms: number) => {
+    goalRef.current = view;
+    zoomRef.current?.setTransform(view.x, view.y, view.scale, ms, 'easeOut');
+  };
   const frameTarget = (box: Rect, view: View | undefined, ms: number) => {
     const next = viewOf(box, view);
-    if (next)
-      zoomRef.current?.setTransform(next.x, next.y, next.scale, ms, 'easeOut');
+    if (next) goTo(next, ms);
 
     return next ?? view;
   };
@@ -120,26 +136,31 @@ export const Surface = (props: SurfaceProps) => {
   /** his own hand on the view ends all that would still move it */
   const letGo = () => {
     isByHandRef.current = true;
+    goalRef.current = undefined;
     wantedRef.current = undefined;
     clearTimeout(boardFirstRef.current);
   };
 
+  /** the view of the board the path opened, or of them all */
+  const framedIn = (size: Size) => {
+    const board = props.boards.find(({ name }) => name === props.framed);
+
+    return frameRect(
+      board
+        ? {
+            h: board.h,
+            w: board.w,
+            x: board.x - bounds.x,
+            y: board.y - bounds.y,
+          }
+        : { ...bounds, x: 0, y: 0 },
+      size,
+    );
+  };
   // frames on a new target only: an answer refetches the job, and the view must not jump for it
   const frameNow = (ms = glideMs()) => {
-    const zoom = zoomRef.current;
-    const wrapper = zoom?.instance.wrapperComponent;
-    if (!(zoom && wrapper)) return;
-    const board = props.boards.find(
-      (candidate) => candidate.name === props.framed,
-    );
-    const rect: Rect = board
-      ? { h: board.h, w: board.w, x: board.x - bounds.x, y: board.y - bounds.y }
-      : { ...bounds, x: 0, y: 0 };
-    const view = frameRect(rect, {
-      h: wrapper.clientHeight,
-      w: wrapper.clientWidth,
-    });
-    zoom.setTransform(view.x, view.y, view.scale, ms, 'easeOut');
+    const wrapper = zoomRef.current?.instance.wrapperComponent;
+    if (wrapper) goTo(framedIn(sizeOf(wrapper)), ms);
   };
   const revealBoard = (name: string) => {
     const zoom = zoomRef.current;
@@ -151,10 +172,9 @@ export const Surface = (props: SurfaceProps) => {
     const view = revealRect(
       { h: board.h, w: board.w, x: board.x - bounds.x, y: board.y - bounds.y },
       { scale, x: positionX, y: positionY },
-      { h: wrapper.clientHeight, w: wrapper.clientWidth },
+      sizeOf(wrapper),
     );
-    if (view)
-      zoom.setTransform(view.x, view.y, view.scale, glideMs(), 'easeOut');
+    if (view) goTo(view, glideMs());
   };
 
   // the spot is read at the press: a hand that shakes moves the view, and the map refits to it under the pointer
@@ -184,12 +204,13 @@ export const Surface = (props: SurfaceProps) => {
     );
     if (moved > CLICK_SLOP) return;
     const { scale } = zoom.instance.state;
-    zoom.setTransform(
-      wrapper.clientWidth / 2 - press.x * scale,
-      wrapper.clientHeight / 2 - press.y * scale,
-      scale,
+    goTo(
+      {
+        scale,
+        x: wrapper.clientWidth / 2 - press.x * scale,
+        y: wrapper.clientHeight / 2 - press.y * scale,
+      },
       glideMs(),
-      'easeOut',
     );
   };
   /** the window has another size: what is open stays in sight */
@@ -203,6 +224,43 @@ export const Surface = (props: SurfaceProps) => {
   };
   const viewRef = useRef({ letGo, refit, showPlace });
   viewRef.current = { letGo, refit, showPlace };
+  const start = useEffectEvent(() => {
+    if (!deskRef.current) return;
+    const size = sizeOf(deskRef.current);
+    const kept = takeView(props.job, bounds, size);
+    const view = kept?.view ?? framedIn(size);
+    goalRef.current = view;
+    isByHandRef.current = kept?.isByHand === true;
+    // its board tells where the element is once it runs; back where he was it is in sight, and nothing moves
+    if (target && !isByHandRef.current)
+      wantedRef.current = {
+        from:    kept?.view,
+        isShown: false,
+        key:     target,
+        until:   performance.now() + WANTED_MS,
+      };
+    setZoomStep(stepOf(view));
+    setFirst(view);
+  });
+  useLayoutEffect(() => start(), []);
+  const keepNow = useEffectEvent(() => {
+    const wrapper = zoomRef.current?.instance.wrapperComponent;
+    const view = goalRef.current ?? viewNow();
+    if (wrapper && view)
+      keepView({
+        corner:   { x: bounds.x, y: bounds.y },
+        isByHand: isByHandRef.current,
+        job:      props.job,
+        size:     sizeOf(wrapper),
+        view,
+      });
+  });
+  useEffect(() => {
+    const handleLeave = () => keepNow();
+    window.addEventListener('pagehide', handleLeave);
+
+    return () => window.removeEventListener('pagehide', handleLeave);
+  }, []);
   const isPlacedRef = useRef(false);
   useEffect(() => {
     // the surface places itself once it stands
@@ -249,10 +307,10 @@ export const Surface = (props: SurfaceProps) => {
     // a window made smaller or larger keeps what is open in sight; the first call is the size it has
     let isFirst = true;
     let again: ReturnType<typeof setTimeout> | undefined;
-    let last: Size = { h: wrapper.clientHeight, w: wrapper.clientWidth };
+    let last = sizeOf(wrapper);
     const size = new ResizeObserver(() => {
       const before = last;
-      last = { h: wrapper.clientHeight, w: wrapper.clientWidth };
+      last = sizeOf(wrapper);
       if (!isFirst) {
         viewRef.current.refit(before);
         // a glide on its way still ends where the old size put it
@@ -342,10 +400,15 @@ export const Surface = (props: SurfaceProps) => {
     );
   });
 
+  if (!first) return <div ref = { deskRef } className = 'size-full' />;
+
   return (
     <TransformWrapper
       ref = { zoomRef }
       doubleClick = {{ disabled: true }}
+      initialPositionX = { first.x }
+      initialPositionY = { first.y }
+      initialScale = { first.scale }
       limitToBounds = { false }
       maxScale = { MAX_SCALE }
       minScale = { MIN_SCALE }
@@ -359,11 +422,11 @@ export const Surface = (props: SurfaceProps) => {
       onInit = { (ref) => {
         setWrapper(ref.instance.wrapperComponent);
         isPlacedRef.current = true;
-        viewRef.current.showPlace(undefined);
+        window.dispatchEvent(new Event(MOVED_EVENT));
       } }
       onTransform = { (_ref, state) => {
         contentRef.current?.style.setProperty('--zoom', String(state.scale));
-        setZoomStep(Math.round(Math.log2(state.scale) * 4));
+        setZoomStep(stepOf(state));
         window.dispatchEvent(new Event(MOVED_EVENT));
       } }>
       <TransformComponent
@@ -382,7 +445,13 @@ export const Surface = (props: SurfaceProps) => {
         <div
           ref = { contentRef }
           className = 'relative'
-          style = {{ height: bounds.h, width: bounds.w }}>
+          style = {
+            {
+              '--zoom': first.scale,
+              height:   bounds.h,
+              width:    bounds.w,
+            } as CSSProperties
+          }>
           { boardListJSX }
         </div>
       </TransformComponent>
@@ -409,6 +478,15 @@ export const Surface = (props: SurfaceProps) => {
     </TransformWrapper>
   );
 };
+
+const sizeOf = ({ clientHeight, clientWidth }: Element): Size => ({
+  h: clientHeight,
+  w: clientWidth,
+});
+
+/** the zoom in steps of a fifth */
+const stepOf = ({ scale }: Pick<View, 'scale'>) =>
+  Math.round(Math.log2(scale) * 4);
 
 /** the view travels fast enough to be followed and never waited for */
 const glideMs = () =>

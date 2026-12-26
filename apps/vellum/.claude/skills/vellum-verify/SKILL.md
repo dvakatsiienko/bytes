@@ -74,6 +74,8 @@ them needs a fresh `start`.
 - `$K pins 5299` — **a moved target says so**, and what goes away under him, 13 checks, about 25 s: a pin, a question, a cleared round, a board and its file, a half-written
   `asks.json`, a browser with no room. It starts and stops its own server
   - red: `server/store/job-view.ts` `threads.locked.has(thread)` → `false` → `🐞 an answer whose pin went away`; `src/http/index.ts` `response.status >= 500` → `response.status >= 504` → `🐞 a press on a half-written asks.json waits`
+- `$K still 5611` — **the view in every frame**, 4 checks, about 15 s: a refresh on an ask, where he panned to and on a comment, and a job's bare link
+  - red: `src/surface/surface.tsx` `const view = kept?.view ?? framedIn(size);` → `const view = framedIn(size);` → `🐞 a refresh on an ask`
 - `$K line 5299` — **the line from the panel to the spot**, 3 checks, about 25 s: read after every paint of a pinch, a drag, two glides and a scroll, at
   three zooms: one piece, ends on the ring, or on an arrow at the edge the spot lies behind. red: draw it in `requestAnimationFrame` on a move
 - `$K full 5941` — **a browser with no room left**, 23 checks, about 35 s: one job in two tabs, words an earlier or older page left on the disk, a disk that is slow or never answers
