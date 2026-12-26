@@ -86,11 +86,8 @@ export const NoteLine = (props: NoteLineProps) => {
       return props.isLast
         ? 'changed: the tick sends your new answer'
         : 'changed: tick it, and the new answer goes with the next send';
-    if (!props.isLast || (ask.state !== 'open' && !hasDraft)) return null;
 
-    return hasDraft
-      ? 'the last open ask: Enter saves this and sends the round'
-      : 'the last open ask: its tick sends the round';
+    return null;
   })();
 
   const placeholder = (() => {

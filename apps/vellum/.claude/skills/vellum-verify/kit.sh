@@ -706,7 +706,7 @@ case "${1:-}" in
     sleep 0.4
     hold 0.02; kept="$(sends) $(bar)"
     go '/speak/ask/5'; press Enter
-    [[ "${six}" == *'2 of 5 ready, 1 picked, not ticked'* ]] && [ "${last}" = 'send the round, on, the last open ask: its tick sends the round' ] \
+    [[ "${six}" == *'2 of 5 ready, 1 picked, not ticked'* ]] && [ "${last}" = 'send the round, on, ' ] \
       && [[ "${kept}" == '1 '*'not ticked: your words on ask-5'* ]] && [ "$(sends)" = 2 ] && sleep 0.5 && grep -q 'note: half a thought' "${log}" \
       && pass '5d the last tick: it says so first; words half typed in a second tab keep the round here, as they are, and the bar names the ask; then one block goes' \
       || fail '5d the last tick' "bar «${six}», tick «${last}», then «${kept}», sent $(sends)"
