@@ -33,7 +33,7 @@ export const shapeIn = (
   drawn: Drawn,
   file: Parts,
   open: ReadonlySet<string>,
-  { from, id, section, to }: Pen,
+  { from, id, isEven, section, to }: Pen,
 ): Shape | undefined => {
   const over =
     section === undefined ? sectionAt(drawn, '', from) : (section ?? undefined);
@@ -44,14 +44,23 @@ export const shapeIn = (
   const isSection = kindOf(id) === 'section';
   // the top view may be drawn larger than the file has it, but for a section
   const times = isSection || over !== undefined ? 1 : drawn.seen.times;
-  const [ x, y ] = ([ 'x', 'y' ] as const).map((axis, index) => {
+  const spans = ([ 'x', 'y' ] as const).map((axis, index) => {
     const start = Math.round(from[ axis ] - around[ axis ]);
     const end = to ? Math.round(to[ axis ] - around[ axis ]) : start;
-    const long = to
-      ? Math.max(Math.abs(end - start), LEAST)
-      : Math.ceil((usualOf(id)[ index ] as number) * times);
 
-    return { at: end < start ? start - long : start, long };
+    return {
+      isBack: end < start,
+      long:   to
+        ? Math.max(Math.abs(end - start), LEAST)
+        : Math.ceil((usualOf(id)[ index ] as number) * times),
+      start,
+    };
+  });
+  const longest = Math.max(...spans.map(({ long }) => long));
+  const [ x, y ] = spans.map(({ isBack, long: own, start }) => {
+    const long = isEven && to ? longest : own;
+
+    return { at: isBack ? start - long : start, long };
   }) as [Span, Span];
   const wanted = {
     at:      [ x.at, y.at ] as Pair,
@@ -258,6 +267,8 @@ export interface Pen {
   from:     Point;
   /** the one it will have */
   id:       string;
+  /** ⇧ is down: a square, or a true circle */
+  isEven?:  boolean | undefined;
   /** the section he began in, null for none; unsaid it is the one under `from` */
   section?: string | null | undefined;
   /** where his mouse is by now; none while it only shook */

@@ -1001,6 +1001,52 @@ const spot = async () => {
     );
   }
 
+  const evens = [];
+
+  for (const [ name, letter ] of TOOLS.slice(0, 3))
+    for (const [ far, down ] of [
+      [ 90, 41 ],
+      [ -33, 77 ],
+    ]) {
+      await open();
+      const was = await filed();
+      const at = [ 1001, 301 ];
+      const to = [ at[ 0 ] + far, at[ 1 ] + down ];
+      const isEven = ([ x, y, w, h ]) =>
+        w === h &&
+        Math.abs(w - Math.max(Math.abs(far), Math.abs(down))) <= 1 &&
+        near(cornersOf([ x, y, w, h ], [ far < 0, down < 0 ])[ 0 ], at, 1);
+      await tap(letter);
+      await hand.down(at);
+      await hand.go(to);
+      const free = await drawnNow();
+      // the mouse stands still
+      await hand.key('keyDown', 'Shift', 8);
+      await hand.frame();
+      const held = await drawnNow();
+      await hand.key('keyUp', 'Shift');
+      await hand.frame();
+      const freed = await drawnNow();
+      await hand.key('keyDown', 'Shift', 8);
+      await hand.mouse('mouseReleased', to, { modifiers: 8 });
+      await hand.key('keyUp', 'Shift');
+      await settled();
+      const is = await filed();
+      const size = is[ newIn(was, is)[ 0 ] ]?.size;
+      if (
+        isEven(free) ||
+        !isEven(held) ||
+        freed.join() !== free.join() ||
+        size?.[ 0 ] !== size?.[ 1 ]
+      )
+        evens.push([ name, free, held, freed, size ]);
+    }
+  check(
+    '⇧ keeps both sides equal from the moment it is pressed, and lets go of them with the key: a square, a true circle, a square section',
+    evens.length === 0,
+    evens,
+  );
+
   await open(`/${ hers }`);
   const jumps = [];
   const { parts, zoom } = await settled();

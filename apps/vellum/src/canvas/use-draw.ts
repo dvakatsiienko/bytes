@@ -6,7 +6,7 @@ import type { Highest } from '../../layout/index.ts';
 import { endAt, NEAR_PX, placeAt } from '@/canvas/draw-arrow.ts';
 import type { NewArrow } from '@/canvas/draw-arrow.ts';
 import { freeSpot, shapeIn } from '@/canvas/draw.ts';
-import type { NewShape, ShapeTool } from '@/canvas/draw.ts';
+import type { NewShape, Pen, ShapeTool } from '@/canvas/draw.ts';
 import { sectionAt } from '@/canvas/hand.ts';
 import type { Parts, Point } from '@/canvas/place.ts';
 import { useDrawArrow } from '@/canvas/use-draw-arrow.ts';
@@ -25,25 +25,26 @@ export const useDraw = (given: Given) => {
   const shapeOf = (
     kind: ShapeTool,
     from: Point,
-    to?: Point,
-    section?: string | null,
+    { isEven, section, to }: Pick<Pen, 'isEven' | 'section' | 'to'> = {},
   ) => {
     const id = nextId(new Map(file), kind, highest);
-    const shape = shapeIn(drawn, file, open, { from, id, section, to });
+    const shape = shapeIn(drawn, file, open, { from, id, isEven, section, to });
 
     return shape && { ...shape, kind };
   };
   /** it goes with the section he began it in */
   const isThere = (one: Stroke) =>
     one.in === undefined || drawn.rects.has(one.in);
-  const ofStroke = ({ corner, from, in: into, kind, to }: Stroke) => {
+  const ofStroke = ({ corner, from, in: into, isSticky, kind, to }: Stroke) => {
     const now = into === undefined ? undefined : drawn.rects.get(into);
     const at =
       now && corner
         ? { x: from.x + now.x - corner.x, y: from.y + now.y - corner.y }
         : from;
 
-    return isArrowTool(kind) ? undefined : shapeOf(kind, at, to, into ?? null);
+    return isArrowTool(kind)
+      ? undefined
+      : shapeOf(kind, at, { isEven: isSticky, section: into ?? null, to });
   };
   const shape = useMemo(
     () => (stroke?.to && isThere(stroke) ? ofStroke(stroke) : undefined),
