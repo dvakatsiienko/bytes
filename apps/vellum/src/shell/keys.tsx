@@ -169,6 +169,10 @@ const CanvasKeys = () => {
         write in the picked part; go inside a picked section, start a design
         board
       </dd>
+      <dt>
+        <Kbd>v</Kbd> <Kbd>h</Kbd>
+      </dt>
+      <dd>select, or the hand: a drag moves the view and no part</dd>
       <dt className = 'flex items-center gap-1'>
         { TOOLS.map(([ name, letter ]) => {
           return <Kbd key = { name }>{ letter }</Kbd>;

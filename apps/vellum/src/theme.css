@@ -426,6 +426,14 @@
 .drawing[data-tool] .react-flow__pane::before {
   cursor: crosshair;
 }
+.drawing[data-hand]
+  :is(.react-flow__pane, .react-flow__node, .react-flow__edge, [data-id], span),
+.drawing[data-hand] .react-flow__pane::before {
+  cursor: grab;
+}
+.drawing[data-hand]:has(.react-flow__pane.dragging) * {
+  cursor: grabbing;
+}
 .drawing[data-in-hand],
 .drawing[data-in-hand] * {
   cursor: var(--in-hand, grabbing) !important;

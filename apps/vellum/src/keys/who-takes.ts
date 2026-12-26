@@ -135,11 +135,11 @@ const shape: Taker = (press, now) => {
   return act && VIEW.has(act[ 1 ] as string) ? act : 'its own';
 };
 
-/** a tool is on: Enter draws without a mouse, Esc puts it down */
+/** a tool is on: Enter draws without a mouse, Esc puts it down, the hand too */
 const tool: Taker = ({ isAgain, key }, { tools }) => {
+  if (key === 'Escape' && (tools?.tool || tools?.isHand))
+    return [ 'tools', 'drop' ];
   if (!tools?.tool) return undefined;
-  if (key === 'Escape') return [ 'tools', 'drop' ];
-
   if (key !== 'Enter') return undefined;
 
   return isAgain ? 'its own' : [ 'tools', 'place' ];
@@ -149,6 +149,7 @@ const tool: Taker = ({ isAgain, key }, { tools }) => {
 const letters: Taker = ({ hasShift, isAgain, key }, { tools }) => {
   if (!tools || isAgain || hasShift) return undefined;
   if (key === 'v') return [ 'tools', 'drop' ];
+  if (key === 'h') return [ 'tools', 'pick', 'hand' ];
   const [ tool ] = TOOLS.find(([ , letter ]) => letter === key) ?? [];
 
   return tool && [ 'tools', 'pick', tool ];
@@ -163,6 +164,8 @@ export const TOOLS = [
   [ 'text', 't' ],
 ] as const;
 export type Tool = (typeof TOOLS)[ number ][ 0 ];
+/** or the hand, that moves the view and no part */
+export type Mode = Tool | 'hand';
 /** both join two parts: a line is an arrow with no head */
 export type ArrowTool = Extract<Tool, 'arrow' | 'line'>;
 export const isArrowTool = (tool: Tool | undefined): tool is ArrowTool =>
@@ -427,13 +430,14 @@ export interface KeyParts {
       /** back to picking parts */
       drop:      () => void;
       dropShape: () => void;
-      pick:      (tool: Tool) => void;
+      pick:      (mode: Mode) => void;
       /** a shape in the middle of what he sees; an arrow from the part he picked, then to one */
       place:     () => void;
     };
     is: {
       /** his hand draws a shape right now */
       isDrawing: boolean;
+      isHand?:   boolean;
       tool:      Tool | undefined;
     };
   };

@@ -25,7 +25,7 @@ import {
   useWriteComment,
 } from '@/comments';
 import { isMissing, isUnreachable } from '@/http';
-import type { Tool } from '@/keys';
+import type { Mode } from '@/keys';
 import { forgetDrawing, handleLinkClick, leadOn } from '@/nav';
 import type { Press } from '@/outbox';
 import {
@@ -113,10 +113,10 @@ const Desk = (props: DeskProps) => {
   const partsNow = useMemo(() => new Map(Object.entries(parts ?? {})), [ parts ]);
   /** what he writes on, where it is by now */
   const pointedNow = spot && spotNow(partsNow, spot.spot, spot.near);
-  const [ tool, setTool ] = useState<Tool>();
+  const [ tool, setTool ] = useState<Mode>();
   // one of the two is in his hand
   if (tool && pointer.isPointing) setTool(undefined);
-  const pickTool = (next: Tool | undefined) => {
+  const pickTool = (next: Mode | undefined) => {
     pointer.end();
     setTool(next);
   };

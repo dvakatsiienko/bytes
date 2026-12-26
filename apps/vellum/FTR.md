@@ -486,6 +486,7 @@
 - ✅ he looks, and the view goes where he wants it
   - given a drawing open, by mouse or by keys alone
   - then a drag on the desk, on an arrow or in the room of a section, the wheel or `⇧` with an arrow key pans, a pinch, `⌘` with the wheel, `+` and `-` zoom, `f` fits it all, each arrow and its words too, a press selects a part and the arrow keys walk from part to part, `⏎` goes into a section and `esc` out of it; an empty section or level says «nothing inside», which goes once he picks something else, and the view stands still
+  - and the hand, `h` or its button beside «select», moves the view and no part by a drag that begins anywhere, with a hand for a cursor; a press alone still picks, `v` or `esc` puts the hand down (dima, 2026-12-26)
   - and a frame round the window says that `tab` brought him there, till he presses; a press on empty room draws none
   - and `⌘A` paints no words on it; in a line it takes all the words there
   - and `?` says the keys in plain words, among them: enter writes in the picked part, goes inside a picked section or starts the picked board, esc comes back out, x closes what you opened, shift with an arrow key moves the view, the letters of the tools draw and enter puts the shape in the middle; the arrow keys are drawn as they lie on the keyboard

@@ -26,6 +26,7 @@ export const usePress = ({
   file,
   hand,
   isComing,
+  isPanning,
   isPicture,
   letBoardGo,
   open,
@@ -97,6 +98,7 @@ export const usePress = ({
       !isComing(id) &&
       !pointAt &&
       !isPicture &&
+      !isPanning &&
       // a finger pans, and ⌃ with a press is the browser's menu
       event.pointerType !== 'touch' &&
       event.button === 0 &&
@@ -241,6 +243,8 @@ interface Pressing {
   file:       Parts;
   hand:       ReturnType<typeof useHand>;
   isComing:   (id: string | undefined) => boolean;
+  /** the hand is on: a drag moves the view, wherever it begins */
+  isPanning:  boolean;
   isPicture:  boolean;
   letBoardGo: (levels?: Levels) => void;
   open:       Levels;

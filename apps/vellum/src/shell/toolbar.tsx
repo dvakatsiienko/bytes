@@ -5,6 +5,7 @@ import { cn } from 'cn';
 import {
   ArrowRightIcon,
   CircleIcon,
+  HandIcon,
   MessageSquarePlusIcon,
   MousePointer2Icon,
   ShapesIcon,
@@ -14,16 +15,16 @@ import {
   TypeIcon,
 } from 'lucide-react';
 
-import type { Tool } from '@/keys';
+import type { Mode, Tool } from '@/keys';
 import { TOOLS } from '@/keys';
 import { dropFocus } from '@/nav';
 
-/** what he draws with, a letter under each; in a narrow window one button opens it, and a finger draws nothing */
+/** what he picks, moves the view and draws with, a letter under each; in a narrow window one button opens it, and a finger draws nothing */
 export const Toolbar = (props: ToolbarProps) => {
   return (
     <div
       aria-label = 'tools'
-      className = 'slab absolute bottom-3 left-[max(17.75rem,calc(50%-11.25rem))] z-10 hidden items-center rounded-2xl p-1 @2xl:flex'
+      className = 'slab absolute bottom-3 left-[max(17.75rem,calc(50%-12.625rem))] z-10 hidden items-center rounded-2xl p-1 @2xl:flex'
       role = 'toolbar'>
       <Tools { ...props } className = 'pointer-coarse:hidden' />
       <ToolButton
@@ -54,7 +55,7 @@ export const FoldedToolbar = (props: ToolbarProps) => {
       ) : null }
       <Button
         aria-expanded = { isOpen }
-        aria-pressed = { props.tool !== undefined }
+        aria-pressed = { props.tool !== undefined && props.tool !== 'hand' }
         className = 'key h-9 rounded-xl px-3'
         variant = 'ghost'
         onClick = { (event) => {
@@ -93,6 +94,14 @@ const Tools = (props: ToolbarProps & { className?: string }) => {
         name = 'select'
         onPress = { () => onTool(undefined) }
       />
+      <ToolButton
+        className = { className }
+        icon = { HandIcon }
+        isOn = { tool === 'hand' }
+        letter = 'h'
+        name = 'hand'
+        onPress = { () => onTool('hand') }
+      />
       { toolListJSX }
     </>
   );
@@ -117,7 +126,7 @@ const ToolButton = (props: ToolButtonProps) => {
       title = { `${ name } (${ letter })` }
       variant = 'ghost'
       className = { cn(
-        'h-12 w-10 flex-col gap-0.5 rounded-xl px-0 @3xl:w-11 aria-pressed:bg-primary aria-pressed:text-primary-foreground',
+        'h-12 w-9 flex-col gap-0.5 rounded-xl px-0 @3xl:w-11 aria-pressed:bg-primary aria-pressed:text-primary-foreground',
         props.className,
       ) }
       onClick = { (event) => {
@@ -141,9 +150,9 @@ const toDrawing = (event: MouseEvent<HTMLElement>) => {
 };
 
 interface ToolbarProps {
-  onTool:  (tool: Tool | undefined) => void;
+  onTool:  (tool: Mode | undefined) => void;
   pointer: { canPoint: boolean; isPointing: boolean; toggle: () => void };
-  tool:    Tool | undefined;
+  tool:    Mode | undefined;
 }
 
 interface ToolButtonProps {

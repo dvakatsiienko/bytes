@@ -21,6 +21,7 @@ const KEYS = [
   'l',
   '.',
   'v',
+  'h',
   '⌥Enter',
   'j',
   'k',
@@ -66,6 +67,7 @@ const BARE: Row = {
   '.':          '·',
   '⌥Enter':     '·',
   v:            'tools.drop()',
+  h:            'tools.pick(hand)',
   '⇧a':         '·',
   '⇧r':         '·',
   x:            'drawing.closeOne()',
@@ -300,6 +302,18 @@ const STATES: Record<
     { ...picked('part'), tools: { isDrawing: false, tool: 'box' } },
     { Enter: 'tools.place()', Escape: 'tools.drop()' },
   ],
+  'the hand on, a part picked': [
+    {
+      ...picked('part'),
+      tools: { isDrawing: false, isHand: true, tool: undefined },
+    },
+    {
+      ...CHANGES,
+      '⌥Enter': 'drawing.reword()',
+      Enter:    'drawing.goIn()',
+      Escape:   'tools.drop()',
+    },
+  ],
   'a tool on, a question open': [
     { ...QUESTION, tools: { isDrawing: false, tool: 'box' } },
     {
@@ -377,6 +391,7 @@ describe('who has which key on a drawing', () => {
     expect(rowOf(QUESTION, { isAgain: true })).toEqual({
       ...BARE,
       a:      '·',
+      h:      '·',
       '?':    '·',
       '⌘z':   '·',
       '⇧⌘z':  '·',

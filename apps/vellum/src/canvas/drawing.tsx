@@ -108,7 +108,7 @@ import { grownBy } from '@/canvas/wear.ts';
 import { ZoomBar } from '@/canvas/zoom-bar';
 import type { Size, View } from '@/geometry';
 import { MAX_SCALE, MIN_SCALE } from '@/geometry';
-import type { Tool, Way } from '@/keys';
+import type { Mode, Way } from '@/keys';
 import { useKeys } from '@/keys';
 import { isByLink, isInPlace, isSeenBefore, isUnder, leadOn } from '@/nav';
 import { isStep, outboxNow } from '@/outbox';
@@ -120,17 +120,10 @@ import { useTheme } from '@/theme/index.ts';
  * an agent changes shows while he looks, and his place, zoom and part stay.
  */
 export const Drawing = (props: DrawingProps) => {
-  const {
-    coming,
-    drawing,
-    line,
-    name,
-    picture,
-    selected,
-    talk,
-    tool,
-    unsaved,
-  } = props;
+  const { coming, drawing, line, name, picture, selected, talk, unsaved } =
+    props;
+  const isPanning = props.tool === 'hand';
+  const tool = props.tool === 'hand' ? undefined : props.tool;
   const opened = talk?.comments.find(
     ({ number, place }) => number === talk.openComment && place.is === 'here',
   )?.spot;
@@ -578,7 +571,7 @@ export const Drawing = (props: DrawingProps) => {
     !seen.bundles.has(selected ?? '') &&
     !isComing(selected) &&
     ![ awake, picture, line, props.onPoint, tool, writing.draft ].some(Boolean);
-  const hasGrips = isAtHand && isArrow(chosen);
+  const hasGrips = isAtHand && !isPanning && isArrow(chosen);
   /** a design board has nothing to set */
   const hasPanel = isAtHand && !('board' in chosen);
   const wear = (set: Wear) => {
@@ -819,7 +812,7 @@ export const Drawing = (props: DrawingProps) => {
       pick:      (next) => props.onTool?.(next),
       place:     placeShape,
     },
-    is: { isDrawing: pen.isDrawing, tool },
+    is: { isDrawing: pen.isDrawing, isHand: isPanning, tool },
   });
 
   const { handleMouse, handlePress, handleRelease } = usePress({
@@ -830,6 +823,7 @@ export const Drawing = (props: DrawingProps) => {
     file,
     hand,
     isComing,
+    isPanning,
     isPicture: picture !== undefined,
     letBoardGo,
     open,
@@ -965,6 +959,7 @@ export const Drawing = (props: DrawingProps) => {
       aria-label = { `${ name }, a drawing` }
       className = 'drawing absolute inset-0 -outline-offset-2 outline-ring not-data-by-tab:outline-none data-by-tab:outline-2'
       data-by-tab = { isByTab ? '' : undefined }
+      data-hand = { isPanning ? '' : undefined }
       data-in-hand = { held || ends.held ? '' : undefined }
       data-picture = { isDrawn ? 'drawn' : undefined }
       data-pointing = { props.onPoint ? '' : undefined }
@@ -1055,7 +1050,7 @@ export const Drawing = (props: DrawingProps) => {
           sizeRect &&
           !line &&
           !props.onPoint &&
-          !tool &&
+          !props.tool &&
           !writing.draft ? (
             <SizeHandles rect = { sizeRect } />
           ) : null }
@@ -1177,7 +1172,7 @@ interface DrawingProps {
   name:       string;
   /** the comment pointer is on: a press means a spot, and picks nothing */
   onPoint?:   ((pointed: Pointed) => void) | undefined;
-  onTool?:    ((tool: Tool | undefined) => void) | undefined;
+  onTool?:    ((tool: Mode | undefined) => void) | undefined;
   parts:      Readonly<Record<string, CanvasPart>>;
   /** where a picture needs it: nothing but the drawing then, and it says when it is all there */
   picture?:   PictureView | undefined;
@@ -1191,7 +1186,7 @@ interface DrawingProps {
     openComment: number | undefined;
   };
   /** what he draws with; none is the hand that picks */
-  tool?:    Tool | undefined;
+  tool?:    Mode | undefined;
   /** the parts with an edit of his that is held up */
   unsaved?: ReadonlySet<string> | undefined;
 }
