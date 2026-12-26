@@ -12,6 +12,10 @@ not deployed anywhere, and it carries no `vercel.json`: it talks to this mac's d
 - a ui change is live after `bun run --filter speak admin:build` (the server reads `dist/` on every request)
 - a `server.ts` (the paths, the listening) or `admin.ts` (the api) change needs `bun run --cwd ~/frame schedule:restart x-speak-admin`
 
+## the first thing: speed
+
+📌 **the time from the press to the first sound is speak's core number** (dima, 2026-12-26: «slow read-aloud kills the entire idea of Speak App»): no change, engine or feature makes it slower, the slow tail included. `node first-audio.ts` prints it off his own reads: 283 ms median, 842 ms at the 95th, 429 ms after a pause (kokoro, 200 reads of 10 Dec). a change to the grab, the chain or an engine states it before and after; a smart feature that needs time takes it after the first sound.
+
 📌 before changing what the app does, read your section of `FTR.md` + `GLOSSARY.md` and `PRODUCT.md` (impeccable `init`, the product record);
 `DESIGN.md` (impeccable `document`) is the look record — read it before changing how anything renders. both
 are impeccable's files: change them through it, never by hand.
