@@ -72,7 +72,7 @@ const Words = (props: WordsProps) => {
       ) }
       style = {{
         // with no words yet a section still has the strip he holds it by, and presses twice for a title
-        minHeight:       (line * size) / own,
+        minHeight:       Math.min((line * size) / own, part.size[ 1 ]),
         WebkitLineClamp: isSelected ? 'none' : lines,
         ...(size === LETTERS && own === LETTERS
           ? {}
@@ -127,7 +127,7 @@ const Selected = () => {
 
 const Shape = (props: ShapeProps) => {
   const { isSelected, isUnsaved, part } = props.data;
-  // the size it is drawn at, which a tiny one's file does not say
+  // the size it is drawn at, which may be larger than the file's beside an open level
   const { height: h = part.size[ 1 ], width: w = part.size[ 0 ] } = props;
 
   return (

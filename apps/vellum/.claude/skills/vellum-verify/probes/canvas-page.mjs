@@ -327,12 +327,12 @@ const lookPart = async () => {
     };
   });
   check(
-    "a design board is a box with its name, and says what it is once, a tiny part is drawn at 24 px, the library's link is there",
+    "a design board is a box with its name, and says what it is once, a tiny part is drawn as large as it is, the library's link is there",
     kinds.boards[ 0 ].includes('demo/a.dc.html') &&
       kinds.boards[ 0 ].includes('design board') &&
       kinds.boards[ 1 ].trim() === 'the design board' &&
       kinds.frames === 0 &&
-      kinds.small.every((side) => Math.abs(side - 24) < 0.5) &&
+      kinds.small.every((side) => Math.abs(side - 4) < 0.5) &&
       kinds.link.includes('reactflow'),
     kinds,
   );

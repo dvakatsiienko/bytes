@@ -784,7 +784,7 @@ case "${1:-}" in
     for part in near far stops; do
       in_turn; timeout 170 node "${kit}/probes/canvas-size.mjs" $((port + ${#runs[@]})) "${part}" & runs+=($!)
     done
-    for part in first row strays held over looks; do
+    for part in first spot row strays held over looks; do
       in_turn; timeout 170 node "${kit}/probes/canvas-tools.mjs" $((port + ${#runs[@]})) "${part}" & runs+=($!)
     done
     for part in old meanwhile lost refused; do

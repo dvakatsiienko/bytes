@@ -35,19 +35,32 @@ export const sizeWithWords = (
 export const resizeTo = (
   parts: Parts,
   id: string,
-  { isEven = false, side, size: [ wide, high ] }: Wanted,
+  { isByHand = false, isEven = false, side, size: [ wide, high ] }: Wanted,
   shapes: Shapes = new Map(),
 ): Resized | undefined => {
   const part = parts.get(id);
   if (!isPlaced(part)) return undefined;
   const isAlong = side.includes('e') || side.includes('w');
   const isDown = side.includes('n') || side.includes('s');
+  // one he drew smaller does not jump in his hand
+  const leasts = part.size.map((is) =>
+    isByHand ? Math.min(LEAST, is) : LEAST,
+  ) as Pair;
   const wanted: Pair = [
-    isAlong ? Math.max(LEAST, wide) : part.size[ 0 ],
-    isDown ? Math.max(LEAST, high) : part.size[ 1 ],
+    isAlong ? Math.max(leasts[ 0 ], wide) : part.size[ 0 ],
+    isDown ? Math.max(leasts[ 1 ], high) : part.size[ 1 ],
   ];
   const asked: Pair = [ wide, high ];
-  const given = { asked, isAlong, isDown, isEven, part, wanted };
+  const given = {
+    asked,
+    isAlong,
+    isDown,
+    isEven,
+    least: leasts[ 0 ],
+    part,
+    step:  isByHand ? 1 : GRID,
+    wanted,
+  };
   const { size, stop } =
     kindOf(id) === 'section'
       ? sectionTo(parts, id, side, given)
@@ -57,7 +70,8 @@ export const resizeTo = (
 
   // by his hand it stops there, though a line of words needs no more than the least
   const isLeast =
-    part.text !== '' && ((isAlong && wide < LEAST) || (isDown && high < LEAST));
+    part.text !== '' &&
+    ((isAlong && wide < leasts[ 0 ]) || (isDown && high < leasts[ 1 ]));
 
   return {
     ...edgesOf(part, side, size),
@@ -80,8 +94,12 @@ const edgesOf = (
 
 /** a box, a circle or a text: no word is cut, and none stands on two lines */
 const wordsTo = (id: string, given: Given): Sized => {
-  const { isAlong, isDown, isEven, part, wanted } = given;
+  const { isAlong, isDown, isEven, part, step, wanted } = given;
   const kind = kindOf(id);
+  if (part.text === '' && kind !== 'text')
+    return isEven
+      ? evenTo(given, () => true)
+      : { size: wanted, stop: undefined };
   const needs = (w: number) => heightFor(kind, part, w);
   const isWhole = (w: number) => !needs(w).isBroken;
   if (isEven)
@@ -91,7 +109,7 @@ const wordsTo = (id: string, given: Given): Sized => {
 
     return sizeOf(wanted, [ wanted[ 0 ], Math.max(wanted[ 1 ], least) ]);
   }
-  const w = leastFrom(wanted[ 0 ], isWhole);
+  const w = leastFrom(wanted[ 0 ], isWhole, step);
   // the lines of a text follow its width
   if (kind === 'text' && !isDown)
     return {
@@ -107,7 +125,9 @@ const wordsTo = (id: string, given: Given): Sized => {
   return isRoom(most)
     ? sizeOf(wanted, [
         // a wider circle may need more height for the same lines
-        kind === 'circle' ? firstUpTo(most, w, isRoom) : leastFrom(w, isRoom),
+        kind === 'circle'
+          ? firstUpTo(most, w, isRoom, step)
+          : leastFrom(w, isRoom, step),
         high,
       ])
     : sizeOf(wanted, [ w, Math.max(high, needs(w).high) ]);
@@ -130,11 +150,7 @@ const boardTo = (
   const down = isDown
     ? lowestFor(wanted[ 1 ], { least, was: part.size[ 0 ] }, highAt, shape)
     : undefined;
-  const w = Math.max(
-    least,
-    down?.w ?? 0,
-    isAlong ? leastFrom(LEAST, (one) => one >= wanted[ 0 ]) : 0,
-  );
+  const w = Math.max(least, down?.w ?? 0, isAlong ? wanted[ 0 ] : 0);
   const isLeast = isAlong ? w === least && w > wanted[ 0 ] : down?.isLeast;
 
   return { size: [ w, highAt(w) ], stop: isLeast ? 'words' : undefined };
@@ -207,18 +223,23 @@ const sectionTo = (
 
 /** in the shape it had, as near to his wish as `isRoom` lets it */
 const evenTo = (
-  { isAlong, isDown, part, wanted }: Given,
+  { isAlong, isDown, least, part, step, wanted }: Given,
   isRoom: (size: Pair) => boolean,
 ): Sized => {
   const [ w, h ] = part.size;
-  const sizeAt = (one: number): Pair => [ one, onGrid((one * h) / w) ];
+  const sizeAt = (one: number): Pair => [
+    one,
+    step === GRID
+      ? onGrid((one * h) / w)
+      : Math.max(4, Math.round((one * h) / w)),
+  ];
   // the size he saw, sent as his edit, comes out the same
   const asked = Math.max(
-    LEAST,
-    isAlong ? onGrid(wanted[ 0 ]) : 0,
-    isDown ? leastFrom(LEAST, (one) => sizeAt(one)[ 1 ] >= wanted[ 1 ]) : 0,
+    least,
+    isAlong ? wanted[ 0 ] : 0,
+    isDown ? leastFrom(least, (one) => sizeAt(one)[ 1 ] >= wanted[ 1 ], step) : 0,
   );
-  const wide = firstUpTo(onGrid(w), asked, (one) => isRoom(sizeAt(one)));
+  const wide = firstUpTo(w, asked, (one) => isRoom(sizeAt(one)), step);
 
   return { size: sizeAt(wide), stop: wide > asked ? 'words' : undefined };
 };
@@ -228,23 +249,28 @@ const firstUpTo = (
   known: number,
   from: number,
   isRoom: (length: number) => boolean,
+  step: number,
 ) => {
-  for (let one = from; one < known; one += GRID) if (isRoom(one)) return one;
+  for (let one = from; one < known; one += step) if (isRoom(one)) return one;
 
-  return leastFrom(Math.max(from, known), isRoom);
+  return leastFrom(Math.max(from, known), isRoom, step);
 };
 
-/** the first length on the grid from here on that has the room; every longer one has it too */
-const leastFrom = (from: number, isRoom: (length: number) => boolean) => {
+/** the first length from here on, step by step, that has the room; every longer one has it too */
+const leastFrom = (
+  from: number,
+  isRoom: (length: number) => boolean,
+  step: number = GRID,
+) => {
   if (isRoom(from)) return from;
   let low = from;
-  let step = GRID;
+  let far = step;
 
-  while (!isRoom(low + step) && step < FARTHEST) step *= 2;
-  let high = low + step;
+  while (!isRoom(low + far) && far < FARTHEST) far *= 2;
+  let high = low + far;
 
-  while (high - low > GRID) {
-    const middle = low + Math.floor((high - low) / 2 / GRID) * GRID;
+  while (high - low > step) {
+    const middle = low + Math.floor((high - low) / 2 / step) * step;
     if (isRoom(middle)) high = middle;
     else low = middle;
   }
@@ -267,10 +293,12 @@ const FARTHEST = 2 ** 17;
 type Parts = ReadonlyMap<string, CanvasPart>;
 
 interface Wanted {
+  /** to the px, and as small as he drew it; else on the grid */
+  isByHand?: boolean | undefined;
   /** it keeps its shape */
-  isEven?: boolean | undefined;
-  side:    Side;
-  size:    Pair;
+  isEven?:   boolean | undefined;
+  side:      Side;
+  size:      Pair;
 }
 
 interface Given {
@@ -279,7 +307,10 @@ interface Given {
   isAlong: boolean;
   isDown:  boolean;
   isEven:  boolean;
+  /** the narrowest it gets */
+  least:   number;
   part:    Placed;
+  step:    number;
   wanted:  Pair;
 }
 

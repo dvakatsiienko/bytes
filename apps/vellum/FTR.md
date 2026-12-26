@@ -408,7 +408,7 @@
   - given a box, a circle, a text, a design board or a section picked, with a mouse
   - then it has a handle at each corner and in the middle of each side, 24 px to press at any zoom and in a narrow window; a level has none, for it is as large as its title when closed and as what it holds when open, and a finger gets none, for it moves the drawing
   - when he drags one
-  - then that side goes with the mouse on the grid of 4 px, the other sides stay, and nothing else moves; with `⇧` it keeps its shape, a design board always does, and the lines of a text follow its width
+  - then that side goes with the mouse to the px, from the first one, the other sides stay, and nothing else moves; with `⇧` it keeps its shape, a design board always does, its height in steps of 4 px, and the lines of a text follow its width
   - and it stops at its words, a section at its title and at what it holds, a line says so, and no word is cut; pulled in it never gets wider, and it lands as large as it was in his hand
   - and by a section's left or top what stands in it stays where he sees it, what an agent moves or adds there meanwhile and what is said on an empty spot of it too, and one `⌘Z` takes back his size alone
   - and by keys `⌥⇧` with an arrow does it from the lower right corner by 4 px, a key that is held goes on and gets faster, as with `⌥` alone, and is one edit
@@ -498,7 +498,7 @@
   - makes: one edit by dima a drag, the part pinned at its new place in the drawing's file
   - given a drawing open, with a mouse
   - when he drags a box, a circle, a text, a design board or a closed level by any spot, or an open section by its title or its edge
-  - then it stays under the mouse on a grid of 4 px, with all that is in it and its own arrows, whatever an agent does meanwhile and however the view moves; where he lets go it stands, picked, and no other part moves, in the file or on the screen, nor beside an open level that gets larger by it
+  - then it stays right under the mouse, on no grid, with all that is in it and its own arrows, whatever an agent does meanwhile and however the view moves; where he lets go it stands, picked, and no other part moves, in the file or on the screen, nor beside an open level that gets larger by it
   - and beside an open level, where the drawing only seems to have room, an outline shows the place it will take, and its size there when that is another, with a line to it from more than 60 px away; let go outside of the window it comes into view, his zoom as it was; of a section larger than the window he keeps the piece he sees
   - and `esc`, a second button, a press the browser takes away, the drawing replaced or its section deleted under his hand put it back and write nothing; a window that loses the focus ends the drag where it stands
   - and its arrows are drawn in every frame, run straight to it meanwhile and find their way round the rest once he lets go, so a drawing of 2,000 parts, or a part with 200 arrows, moves at the screen's own speed, with an edit of an agent a second too
@@ -509,11 +509,12 @@
   - makes: one edit by dima a shape, pinned where he drew it in the drawing's file
   - given a drawing open, an empty one too, with a mouse or by keys
   - when he takes a tool from the bar below, or by the letter under it, `r` box, `o` circle, `s` section, `t` text, and drags on the drawing
-  - then the shape follows the mouse on the grid of 4 px, stands as he let go of it in the section he began in, picked, the view stands still, and the tool stays on for the next one, till `v` or `esc` puts it down; a press alone on the bare desk makes one of the usual size, `⏎` one in the section he is at while it has room, else in the middle of what he sees, on nothing else
+  - then the shape begins right where he pressed, at any zoom, its far corner goes with the mouse, however small it is, and it stands as he let go of it in the section he began in, picked, the view stands still, and the tool stays on for the next one, till `v` or `esc` puts it down; a press alone on the bare desk makes one of the usual size, `⏎` one in the section he is at while it has room, else in the middle of what he sees, on nothing else
   - and no line opens by itself: a double press on a part writes in it, with a tool on too, which is put down then, and draws nothing; one press alone on a part, in the room of a section or on a design board draws nothing either, and a line says so; a press with the text tool in a section's room begins a text there
   - and a text has its line at once, and the tool goes back to `v` select: once he leaves it, by `esc`, `⌘⏎` or a press elsewhere, the text and its words are one edit, and it is picked by a key; with no words it was never there; the `⏎` that opened it writes nothing into it, however long he holds it. pressed on a part that has words, the text tool writes in that one
   - and the words of a new shape or arrow half typed on an older page, where a line opened by itself, are in their line again
   - decision: he draws several in a row, and words are a double press (dima, 2026-12-26)
+  - decision: his mouse knows no grid; what an agent adds keeps its 4 px, and his keys go by it (dima, 2026-12-26)
   - and beside an open level an outline shows the place it will take; a closed level takes nothing, and a line says so
   - and a section drawn round parts takes in all that lie whole in it as he lets go, at the place where he sees them, with their arrows and comments; a line says how many. one that is partly in it stays out, what another section holds comes with that section alone, and one that an agent took elsewhere meanwhile stays there; it is one edit, one `⌘Z` takes back both. a section an agent adds takes nothing by itself
   - and `esc` drops the shape under his mouse, then the tool; a window that loses the focus drops it too, and a wheel, a pinch, another letter or a press on a comment's mark makes no part

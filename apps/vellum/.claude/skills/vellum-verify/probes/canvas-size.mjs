@@ -141,7 +141,6 @@ try {
             1.5,
           ),
           edits: hisEdits() === count + 1,
-          grid:  [ ...then.at, ...then.size ].every((at) => at % 4 === 0),
           held:  mid.isHeld && !after.isHeld,
           // what is not held stays
           kept:
@@ -150,14 +149,14 @@ try {
           others: same(was, is, [ one, ...inside ]).length === 0,
           picked: after.path === `/${ one }`,
           pin:    then.pin === true,
-          size:   isShaped ? Math.max(...grown) > 0 : near(grown, asked, 4),
+          size:   isShaped ? Math.max(...grown) > 0 : near(grown, asked, 1),
           still:  same(now.parts, mid.parts, [ one ]).length === 0,
         };
         const missed = Object.keys(good).filter((what) => !good[ what ]);
         if (missed.length > 0) misses.push([ side, missed, before, then, asked ]);
       }
       check(
-        `${ name } by its eight handles at zoom ${ part === 'far' ? '0.3' : '1' }: each is 24 px to press, its side goes with the mouse, the other ones and all else stay, one edit, on the grid`,
+        `${ name } by its eight handles at zoom ${ part === 'far' ? '0.3' : '1' }: each is 24 px to press, its side goes with the mouse, the other ones and all else stay, one edit`,
         misses.length === 0 &&
           Object.keys(all).length === 8 &&
           Object.values(all).every(

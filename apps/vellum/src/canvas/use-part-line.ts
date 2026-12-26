@@ -6,7 +6,6 @@ import {
   landingOf,
   landingRound,
   nextId,
-  onGrid,
   sizeWithWords,
 } from '../../layout/index.ts';
 import type { Highest, Hold, Route } from '../../layout/index.ts';
@@ -24,7 +23,6 @@ import { wayBetween } from '@/canvas/draw-arrow.ts';
 import type { NewArrow } from '@/canvas/draw-arrow.ts';
 import { partsWithin, sizeOfNew } from '@/canvas/draw.ts';
 import type { NewShape, ShapeTool } from '@/canvas/draw.ts';
-import { nearGrid } from '@/canvas/hand.ts';
 import type { PartDraft } from '@/canvas/part-drafts.ts';
 import type { Parts, Point } from '@/canvas/place.ts';
 import { middleOf } from '@/canvas/place.ts';
@@ -79,7 +77,7 @@ export const usePartLine = (given: Given) => {
     const section = around ? into : undefined;
     const off = around
       ? [ seenAt.x - around.x, seenAt.y - around.y ]
-      : [ nearGrid(seenAt.x), nearGrid(seenAt.y) ];
+      : [ Math.round(seenAt.x), Math.round(seenAt.y) ];
     const own = sizeOfNew(kind, text, size);
     /** by the words of its title */
     const grown = (round?.size ?? own).map(
@@ -110,7 +108,7 @@ export const usePartLine = (given: Given) => {
       !isRound ||
       (landing.at.join() === drawnAt.join() &&
         // a level opened or closed meanwhile, in another tab too, makes it another size
-        landing.size.every((side, axis) => side === onGrid(grown[ axis ] ?? 0)) &&
+        landing.size.every((side, axis) => side === grown[ axis ]) &&
         round.takes.every((one) => within.has(one)));
     const at = isAsDrawn ? landing.at : drawnAt;
     if (openIds && isAsDrawn) given.setStill({ hold, openIds });
@@ -438,8 +436,8 @@ const seenOf = (
     const [ w, h ] = sizeOfNew(to.kind, text, to.size);
 
     return {
-      h: onGrid(h * times),
-      w: onGrid(w * times),
+      h: Math.ceil(h * times),
+      w: Math.ceil(w * times),
       x: around.x + x,
       y: around.y + y,
     };

@@ -16,7 +16,7 @@ import {
   tilesIn,
 } from '../../wire/index.ts';
 import type { Placed } from '../../wire/index.ts';
-import { GRID, nearGrid, sectionAt } from '@/canvas/hand.ts';
+import { GRID, sectionAt } from '@/canvas/hand.ts';
 import type { Parts, Point } from '@/canvas/place.ts';
 import type { Drawn } from '@/canvas/view.ts';
 import type { Rect } from '@/geometry';
@@ -44,14 +44,12 @@ export const shapeIn = (
   const isSection = kindOf(id) === 'section';
   // the top view may be drawn larger than the file has it, but for a section
   const times = isSection || over !== undefined ? 1 : drawn.seen.times;
-  const own = to ? leastOf(id) : usualOf(id);
   const [ x, y ] = ([ 'x', 'y' ] as const).map((axis, index) => {
-    const start = nearGrid(from[ axis ] - around[ axis ]);
-    const end = to ? nearGrid(to[ axis ] - around[ axis ]) : start;
-    const long = Math.max(
-      Math.abs(end - start),
-      onGrid((own[ index ] as number) * times),
-    );
+    const start = Math.round(from[ axis ] - around[ axis ]);
+    const end = to ? Math.round(to[ axis ] - around[ axis ]) : start;
+    const long = to
+      ? Math.max(Math.abs(end - start), LEAST)
+      : Math.ceil((usualOf(id)[ index ] as number) * times);
 
     return { at: end < start ? start - long : start, long };
   }) as [Span, Span];
@@ -88,9 +86,9 @@ export const shapeIn = (
     into:    over === undefined ? undefined : around,
     landing: seenAt(landing.seen.at, landing.seen.size),
     rect:    seenAt([ x.at, y.at ], [ x.long, y.long ]),
-    // beside an open level it is seen larger than the file has it, and the file keeps to the grid
+    // beside an open level it is seen larger than the file has it
     size:    (takes.length > 0 ? wanted.size : landing.size).map((side) =>
-      onGrid(side),
+      Math.max(LEAST, Math.ceil(side)),
     ) as Pair,
     fileSize: landing.size,
     takes,
@@ -116,6 +114,8 @@ export const partsWithin = (
       : [];
   });
 const DESK: Rect = { h: 0, w: 0, x: 0, y: 0 };
+/** the file has no smaller one */
+const LEAST = 4;
 
 /** where one drawn without a mouse begins: in the section he is at, if it has room, else in the middle of what he sees, or as near to it as nothing is covered */
 export const freeSpot = (
@@ -223,12 +223,14 @@ const STEP = 8 * GRID;
 
 /** with no words in it yet */
 const usualOf = (id: string): Pair => sizeOfNew(kindOf(id) as ShapeTool, '');
-/** how large a new part is with these words in it: as they need, and never smaller than he drew it */
+/** how large a new part is: as he drew it, or larger where its words need it */
 export const sizeOfNew = (
   kind: ShapeTool,
   text: string,
   drawn?: Pair,
 ): Pair => {
+  // a text is as high as its line, words or none
+  if (drawn && text === '' && kind !== 'text') return drawn;
   if (!drawn && kind === 'section') return roomFor({ text });
   if (!drawn && kind !== 'section') {
     const sized = sizeFor(kind, { text });
@@ -248,17 +250,6 @@ export const sizeOfNew = (
 };
 /** of one with more words than the layout has a size for */
 const WIDE = 480;
-/** the same least a side of it stops at later */
-const leastOf = (id: string): Pair => {
-  const part: Placed = { at: [ 0, 0 ], size: [ LARGE, LARGE ], text: '' };
-
-  return (
-    resizeTo(new Map([[ id, part ]]), id, { side: 'se', size: [ 0, 0 ] })?.size ?? [
-      GRID,
-      GRID,
-    ]
-  );
-};
 const LARGE = 4000;
 
 /** what he does, and all that is kept of it: the rest follows from the drawing */

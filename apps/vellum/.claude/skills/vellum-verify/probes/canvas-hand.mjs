@@ -87,17 +87,16 @@ try {
           near(
             mid.parts[ one ].slice(0, 2),
             [ before.parts[ one ][ 0 ] + by[ 0 ], before.parts[ one ][ 1 ] + by[ 1 ] ],
-            2 * mid.zoom + 1,
+            1,
           ) &&
           mid.loose === 0 &&
           now.loose === 0 &&
           same(before.parts, mid.parts, [ one, ...inside ]).length === 0 &&
           is[ one ].pin === true &&
-          is[ one ].at.every((at) => at % 4 === 0) &&
           near(
             moved,
             by.map((px) => px / before.zoom),
-            3,
+            1,
           ) &&
           same(was, is, [ one ]).length === 0 &&
           hisEdits() === count + 1 &&

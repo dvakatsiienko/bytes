@@ -2,7 +2,6 @@ import {
   applyEdit,
   landingOf,
   levelsAround,
-  onGrid,
   partAlone,
   resizeTo,
   routesOf,
@@ -44,8 +43,8 @@ export const heldIn = (
   const around = into === undefined ? DESK : drawn.rects.get(into);
   if (!around) return undefined;
   const at = [
-    nearGrid(corner.x - around.x),
-    nearGrid(corner.y - around.y),
+    Math.round(corner.x - around.x),
+    Math.round(corner.y - around.y),
   ] as const;
   const {
     at: place,
@@ -156,10 +155,10 @@ const sizedIn = (
     file,
     id,
     {
+      isByHand: true,
       isEven,
       side,
-      // the side he holds lands on the grid
-      size: [
+      size:     [
         /[ew]/u.test(side)
           ? lengthTo(
               part.at[ 0 ],
@@ -228,7 +227,7 @@ const tileAxis = ({ isBefore, long, seen, was }: Sized): Axis => {
   return {
     fileOf: (edge) => (isBefore ? long - edge : edge) / times,
     seenOf: (is) => {
-      const now = times === 1 ? is : onGrid(is * seen.times);
+      const now = times === 1 ? is : Math.ceil(is * seen.times);
       const shown = is === was ? long : now;
 
       return { from: isBefore ? long - shown : 0, long: shown };
@@ -286,11 +285,10 @@ interface Span {
 type Pair = [number, number];
 const lengthTo = (at: number, was: number, length: number, isBefore: boolean) =>
   isBefore
-    ? at + was - nearGrid(at + was - length)
-    : nearGrid(at + length) - at;
+    ? at + was - Math.round(at + was - length)
+    : Math.round(at + length) - at;
 
-/** on the grid all parts stand on: the nearest place, not the next one */
-export const nearGrid = (at: number) => Math.round(at / GRID) * GRID;
+/** what an agent adds stands on it, and his keys go by it; his mouse goes anywhere */
 export const GRID = 4;
 
 const drawnSize = (part: CanvasPart | undefined) =>

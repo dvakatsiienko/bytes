@@ -1,6 +1,6 @@
 /**
- * What he draws with the tools: `node canvas-tools.mjs <port> first|row|strays|held|over|looks [folder for pictures]`. `first`: an empty drawing, each shape by mouse and
- * by keys, one edit each, and one ⌘Z each. `row`: several in a row with one tool, and words by a double press. `strays`: what comes while a tool is on, and makes no part; `held`: a key held down as a line opens, and a hand that shakes as a level closes; `over`: on a comment's mark, on a board that runs, under a pinch. `looks`: the toolbar at four
+ * What he draws with the tools: `node canvas-tools.mjs <port> first|spot|row|strays|held|over|looks [folder for pictures]`. `first`: an empty drawing, each shape by mouse and
+ * by keys, one edit each, and one ⌘Z each. `spot`: a shape begins under his mouse and ends there, at three zooms, small ones too, and an agent's part does not jump in his hand. `row`: several in a row with one tool, and words by a double press. `strays`: what comes while a tool is on, and makes no part; `held`: a key held down as a line opens, and a hand that shakes as a level closes; `over`: on a comment's mark, on a board that runs, under a pinch. `looks`: the toolbar at four
  * widths, light and dark. In its own temp folder. Exit 1 on a miss.
  */
 import { near, openHandRoom } from './hand-room.mjs';
@@ -9,15 +9,15 @@ const port = Number(process.argv[ 2 ]);
 const [ , , , part, shots ] = process.argv;
 if (
   !port ||
-  ![ 'first', 'held', 'looks', 'over', 'row', 'strays' ].includes(part)
+  ![ 'first', 'held', 'looks', 'over', 'row', 'spot', 'strays' ].includes(part)
 ) {
-  console.error('canvas-tools: <port> first|row|strays|held|over|looks');
+  console.error('canvas-tools: <port> first|spot|row|strays|held|over|looks');
   process.exit(2);
 }
 const room = await openHandRoom(
   port,
   `tools-${ part }`,
-  part === 'first' ? null : undefined,
+  part === 'first' || part === 'spot' ? null : undefined,
 );
 const {
   ab,
@@ -125,9 +125,9 @@ const first = async () => {
       on === name &&
         more.length === 0 &&
         made?.startsWith(sign) &&
-        near(mid, [ ...at, 203, 122 ], 5) &&
+        near(mid, [ ...at, 203, 122 ], 1) &&
         // a text is as high as its lines
-        near(after.parts[ made ], [ ...at, 203, name === 'text' ? 40 : 122 ], 5) &&
+        near(after.parts[ made ], [ ...at, 203, name === 'text' ? 40 : 122 ], 1) &&
         !isLined &&
         is[ made ].text === (name === 'text' ? 'a text' : '') &&
         after.view === view &&
@@ -235,7 +235,9 @@ const row = async () => {
       made.length === 3 && !lined.includes(true) && on === name,
       { lined, made, on },
     );
-    const [ x, y, w, h ] = parts[ made[ 0 ] ];
+    // the first section lies on a part of the drawing
+    const one = made[ name === 'section' ? 1 : 0 ];
+    const [ x, y, w, h ] = parts[ one ];
     // the room of a section, where nothing stands in it
     const at =
       name === 'section' ? [ x + 14, y + h - 10 ] : [ x + w / 2, y + h / 2 ];
@@ -246,10 +248,8 @@ const row = async () => {
     const then = await filed();
     check(
       `a double press on it with the ${ name } on opens its words and draws nothing`,
-      isOpen &&
-        newIn(is, then).length === 0 &&
-        then[ made[ 0 ] ].text === `my ${ name }`,
-      { isOpen, more: newIn(is, then), text: then[ made[ 0 ] ].text },
+      isOpen && newIn(is, then).length === 0 && then[ one ].text === `my ${ name }`,
+      { isOpen, more: newIn(is, then), text: then[ one ].text },
     );
   }
 
@@ -883,8 +883,158 @@ const looks = async () => {
     }
 };
 
+/** where he began it, and the corner under his mouse: he may draw to the left and up */
+const cornersOf = ([ x, y, w, h ], [ isLeft, isUp ]) => {
+  const [ xs, ys ] = [
+    [ x, x + w ],
+    [ y, y + h ],
+  ];
+
+  return [
+    [ xs[ Number(isLeft) ], ys[ Number(isUp) ] ],
+    [ xs[ Number(!isLeft) ], ys[ Number(!isUp) ] ],
+  ];
+};
+const spot = async () => {
+  await open();
+  await edit({
+    does: 'add',
+    kind: 'box',
+    part: { at: [ 40, 40 ], size: [ 160, 80 ], text: 'hers' },
+  });
+  const hers = Object.keys(await filed())[ 0 ];
+
+  for (const wish of [ 0.5, 1, 2 ]) {
+    await open();
+    await hand.mouse('mouseMoved', [ 700, 420 ], { button: 'none', buttons: 0 });
+    let now = await look();
+
+    for (let tries = 0; tries < 60; tries += 1) {
+      const off = Math.log(wish / now.zoom);
+      if (Math.abs(off) < 0.02) break;
+      await hand.js(
+        ([ deltaY ]) =>
+          document.elementFromPoint(700, 420).dispatchEvent(
+            new WheelEvent('wheel', {
+              bubbles:    true,
+              cancelable: true,
+              clientX:    700,
+              clientY:    420,
+              ctrlKey:    true,
+              deltaY,
+            }),
+          ),
+        [ -Math.sign(off) * Math.min(10, Math.abs(off) * 60) ],
+      );
+      await hand.frame();
+      now = await look();
+    }
+    const misses = [];
+    let count = 0;
+
+    for (const [ name, letter ] of TOOLS)
+      for (const [ far, down ] of [
+        [ 87, 61 ],
+        [ 19, 14 ],
+        [ -23, -17 ],
+      ]) {
+        count += 1;
+        const at = [
+          601 + ((count * 97) % 640) + 0.5 * (count % 2),
+          131 + ((count * 53) % 480),
+        ];
+        const was = await filed();
+        await tap(letter);
+        await hand.down(at);
+
+        // each frame, from the first one that shows it
+        for (let step = 1; step <= 8; step += 1) {
+          const to = [ at[ 0 ] + (far * step) / 8, at[ 1 ] + (down * step) / 8 ];
+          await hand.go(to, 1);
+          const seen = await drawnNow();
+          const [ corner, end ] = seen
+            ? cornersOf(seen, [ far < 0, down < 0 ])
+            : [ at, to ];
+          const least = 4 * now.zoom + 1.01;
+          const isRight =
+            seen === null
+              ? step === 1
+              : near(corner, at, 1.01) &&
+                // no part is smaller than 4 px
+                end.every(
+                  (one, axis) =>
+                    Math.abs(one - to[ axis ]) <=
+                    (Math.abs(to[ axis ] - at[ axis ]) < least ? least : 1.01),
+                );
+          if (!isRight) misses.push([ name, 'under his pen', at, to, seen ]);
+        }
+        await hand.up();
+        if (name === 'text') await say('a');
+        const after = await settled();
+        const [ made ] = newIn(was, await filed());
+        const stands = after.parts[ made ];
+        const [ corner, end ] = stands
+          ? cornersOf(stands, [ far < 0, down < 0 ])
+          : [];
+        if (
+          !stands ||
+          (name === 'text'
+            ? !near(
+                stands.slice(0, 2),
+                [ Math.min(at[ 0 ], at[ 0 ] + far), Math.min(at[ 1 ], at[ 1 ] + down) ],
+                1.1,
+              )
+            : !near(corner, at, 1.1) ||
+              !near(end, [ at[ 0 ] + far, at[ 1 ] + down ], 1.1))
+        )
+          misses.push([ name, 'let go', at, [ far, down ], stands ]);
+        await tap('Escape');
+        await tap('Escape');
+        await tap('z', COMMAND);
+        await settled();
+      }
+    check(
+      `at ${ Math.round(now.zoom * 100) } %: each kind of shape begins within a px of his press from the first frame, its far corner goes with the mouse, small ones too, and it stands there as he lets go`,
+      misses.length === 0 && Math.abs(Math.log(wish / now.zoom)) < 0.05,
+      now.zoom,
+      misses,
+    );
+  }
+
+  await open(`/${ hers }`);
+  const jumps = [];
+  const { parts, zoom } = await settled();
+  const [ x, y, w, h ] = parts[ hers ];
+
+  for (const [ from, isSize ] of [
+    [[ x + w / 2 - 30, y + h / 2 + 20 ], false ],
+    [[ x + w, y + h ], true ],
+    [[ x, y ], true ],
+  ]) {
+    await hand.down(from);
+
+    for (let px = 1; px <= 12; px += 1) {
+      await hand.go([ from[ 0 ] + px, from[ 1 ] + px ], 1);
+      const now = await look();
+      const [ left, top, wide, high ] = now.parts[ hers ];
+      const isLow = from[ 0 ] > x + w / 2;
+      const gone = isSize && isLow ? [ wide - w, high - h ] : [ left - x, top - y ];
+      if (now.isHeld && !near(gone, [ px, px ], zoom / 2 + 0.6))
+        jumps.push([ from, px, gone ]);
+    }
+    await tap('Escape');
+    await hand.up();
+    await settled();
+  }
+  check(
+    'an agent’s part moved or made larger goes with the mouse from the first px, with no jump',
+    jumps.length === 0,
+    jumps,
+  );
+};
+
 try {
-  await { first, held, looks, over, row, strays }[ part ]();
+  await { first, held, looks, over, row, spot, strays }[ part ]();
 } finally {
   await room.close();
 }

@@ -68,7 +68,7 @@ export const seenWith = (
           part,
           size:     (larger === 1
             ? part.size
-            : [ onGrid(w * by), onGrid(h * by) ]) as Pair,
+            : [ Math.ceil(w * by), Math.ceil(h * by) ]) as Pair,
         };
       const inside = place(id);
       // what it holds may be narrow, and its title is read too

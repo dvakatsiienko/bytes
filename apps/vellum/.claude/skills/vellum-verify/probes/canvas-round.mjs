@@ -132,7 +132,7 @@ const round = async (ids) => {
     shoot(`round-${ isOpen }-typed`);
     check(
       'the frame stands where he drew it, and the parts in it are in sight',
-      near(frame.rect, [ ...from, to[ 0 ] - from[ 0 ], to[ 1 ] - from[ 1 ] ], 5) &&
+      near(frame.rect, [ ...from, to[ 0 ] - from[ 0 ], to[ 1 ] - from[ 1 ] ], 1) &&
         frame.hides === 0,
       frame,
       from,

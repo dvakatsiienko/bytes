@@ -246,7 +246,7 @@ const applyOne = (
         return refused(
           `${ id } is a level: closed it is as large as its title, open as what it holds`,
         );
-      const made = resizeTo(canvas, id, edit, shapes);
+      const made = resizeTo(canvas, id, { ...edit, isByHand: true }, shapes);
       // the page of a board is not known everywhere: whoever asks has kept its shape
       const size =
         made && 'board' in part && !shapes.has(part.board)

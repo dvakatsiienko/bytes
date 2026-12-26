@@ -52,14 +52,29 @@ describe('a shape under his pen', () => {
     },
   );
 
-  it('is no smaller than a resize lets it be, on the side he drew to', () => {
-    const { shape } = shapeOf('b3', [ 200, 200 ], [ 190, 190 ]);
-    if (!shape || shape.closed !== undefined) throw new Error('no shape');
-    const [ x, y ] = shape.at.map((at, axis) => at + (shape.size[ axis ] ?? 0));
+  it.each([
+    [ 'b3', [ 101, 203 ], [ 91, 197 ]],
+    [ 's3', [ 101, 103 ], [ 131, 122 ]],
+    [ 'c3', [ 101, 103 ], [ 102, 104 ]],
+  ] as const)(
+    '%s begins right where he pressed and ends right under his mouse, however small',
+    (id, from, to) => {
+      const { shape } = shapeOf(id, [ ...from ], [ ...to ]);
+      if (!shape || shape.closed !== undefined) throw new Error('no shape');
+      const size = from.map((at, axis) =>
+        Math.max(4, Math.abs(at - (to[ axis ] ?? 0))),
+      );
 
-    expect([ x, y ]).toEqual([ 200, 200 ]);
-    expect(Math.min(...shape.size)).toBeGreaterThanOrEqual(20);
-  });
+      expect(shape).toMatchObject({
+        at: from.map((at, axis) => {
+          const is = to[ axis ] ?? 0;
+
+          return is < at ? at - (size[ axis ] ?? 0) : at;
+        }),
+        size,
+      });
+    },
+  );
 
   it('goes into no closed level, and into an open one', () => {
     expect(shapeOf('b3', [ 650, 30 ], [ 700, 60 ]).shape).toEqual({ closed: 's2' });
@@ -121,7 +136,7 @@ describe('a shape under his pen', () => {
     expect(shape.in).toBeUndefined();
   });
 
-  it('beside a large open level, where all is seen larger, keeps to the grid in the file and by keys stands on nothing', () => {
+  it('beside a large open level, where all is seen larger, by keys stands on nothing', () => {
     const large = new Map(file)
       .set('b1', box([ 40, 80 ], [ 2400, 1600 ], { in: 's2' }))
       .set('b2', box([ 900, 0 ], [ 120, 52 ]))
@@ -143,7 +158,6 @@ describe('a shape under his pen', () => {
       const shape = shapeIn(drawn, large, open, { from, id });
       if (!shape || shape.closed !== undefined) throw new Error('no shape');
       const { rect } = shape;
-      expect(shape.size.map((side) => side % 4)).toEqual([ 0, 0 ]);
       expect(
         [ ...drawn.rects ].flatMap(([ one, on ]) =>
           rect.x < on.x + on.w &&

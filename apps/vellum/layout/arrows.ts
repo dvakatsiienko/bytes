@@ -3,7 +3,7 @@ import type { CanvasPart as Part } from '../wire/index.ts';
 
 /** where the parts of a drawing stand, and the way an arrow takes with nothing between its two ends */
 
-/** every part but the arrows, on the canvas's own ground; the smallest are drawn large enough to be seen and hit */
+/** every part but the arrows, on the canvas's own ground */
 export const rectsOf = (parts: Parts): ReadonlyMap<string, Rect> =>
   new Map(
     [ ...parts ].flatMap(([ id, part ]) => {
@@ -11,13 +11,9 @@ export const rectsOf = (parts: Parts): ReadonlyMap<string, Rect> =>
       const [ x, y ] = placeOf(parts, id);
       const [ w, h ] = part.size;
 
-      return [
-        [ id, { h: Math.max(SEEN, h), w: Math.max(SEEN, w), x, y }] as const,
-      ];
+      return [ [ id, { h, w, x, y }] as const ];
     }),
   );
-
-const SEEN = 24;
 
 /** a circle's side has one point on its edge, and so has a pill's end */
 export const isRound = (parts: Parts, id: string) => {

@@ -3,7 +3,6 @@ import type { CanvasPart, Placed } from '../wire/index.ts';
 import { applyEdit } from './edit.ts';
 import { sectionsAround, seenWith, stretched } from './levels.ts';
 import type { Axis, Beside, Hold, Seen, Span } from './levels.ts';
-import { onGrid } from './place-parts.ts';
 import type { Pair } from './place-parts.ts';
 
 /**
@@ -71,9 +70,7 @@ export const landingOf = (
     [ at[ 0 ] - x, at[ 1 ] - y ],
     {
       size: isTile
-        ? (size.map((side) =>
-            times === 1 ? side : onGrid(side * times),
-          ) as Pair)
+        ? (size.map((side) => Math.ceil(side * times)) as Pair)
         : wanted.size,
       was: size,
     },
@@ -125,10 +122,10 @@ export const landingRound = (
     const from = Math.min(near[ axis ], ...taken.map((one) => one.at[ axis ]));
     const its = axes && (axis === 0 ? axes.along : axes.down);
     const long = Math.max(
-      onGrid(
+      Math.ceil(
         (its?.from(at[ axis ] + size[ axis ]) ?? at[ axis ] + size[ axis ]) - from,
       ),
-      ...taken.map((one) => onGrid(one.at[ axis ] + one.size[ axis ] - from)),
+      ...taken.map((one) => one.at[ axis ] + one.size[ axis ] - from),
     );
 
     return {
