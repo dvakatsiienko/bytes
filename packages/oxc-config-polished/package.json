@@ -56,8 +56,8 @@
     "publint": "0.3.25"
   },
   "peerDependencies": {
-    "oxfmt": ">=0.83.0",
-    "oxlint": ">=1.98.0"
+    "oxfmt": ">=0.84.0",
+    "oxlint": ">=1.99.0"
   },
   "engines": {
     "bun": ">=1.5.0"
