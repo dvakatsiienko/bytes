@@ -43,7 +43,7 @@
     "format": "oxc-polish ."
   },
   "dependencies": {
-    "@stylistic/eslint-plugin": "6.1.0",
+    "@stylistic/eslint-plugin": "6.1.1",
     "@tanstack/eslint-plugin-query": "5.108.9",
     "eslint-plugin-better-tailwindcss": "4.12.0",
     "eslint-plugin-perfectionist": "5.14.0",
