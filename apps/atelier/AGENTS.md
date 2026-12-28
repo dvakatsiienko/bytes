@@ -39,6 +39,21 @@ Local only: `bun run dev`, no vercel project, no deploy. Scripts: `package.json`
 Done when the piece shows in the pieces list and renders by day and by night:
 `[data-testid=stage][data-rendered="<piece>:<time>"]` is the signal a headless check waits for.
 
+## Try Blender on the next scene
+
+dima, 2026-12-28: «try out blender + atelier next time we draw some scene there». The next lit scene or cover is drawn
+twice, on the stage and in Blender, and he compares the two; the Speak cover is a good first one. The 🎨 designer
+draws it and dima drives: «let's try with designer (i drive next time)».
+
+- Blender is for looks: metal, glass, light on real shapes. Flat pieces stay SVG, and anything that moves live stays
+  on the stage.
+- Start from the scripts of the CV covers, `~/projects/studio/jobs/cv/takes/blender/`: `notes.md` (engine, camera,
+  light), `stage.py`, `run.sh`.
+- Not connected yet: `server/shot.ts` makes takes from the stage and flat pieces only, so a Blender picture is shown
+  beside them by hand. Connect it only if he picks Blender's.
+
+This section goes once he has compared them.
+
 ## Shoot, compare, ship
 
 - **Shot** writes a take: the shot button, `b`, or `bun run atelier:shot <piece> [day|night|both]`.

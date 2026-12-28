@@ -127,7 +127,7 @@ function keep(drawn: { pdf: string; picture: string }) {
   );
   writeFileSync(
     join(import.meta.dirname, 'paper-print.json'),
-    `${ JSON.stringify({ file: fileHash(PDF), words: wordsHash(content) }, null, 2) }\n`,
+    `${ JSON.stringify({ file: fileHash(PDF), now: countNow(content, started), words: wordsHash(content) }, null, 2) }\n`,
   );
 }
 
