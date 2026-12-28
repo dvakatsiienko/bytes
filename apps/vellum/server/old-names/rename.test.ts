@@ -10,11 +10,14 @@ import {
 } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { expect, it } from 'vitest';
+import { expect, it, vi } from 'vitest';
 
+import { OLD_ENV } from '../../wire/index.ts';
 import { openBlueprints as openDrawings } from '../blueprint/index.ts';
 import { createVellum } from '../http/index.ts';
+import { inCopies } from '../numbers/copies.ts';
 import { holdFolder } from '../one-server.ts';
+import { screenCopiesDir } from '../place.ts';
 import { renameFiles } from '../rename-files.ts';
 
 /** the move of files the build before wrote, and its way back; frozen like the files themselves */
@@ -265,3 +268,17 @@ it('has a design from the folder under either name, and says so when both hold i
     shop: { error: expect.stringContaining('stands in two folders') as string },
   });
 });
+
+it.each([ 'VELLUM_DESIGNS', OLD_ENV ])(
+  'keeps no copy through a link out of the copied designs, told of them as %s',
+  (name) => {
+    const root = mkdtempSync(join(tmpdir(), 'vellum-told-'));
+    symlinkSync(tmpdir(), join(root, '.vellum'));
+    vi.stubEnv('VELLUM_DESIGNS', undefined);
+    vi.stubEnv(name, root);
+    expect(() => inCopies(join(screenCopiesDir(), 'a.dc.html'))).toThrow(
+      'the designs folder',
+    );
+    vi.unstubAllEnvs();
+  },
+);

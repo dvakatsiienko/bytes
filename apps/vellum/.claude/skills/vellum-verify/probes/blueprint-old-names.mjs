@@ -42,7 +42,10 @@ const seen = async () => {
     const isSame = said === last;
     last = said;
 
-    return isSame && one.words.trim() !== '';
+    // a screen says so till its picture is there
+    const isDrawn = !one.words.includes('screen of a design');
+
+    return isSame && isDrawn && one.words.trim() !== '';
   };
   await rest(400);
 

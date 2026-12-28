@@ -5,7 +5,7 @@ import { basename, join, resolve } from 'node:path';
 import { DESIGN_FOLDERS } from '../../wire/index.ts';
 import { firstThere } from '../first-there.ts';
 import { within } from '../inside.ts';
-import { screenCopiesDir } from '../place.ts';
+import { givenDesigns, screenCopiesDir } from '../place.ts';
 
 /** outside the design, so the designer's folder and its git hold only the screens */
 export const copiesOf = (designDir: string) => {
@@ -30,7 +30,7 @@ const OF_FOLDER = new RegExp(
 
 /** a file among the copies, read and written there alone */
 export const inCopies = (path: string) => {
-  const designs = process.env.VELLUM_DESIGNS;
+  const designs = givenDesigns();
   // beside copied designs they lie in the designs folder, where a link may stand in their way too
   if (designs)
     within(resolve(designs), screenCopiesDir(), 'the designs folder');

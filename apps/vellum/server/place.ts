@@ -33,7 +33,8 @@ const offset = () => {
 export const portOf = () => Number(process.env.PORT ?? 5181 + offset());
 
 /** a server told of copies by the name of before must not write the real ones */
-const givenDesigns = () => process.env.VELLUM_DESIGNS ?? process.env[ OLD_ENV ];
+export const givenDesigns = () =>
+  process.env.VELLUM_DESIGNS ?? process.env[ OLD_ENV ];
 
 /** the last round's screens lie in it; a server on copied designs keeps them beside those, never in the real place */
 export const stateDir = () => {
