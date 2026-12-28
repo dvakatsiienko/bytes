@@ -47,7 +47,7 @@ draws it and dima drives: «let's try with designer (i drive next time)».
 
 - Blender is for looks: metal, glass, light on real shapes. Flat pieces stay SVG, and anything that moves live stays
   on the stage.
-- Start from the scripts of the CV covers, `~/projects/studio/jobs/cv/takes/blender/`: `notes.md` (engine, camera,
+- Start from the scripts of the CV covers, `~/projects/studio/designs/cv/takes/blender/`: `notes.md` (engine, camera,
   light), `stage.py`, `run.sh`.
 - Not connected yet: `server/shot.ts` makes takes from the stage and flat pieces only, so a Blender picture is shown
   beside them by hand. Connect it only if he picks Blender's.

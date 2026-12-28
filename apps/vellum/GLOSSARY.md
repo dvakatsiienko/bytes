@@ -9,7 +9,7 @@ The mode of vellum for design work: a design's screens with the designer's asks 
 _Avoid_: loupe (its name before), the app (that is vellum)
 
 **Design**:
-One app being designed in studio (`studio/jobs/<app>/`); its screens and asks belong to it. Every link and every call names its design.
+One app being designed in studio (`studio/designs/<app>/`); its screens and asks belong to it. Every link and every call names its design.
 _Avoid_: job (its name before), project, blueprint (that is a drawing)
 
 **Canvas**:

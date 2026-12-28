@@ -51,7 +51,7 @@ bind from the slice that builds it; until slice C rebuilds the layout, the numbe
 every board runs on the worktree's admin over the fake daemon, never his: `node fake-daemon.ts '<fixture>' <socket>`
 beside `bun run admin <socket>`, the fake stopped by the pid in `<socket>.pid`; the key and the waveform save run against
 `bun run speak:try`. a check reads the page and the state behind it (the fake's last request, `GET /api/config`, the
-keychain); each board's shot sits beside its source under `~/projects/studio/jobs/speak/takes/merge/project/`.
+keychain); each board's shot sits beside its source under `~/projects/studio/designs/speak/takes/merge/project/`.
 
 ### the common floor, every board
 

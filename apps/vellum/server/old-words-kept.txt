@@ -1,17 +1,9 @@
 # the places where an old word is right: canvas, job, board, loupe. a reason, then its places: the file, and the words around the old one.
 # server/old-words.test.ts reads it. a drawing is a blueprint, a designed app a design, its pictures screens, their mode the lens: GLOSSARY.md
 
-# a real path, till clio moves the folder
-.claude/skills/vellum-run/SKILL.md: lens:fixture` needs `~/projects/studio/jobs/speak/takes/merge/project`; it plants
-AGENTS.md: `VELLUM_DESIGNS`, default `~/projects/studio/jobs`. A
-FTR.md: reply log, `studio/jobs/<design>/replies/round-<n>.jsonl`: the ask
-FTR.md: picture, in `studio/jobs/<design>/replies/pictures/`, or beside
-FTR.md: said, in `studio/jobs/<design>/replies/comments.jsonl`; no line
+# the folder of designs by its name before, still read
+AGENTS.md: `studio/jobs`, its name
 FTR.md: and in `studio/jobs`; one that
-GLOSSARY.md: in studio (`studio/jobs/<app>/`); its screens
-PRODUCT.md: design in `~/projects/studio/jobs` and every
-scripts/lens-fixture.ts: default dir: ~/projects/studio/jobs/speak/takes/merge/project`;
-scripts/lens-fixture.ts: ?? join(homedir(), 'projects/studio/jobs/speak/takes/merge/project'),
 
 # Claude Design's canvas and its runtime
 .claude/skills/vellum-verify/SKILL.md: in the canvas file's order,

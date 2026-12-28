@@ -88,7 +88,7 @@ export const fakeDaemon = (
     });
   });
 
-// each fixture is one board of the sealed comp (~/projects/studio/jobs/speak/takes/merge/project/admin-*.dc.html):
+// each fixture is one board of the sealed comp (~/projects/studio/designs/speak/takes/merge/project/admin-*.dc.html):
 // its chain, its states and its words, over the english chain «Main» draws
 const FIXTURES = {
   'a benched lead': {

@@ -45,7 +45,7 @@
   - then that ask alone says «its screen is gone»; the page, the other screens and the other asks stand
   - decision: a moved ask is locked, not answered blind (dima, 2026-10-02)
 - ✅ picking an answer
-  - makes: a line in the reply log, `studio/jobs/<design>/replies/round-<n>.jsonl`: the ask id and its question, the pick by its words, the note, the tick, the screen revision, the time
+  - makes: a line in the reply log, `studio/designs/<design>/replies/round-<n>.jsonl`: the ask id and its question, the pick by its words, the note, the tick, the screen revision, the time
   - given an open ask
   - when dima presses an option, or its key `1` to `9`
   - then it is picked, pressed again it is unpicked, another one moves the pick; the ask stays open and nothing is sent
@@ -325,7 +325,7 @@
   - decision: only the agent says that it asks, never a «?» (dima's tick, 2026-12-23)
   - decision: a tick here is no part of the round, which still goes with its last ask; «resolve» stays, to close a question with no answer (codie, 2026-12-23)
 - ✅ his own pictures with his words
-  - makes: a file a picture, in `studio/jobs/<design>/replies/pictures/`, or beside a blueprint's comments in `~/.local/share/vellum/blueprints/<repo>/<name>/pictures/`; no clear takes one
+  - makes: a file a picture, in `studio/designs/<design>/replies/pictures/`, or beside a blueprint's comments in `~/.local/share/vellum/blueprints/<repo>/<name>/pictures/`; no clear takes one
   - given a line for a comment, on a screen or a drawing: a new one, an answer, new words
   - when he drops pictures on it, or pastes them
   - then they stand small under his words, each with a ✕ that takes it out again and saves nothing; while he holds a file over the page every line says that it takes it, and a drop anywhere else does nothing
@@ -338,7 +338,7 @@
   - and the saved comment shows each, a closed one how many; a click opens one large over the page, Esc or a press beside it puts it away, and an agent reads the path of each under the words, in a list and in a handover
   - decision: no svg, it can carry a script (codie, 2026-12-23)
 - ✅ comments, both ways
-  - makes: a line for everything said, in `studio/jobs/<design>/replies/comments.jsonl`; no line is ever changed, and no clear takes the file
+  - makes: a line for everything said, in `studio/designs/<design>/replies/comments.jsonl`; no line is ever changed, and no clear takes the file
   - given comments dima left on elements of the screens
   - when he types more while an agent answers forty at once
   - then every word is kept, no two comments share a number, and a call sent twice adds nothing
