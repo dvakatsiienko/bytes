@@ -1,6 +1,18 @@
-import { beforeEach, expect, test, vi } from 'vitest';
+import {
+  environmentManager,
+  focusManager,
+  QueryObserver,
+} from '@tanstack/react-query';
+import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 
 import type { GameTrophy, NewsFeed, TrophyArchive } from '../shared/types.ts';
+import {
+  gameOptions,
+  gamesOptions,
+  profileOptions,
+  queryClientCreate,
+  statsOptions,
+} from '../web/hooks/queries.ts';
 import type * as state from './state.ts';
 
 /**
@@ -10,6 +22,10 @@ import type * as state from './state.ts';
  */
 
 const sony = vi.hoisted(() => ({
+  /** How many times it was asked for anything. */
+  calls:          0,
+  /** A second trophy earned in every game. */
+  hasNew:         false,
   isDown:         false,
   isOwnedDown:    false,
   isPlaytimeDown: false,
@@ -32,9 +48,16 @@ const store = vi.hoisted(() => ({
 }));
 
 const title = vi.hoisted(() => (name: string, id: string) => ({
-  definedTrophies:     { bronze: 1, gold: 0, platinum: 0, silver: 0 },
-  earnedTrophies:      { bronze: 1, gold: 0, platinum: 0, silver: 0 },
-  lastUpdatedDateTime: '2026-01-01T00:00:00Z',
+  definedTrophies: { bronze: 1, gold: 0, platinum: 0, silver: 0 },
+  earnedTrophies:  {
+    bronze:   sony.hasNew ? 2 : 1,
+    gold:     0,
+    platinum: 0,
+    silver:   0,
+  },
+  lastUpdatedDateTime: sony.hasNew
+    ? '2026-01-02T00:00:00Z'
+    : '2026-01-01T00:00:00Z',
   npCommunicationId:   id,
   progress:            100,
   trophyTitleIconUrl:  '',
@@ -69,16 +92,29 @@ vi.mock('psn-api', () => ({
     };
   },
   getTitleTrophies: async () => ({
-    trophies:         [{ trophyId: 1, trophyName: 'first', trophyType: 'bronze' }],
+    trophies: [
+      { trophyId: 1, trophyName: 'first', trophyType: 'bronze' },
+      { trophyId: 2, trophyName: 'second', trophyType: 'bronze' },
+    ],
     trophySetVersion: '01.00',
   }),
   getTitleTrophyGroups:          async () => ({ trophyGroups: [] }),
   getUserTrophiesEarnedForTitle: async () => ({
     trophies: [
       { earned: true, earnedDateTime: '2026-01-01T00:00:00Z', trophyId: 1 },
+      ...(sony.hasNew
+        ? [
+            {
+              earned:         true,
+              earnedDateTime: '2026-01-02T00:00:00Z',
+              trophyId:       2,
+            },
+          ]
+        : []),
     ],
   }),
-  getUserPlayedGames: () =>
+  getUserTrophyProfileSummary: async () => ({ earnedTrophies: {} }),
+  getUserPlayedGames:          () =>
     sony.isPlaytimeDown
       ? Promise.reject(new Error('html, not json'))
       : Promise.resolve({
@@ -105,7 +141,11 @@ vi.mock('psn-api', () => ({
 
 vi.mock('./auth.ts', () => ({
   numberOr: Number,
-  psnCall:  (_name: string, _field: string, call: () => unknown) => call(),
+  psnCall:  (_name: string, _field: string, call: () => unknown) => {
+    sony.calls += 1;
+
+    return call();
+  },
 }));
 
 vi.mock('./state.ts', async (original) => ({
@@ -150,6 +190,7 @@ const { routeResolve } = await import('./routes.ts');
 
 beforeEach(() => {
   cacheClear();
+  sony.hasNew = false;
   sony.isDown = false;
   sony.isOwnedDown = false;
   sony.isPlaytimeDown = false;
@@ -387,4 +428,106 @@ test("with Sony down and nothing stored, a game link answers Sony's failure", as
   sony.isDown = true;
 
   await expect(ask('/api/games/NPWR9_00')).rejects.toThrow('html, not json');
+});
+
+/** The page's own queries over the real routes, as an open tab has them. */
+const tabOpen = () => {
+  const asked: string[] = [];
+  vi.useFakeTimers();
+  // With no window it takes node for a server, and polls nothing.
+  environmentManager.setIsServer(() => false);
+  focusManager.setFocused(true);
+  vi.stubGlobal('fetch', async (path: string, init?: RequestInit) => {
+    asked.push(path);
+    const { body, status } = await routeResolve(
+      new URL(path, 'https://example.com'),
+      init?.method ?? 'GET',
+    );
+
+    return Response.json(body, { status });
+  });
+  const client = queryClientCreate();
+  client.mount();
+
+  return {
+    asked,
+    client,
+    watch: () => {
+      const all = [
+        new QueryObserver(client, statsOptions),
+        new QueryObserver(client, gameOptions('NPWR1_00')),
+      ];
+
+      for (const one of all) one.subscribe(() => undefined);
+    },
+    // What the header of every page asks for, and all a tab asked again before.
+    watchHeader: () => {
+      new QueryObserver(client, profileOptions).subscribe(() => undefined);
+      new QueryObserver(client, gamesOptions).subscribe(() => undefined);
+    },
+  };
+};
+
+const MINUTE = 60_000;
+
+afterEach(() => {
+  focusManager.setFocused(undefined);
+  vi.useRealTimers();
+  vi.unstubAllGlobals();
+});
+
+test('a tab left open for a quiet hour asks Sony for no more than its header does', async () => {
+  const quietHour = async (isWatching: boolean) => {
+    cacheClear();
+    const tab = tabOpen();
+    tab.watchHeader();
+    // Out of step with the library's poll, as a page opened later is.
+    await vi.advanceTimersByTimeAsync(2 * MINUTE);
+    if (isWatching) tab.watch();
+    await vi.advanceTimersByTimeAsync(MINUTE);
+    sony.calls = 0;
+    tab.asked.length = 0;
+    await vi.advanceTimersByTimeAsync(60 * MINUTE);
+    tab.client.clear();
+    tab.client.unmount();
+
+    return { asked: tab.asked, calls: sony.calls };
+  };
+  const header = await quietHour(false);
+  const all = await quietHour(true);
+
+  expect(header.calls).toBeGreaterThan(0);
+  expect(all.calls).toBe(header.calls);
+  expect(all.asked.filter((path) => path === '/api/stats')).toHaveLength(12);
+  expect(all.asked).not.toContain('/api/stats/sync');
+});
+
+test('a new trophy reaches the archive and the open game while the tab is only looked at', async () => {
+  const tab = tabOpen();
+  tab.watchHeader();
+  tab.watch();
+  await vi.advanceTimersByTimeAsync(2 * MINUTE);
+  const seen = () => ({
+    game: tab.client
+      .getQueryData(gameOptions('NPWR1_00').queryKey)
+      ?.trophies.filter((trophy) => trophy.earned).length,
+    stats: tab.client.getQueryData(statsOptions.queryKey)?.trophies.length,
+  });
+  expect(seen()).toStrictEqual({ game: 1, stats: 2 });
+
+  sony.hasNew = true;
+  await vi.advanceTimersByTimeAsync(4 * MINUTE);
+  expect(seen()).toStrictEqual({ game: 2, stats: 4 });
+});
+
+test('a hidden tab asks for nothing', async () => {
+  const tab = tabOpen();
+  tab.watchHeader();
+  tab.watch();
+  await vi.advanceTimersByTimeAsync(2 * MINUTE);
+
+  focusManager.setFocused(false);
+  tab.asked.length = 0;
+  await vi.advanceTimersByTimeAsync(60 * MINUTE);
+  expect(tab.asked).toStrictEqual([]);
 });

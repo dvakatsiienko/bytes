@@ -117,6 +117,26 @@ test('a link to no game says so, and is asked for once', async () => {
   expect(bodyText()).toContain('game not found');
 });
 
+test('the journal left open shows a trophy earned since, with no reload', async () => {
+  const [ last ] = archiveFixture.trophies.slice(-1);
+  if (!last) throw new Error('the fixture holds trophies');
+  const answers = healthy();
+  vi.useFakeTimers({ shouldAdvanceTime: true });
+  appRender('/journal', answers, queryClientCreate());
+  await expect.poll(bodyText).toContain('every trophy you have earned');
+  expect(bodyText()).not.toContain('2027');
+
+  answers[ 'GET /stats' ] = () => ({
+    ...archiveFixture,
+    trophies: [
+      ...archiveFixture.trophies,
+      { ...last, at: '2027-03-05T12:00:00Z' },
+    ],
+  });
+  await vi.advanceTimersByTimeAsync(6 * 60_000);
+  await expect.poll(bodyText).toContain('2027');
+});
+
 const trophyOf = (id: number, name: string): Trophy => ({
   detail:   '',
   earned:   false,

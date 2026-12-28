@@ -18,6 +18,7 @@ import {
   type Settings,
   type TrophyArchive,
 } from '../../shared/types.ts';
+import { countTotal } from '../helpers/stats.ts';
 
 /**
  * A renewed NPSSO has to reach a tab that stayed open through the dead one.
@@ -48,7 +49,7 @@ export const queryClientCreate = () => {
           failures < 1 &&
           error.message !== NPSSO_INVALID &&
           !isGameUnknown(error),
-        staleTime: 10_000,
+        staleTime: STALE_MS,
       },
     },
     queryCache: new QueryCache({
@@ -57,9 +58,11 @@ export const queryClientCreate = () => {
       // spent a refused NPSSO exchange per stuck query on every such fetch.
       // /games can answer from the store too, on a dead token: that costs the
       // profile one refused refetch per library poll, and heals it for real.
-      onSuccess: (_data, query) => {
-        if (PSN_KEYS.has(String(query.queryKey[ 0 ])))
+      onSuccess: (data, query) => {
+        const key = String(query.queryKey[ 0 ]);
+        if (PSN_KEYS.has(key))
           client.invalidateQueries({ predicate: isNpssoDead });
+        if (key === 'games') libraryFollow(client, data as Game[]);
       },
     }),
   });
@@ -88,6 +91,50 @@ export const focusListen = (target: EventTarget) => {
 
   return () => focusManager.setEventListener(() => undefined);
 };
+
+/**
+ * The pages beside the library follow each read of it, so a tab left open shows
+ * a new trophy everywhere. They have no poll of their own: right behind the
+ * library the server still remembers the list, and the archive's refresh compares
+ * with it for free; on a clock of their own it would ask PSN for the list again.
+ *
+ * The open game costs three PSN calls a read, so only a change of its own row
+ * asks for it.
+ */
+const libraryFollow = (client: QueryClient, games: Game[]) => {
+  // A read that began before the tab was hidden may end after it.
+  if (!focusManager.isFocused()) return;
+
+  client.refetchQueries({
+    predicate: ({ queryKey: [ key, id ], state }) => {
+      if (state.fetchStatus !== 'idle') return false;
+      if (key === 'stats') return Date.now() - state.dataUpdatedAt > STALE_MS;
+      if (key !== 'game') return false;
+
+      const open = state.data as GameDetail | undefined;
+      const row = games.find((game) => game.id === id);
+
+      return Boolean(open && row && trophySign(open) !== trophySign(row));
+    },
+    type: 'active',
+  });
+};
+
+/** What a trophy moves in a row. The hours are left out: they move, or go missing, with nothing new to read; a game never started has nothing else. */
+const trophySign = ({
+  defined,
+  earned,
+  lastPlayedAt,
+  playedAt,
+  source,
+}: Game) =>
+  JSON.stringify([
+    [ defined, earned ].map(countTotal),
+    lastPlayedAt,
+    source === 'psn-purchased' ? playedAt : source,
+  ]);
+
+const STALE_MS = 10_000;
 
 const FOCUS_EVENTS = [ 'focus', 'visibilitychange' ] as const;
 
@@ -162,7 +209,7 @@ const apiGet = <T>(path: string) => apiCall<T>(path);
 const apiPost = <T>(path: string, sent?: unknown) =>
   apiCall<T>(path, 'POST', sent);
 
-const profileOptions = queryOptions({
+export const profileOptions = queryOptions({
   queryFn:         () => apiGet<Profile>('/profile'),
   queryKey:        [ 'profile' ],
   // Both paused in a hidden tab: `refetchIntervalInBackground` stays false.
@@ -180,7 +227,7 @@ export const gamesOptions = queryOptions({
 
 export const useGames = () => useQuery(gamesOptions);
 
-const gameOptions = (gameId: string | null) =>
+export const gameOptions = (gameId: string | null) =>
   queryOptions({
     enabled: Boolean(gameId),
     queryFn: () =>

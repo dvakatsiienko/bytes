@@ -33,3 +33,7 @@ Web conventions: routing, theme, kit wiring, chrome. `charts/` nests below with 
 
 📌 `cache.ts` memoizes **successes only**, so a client retry replays the entire scan. That is why
 `retry` is 1 globally — react-query's default of 3 would replay a failed scan three more times.
+
+📌 **Only the profile and the library poll; everything else follows the library's read** (`libraryFollow`
+in `hooks/queries.ts`). A second query on a clock of its own drifts out of the server's 60 s memo and
+reads PSN's lists again: the stats on their own `refetchInterval` cost 84 calls in a quiet hour, against 48.
