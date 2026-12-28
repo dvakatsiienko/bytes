@@ -23,7 +23,7 @@
     "API_PORT",
     // atelier: points the take store at a scratch folder (tests, a verifier round)
     "ATELIER_TAKES_DIR",
-    // vellum: the folder of jobs its server holds (a verifier's copies), and the server its page and its command talk to;
+    // vellum: the folder of designs its server holds (a verifier's copies), and the server its page and its command talk to;
     // the repos whose drawings it writes, and where it keeps their edits
     "VELLUM_DATA",
     "VELLUM_DESIGNS",

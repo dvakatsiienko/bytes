@@ -1,6 +1,6 @@
 [
   {
-    "path": "apps/vellum/fixtures/speak/boards/",
+    "path": "apps/vellum/fixtures/speak/screens/",
     "remake": "bun run --cwd apps/vellum lens:fixture"
   },
   {
