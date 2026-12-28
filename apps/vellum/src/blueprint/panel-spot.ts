@@ -46,10 +46,7 @@ export const panelSpot = (
         0,
       ) +
       others.reduce((sum, one) => sum + overlap(rect, one, 0) / AREA, 0) +
-      lines.reduce(
-        (sum, one) => sum + (overlap(rect, one, AIR) > 0 ? LINE : 0),
-        0,
-      );
+      (lines.some((one) => overlap(rect, one, AIR) > 0) ? LINE : 0);
     if (!best || cost < best.cost) best = { cost, spot: at };
   }
 
@@ -94,7 +91,7 @@ const AIR = 6;
 const NEVER = 100_000;
 /** so many square px of another part under it weigh as much as one px further off */
 const AREA = 20;
-/** a line has no area to speak of, so each one under it weighs as much as this many px further off */
+/** a line has no area to speak of, so one or more under it weigh as much as this many px further off; not counted, for a drawing has thousands and a pan asks at each frame */
 const LINE = 200;
 const ALONG = Array.from({ length: 2 * REACH + 1 }, (_, one) => one - REACH);
 /** the nearest first, so the search ends early */
