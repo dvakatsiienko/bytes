@@ -38,11 +38,6 @@ export const put = async (path: string, body: Blob) => {
   });
   // it has the job and can't keep this one, a full disk perhaps: what waits behind it must not wait for that
   if (response.status === 500) throw new Error('vellum’s server can’t keep it');
-  // one from before pictures takes json alone; restarted, it takes this too
-  if (response.status === 403)
-    throw new UnreachableError(
-      'vellum’s server is older than this page and takes no pictures until it is started again',
-    );
 
   return heard(response);
 };

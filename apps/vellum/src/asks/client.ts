@@ -32,20 +32,10 @@ const jobOptions = (job: string) =>
     enabled:     job !== '',
     // the server is this mac: a dropped wifi changes nothing
     networkMode: 'always',
-    // a server older than this page knows no comments; it runs until somebody restarts it
-    queryFn:     async () => ({
-      boardFiles:     '',
-      brokenComments: [],
-      brokenReplies:  [],
-      comments:       [],
-      movedAt:        '',
-      stuck:          [],
-      unsentComments: 0,
-      ...(await api<ServedJob>(jobApi(job))),
-    }),
-    queryKey: homeKey(job),
+    queryFn:     () => api<JobView>(jobApi(job)),
+    queryKey:    homeKey(job),
     // once more for a half-written file, then say it: the next write to the job asks again anyway
-    retry:    (count, error) =>
+    retry:       (count, error) =>
       count < 1 && !isMissing(error) && !isUnreachable(error),
     refetchIntervalInBackground: true,
   });
@@ -156,13 +146,3 @@ export const reopenAsk = (job: string, ask: AskView) => {
 /** hands over what he said until now, whatever is still open */
 export const sendToDesigner = (job: string) =>
   pressSend(job, 'send what was ready');
-
-type NewFields =
-  | 'boardFiles'
-  | 'brokenComments'
-  | 'brokenReplies'
-  | 'comments'
-  | 'movedAt'
-  | 'stuck'
-  | 'unsentComments';
-type ServedJob = Omit<JobView, NewFields> & Partial<Pick<JobView, NewFields>>;

@@ -197,26 +197,23 @@ export const Board = (props: BoardProps) => {
             </KeepScale>
           </div>
         }>
-        { /* a server older than this page has no address for it */ }
-        { props.files === '' ? null : (
-          <iframe
-            key = { props.board.rev }
-            ref = { setFrame }
-            className = 'block border-0'
-            height = { props.board.h }
-            // a cover board is a picture: nothing inside it takes Tab or a click until it is live
-            inert = { !props.isLive }
-            // it keeps the lock wherever its script leads it (ADR-0007)
-            sandbox = 'allow-scripts'
-            src = { src }
-            style = {{ pointerEvents: props.isLive ? 'auto' : 'none' }}
-            // out of the tab order until it is live: the board behind the glass takes no keys
-            // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex
-            tabIndex = { props.isLive ? 0 : -1 }
-            title = { props.board.title }
-            width = { props.board.w }
-          />
-        ) }
+        <iframe
+          key = { props.board.rev }
+          ref = { setFrame }
+          className = 'block border-0'
+          height = { props.board.h }
+          // a cover board is a picture: nothing inside it takes Tab or a click until it is live
+          inert = { !props.isLive }
+          // it keeps the lock wherever its script leads it (ADR-0007)
+          sandbox = 'allow-scripts'
+          src = { src }
+          style = {{ pointerEvents: props.isLive ? 'auto' : 'none' }}
+          // out of the tab order until it is live: the board behind the glass takes no keys
+          // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex
+          tabIndex = { props.isLive ? 0 : -1 }
+          title = { props.board.title }
+          width = { props.board.w }
+        />
         { ring ? (
           <Ring
             box = { ring }
