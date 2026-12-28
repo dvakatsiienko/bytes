@@ -35,9 +35,9 @@ import { InputError } from '../errors.ts';
 import { inJobs } from '../inside.ts';
 import { addressOfPin, findInFile } from '../numbers/index.ts';
 import { readAsks } from './asks-file.ts';
-import { boardsDirOf, readBoard, readCanvas } from './boards.ts';
 import { inTurn } from './in-turn.ts';
 import { repliesDir } from './log-file.ts';
+import { readCanvas, readScreen, screensDirOf } from './screens.ts';
 
 /** a job's comments: one file beside its rounds, since an open comment outlives a round and no clear takes it */
 const commentsPath = (jobDir: string) =>
@@ -48,7 +48,7 @@ export const jobPictures = (jobDir: string) =>
     inJobs(jobDir, commentPictureIn(join(jobDir, repliesDir), name)),
   );
 
-/** what dima or an agent says in one call; a comment can only be opened on a board of this job */
+/** what dima or an agent says in one call; a comment can only be opened on a screen of this job */
 export const writeJobComments = (
   jobDir: string,
   author: string,
@@ -58,16 +58,16 @@ export const writeJobComments = (
     const { messages } = await readLog(commentsPath(jobDir));
     const landed = landedIn(messages);
     const opened = writes.flatMap((write) =>
-      'board' in write && !landed.has(write.id) ? [ write.board ] : [],
+      'screen' in write && !landed.has(write.id) ? [ write.screen ] : [],
     );
     if (opened.length > 0) {
       const { boards: screens } = await readCanvas(
         jobDir,
-        await boardsOf(jobDir),
+        await screensOf(jobDir),
       );
-      const stranger = opened.find((board) => !Object.hasOwn(screens, board));
+      const stranger = opened.find((screen) => !Object.hasOwn(screens, screen));
       if (stranger !== undefined)
-        throw new InputError(`this job has no board ${ stranger }`);
+        throw new InputError(`this job has no screen ${ stranger }`);
     }
 
     return writeComments(
@@ -88,19 +88,19 @@ const withAddress = async (
   landed: Address | undefined,
 ): Promise<CommentWrite> => {
   if (write.kind !== 'open at pin') return write;
-  const { ask, board, id, pin, text } = write;
-  if (landed) return { address: landed, ask, board, id, kind: 'open', text };
-  const html = await readBoard(
+  const { ask, screen, id, pin, text } = write;
+  if (landed) return { address: landed, ask, screen, id, kind: 'open', text };
+  const html = await readScreen(
     jobDir,
-    join(await boardsOf(jobDir), board),
+    join(await screensOf(jobDir), screen),
   ).catch((error: NodeJS.ErrnoException) => {
     if (error.code !== 'ENOENT') throw error;
-    throw new InputError(`${ board } has no file right now`);
+    throw new InputError(`${ screen } has no file right now`);
   });
   const address = addressOfPin(html, pin);
-  if (!address) throw new InputError(`there is nothing on ${ board }`);
+  if (!address) throw new InputError(`there is nothing on ${ screen }`);
 
-  return { address, ask, board, id, kind: 'open', text };
+  return { address, ask, screen, id, kind: 'open', text };
 };
 
 /** what an agent takes and reads of them */
@@ -110,11 +110,11 @@ export const jobCommentsToAgents = (jobDir: string) =>
     pathOf:     () => commentsPath(jobDir),
     pictures:   jobPictures(jobDir),
     withPlaces: async (comments) => {
-      const dir = await boardsOf(jobDir);
-      const files = [ ...new Set(comments.map(({ board }) => board)) ];
-      const boards = await Promise.all(
+      const dir = await screensOf(jobDir);
+      const files = [ ...new Set(comments.map(({ screen }) => screen)) ];
+      const screens = await Promise.all(
         files.map(async (file) => {
-          const html = await readBoard(jobDir, join(dir, file)).catch(
+          const html = await readScreen(jobDir, join(dir, file)).catch(
             () => undefined,
           );
 
@@ -122,7 +122,7 @@ export const jobCommentsToAgents = (jobDir: string) =>
         }),
       );
 
-      return withPlaces(comments, new Map(boards));
+      return withPlaces(comments, new Map(screens));
     },
   });
 
@@ -159,12 +159,12 @@ export const countUnsentComments = async (jobDir: string) =>
 /** the comments as the page shows them; one dima took back is not there any more */
 export const commentViews = async (
   jobDir: string,
-  boards: ReadonlyMap<string, string | undefined>,
+  screens: ReadonlyMap<string, string | undefined>,
 ) => {
   const { broken, comments } = await readLog(commentsPath(jobDir));
   const views = withPlaces(
     [ ...comments.values() ].filter(({ state }) => state !== 'taken back'),
-    boards,
+    screens,
   );
 
   return { broken, comments: views, unsent: unsentOf(comments).length };
@@ -173,21 +173,21 @@ export const commentViews = async (
 /** «moved» is worked out at every read and written nowhere, so an element that comes back has its comment back */
 const withPlaces = (
   comments: readonly Comment[],
-  boards: ReadonlyMap<string, string | undefined>,
+  screens: ReadonlyMap<string, string | undefined>,
 ): CommentView[] => {
   const now = Date.now();
   const finders = new Map<string, ReturnType<typeof findInFile>>();
 
   return comments.map((comment) => {
-    const { address, board } = comment;
-    const html = boards.get(board);
+    const { address, screen } = comment;
+    const html = screens.get(screen);
     if (html === undefined)
       return {
         ...viewOf(comment, now),
-        place: { is: 'moved', why: 'its board is gone' },
+        place: { is: 'moved', why: 'its screen is gone' },
       };
-    const find = finders.get(board) ?? findInFile(html);
-    finders.set(board, find);
+    const find = finders.get(screen) ?? findInFile(html);
+    finders.set(screen, find);
 
     const found = find(address);
     const view = { ...viewOf(comment, now), place: placeOf(found) };
@@ -232,5 +232,5 @@ const placeOf = (
   return { is: 'element' in found ? 'here' : 'unsure' };
 };
 
-const boardsOf = async (jobDir: string) =>
-  boardsDirOf(jobDir, await readAsks(jobDir));
+const screensOf = async (jobDir: string) =>
+  screensDirOf(jobDir, await readAsks(jobDir));

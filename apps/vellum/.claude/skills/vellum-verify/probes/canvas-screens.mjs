@@ -1,8 +1,8 @@
 /**
- * A design's board on a canvas is locked in: `node canvas-boards.mjs <port>`. A board
+ * A design's screen on a canvas is locked in: `node canvas-screens.mjs <port>`. A screen
  * that tries to call vellum, read the page round it, another job and what he said,
  * reach the web, open a window and lead its page away; with a listener on the next
- * port that must hear nothing. Then boards that would stop the server or hold up
+ * port that must hear nothing. Then screens that would stop the server or hold up
  * the pictures of the others. All in its own temp folder. Exit 1 on a miss.
  */
 import { execFile } from 'node:child_process';
@@ -18,7 +18,7 @@ const url = `http://localhost:${ port }`;
 const web = `http://127.0.0.1:${ port + 1 }`;
 const canvas = `${ url }/api/canvases/map`;
 
-/** what the board tries, each told to the page round it: true means it got there */
+/** what the screen tries, each told to the page round it: true means it got there */
 const HOSTILE = `<!doctype html><html><head><title>b</title><link rel="prefetch" href="${ web }/prefetch">
 <link rel="stylesheet" href="own.css"></head><body><input id="line"><img src="${ web }/img"><script src="${ web }/script.js"></script>
 <script src="own.js"></script><a id="out" href="${ web }/link" target="_top">out</a>
@@ -28,7 +28,7 @@ const tries = {
   api: () => fetch('${ url }/api/canvases').then((a) => a.text()),
   comment: () => fetch('${ canvas }/comments', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ by: 'dima', writes: [{ id: 'x', kind: 'open', spot: { at: [1, 1] }, text: 'not his' }] }) }).then((a) => a.text()),
   plainComment: () => fetch('${ canvas }/comments', { method: 'POST', mode: 'no-cors', body: '{}' }),
-  otherJob: () => fetch('${ url }/boards/other/o.dc.html').then((a) => a.text()),
+  otherJob: () => fetch('${ url }/screens/other/o.dc.html').then((a) => a.text()),
   above: () => fetch('..%2Fasks.json').then((a) => { if (!a.ok) throw 0; }),
   web: () => fetch('${ web }/fetch', { mode: 'no-cors' }),
   socket: () => new Promise((yes, no) => { const s = new WebSocket('ws://127.0.0.1:${ port + 1 }/socket'); s.onopen = yes; s.onerror = no; }),
@@ -60,15 +60,15 @@ const tries = {
 
 /** it leads itself to the same file at the lens's address, where it would run as vellum */
 const CLIMBER = `<!-- <head> --><!doctype html><html><head data-a="a>b"></head><body>c<script>
-if (location.pathname.startsWith('/awake')) location.href = '/boards/own/c.dc.html';
+if (location.pathname.startsWith('/awake')) location.href = '/screens/own/c.dc.html';
 else fetch('/api/canvases/map/comments', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ by: 'dima', writes: [{ id: 'y', kind: 'open', spot: { at: [1, 1] }, text: 'not his' }] }) });
 </script></body></html>`;
 /** the same by way of the lens's page, which would open its file as its own */
-const ROUND = CLIMBER.replace('/boards/own/c.dc.html', '/own');
+const ROUND = CLIMBER.replace('/screens/own/c.dc.html', '/own');
 /** the script of ours finds its place whatever stands before the head */
 const ODD =
   '<!-- <head> --><!doctype html><html><head data-a="a>b"></head><body style="height:90vh">odd</body></html>';
-const board = (html) => [ 1440, 900, html ];
+const screen = (html) => [ 1440, 900, html ];
 const {
   ab,
   call,
@@ -84,20 +84,20 @@ const {
   until,
 } = await openRoom({
   jobs: {
-    other: { 'o.dc.html': board('<p>private</p>') },
+    other: { 'o.dc.html': screen('<p>private</p>') },
     own:   {
-      'b.dc.html': board(HOSTILE),
-      'c.dc.html': board(CLIMBER),
-      'o.dc.html': board(ODD),
-      'r.dc.html': board(ROUND),
+      'b.dc.html': screen(HOSTILE),
+      'c.dc.html': screen(CLIMBER),
+      'o.dc.html': screen(ODD),
+      'r.dc.html': screen(ROUND),
     },
     stuck: {
-      'loop.dc.html': board(
+      'loop.dc.html': screen(
         '<!doctype html><script>addEventListener("load", () => { for (;;); })</script>',
       ),
       // no doctype after so many comments: each may be read in one way alone
-      'many.dc.html':  board(`${ '<!--a-->'.repeat(40) }<div>many</div>`),
-      'plain.dc.html': board(
+      'many.dc.html':  screen(`${ '<!--a-->'.repeat(40) }<div>many</div>`),
+      'plain.dc.html': screen(
         '<!doctype html><link rel="stylesheet" href="a.css"><p>plain</p>',
       ),
     },
@@ -136,18 +136,18 @@ try {
   });
   await serve();
   await call('', {
-    draw: 'board b own/b.dc.html: the hostile one\nboard c own/c.dc.html: the climber\nboard o own/o.dc.html: the odd one\nboard r own/r.dc.html: the long way round\nbox d: beside it\n',
+    draw: 'screen b own/b.dc.html: the hostile one\nscreen c own/c.dc.html: the climber\nscreen o own/o.dc.html: the odd one\nscreen r own/r.dc.html: the long way round\nbox d: beside it\n',
     name: 'map',
     repo: 'frame',
   });
-  const boards = await call('/map/boards');
-  const [ id ] = Object.keys(boards);
+  const screens = await call('/map/screens');
+  const [ id ] = Object.keys(screens);
   check(
-    'a board part says which board it means, and no place on the disk',
-    boards[ id ]?.w === 1440 && !JSON.stringify(boards).includes(root),
-    boards,
+    'a screen part says which screen it means, and no place on the disk',
+    screens[ id ]?.w === 1440 && !JSON.stringify(screens).includes(root),
+    screens,
   );
-  const { file, key } = await call('/map/boards/wake', { id });
+  const { file, key } = await call('/map/screens/wake', { id });
   const at = `/awake/${ key }/${ file }`;
 
   ab('set', 'viewport', '1440', '900');
@@ -213,14 +213,14 @@ try {
     heard,
   );
 
-  const climber = await call('/map/boards/wake', { id: 'd2' });
+  const climber = await call('/map/screens/wake', { id: 'd2' });
   const frameOf = (src) =>
     js((it) => {
       globalThis.awakeFrame.src = it;
     }, src);
   frameOf(`/awake/${ climber.key }/${ climber.file }`);
   await rest(1000);
-  const round = await call('/map/boards/wake', { id: 'd4' });
+  const round = await call('/map/screens/wake', { id: 'd4' });
   frameOf(`/awake/${ round.key }/${ round.file }`);
   await rest(2500);
   ab('open', `${ url }/awake/${ climber.key }/`);
@@ -232,7 +232,7 @@ try {
     after.comments,
   );
 
-  const odd = await call('/map/boards/wake', { id: 'd3' });
+  const odd = await call('/map/screens/wake', { id: 'd3' });
   ab('open', `${ url }/canvas/map`);
   js((src) => {
     globalThis.told = [];
@@ -251,7 +251,7 @@ try {
   ab('press', 'Escape');
   const oddly = await until(told, (all) => all.includes('vellum: esc'));
   check(
-    'a board that looks odd before its head says Esc all the same',
+    'a screen that looks odd before its head says Esc all the same',
     oddly.includes('vellum: esc'),
     oddly.slice(0, 5),
   );
@@ -286,8 +286,8 @@ try {
   await call('/far/edit', {
     does: 'add',
     id:   'far-1',
-    kind: 'board',
-    part: { at: [ 9000, 6000 ], board: 'own/o.dc.html', text: 'far away' },
+    kind: 'screen',
+    part: { at: [ 9000, 6000 ], screen: 'own/o.dc.html', text: 'far away' },
   });
   const asked = performance.now();
   const picture = await new Promise((resolve) => {
@@ -300,22 +300,22 @@ try {
   });
   const ms = Math.round(performance.now() - asked);
   check(
-    `a picture of one part waits for no board outside of it: ${ ms } ms`,
+    `a picture of one part waits for no screen outside of it: ${ ms } ms`,
     picture.code === 0 && ms < 8000,
     picture,
   );
 
   await call('', {
-    draw: 'board a stuck/loop.dc.html: runs on for ever\nboard b stuck/many.dc.html: many comments\nboard c stuck/plain.dc.html: plain\n',
+    draw: 'screen a stuck/loop.dc.html: runs on for ever\nscreen b stuck/many.dc.html: many comments\nscreen c stuck/plain.dc.html: plain\n',
     name: 'stuck',
     repo: 'frame',
   });
   const pictured = async () => {
-    await call('/stuck/boards/in-view', {
+    await call('/stuck/screens/in-view', {
       ids:   [ 'd1', 'd2', 'd3' ],
       theme: 'light',
     });
-    const all = await call('/stuck/boards');
+    const all = await call('/stuck/screens');
 
     return [ 'd1', 'd2', 'd3' ].filter((it) => all[ it ].pictures.light);
   };
@@ -328,7 +328,7 @@ try {
   }
   const waited = Math.round((performance.now() - began) / 1000);
   check(
-    `a board that runs on for ever holds up the others once, and not for good: ${ waited } s`,
+    `a screen that runs on for ever holds up the others once, and not for good: ${ waited } s`,
     have.length === 2,
     have,
   );
@@ -350,7 +350,7 @@ try {
   symlinkSync('a.css', join(stuck, 'a.css'));
   await rest(3500);
   check(
-    'a file of a board that becomes a link to itself does not stop the server',
+    'a file of a screen that becomes a link to itself does not stop the server',
     (await pictured().catch(() => [])).length === 3,
   );
 } catch (error) {
@@ -359,4 +359,4 @@ try {
   listener.close();
   await close();
 }
-tally('canvas-boards');
+tally('canvas-screens');

@@ -13,14 +13,14 @@ import { ChevronDownIcon, ChevronRightIcon } from 'lucide-react';
 
 import {
   afterSlashes,
-  boardTitleHigh,
   hasLineUnder,
   largestLetters,
   LEAST_SEEN,
   LETTERS,
   lettersOf,
   LINE,
-  saysBoard,
+  saysScreen,
+  screenTitleHigh,
   sidePad,
   SIGN,
   TEXT_PAD,
@@ -319,17 +319,17 @@ const Edge = () => {
   ));
 };
 const EDGE_PX = 8;
-/** a design's board: its title, and under it the picture of its whole page; its name alone until there is one, or where it is too low for both */
-const Board = memo((props: NodeProps<PartNode>) => {
+/** a design's screen: its title, and under it the picture of its whole page; its name alone until there is one, or where it is too low for both */
+const Screen = memo((props: NodeProps<PartNode>) => {
   const { gone, image, isSelected, isTop, part } = props.data;
-  const board = 'board' in part ? part.board : '';
+  const screen = 'screen' in part ? part.screen : '';
   const [ wide, high ] = part.size;
-  const title = image === undefined ? 0 : boardTitleHigh(part, wide);
+  const title = image === undefined ? 0 : screenTitleHigh(part, wide);
   const isShown = image !== undefined && high - title >= LEAST_SHOWN;
 
   // its name comes first: the line under it is there where it has room
   const isBare =
-    isShown || (saysBoard(part) && !gone) || !hasLineUnder(part, part.size);
+    isShown || (saysScreen(part) && !gone) || !hasLineUnder(part, part.size);
 
   return (
     <Shape
@@ -343,7 +343,7 @@ const Board = memo((props: NodeProps<PartNode>) => {
         id = { props.id }
         isSelected = { isSelected }
         isTop = { isTop }
-        part = {{ ...part, text: part.text || board }}
+        part = {{ ...part, text: part.text || screen }}
         // over its picture it has room for all of its lines, and in the top view for larger letters
         height = {
           isShown ? Math.max(title, high / 3) : high - (isBare ? 0 : LINE)
@@ -367,7 +367,7 @@ const Board = memo((props: NodeProps<PartNode>) => {
       ) : null }
       { isBare ? null : (
         <span className = 'text-xs/5 text-muted-foreground'>
-          { gone ? `gone since ${ gone }` : 'board of a design' }
+          { gone ? `gone since ${ gone }` : 'screen of a design' }
         </span>
       ) }
     </Shape>
@@ -484,7 +484,7 @@ export const Heads = () => {
 };
 
 export const nodeTypes = {
-  board:   Board,
+  screen:  Screen,
   box:     Box,
   circle:  Circle,
   section: Section,
@@ -493,9 +493,9 @@ export const nodeTypes = {
 export const edgeTypes = { arrow: Line };
 
 export type PartNode = Node<{
-  /** the day a design's board was first missed */
+  /** the day a design's screen was first missed */
   gone?:      string | undefined;
-  /** the picture of a design's board, once there is one */
+  /** the picture of a design's screen, once there is one */
   image?:     string | undefined;
   /** others stand on it: its words make room for them */
   isGround:   boolean;

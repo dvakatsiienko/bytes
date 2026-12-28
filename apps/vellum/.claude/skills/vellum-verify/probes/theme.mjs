@@ -1,6 +1,6 @@
 /**
  * The theme he sets: `node theme.mjs <port>`. The gear stands in the head of every page and holds three choices, by mouse
- * and by keys; with the Mac on light and «dark» set, each page, another tab, a board's picture and the page before its script runs
+ * and by keys; with the Mac on light and «dark» set, each page, another tab, a screen's picture and the page before its script runs
  * are dark; «by the Mac» follows it again. In its own temp folder. Exit 1 on a miss.
  */
 import { openHandRoom } from './hand-room.mjs';
@@ -162,7 +162,7 @@ const run = async () => {
     120,
   );
   check(
-    'the picture of a board is the dark one too',
+    'the picture of a screen is the dark one too',
     pictures.pictures.length > 0 &&
       pictures.pictures.every((one) => one === 'dark'),
     pictures,

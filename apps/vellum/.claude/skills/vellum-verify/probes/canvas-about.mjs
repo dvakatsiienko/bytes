@@ -460,7 +460,7 @@ try {
       .map((one) => one.textContent),
   );
   check('at 390 no word of the map is cut', cut.length === 0, cut);
-  // a board far taller than the window, with words about it
+  // a screen far taller than the window, with words about it
   const canvas = async (...args) => {
     const { code, err, out } = await vellum(
       [ 'canvas', ...args ],
@@ -469,7 +469,7 @@ try {
     if (code !== 0) throw new Error(`canvas ${ args.join(' ') }: ${ err || out }`);
   };
   await canvas('tall', 'draw', 'frame', '-');
-  await canvas('tall', 'add', 'board', '--board', 'own/a.dc.html', 'a page');
+  await canvas('tall', 'add', 'screen', '--screen', 'own/a.dc.html', 'a page');
   const about = 'what this page shows him, and where each answer goes';
   await canvas('tall', 'change', 'd1', '--about', about);
   ab('set', 'viewport', '375', '667');
@@ -486,7 +486,7 @@ try {
       }),
   );
   check(
-    'in a small window the card leaves the keys of a tall board free',
+    'in a small window the card leaves the keys of a tall screen free',
     tall.card && String(hidden) === 'true,true',
     tall,
     hidden,

@@ -145,7 +145,7 @@ const pageOf = (seed: number) => {
 
         return { is: 'covers', isCovered };
       case 6:
-        return { board: { id: 'b1', sheet }, is: 'wakes' };
+        return { screen: { id: 'b1', sheet }, is: 'wakes' };
       case 7:
         return { is: 'leaves' };
       case 8:
@@ -596,14 +596,14 @@ it('another drawing under the same name is looked at anew', () => {
   }
 });
 
-it('a board he lets go of gives his place back, as far as the edits moved it', () => {
+it('a screen he lets go of gives his place back, as far as the edits moved it', () => {
   const page = pageOf(1);
   const { before } = page.tell({ is: 'zooms', isIn: true });
   const was = page.looking().goal;
   expect(was?.scale).toBeGreaterThan(before.at.scale);
   page.tell({
-    board: { id: 'b1', sheet: { h: 300, w: 400, x: 0, y: 0 } },
-    is:    'wakes',
+    screen: { id: 'b1', sheet: { h: 300, w: 400, x: 0, y: 0 } },
+    is:     'wakes',
   });
   page.tell({ is: 'leaves' });
   expect(page.looking()).toMatchObject({ goal: was, shown: 'place' });

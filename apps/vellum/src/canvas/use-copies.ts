@@ -38,7 +38,7 @@ export const useCopies = (given: Given) => {
   /** the copy he made last, until the server told its numbers: a press before that goes on from it all the same */
   const lastRef = useRef<Last>(undefined);
   /** what he copied to paste */
-  const boardRef = useRef<Board>(undefined);
+  const screenRef = useRef<Screen>(undefined);
   /** his key, until the browser's own copy or paste that comes right after it */
   const wantedRef = useRef<{ at: number; is: string }>(undefined);
   const want = (is: 'copy' | 'cut' | 'paste') => {
@@ -173,37 +173,37 @@ export const useCopies = (given: Given) => {
     setCutIds(
       isCut ? { drawing, ids: now.what.roots.map(({ id }) => id) } : undefined,
     );
-    boardRef.current = { ...now, isCut, mouse: mouseNow(), sign };
+    screenRef.current = { ...now, isCut, mouse: mouseNow(), sign };
   });
   const handlePaste = useEffectEvent((event: ClipboardEvent) => {
     if (!isWanted(event)) return;
     const sign = event.clipboardData?.getData(KIND);
     // words, or a picture
     if (!sign) return;
-    const board = boardRef.current;
-    if (board?.sign !== sign) return setNote({ says: COPIED_ELSEWHERE });
+    const screen = screenRef.current;
+    if (screen?.sign !== sign) return setNote({ says: COPIED_ELSEWHERE });
     // he left it where it was, or it is gone
-    if (board.isCut && cut.size === 0) return;
-    const what = board.isCut
+    if (screen.isCut && cut.size === 0) return;
+    const what = screen.isCut
       ? {
-          ...board.what,
-          roots: board.what.roots.filter(({ id }) => cut.has(id)),
+          ...screen.what,
+          roots: screen.what.roots.filter(({ id }) => cut.has(id)),
         }
-      : board.what;
+      : screen.what;
     const mouse = mouseNow();
     const isResting =
       mouse &&
-      board.mouse &&
-      Math.hypot(mouse.x - board.mouse.x, mouse.y - board.mouse.y) < SLOP;
+      screen.mouse &&
+      Math.hypot(mouse.x - screen.mouse.x, mouse.y - screen.mouse.y) < SLOP;
     const spot = pastedAt(drawn, file, open, what, {
       mouse:   mouse && !isResting ? given.toCanvas(mouse) : undefined,
-      resting: board.isCut ? HERE : besideOf(board.spot),
+      resting: screen.isCut ? HERE : besideOf(screen.spot),
       sight:   given.sightNow(),
     });
     if ('closed' in spot) return given.sayClosed(spot.closed);
-    const isDone = board.isCut ? move(what, spot) : make(what, spot);
+    const isDone = screen.isCut ? move(what, spot) : make(what, spot);
     // one more ⌘V makes a copy of what he moved
-    if (isDone) boardRef.current = { ...board, isCut: false, mouse, spot };
+    if (isDone) screenRef.current = { ...screen, isCut: false, mouse, spot };
   });
   useEffect(() => {
     const copy = (event: ClipboardEvent) => handleCopy(event);
@@ -274,7 +274,7 @@ interface Last {
   what:    Copied;
 }
 
-interface Board extends Pick<Last, 'spot' | 'what'> {
+interface Screen extends Pick<Last, 'spot' | 'what'> {
   /** it is to be moved */
   isCut: boolean;
   /** where his mouse was in the window, as he copied it or pasted it last */

@@ -18,7 +18,6 @@ import {
   useJob,
   useSettled,
 } from '@/asks';
-import type { Spot } from '@/board';
 import {
   CommentPanel,
   lineName,
@@ -37,6 +36,7 @@ import {
   leaveLine,
 } from '@/nav';
 import type { JobInForce } from '@/outbox';
+import type { Spot } from '@/screen';
 import { CommentPointer, useCommentPointer } from '@/shell/comment-pointer';
 import { UnfoldButton, useFold } from '@/shell/fold';
 import { JobList } from '@/shell/job-list';
@@ -48,7 +48,7 @@ import { Settings } from '@/shell/settings';
 import { setTab, tabTitle } from '@/shell/tab.ts';
 import { Surface } from '@/surface';
 
-/** the boards on the left, the asks on the right; the path says which job, and which ask is open */
+/** the screens on the left, the asks on the right; the path says which job, and which ask is open */
 export const Lens = (props: { target: JobRoute }) => {
   const { target } = props;
   const job = useJob(target.job);
@@ -108,11 +108,11 @@ const Job = (props: JobProps) => {
   const ask = job.asks.find((candidate) => candidate.id === askId);
   const openComment = target.kind === 'comment' ? target.comment : undefined;
   const comment = job.comments.find(({ number }) => number === openComment);
-  const framedFile = ask?.board ?? comment?.board;
+  const framedFile = ask?.screen ?? comment?.screen;
   const framed =
-    target.kind === 'board'
-      ? target.board
-      : job.boards.find((board) => board.file === framedFile)?.name;
+    target.kind === 'screen'
+      ? target.screen
+      : job.screens.find((screen) => screen.file === framedFile)?.name;
   const write = useWriteComment(job.name);
   const settled = useSettled(job, askId);
   const pointer = useCommentPointer<Spot>();
@@ -130,14 +130,14 @@ const Job = (props: JobProps) => {
     else if (firstComment !== undefined)
       leadOn(commentPath(job.name, firstComment));
   });
-  // before anything is drawn: the boards begin at the place it leads to
+  // before anything is drawn: the screens begin at the place it leads to
   const [ isArrived, setIsArrived ] = useState(target.kind !== 'overview');
   useLayoutEffect(() => {
     arrive();
     setIsArrived(true);
   }, []);
 
-  // a board made of a template tells only once it is drawn whether an element is there
+  // a screen made of a template tells only once it is drawn whether an element is there
   const [ drawn, setDrawn ] = useState<ReadonlyMap<number, boolean>>(new Map());
   const isMoved = ({ number, place }: CommentView) =>
     place.is === 'moved' ||
@@ -164,14 +164,14 @@ const Job = (props: JobProps) => {
         <Section name = 'surface'>
           { isArrived ? (
             <Surface
-              boardFiles = { job.boardFiles }
-              boards = { job.boards }
               comments = { shownComments(job.comments, openComment, withResolved) }
               framed = { framed }
               isPointing = { pointer.isPointing }
               job = { job.name }
               openComment = { openComment }
               place = { place }
+              screenFiles = { job.screenFiles }
+              screens = { job.screens }
               title = { job.title }
               line = {
                 spot && {
@@ -181,7 +181,7 @@ const Job = (props: JobProps) => {
                       key = { spot.id }
                       id = { spot.id }
                       job = { job.name }
-                      to = {{ address: spot.address, board: spot.board }}
+                      to = {{ address: spot.address, screen: spot.screen }}
                       write = { write }
                       onClose = { () => pointer.leave(spot.id) }
                     />
@@ -190,7 +190,7 @@ const Job = (props: JobProps) => {
               }
               pin = {
                 ask && !ask.isMoved
-                  ? { board: ask.board, id: ask.id }
+                  ? { screen: ask.screen, id: ask.id }
                   : undefined
               }
               onDrawn = { (some) =>

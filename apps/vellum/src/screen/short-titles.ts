@@ -1,5 +1,5 @@
 /**
- * Far out a board has room for a word or two. Boards of one family begin alike,
+ * Far out a screen has room for a word or two. Screens of one family begin alike,
  * «T1 merge · admin · night»: such a title loses the leading parts another one
  * shares, and keeps them where two would read the same without. One that begins
  * like no other, «T7 columns · busy day · light», is told by its first part.

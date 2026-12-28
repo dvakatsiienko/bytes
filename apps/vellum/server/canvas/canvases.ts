@@ -1,7 +1,7 @@
 import { existsSync, lstatSync, readdirSync, readFileSync } from 'node:fs';
 import { basename, join } from 'node:path';
 
-import { boardsNamedIn, drawParts } from '../../layout/index.ts';
+import { drawParts, screensNamedIn } from '../../layout/index.ts';
 import {
   canvasName,
   DRAWING_ENDINGS,
@@ -115,7 +115,7 @@ export const openCanvases = ({
     if (taken) return { why: `${ name } is in ${ taken.repo } already` };
     const canvas = await open(place, name);
     let ids: Ids | undefined;
-    const shapes = await shapesOf(boardsNamedIn(draw ?? ''), shapeOf);
+    const shapes = await shapesOf(screensNamedIn(draw ?? ''), shapeOf);
     const isMade = await canvas.store.create(
       (highest) => {
         if (draw === undefined) return new Map();
@@ -259,7 +259,7 @@ interface Repo {
 export interface Canvas {
   comments:    ReturnType<typeof openCanvasComments>;
   name:        string;
-  /** of its boards of designs */
+  /** of its screens of designs */
   picturesDir: string;
   repo:        string;
   store:       ReturnType<typeof createCanvasStore>;

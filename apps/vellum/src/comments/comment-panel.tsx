@@ -311,7 +311,7 @@ const lookedOf = (comment: CommentView) => ({
   saw:     sawOf(comment),
 });
 
-/** an answer in his name never comes while a board of a drawing runs; keys out of any other are the guard's, `src/nav` */
+/** an answer in his name never comes while a screen of a drawing runs; keys out of any other are the guard's, `src/nav` */
 const isFromPage = () => document.querySelector('[data-awake]') === null;
 
 /** the words of this job that are typed and not saved: no line open in the window holds them, and no open comment that asks: there only his tick gives them, and its row says so */
@@ -440,13 +440,13 @@ const LeftLines = (props: {
 const nameIn = (to: NewPlace) => ('spot' in to ? to.called : to.address.name);
 
 interface CommentPanelProps {
-  /** its element is not in the board any more */
+  /** its element is not in the screen any more */
   isMoved:        (comment: CommentView) => boolean;
   job:            CommentHome;
   onShowResolved: (shows: boolean) => void;
   openComment:    number | undefined;
   withResolved:   boolean;
   write:          ReturnType<typeof useWriteComment>;
-  /** the line that is open on a board right now */
+  /** the line that is open on a screen right now */
   writingNow:     string | undefined;
 }

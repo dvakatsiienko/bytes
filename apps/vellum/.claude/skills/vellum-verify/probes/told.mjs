@@ -92,7 +92,7 @@ const asked = async (text, by = 'designer') => {
   const [{ comment }] = await say(by, {
     address: comments[ 0 ].address,
     asks:    {},
-    board:   'Main.dc.html',
+    screen:  'Main.dc.html',
     kind:    'open',
     text,
   });
@@ -402,11 +402,11 @@ const parts = {
       note:        '',
       pick:        1,
     });
-    const { board } = asks.find(({ id }) => id === 'ask-1');
+    const { screen } = asks.find(({ id }) => id === 'ask-1');
     const file = join(
       job,
-      JSON.parse(readFileSync(join(job, 'asks.json'), 'utf8')).boards,
-      board,
+      JSON.parse(readFileSync(join(job, 'asks.json'), 'utf8')).screens,
+      screen,
     );
     const whole = readFileSync(file, 'utf8');
     writeFileSync(file, whole.replaceAll('id="ask-1"', ''));

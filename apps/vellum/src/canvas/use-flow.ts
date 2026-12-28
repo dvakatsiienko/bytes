@@ -3,18 +3,18 @@ import { Position } from '@xyflow/react';
 
 import { layersIn } from '../../layout/index.ts';
 import type {
-  BoardOnCanvas,
   CanvasPart,
   CommentView,
+  ScreenOnCanvas,
   Theme,
 } from '../../wire/index.ts';
 import { isArrow, isLevel, isPlaced, kindOf } from '../../wire/index.ts';
-import { pictureUrl } from '@/canvas/boards.ts';
 import { isCarried } from '@/canvas/hand.ts';
 import type { Held, Moved } from '@/canvas/hand.ts';
 import type { ArrowEdge, PartNode } from '@/canvas/parts';
 import { closedOver } from '@/canvas/place.ts';
 import type { Parts } from '@/canvas/place.ts';
+import { pictureUrl } from '@/canvas/screens.ts';
 import type { Drawn } from '@/canvas/view.ts';
 import { dayOf } from '@/clock';
 
@@ -22,7 +22,7 @@ import { dayOf } from '@/clock';
 export const useFlow = (given: Given) => {
   const {
     awake,
-    boards,
+    screens,
     comments,
     copy,
     cut,
@@ -79,13 +79,13 @@ export const useFlow = (given: Given) => {
         const isHidden = isAwake || id === written;
         const isUnsaved = unsaved?.has(id) === true;
         const image =
-          kind === 'board'
-            ? pictureUrl(name, id, boards?.[ id ], theme)
+          kind === 'screen'
+            ? pictureUrl(name, id, screens?.[ id ], theme)
             : undefined;
-        const board = boards?.[ id ];
+        const screen = screens?.[ id ];
         const gone =
-          board && 'why' in board && board.since !== undefined
-            ? dayOf(board.since)
+          screen && 'why' in screen && screen.since !== undefined
+            ? dayOf(screen.since)
             : undefined;
         const isTop = hasLevels && part.in === undefined;
         const level = isLevel(part)
@@ -130,7 +130,7 @@ export const useFlow = (given: Given) => {
               height:   rect.h,
               id,
               position: { x: rect.x, y: rect.y },
-              // the board itself stands in its place, or the line with its words
+              // the screen itself stands in its place, or the line with its words
               style:    isHidden
                 ? { visibility: 'hidden' }
                 : isCut
@@ -145,7 +145,7 @@ export const useFlow = (given: Given) => {
       }),
     [
       awake,
-      boards,
+      screens,
       cut,
       file,
       grounds,
@@ -315,9 +315,9 @@ const HANDLES = [
 ];
 
 interface Given {
-  /** the board that runs over its own part */
+  /** the screen that runs over its own part */
   awake:     string | undefined;
-  boards:    Readonly<Record<string, BoardOnCanvas>> | undefined;
+  screens:   Readonly<Record<string, ScreenOnCanvas>> | undefined;
   comments:  readonly CommentView[] | undefined;
   /** the copies that go with his mouse */
   copy:      Moved | undefined;

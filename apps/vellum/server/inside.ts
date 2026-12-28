@@ -17,7 +17,7 @@ import { InputError } from './errors.ts';
  * before each open, so no list of names has to say which files matter.
  */
 
-/** the path of a job's file or of a board it names, once it is sure to lie in the jobs folder: another job's is fine */
+/** the path of a job's file or of a screen it names, once it is sure to lie in the jobs folder: another job's is fine */
 export const inJobs = (jobDir: string, path: string) =>
   within(dirname(resolve(jobDir)), path, 'the jobs folder');
 

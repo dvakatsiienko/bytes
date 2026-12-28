@@ -2,7 +2,7 @@ import { expect, it } from 'vitest';
 
 import { shortTitles } from './short-titles.ts';
 
-it('drops what a title shares, and never leaves two boards one name', () => {
+it('drops what a title shares, and never leaves two screens one name', () => {
   expect(
     shortTitles([
       'T1 merge · admin · night',

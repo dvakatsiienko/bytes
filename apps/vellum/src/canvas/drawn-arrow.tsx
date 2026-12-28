@@ -74,7 +74,7 @@ export const EndInHand = (props: { drawn: Drawn; held: HeldEnd }) => {
 };
 const SHAPES = {
   arrow:   '',
-  board:   'rounded-md',
+  screen:  'rounded-md',
   box:     'rounded-[14px]',
   circle:  'rounded-[50%]',
   section: 'rounded-[22px]',

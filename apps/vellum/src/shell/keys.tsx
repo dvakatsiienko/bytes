@@ -32,7 +32,7 @@ export const Keys = (props: { shows: 'asks' | 'canvas' | 'comments' }) => {
     const handlePress = ({ target }: PointerEvent) => {
       if (!ref.current?.contains(target as Node)) setIsOpen(false);
     };
-    // a press in a board is heard by nobody here: the focus goes there
+    // a press in a screen is heard by nobody here: the focus goes there
     const handleBlur = () => {
       if (document.activeElement instanceof HTMLIFrameElement) setIsOpen(false);
     };

@@ -36,7 +36,7 @@ export const Panel = (props: PanelProps) => {
         </a>
         <span
           className = '-ml-1 shrink-0 text-sm text-muted-foreground'
-          title = 'the mode: questions and comments on a job’s boards'>
+          title = 'the mode: questions and comments on a job’s screens'>
           lens
         </span>
         <h1
@@ -151,7 +151,7 @@ interface TabProps {
   count:     number;
   href:      string;
   isCurrent: boolean;
-  /** the link leads to one thing on a board */
+  /** the link leads to one thing on a screen */
   isPlace:   boolean;
   /** what an agent resolved since he looked: news, and nothing he must do */
   news?:     number;
@@ -165,6 +165,6 @@ interface PanelProps {
   nextComment:  number | undefined;
   onFold:       () => void;
   shows:        'asks' | 'comments';
-  /** the line that is open on a board right now */
+  /** the line that is open on a screen right now */
   writingNow:   string | undefined;
 }

@@ -120,7 +120,7 @@ const wordsIn = (press: Press): { text: string; to: To } | undefined => {
       },
     };
   }
-  if (body.kind === 'board' || !body.part.at) return undefined;
+  if (body.kind === 'screen' || !body.part.at) return undefined;
   const { at, in: into, size } = body.part;
 
   const takes = body.kind === 'section' ? body.takes : undefined;

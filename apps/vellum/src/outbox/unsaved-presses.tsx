@@ -116,7 +116,7 @@ export const UnsavedPresses = (props: {
                   one.place === press.place ? comment : one,
                 )
               }>
-              make it a comment on its board
+              make it a comment on its screen
             </Button>
           ) : null }
           { isMark(press) && group.length > 1 ? (
@@ -246,16 +246,16 @@ const Presses = (props: {
   return <ul className = 'flex flex-col gap-1'>{ pressListJSX }</ul>;
 };
 
-/** the words of a refused answer, for the board its question stood on */
+/** the words of a refused answer, for the screen its question stood on */
 const asComment = (
-  { at, board, body, call, job, place }: Press,
+  { at, screen, body, call, job, place }: Press,
   round: number | undefined,
 ) =>
-  call === 'answer' && board && body.note !== ''
+  call === 'answer' && screen && body.note !== ''
     ? {
         ...noteAsComment({
           ask:      body.id,
-          board,
+          screen,
           id:       crypto.randomUUID(),
           question: body.question ?? body.id,
           round,

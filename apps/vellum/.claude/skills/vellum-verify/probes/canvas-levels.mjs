@@ -28,7 +28,7 @@ const {
 const textOf = (name) => readFileSync(fileOf(name), 'utf8');
 const vellum = (args, input) => command([ 'canvas', ...args ], input);
 
-const MAP = `level stash: the board
+const MAP = `level stash: the screen
 box guard: the guard
 box holds: one writer a file
 next

@@ -1,8 +1,8 @@
-// in-board.mjs ring|push|esc|link — what the kit asks of a board: it has no origin, so the page can't look in and the browser does.
+// in-screen.mjs ring|push|esc|link — what the kit asks of a screen: it has no origin, so the page can't look in and the browser does.
 // ring: the ring's box against its pin's, both in window px: `scale=<zoom> delta=<worst edge gap>`
-// push: a block that grows to 60 px in a second on top of that board: `pushed <px the pin moved>`
-// esc:  one Esc inside the live board
-// link: a click on the live board's first link, and 1.5 s later whether each frame is still on its board, never loaded anew
+// push: a block that grows to 60 px in a second on top of that screen: `pushed <px the pin moved>`
+// esc:  one Esc inside the live screen
+// link: a click on the live screen's first link, and 1.5 s later whether each frame is still on its screen, never loaded anew
 import { execFileSync } from 'node:child_process';
 
 const browser = 'agent-browser';
@@ -19,7 +19,7 @@ const js = (read, ...given) => {
 
   return typeof said === 'string' ? JSON.parse(said) : said;
 };
-const inBoard = (frame, read, ...given) => {
+const inScreen = (frame, read, ...given) => {
   ab('frame', frame);
   try {
     return js(read, ...given);
@@ -27,7 +27,7 @@ const inBoard = (frame, read, ...given) => {
     ab('frame', 'main');
   }
 };
-const LIVE = '.lens-board-live iframe';
+const LIVE = '.lens-screen-live iframe';
 
 /** the frame the ring lies over */
 const ringed = () =>
@@ -43,27 +43,27 @@ const ringed = () =>
     });
 
     return {
-      board: ring.closest('[data-board]').getAttribute('data-board'),
-      frame: edges(frame.getBoundingClientRect()),
-      id:    ring.getAttribute('data-ring'),
-      ring:  edges(ring.getBoundingClientRect()),
-      scale: frame.getBoundingClientRect().width / frame.offsetWidth,
+      screen: ring.closest('[data-screen]').getAttribute('data-screen'),
+      frame:  edges(frame.getBoundingClientRect()),
+      id:     ring.getAttribute('data-ring'),
+      ring:   edges(ring.getBoundingClientRect()),
+      scale:  frame.getBoundingClientRect().width / frame.offsetWidth,
     };
   });
-const frameOf = (board) => `[data-board="${ board }"] iframe`;
+const frameOf = (screen) => `[data-screen="${ screen }"] iframe`;
 
 const says = {
   esc: () =>
-    inBoard(LIVE, () => {
+    inScreen(LIVE, () => {
       dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
 
       return 'sent';
     }),
   link: async () => {
-    const clicked = inBoard(LIVE, () => {
+    const clicked = inScreen(LIVE, () => {
       const link = document.querySelector('a[href]');
-      if (!link) return 'no live board link';
-      globalThis.boardKept = true;
+      if (!link) return 'no live screen link';
+      globalThis.screenKept = true;
       link.click();
 
       return `clicked ${ link.getAttribute('href') }`;
@@ -72,27 +72,27 @@ const says = {
       setTimeout(resolve, 1500);
     });
     const strays = js(() =>
-      [ ...document.querySelectorAll('[data-board] iframe') ].map((frame) =>
-        frame.closest('[data-board]').getAttribute('data-board'),
+      [ ...document.querySelectorAll('[data-screen] iframe') ].map((frame) =>
+        frame.closest('[data-screen]').getAttribute('data-screen'),
       ),
     ).filter(
-      (board) =>
-        !inBoard(
-          frameOf(board),
+      (screen) =>
+        !inScreen(
+          frameOf(screen),
           (file) => decodeURIComponent(location.pathname).endsWith(file),
-          `/${ board }.dc.html`,
+          `/${ screen }.dc.html`,
         ),
     );
-    const isKept = inBoard(LIVE, () => globalThis.boardKept === true);
+    const isKept = inScreen(LIVE, () => globalThis.screenKept === true);
 
-    return `${ clicked }, ${ strays.length === 0 ? 'every frame on its board' : strays.join() }, ${ isKept ? 'kept' : 'reloaded' }`;
+    return `${ clicked }, ${ strays.length === 0 ? 'every frame on its screen' : strays.join() }, ${ isKept ? 'kept' : 'reloaded' }`;
   },
   push: () => {
     const now = ringed();
 
     return now
-      ? inBoard(
-          frameOf(now.board),
+      ? inScreen(
+          frameOf(now.screen),
           async (id) => {
             const pin = document.querySelector(`#${ CSS.escape(id) }`);
             const { top } = pin.getBoundingClientRect();
@@ -114,8 +114,8 @@ const says = {
   ring: () => {
     const now = ringed();
     if (!now) return 'no-ring';
-    const pin = inBoard(
-      frameOf(now.board),
+    const pin = inScreen(
+      frameOf(now.screen),
       (id) => {
         const box = document
           .querySelector(`#${ CSS.escape(id) }`)

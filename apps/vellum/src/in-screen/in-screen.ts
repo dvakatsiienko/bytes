@@ -1,16 +1,16 @@
-import type { ElementBox, FromBoard, ToBoard } from '../../wire/index.ts';
+import type { ElementBox, FromScreen, ToScreen } from '../../wire/index.ts';
 import { addressOf, resolve } from '../../wire/index.ts';
-import { drawnParts, pointedAt } from '@/in-board/drawn.ts';
-import { EVERY_CHANGE, onEveryLayout, SETTLE_MS } from '@/in-board/layout.ts';
+import { drawnParts, pointedAt } from '@/in-screen/drawn.ts';
+import { EVERY_CHANGE, onEveryLayout, SETTLE_MS } from '@/in-screen/layout.ts';
 
 /**
- * Runs in every board, before its own script: a board has no origin (ADR-0007),
- * so vellum's page can't look in, and this looks for it. It shares the board's
- * window, so the board can say all of this too, and falsely: the page knows.
+ * Runs in every screen, before its own script: a screen has no origin (ADR-0007),
+ * so vellum's page can't look in, and this looks for it. It shares the screen's
+ * window, so the screen can say all of this too, and falsely: the page knows.
  */
 
 const page = location.origin;
-const tell = (message: FromBoard) => parent.postMessage(message, page);
+const tell = (message: FromScreen) => parent.postMessage(message, page);
 
 const here = () =>
   tell({
@@ -19,7 +19,7 @@ const here = () =>
     path:     location.pathname,
   });
 
-let watched: Extract<ToBoard, { is: 'watch' }> | undefined;
+let watched: Extract<ToScreen, { is: 'watch' }> | undefined;
 let lookAgain: (() => void) | undefined;
 let isStale = true;
 let readAt = 0;
@@ -44,7 +44,7 @@ const follow = () => {
       readAt = now;
     }
     const { pin, watch } = watched;
-    const boxes: FromBoard = {
+    const boxes: FromScreen = {
       drawn: isDrawn
         ? [ ...found ].map(([ number, element ]) => [ number, !!element ] as const)
         : [],
@@ -63,7 +63,7 @@ const follow = () => {
     tell(boxes);
   });
 };
-/** a board that changes all the time is read this often at most */
+/** a screen that changes all the time is read this often at most */
 const READ_MS = 200;
 
 const elementsOf = (marks: NonNullable<typeof watched>[ 'marks' ]) => {
@@ -95,9 +95,9 @@ const drawnAround = (element: Element | undefined) => {
   return null;
 };
 
-/** the element a pointer means at a spot of the board; a cover board answers too */
-const elementAt = ({ ask, isPress, x, y }: Extract<ToBoard, { is: 'at' }>) => {
-  const nothing: FromBoard = { ask, box: null, is: 'element' };
+/** the element a pointer means at a spot of the screen; a cover screen answers too */
+const elementAt = ({ ask, isPress, x, y }: Extract<ToScreen, { is: 'at' }>) => {
+  const nothing: FromScreen = { ask, box: null, is: 'element' };
   const hit = document.elementFromPoint(x, y);
   if (!hit) return nothing;
   const { partOf } = drawnParts(document);
@@ -112,7 +112,7 @@ const elementAt = ({ ask, isPress, x, y }: Extract<ToBoard, { is: 'at' }>) => {
     ask,
     box:     boxOf(element),
     is:      'element',
-  } satisfies FromBoard;
+  } satisfies FromScreen;
 };
 
 const boxOf = (element: Element | null): ElementBox | null => {
@@ -139,7 +139,7 @@ const begin = () => {
 
 const hear = ({ data, origin, source }: MessageEvent) => {
   if (source !== parent || origin !== page) return;
-  const said = data as ToBoard;
+  const said = data as ToScreen;
 
   switch (said.is) {
     case 'at':
@@ -161,7 +161,7 @@ const hear = ({ data, origin, source }: MessageEvent) => {
   }
 };
 
-/** a key the board did not take and nobody types there; the page says which of them count */
+/** a key the screen did not take and nobody types there; the page says which of them count */
 const passKey = (event: KeyboardEvent) => {
   const { altKey, code, ctrlKey, isComposing, key, metaKey, repeat, target } =
     event;
@@ -175,7 +175,7 @@ const passKey = (event: KeyboardEvent) => {
         (target instanceof Element && target.closest(TYPED_IN))))
   )
     return;
-  // this hears it first: the board's own listeners say later whether they took it
+  // this hears it first: the screen's own listeners say later whether they took it
   setTimeout(() => {
     if (isEscape || !event.defaultPrevented)
       tell({ code, is: 'key', key, repeat });
@@ -190,7 +190,7 @@ const holdLink = (event: Event) => {
     event.preventDefault();
 };
 
-/** over a live board a file never passes the page itself, and one that lands would lead the frame to it */
+/** over a live screen a file never passes the page itself, and one that lands would lead the frame to it */
 const holdFiles = (event: DragEvent) => {
   if (!event.dataTransfer?.types.includes('Files')) return;
   event.preventDefault();

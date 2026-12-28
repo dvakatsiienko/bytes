@@ -16,20 +16,20 @@ import { addressOf, resolve } from '../../wire/index.ts';
 import type { Part } from '../../wire/index.ts';
 import { copiesOf } from './copies.ts';
 import { readMarkup } from './markup.ts';
-import { numberBoard } from './number-board.ts';
 import { numberJob, writeNumbers } from './number-job.ts';
+import { numberScreen } from './number-screen.ts';
 
 describe('the hidden numbers', () => {
-  it('change nothing else in a board, and nothing at all the second time', () => {
-    const board = `<!doctype html><script>"<body><b>code</b>"</script><body><x-dc><helmet><style>a>b{}</style></helmet>
+  it('change nothing else in a screen, and nothing at all the second time', () => {
+    const screen = `<!doctype html><script>"<body><b>code</b>"</script><body><x-dc><helmet><style>a>b{}</style></helmet>
 <!-- <i>not</i> <u>drawn</u> --><h1 title="a > b">Work</h1>
 <sc-for list="{{rows}}" as="row"><li class='x'>{{row.name}}</li></sc-for>
 <svg><path d="M0"/></svg><IMG src=a.png><p>1 < 2</p></x-dc>
 <script>"<b>code</b>"</script></body>`;
-    const text = numberBoard(board);
+    const text = numberScreen(screen);
 
     expect(text.replaceAll(/ data-vellum="[a-z][a-z0-9]{5}"/gu, '')).toBe(
-      board,
+      screen,
     );
     expect(numbered(text).map(([ tag ]) => tag)).toEqual([
       'h1',
@@ -39,15 +39,15 @@ describe('the hidden numbers', () => {
       'p',
     ]);
     expect(new Set(numbered(text).map(([ , number ]) => number)).size).toBe(5);
-    expect(numberBoard(text, text)).toBe(text);
+    expect(numberScreen(text, text)).toBe(text);
   });
 
-  it('go back to a board written anew without them, and never onto another element', () => {
+  it('go back to a screen written anew without them, and never onto another element', () => {
     const row = (name: string, years: number) =>
       `<li><b>${ name }</b><span>${ years }</span></li>`;
     const page = (heading: string, rows: string[]) =>
       `<body><section><h2>${ heading }</h2><ul>${ rows.join('') }</ul></section></body>`;
-    const before = numberBoard(
+    const before = numberScreen(
       page('Years with', [
         row('React', 10),
         row('TypeScript', 9),
@@ -55,7 +55,7 @@ describe('the hidden numbers', () => {
       ]),
     );
     // a year on, with a new row in front
-    const now = numberBoard(
+    const now = numberScreen(
       page('Years with', [
         row('AI', 2),
         row('React', 11),
@@ -102,8 +102,8 @@ describe('the hidden numbers', () => {
       'div',
     ],
   ])('do not go to %s', (_what, was, is, tag) => {
-    const before = numberBoard(`<body>${ was }</body>`);
-    const after = numberBoard(`<body>${ is }</body>`, before);
+    const before = numberScreen(`<body>${ was }</body>`);
+    const after = numberScreen(`<body>${ is }</body>`, before);
     const [ , first = '' ] =
       numbered(before).find(([ name ]) => name === tag) ?? [];
 
@@ -113,17 +113,17 @@ describe('the hidden numbers', () => {
 
   it('stay with the element when its block is copied', () => {
     const card = '<section><h2>Bio</h2><p>Ten years</p></section>';
-    const before = numberBoard(`<body>${ card }<footer>end</footer></body>`);
+    const before = numberScreen(`<body>${ card }<footer>end</footer></body>`);
     const block = /<section.*<\/section>/u.exec(before)?.[ 0 ] ?? '';
     const copy = block.replace('Bio', 'Life').replace('Ten', 'Two');
-    const after = numberBoard(before.replace(block, copy + block), before);
+    const after = numberScreen(before.replace(block, copy + block), before);
 
     expect(after).toContain(block);
     expect(new Set(numbered(after).map(([ , number ]) => number)).size).toBe(7);
   });
 });
 
-describe('a comment on a numbered board', () => {
+describe('a comment on a numbered screen', () => {
   const lines = [
     '<li n1>React for ten years</li>',
     '<li n2>TypeScript for nine</li>',
@@ -197,7 +197,7 @@ describe('a comment on a numbered board', () => {
   });
 });
 
-/** the elements a board draws, `n1` for `data-vellum="n1"` */
+/** the elements a screen draws, `n1` for `data-vellum="n1"` */
 it('keeps the words of a part apart to show, and as they stand to find it by', () => {
   const [ box, , , , plain ] = drawn(
     '<div><b>3</b><b>fish</b><i>live</i>, now</div><p>free tier</p>',
@@ -222,12 +222,12 @@ const rootOf = (parts: readonly Part[] | undefined): Part => {
   let part = parts?.[ 0 ];
 
   while (part?.parent) part = part.parent;
-  if (!part) throw new Error('an empty board');
+  if (!part) throw new Error('an empty screen');
 
   return part;
 };
 
-describe('a board the designer saves while its numbers are written', () => {
+describe('a screen the designer saves while its numbers are written', () => {
   it.each([
     [
       'by a new file',
@@ -260,7 +260,7 @@ describe('a board the designer saves while its numbers are written', () => {
   });
 });
 
-it('writes no copy of a board through a link that leads out of the copies', async () => {
+it('writes no copy of a screen through a link that leads out of the copies', async () => {
   const dir = mkdtempSync(join(tmpdir(), 'lens-copy-'));
   const outside = join(mkdtempSync(join(tmpdir(), 'lens-out-')), 'theirs');
   writeFileSync(outside, 'theirs');
@@ -269,7 +269,7 @@ it('writes no copy of a board through a link that leads out of the copies', asyn
   symlinkSync(outside, join(copiesOf(dir), 'a.dc.html'));
 
   expect(await numberJob(dir, dir)).toMatchObject({
-    failed: [{ board: 'a.dc.html' }],
+    failed: [{ screen: 'a.dc.html' }],
   });
   expect(readFileSync(outside, 'utf8')).toBe('theirs');
 });

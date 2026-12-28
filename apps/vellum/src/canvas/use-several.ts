@@ -117,7 +117,7 @@ const NO_PARTS: readonly string[] = [];
 
 /** it can look so, and does not yet */
 const isOther = (part: CanvasPart, set: Wear) =>
-  !('board' in part) &&
+  !('screen' in part) &&
   Object.entries(set).some(
     ([ field, value ]) => (part[ field as keyof CanvasPart ] ?? null) !== value,
   );

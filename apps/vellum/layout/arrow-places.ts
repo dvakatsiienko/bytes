@@ -39,7 +39,7 @@ export const partAlone = (
     ? { ...part, level: undefined }
     : part;
 };
-const ROUND = { arrow: 0, board: 8, box: 14, text: 0 } as const;
+const ROUND = { arrow: 0, screen: 8, box: 14, text: 0 } as const;
 export type Roundness = number | 'ellipse';
 
 /** the sides as the ways they look: right, down, left, up */

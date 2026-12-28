@@ -29,7 +29,7 @@ export const typeDraft = (job: string, ask: AskView, text: string) => {
   else
     notes.set(name, {
       ask:      ask.id,
-      board:    ask.board,
+      screen:   ask.screen,
       job,
       key:      crypto.randomUUID(),
       ...(over?.length ? { over } : {}),
@@ -75,7 +75,7 @@ export const editNote = (
     draftOf(draftKey(job, ask))?.over ?? inLine(ask).map((one) => one.id);
   notes.set(draftKey(job, ask), {
     ask:      ask.id,
-    board:    ask.board,
+    screen:   ask.screen,
     job,
     key:      crypto.randomUUID(),
     edits:    id,
@@ -116,7 +116,7 @@ export const notesBeside = (ask: AskView, draft: Draft | undefined) => {
 export interface Draft {
   ask:      string;
   /** a draft from before this was kept has none */
-  board?:   string;
+  screen?:  string;
   /** the note he gave and pressed «edit» on */
   edits?:   string;
   job:      string;

@@ -1,8 +1,8 @@
 /**
- * A design's board that is woken on a canvas: `node canvas-awake.mjs <port>`. By a
+ * A design's screen that is woken on a canvas: `node canvas-awake.mjs <port>`. By a
  * press and by Enter; words typed in it while the canvas is panned and zoomed
- * round it, an agent edits, deletes the part and a new picture comes; a board
- * that tries to move the canvas; Esc, a press beside it, another board. All in
+ * round it, an agent edits, deletes the part and a new picture comes; a screen
+ * that tries to move the canvas; Esc, a press beside it, another screen. All in
  * its own temp folder. Exit 1 on a miss.
  */
 import { execFileSync } from 'node:child_process';
@@ -31,7 +31,7 @@ const {
   check,
   close,
   env,
-  inBoard,
+  inScreen,
   js,
   pressButton,
   press,
@@ -92,7 +92,7 @@ const wheel = ([ x, y ], dy) => {
 try {
   await serve();
   await call('', {
-    draw: 'board a own/a.dc.html: the first\nboard b own/b.dc.html: the second\nboard p own/pulls.dc.html: it pulls\nboard n own/none.dc.html: not there\nbox x: beside them\na -> b\n',
+    draw: 'screen a own/a.dc.html: the first\nscreen b own/b.dc.html: the second\nscreen p own/pulls.dc.html: it pulls\nscreen n own/none.dc.html: not there\nbox x: beside them\na -> b\n',
     name: 'map',
     repo: 'frame',
   });
@@ -129,7 +129,7 @@ try {
   await rest(400);
   const picked = await isStill();
   check(
-    'a press picks a board and wakes none',
+    'a press picks a screen and wakes none',
     picked.path === `/canvas/map/${ a }` && isDown(picked),
     picked,
   );
@@ -291,7 +291,7 @@ try {
   const let2 = await until(now, isDown);
   const back = await isStill();
   check(
-    'a press beside it lets it go, and he is back where he was, the board still picked',
+    'a press beside it lets it go, and he is back where he was, the screen still picked',
     isDown(let2) &&
       back.view === before.view &&
       back.path === `/canvas/map/${ b }`,
@@ -307,7 +307,7 @@ try {
   await rest(1200);
   const pulled = now();
   check(
-    'a board that scrolls, focuses and leads to its own end moves nothing round it',
+    'a screen that scrolls, focuses and leads to its own end moves nothing round it',
     isUp(quiet) &&
       pulled.heard?.scroll > 0 &&
       pulled.view === quiet.view &&
@@ -319,7 +319,7 @@ try {
   ab('open', `${ url }/canvas/map`);
   await rest(1200);
   check(
-    'a page that goes lets its board go',
+    'a page that goes lets its screen go',
     (await status(pulled.src)) === 404,
   );
   press(middle(pulls));
@@ -344,7 +344,7 @@ try {
       ).length,
   );
   check(
-    'in a window made smaller meanwhile the board he let go is whole in sight',
+    'in a window made smaller meanwhile the screen he let go is whole in sight',
     out === 0,
     out,
     now(),
@@ -356,12 +356,12 @@ try {
   const bar = js(() => document.querySelector('.drawing output')?.innerText);
   check(
     'one that is not there says why, and does not wake',
-    isDown(now()) && bar === 'own has no board none.dc.html',
+    isDown(now()) && bar === 'own has no screen none.dc.html',
     bar,
     now(),
   );
 
-  // a comment that asks is open beside it, and the board says his Esc itself while he types
+  // a comment that asks is open beside it, and the screen says his Esc itself while he types
   const asked = execFileSync(
     process.execPath,
     [
@@ -425,7 +425,7 @@ try {
       }, 200);
     }, 20);
   });
-  inBoard('[data-awake] iframe', () => parent.postMessage('vellum: esc', '*'));
+  inScreen('[data-awake] iframe', () => parent.postMessage('vellum: esc', '*'));
   await rest(900);
   const { comments } = await call('/map');
   const isOpen = js(
@@ -506,7 +506,7 @@ try {
       }, 1500);
     }, 20);
   });
-  inBoard('[data-awake] iframe', () => parent.postMessage('vellum: esc', '*'));
+  inScreen('[data-awake] iframe', () => parent.postMessage('vellum: esc', '*'));
   await rest(2600);
   check(
     'let go by its own word while he types, his next keys move, delete and take back nothing',

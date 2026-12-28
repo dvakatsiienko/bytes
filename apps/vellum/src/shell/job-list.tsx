@@ -3,11 +3,11 @@ import { useEffect, useState } from 'react';
 import type { JobView } from '../../wire/index.ts';
 import { jobPath } from '../../wire/index.ts';
 import { looseCommentsOf, openCountOf, useJobGlances, useJobs } from '@/asks';
-import { BoardPicture } from '@/board';
 import { timeOf } from '@/clock';
 import { needsYou } from '@/comments';
 import { handleLinkClick } from '@/nav';
 import { unsavedOf, UnsavedPresses, useOutbox } from '@/outbox';
+import { ScreenPicture } from '@/screen';
 import { ListHead } from '@/shell/list-head';
 import { useReadError } from '@/shell/new-build';
 import { setTab } from '@/shell/tab.ts';
@@ -149,13 +149,13 @@ export const JobList = (props: { missing?: string }) => {
 
 const LATE_MS = 800;
 
-/** the board that waits for him, in front of the next one: a job is known by its picture before its name is read */
+/** the screen that waits for him, in front of the next one: a job is known by its picture before its name is read */
 const JobPicture = (props: { job: string; view: JobView | undefined }) => {
-  const boards = props.view ? sheetsOf(props.view) : [];
-  const sheetListJSX = boards.map((board, index) => {
+  const screens = props.view ? sheetsOf(props.view) : [];
+  const sheetListJSX = screens.map((screen, index) => {
     return (
       <div
-        key = { board.file }
+        key = { screen.file }
         className = 'sheet absolute overflow-hidden rounded-t-lg bg-card'
         style = {{
           height: SHEET.h,
@@ -164,9 +164,9 @@ const JobPicture = (props: { job: string; view: JobView | undefined }) => {
           width:  SHEET.w,
           zIndex: -index,
         }}>
-        <BoardPicture
-          board = { board }
-          files = { props.view?.boardFiles ?? '' }
+        <ScreenPicture
+          files = { props.view?.screenFiles ?? '' }
+          screen = { screen }
           width = { SHEET.w }
         />
       </div>
@@ -183,14 +183,14 @@ const JobPicture = (props: { job: string; view: JobView | undefined }) => {
 const SHEET = { h: 200, lift: 14, shift: 22, w: 236, x: 16, y: 32 };
 
 /** two are enough to know a job by, and a list of jobs stays light */
-const sheetsOf = ({ asks, boards, comments }: JobView) => {
+const sheetsOf = ({ asks, screens, comments }: JobView) => {
   const first =
-    asks.find((ask) => ask.state === 'open' && !ask.isMoved)?.board ??
-    comments.find(({ turn }) => turn === 'dima')?.board;
-  const front = boards.find(({ file }) => file === first) ?? boards[ 0 ];
+    asks.find((ask) => ask.state === 'open' && !ask.isMoved)?.screen ??
+    comments.find(({ turn }) => turn === 'dima')?.screen;
+  const front = screens.find(({ file }) => file === first) ?? screens[ 0 ];
 
   return front
-    ? [ front, ...boards.filter((board) => board !== front).slice(0, 1) ]
+    ? [ front, ...screens.filter((screen) => screen !== front).slice(0, 1) ]
     : [];
 };
 

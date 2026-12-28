@@ -7,11 +7,11 @@ import { withReworded } from './put-back-reworded.ts';
 import { pairUp } from './put-back.ts';
 
 /**
- * A board's text with a number on every element a comment can point at. A number
+ * A screen's text with a number on every element a comment can point at. A number
  * stays for the element's whole life; nothing but that attribute is touched.
- * `before` is the same board as the last round left it.
+ * `before` is the same screen as the last round left it.
  */
-export const numberBoard = (html: string, before?: string): string => {
+export const numberScreen = (html: string, before?: string): string => {
   const now = readMarkup(html);
   const last = before === undefined ? undefined : readMarkup(before);
   const known = new Set(
@@ -80,7 +80,7 @@ const settleTwins = (now: Markup, last: Markup | undefined) => {
   return wanted;
 };
 
-/** the board's text as the designer wrote it */
+/** the screen's text as the designer wrote it */
 export const withoutNumbers = (html: string) =>
   html.replaceAll(new RegExp(` ${ NUMBER }="[^"]*"`, 'gu'), '');
 

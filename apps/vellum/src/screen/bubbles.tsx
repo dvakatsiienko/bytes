@@ -1,24 +1,24 @@
 import { MessageSquareIcon } from 'lucide-react';
 
-import type { BoardView, CommentView, ElementBox } from '../../wire/index.ts';
-import { boardPath } from '../../wire/index.ts';
-import { Bubble, BUBBLE_PX } from '@/board/bubble';
+import type { CommentView, ElementBox, ScreenView } from '../../wire/index.ts';
+import { screenPath } from '../../wire/index.ts';
 import { spreadPoints } from '@/geometry';
 import { handleLinkClick } from '@/nav';
+import { Bubble, BUBBLE_PX } from '@/screen/bubble';
 
 /**
  * A comment's bubble at the top right corner of its element, the same size on
  * screen at every zoom. Bubbles that would cover each other stand side by side.
  */
 export const Bubbles = (props: BubblesProps) => {
-  const { board, zoom } = props;
+  const { screen, zoom } = props;
   const inside = (value: number, size: number) =>
     Math.min(size, Math.max(0, value));
   const placed = props.comments.filter(({ number }) => props.boxes.has(number));
-  // zoomed far out they would lie over the boards around: one mark says how many
+  // zoomed far out they would lie over the screens around: one mark says how many
   const isCrowd =
     placed.length > 1 &&
-    placed.length * CROWD_PX ** 2 > board.w * zoom * board.h * zoom;
+    placed.length * CROWD_PX ** 2 > screen.w * zoom * screen.h * zoom;
   const isShown = (number: number) => !isCrowd || number === props.openComment;
   const shown = placed.flatMap((comment) => {
     const box = props.boxes.get(comment.number);
@@ -28,8 +28,8 @@ export const Bubbles = (props: BubblesProps) => {
           {
             comment,
             corner: {
-              x: inside(box.x + box.w, board.w) * zoom,
-              y: inside(box.y, board.h) * zoom,
+              x: inside(box.x + box.w, screen.w) * zoom,
+              y: inside(box.y, screen.h) * zoom,
             },
           },
         ]
@@ -61,10 +61,10 @@ export const Bubbles = (props: BubblesProps) => {
     <>
       { isCrowd ? (
         <a
-          aria-label = { `${ placed.length } comments on ${ board.title }` }
+          aria-label = { `${ placed.length } comments on ${ screen.title }` }
           className = 'lens-crowd absolute z-10 flex items-center gap-1 rounded-full border-2 border-card bg-primary px-2 text-xs font-semibold text-primary-foreground tabular-nums shadow-[0_3px_8px_-2px_rgb(0_0_0/0.35)]'
           draggable = { false }
-          href = { boardPath(props.job, board.name) }
+          href = { screenPath(props.job, screen.name) }
           style = {{ height: BUBBLE_PX, left: '50%', top: '50%' }}
           tabIndex = { -1 }
           title = { `${ placed.length } comments` }
@@ -78,11 +78,11 @@ export const Bubbles = (props: BubblesProps) => {
   );
 };
 
-/** the room a bubble needs on a board before they are drawn one by one */
+/** the room a bubble needs on a screen before they are drawn one by one */
 const CROWD_PX = 44;
 
 interface BubblesProps {
-  board:       BoardView;
+  screen:      ScreenView;
   boxes:       ReadonlyMap<number, ElementBox>;
   comments:    readonly CommentView[];
   job:         string;

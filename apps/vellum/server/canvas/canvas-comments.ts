@@ -222,8 +222,8 @@ export const openCanvasComments = (
           }
           const before = landed.get(write.id);
           if (before) {
-            const { address, board } = before;
-            asked.push({ ...write, address, board });
+            const { address, screen } = before;
+            asked.push({ ...write, address, screen });
             continue;
           }
           const isOnNow =
@@ -259,7 +259,7 @@ export const openCanvasComments = (
                 'part' in spot && write.said !== undefined
                   ? { ...address, text: write.said }
                   : address,
-              board:   sayPlace(spot),
+              screen:  sayPlace(spot),
               drawing: write.drawing ?? drawing,
               near,
               spot:    spotFrom(spot, corners, -1),
@@ -440,7 +440,7 @@ const addressOn = (
 };
 /** both names fit into the line an agent reads */
 const MOST_NAMED = 120;
-/** a board's element has these signs to be found by, and a part has its id */
+/** a screen's element has these signs to be found by, and a part has its id */
 const NO_ELEMENT = {
   alike:   0,
   around:  '',

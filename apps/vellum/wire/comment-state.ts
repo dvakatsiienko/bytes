@@ -43,7 +43,7 @@ export const addLine = (comments: Comments, line: CommentLine) => {
       address:    line.address,
       ask:        line.ask,
       asks:       line.asks && { is: 'open', pick: line.asks.pick },
-      board:      line.board,
+      screen:     line.screen,
       claim:      undefined,
       drawing:    line.drawing ?? 0,
       isDoneNews: false,
@@ -572,7 +572,7 @@ export const viewOf = (
     address,
     ask,
     asks,
-    board,
+    screen,
     isNew,
     near,
     number,
@@ -592,7 +592,7 @@ export const viewOf = (
     ask,
     asker,
     ...(asks ? { asks } : {}),
-    board,
+    screen,
     canRemove:  canRemove(comment),
     canReword:  canReword(comment),
     claim:      claimOf(comment, now),
@@ -693,7 +693,7 @@ const laid = (comment: CommentView, act: (now: Comment) => boolean) => {
     adrift,
     ask,
     asks,
-    board,
+    screen,
     isNew,
     near,
     number,
@@ -709,7 +709,7 @@ const laid = (comment: CommentView, act: (now: Comment) => boolean) => {
     address,
     ask,
     asks,
-    board,
+    screen,
     isNew,
     near,
     number,
@@ -755,7 +755,7 @@ export interface Comment {
   unheardBy?:    readonly string[] | undefined;
   /** he opened it again after it was resolved: it waits for an agent whatever he ticks */
   isReopened:    boolean;
-  board:         string;
+  screen:        string;
   claim:         { at: string; by: string } | undefined;
   /** which of the drawings that had the canvas's name it was said on */
   drawing:       number;

@@ -2,7 +2,7 @@ import type { Part } from '../../wire/index.ts';
 import { isOnlyWrapping, NAMING, NOT_DRAWN, NUMBER } from '../../wire/index.ts';
 
 /**
- * Reads a board's file as a tree of the elements it draws, each with the place
+ * Reads a screen's file as a tree of the elements it draws, each with the place
  * of its tag in the text. Only what a number needs: the tags, their few naming
  * attributes and the words between them.
  */

@@ -12,7 +12,7 @@ export const spokenName = ({ kind, label, path, spoken, text }: Address) => {
   const isNamed = what === '' || words.toLowerCase().split(' ').includes(what);
   const thing = words
     ? `${ words }${ isNamed ? '' : ` ${ what }` }`
-    : what || (path.name ? 'a part' : 'a part of the board');
+    : what || (path.name ? 'a part' : 'a part of the screen');
   const place = PLACE[ path.name ] ?? shortOf(path.name);
   // «voice: Jessica», and in it «Jessica»: one name is enough
   if (words !== '' && (place === words || place.endsWith(`: ${ words }`)))

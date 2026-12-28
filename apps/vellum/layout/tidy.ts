@@ -110,9 +110,9 @@ const AGAIN = 3;
 const MANY_PARTS = 600;
 /** the last ones of a section that a new part may stand in line with */
 const MANY_LINES = 12;
-/** a board that never had a page is as large as its words */
+/** a screen that never had a page is as large as its words */
 const isSizedByWords = (part: Placed, size: Placed[ 'size' ]) => {
-  const sized = sizeFor('board', part);
+  const sized = sizeFor('screen', part);
 
   return 'size' in sized && sized.size.join() === size.join();
 };
@@ -156,10 +156,10 @@ const tidyOnce = (
             : [ w, h ],
       };
     }
-    // a design's board that is not there now keeps the shape its page had
-    const isThere = 'board' in part && shapes.has(part.board);
+    // a design's screen that is not there now keeps the shape its page had
+    const isThere = 'screen' in part && shapes.has(part.screen);
     const isAway =
-      'board' in part && !isThere && !isSizedByWords(part, part.size);
+      'screen' in part && !isThere && !isSizedByWords(part, part.size);
     if (
       kind === 'arrow' ||
       (dug && !isThere && !dug.isSaid(id)) ||

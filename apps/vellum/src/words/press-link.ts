@@ -12,7 +12,7 @@ export const pressLink = (event: PointerEvent<HTMLAnchorElement>) => {
   const around = link.closest('aside, main');
   const over = new AbortController();
   let isDrag = false;
-  // over a board the page would hear of no move
+  // over a screen the page would hear of no move
   link.setPointerCapture(pointerId);
   const { signal } = over;
   link.addEventListener(

@@ -5,11 +5,11 @@ import type { Point, Size } from '@/geometry/view.ts';
  * The line from what is open in the panel to its spot, in px of the window. It
  * leaves the panel at `start`, runs along the gap beside it, and always ends on
  * the spot, or, when that is out of sight, at the edge it lies behind, with an
- * arrow. Of all the ways there it takes the one that covers least of the boards:
+ * arrow. Of all the ways there it takes the one that covers least of the screens:
  * round one that lies between where there is room, over it where there is none.
  */
 export const leaderTo = ({
-  boards,
+  screens,
   gap,
   others,
   sheet,
@@ -18,9 +18,9 @@ export const leaderTo = ({
   view,
 }: LeaderInput): Leader => {
   const { arrow, ends } = endsOf({ gap, spot, start, view });
-  const near = [ sheet, ...boards ].filter((one) => isSeen(one, gap, view));
+  const near = [ sheet, ...screens ].filter((one) => isSeen(one, gap, view));
   const things = others.filter((one) => isSeen(one, gap, view));
-  // boards of a row share their edges, so many ways are one way
+  // screens of a row share their edges, so many ways are one way
   const lanes = unique(
     [ ...near, ...things ].flatMap(({ h, y }) => [
       y - LANE_FAR,
@@ -68,13 +68,13 @@ export const leaderTo = ({
     );
   });
   const covers = {
-    boards: near.filter((one) => one !== sheet),
-    others: things,
+    screens: near.filter((one) => one !== sheet),
+    others:  things,
     sheet,
   };
   let best = cheapestOf(plain, covers, { cost: Infinity, way: [ door ] });
   const isOver = best.way.some((to, index) =>
-    covers.boards.some(
+    covers.screens.some(
       (one) => coveredBy(best.way[ index - 1 ] ?? to, to, one) > 0,
     ),
   );
@@ -105,7 +105,7 @@ export const leaderTo = ({
     );
   const points = withCutTurns([ start, ...best.way ]);
   const end = points.at(-1) ?? door;
-  const art = [ sheet, ...boards ];
+  const art = [ sheet, ...screens ];
 
   return {
     arrow: arrow === undefined ? undefined : { angle: arrow, ...end },
@@ -121,7 +121,7 @@ const lanesTo = (from: End[ 'from' ], y: number, lanes: readonly number[]) =>
 
 const cheapestOf = (
   ways: readonly (readonly Point[])[],
-  covers: Pick<LeaderInput, 'boards' | 'others' | 'sheet'>,
+  covers: Pick<LeaderInput, 'screens' | 'others' | 'sheet'>,
   known: { cost: number; way: readonly Point[] },
 ) => {
   let best = known;
@@ -137,7 +137,7 @@ const cheapestOf = (
 /** px of the way, and the px it covers made dearer; past `most` it is no use to go on */
 const costOf = (
   way: readonly Point[],
-  { boards, others, sheet }: Pick<LeaderInput, 'boards' | 'others' | 'sheet'>,
+  { screens, others, sheet }: Pick<LeaderInput, 'screens' | 'others' | 'sheet'>,
   most: number,
 ) => {
   let cost = 0;
@@ -149,7 +149,7 @@ const costOf = (
     if (length === 0) continue;
     cost += length + TURN_COST + coveredBy(from, to, sheet) * OWN_COST;
 
-    for (const rects of [ boards, others ])
+    for (const rects of [ screens, others ])
       for (const rect of rects) cost += coveredBy(from, to, rect) * OTHER_COST;
   }
 
@@ -228,7 +228,7 @@ const withCutTurns = (way: readonly Point[]) => {
   });
 };
 
-/** the parts of the line that lie on a board, or the ones that do not */
+/** the parts of the line that lie on a screen, or the ones that do not */
 const pathOf = (
   points: readonly Point[],
   art: readonly Rect[],
@@ -320,7 +320,7 @@ const isSeen = ({ h, w, x, y }: Rect, right: number, view: Size) =>
 
 /** nearer to the window's edge than this the line does not go, in px */
 const EDGE = 12;
-/** beside a board, and above the title that stands over it */
+/** beside a screen, and above the title that stands over it */
 const LANE_NEAR = 8;
 const LANE_FAR = 30;
 /** from the spot's right end, when the line comes from above or below */
@@ -329,7 +329,7 @@ const INSET = 16;
 const NEAR_LANES = 4;
 const CUT = 6;
 const CRUMB = 0.2;
-/** px of a longer way that one px over another board, or over its own, is worth */
+/** px of a longer way that one px over another screen, or over its own, is worth */
 const OTHER_COST = 40;
 const OWN_COST = 12;
 const TURN_COST = 12;
@@ -341,23 +341,23 @@ interface End extends Point {
 export interface Leader {
   /** the way it points on, when the spot is out of sight; an angle in radians */
   arrow: (Point & { angle: number }) | undefined;
-  /** the svg path over the desk, and the one over boards */
+  /** the svg path over the desk, and the one over screens */
   clear: string;
   end:   Point;
   quiet: string;
 }
 
 interface LeaderInput {
-  /** the other boards */
-  boards: readonly Rect[];
+  /** the other screens */
+  screens: readonly Rect[];
   /** the x the line runs down at, beside the panel */
-  gap:    number;
+  gap:     number;
   /** what else it should not cover: titles, the map, a button */
-  others: readonly Rect[];
-  /** the board the spot is on */
-  sheet:  Rect;
+  others:  readonly Rect[];
+  /** the screen the spot is on */
+  sheet:   Rect;
   /** the outer edge of its ring */
-  spot:   Rect;
-  start:  Point;
-  view:   Size;
+  spot:    Rect;
+  start:   Point;
+  view:    Size;
 }

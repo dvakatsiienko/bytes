@@ -1,7 +1,7 @@
 import type { Part } from '../../wire/index.ts';
 import { isOnlyWrapping, NAMING, NOT_DRAWN, NUMBER } from '../../wire/index.ts';
 
-/** a board as it stands drawn, in the shape its file is read in, and which element each part is */
+/** a screen as it stands drawn, in the shape its file is read in, and which element each part is */
 export const drawnParts = (doc: Document): Drawn => {
   const elementOf = new Map<Part, Element>();
   const partOf = new Map<Element, Part>();
@@ -30,7 +30,7 @@ export const drawnParts = (doc: Document): Drawn => {
   return { body, elementOf, partOf };
 };
 
-/** where the runtime draws the board: two boxes around it that are in no file */
+/** where the runtime draws the screen: two boxes around it that are in no file */
 const isMount = (element: Element) =>
   element.id === MOUNT || element.parentElement?.id === MOUNT;
 const MOUNT = 'dc-root';

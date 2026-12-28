@@ -184,15 +184,15 @@ export const calledIn = (to: Draft[ 'to' ]) => {
   return 'spot' in to ? plainWords(to.called) : spokenName(to.address);
 };
 
-/** where comments are said, a job or a canvas: a canvas has no asks and no boards, and its name is its home */
+/** where comments are said, a job or a canvas: a canvas has no asks and no screens, and its name is its home */
 export type CommentHome = Pick<
   JobView,
-  'asks' | 'boards' | 'brokenComments' | 'comments' | 'name' | 'round'
+  'asks' | 'screens' | 'brokenComments' | 'comments' | 'name' | 'round'
 >;
 
 /** where a new comment goes */
 export type NewPlace =
-  | { address: Address; board: string }
+  | { address: Address; screen: string }
   | {
       called:  string;
       drawing: number;

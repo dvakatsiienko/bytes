@@ -37,7 +37,7 @@ export const commentLine = z.discriminatedUnion('kind', [
       .object({ id: z.string(), question: z.string(), round: z.number() })
       .optional(),
     asks,
-    board:   z.string(),
+    screen:  z.string(),
     /** the server gives the number; two servers may give one at the same moment: `addLine` tells them apart */
     comment,
     drawing: z.number().optional(),

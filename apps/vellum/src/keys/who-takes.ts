@@ -236,9 +236,9 @@ const comment: Taker = ({ hasShift, isAgain, key }, { comments, tools }) => {
   return key === 'r' ? [ 'comments', 'resolve' ] : undefined;
 };
 
-/** a board that runs while he is beside it */
+/** a screen that runs while he is beside it */
 const awake: Taker = ({ key }, { drawing }) =>
-  key === 'Escape' && drawing?.isAwake ? [ 'drawing', 'letBoardGo' ] : undefined;
+  key === 'Escape' && drawing?.isAwake ? [ 'drawing', 'letScreenGo' ] : undefined;
 
 /** what he cut stays where it is */
 const cut: Taker = ({ key }, { drawing }) =>
@@ -309,7 +309,7 @@ const drawing: Taker = ({ hasShift, isAgain, isInDrawing, key, on }, now) => {
   }
 };
 const ENTER = {
-  board:   'wake',
+  screen:  'wake',
   covered: 'openOver',
   part:    'goIn',
   words:   'reword',
@@ -412,7 +412,7 @@ export interface KeyParts {
       leavePanel:    () => void;
       /** onto a grip of the picked arrow, or back to the arrow */
       goToEnd:       (end: 'from' | 'none' | 'to') => void;
-      letBoardGo:    () => void;
+      letScreenGo:   () => void;
       moveEnd:       (does: EndMove, way: Way) => void;
       /** the picked part, one step of the grid that way */
       nudge:         (way: Way) => void;
@@ -455,7 +455,7 @@ export interface KeyParts {
       /** he holds a part */
       isHolding:  boolean;
       /** `covered`: away in a closed level; `several`: more than one part; `words`: nothing is ever in it but words */
-      picked:     'board' | 'covered' | 'part' | 'several' | 'words' | undefined;
+      picked:     'screen' | 'covered' | 'part' | 'several' | 'words' | undefined;
     };
   };
   keys: {

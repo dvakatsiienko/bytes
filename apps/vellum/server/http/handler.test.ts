@@ -40,20 +40,20 @@ let origin = '';
 
 beforeAll(async () => {
   for (const job of [ 'cv', 'speak' ]) {
-    mkdirSync(join(root, job, 'boards'), { recursive: true });
+    mkdirSync(join(root, job, 'screens'), { recursive: true });
     writeFileSync(
-      join(root, job, 'boards/canvas.json'),
+      join(root, job, 'screens/canvas.json'),
       JSON.stringify({ boards: { 'a.dc.html': { h: 1, w: 1, x: 0, y: 0 } } }),
     );
-    writeFileSync(join(root, job, 'boards/a.dc.html'), '<p id="ask-1"></p>');
+    writeFileSync(join(root, job, 'screens/a.dc.html'), '<p id="ask-1"></p>');
     writeFileSync(
       join(root, job, 'asks.json'),
       JSON.stringify({
         asks: [
-          { board: 'a.dc.html', id: 'ask-1', kind: 'open', question: 'q?' },
+          { screen: 'a.dc.html', id: 'ask-1', kind: 'open', question: 'q?' },
         ],
-        boards: 'boards',
-        round:  1,
+        screens: 'screens',
+        round:   1,
       }),
     );
   }
@@ -87,12 +87,12 @@ it('saves an answer in the job it names, and tells the pages of that job', async
   expect(other).toMatchObject({ asks: [{ state: 'open' }] });
 });
 
-it('tells of a save in a boards folder that came late, and in one made anew', async () => {
+it('tells of a save in a screens folder that came late, and in one made anew', async () => {
   const job = join(root, 'late');
   mkdirSync(job);
   writeFileSync(
     join(job, 'asks.json'),
-    JSON.stringify({ asks: [], boards: 'takes/v1', round: 1 }),
+    JSON.stringify({ asks: [], screens: 'takes/v1', round: 1 }),
   );
   const tell = vi.fn();
   const stop = watchJob(job, tell);
@@ -105,11 +105,11 @@ it('tells of a save in a boards folder that came late, and in one made anew', as
     change();
     await vi.waitFor(() => expect(tell).toHaveBeenCalled(), 2000);
   };
-  const boards = join(job, 'takes/v1');
-  const save = () => writeFileSync(join(boards, 'a.dc.html'), '<p></p>');
+  const screens = join(job, 'takes/v1');
+  const save = () => writeFileSync(join(screens, 'a.dc.html'), '<p></p>');
 
   try {
-    await isToldOf(() => mkdirSync(boards, { recursive: true }));
+    await isToldOf(() => mkdirSync(screens, { recursive: true }));
     await isToldOf(save);
     await isToldOf(() => {
       renameSync(join(job, 'takes'), join(root, 'away'));
@@ -118,12 +118,12 @@ it('tells of a save in a boards folder that came late, and in one made anew', as
     await isToldOf(save);
     // a link that leads to itself, and a folder again
     await isToldOf(() => {
-      renameSync(boards, join(root, 'away-too'));
-      symlinkSync(boards, boards);
+      renameSync(screens, join(root, 'away-too'));
+      symlinkSync(screens, screens);
     });
     await isToldOf(() => {
-      unlinkSync(boards);
-      mkdirSync(boards);
+      unlinkSync(screens);
+      mkdirSync(screens);
     });
     await isToldOf(save);
   } finally {
@@ -138,28 +138,28 @@ it('knows no job outside its folder', async () => {
   expect(climbed.status).toBe(404);
 });
 
-it('serves and reads no board outside the jobs folder, by a link or by its path', async () => {
+it('serves and reads no screen outside the jobs folder, by a link or by its path', async () => {
   const outside = mkdtempSync(join(tmpdir(), 'vellum-outside-'));
   writeFileSync(join(outside, 'canvas.json'), '{"boards":{}}');
   writeFileSync(join(outside, 'secret.txt'), 'secret');
-  const asks = (boards: string) =>
-    JSON.stringify({ asks: [], boards, round: 1 });
+  const asks = (screens: string) =>
+    JSON.stringify({ asks: [], screens, round: 1 });
   mkdirSync(join(root, 'linked'));
-  symlinkSync(outside, join(root, 'linked/boards'));
-  writeFileSync(join(root, 'linked/asks.json'), asks('boards'));
-  // nor by a folder in the boards folder, nor is what he says written out there
-  mkdirSync(join(root, 'nested/boards'), { recursive: true });
-  writeFileSync(join(root, 'nested/asks.json'), asks('boards'));
-  symlinkSync(outside, join(root, 'nested/boards/sub'));
+  symlinkSync(outside, join(root, 'linked/screens'));
+  writeFileSync(join(root, 'linked/asks.json'), asks('screens'));
+  // nor by a folder in the screens folder, nor is what he says written out there
+  mkdirSync(join(root, 'nested/screens'), { recursive: true });
+  writeFileSync(join(root, 'nested/asks.json'), asks('screens'));
+  symlinkSync(outside, join(root, 'nested/screens/sub'));
   writeFileSync(
-    join(root, 'nested/boards/canvas.json'),
+    join(root, 'nested/screens/canvas.json'),
     '{"boards":{"sub/b.dc.html":{"h":1,"w":1,"x":0,"y":0}}}',
   );
 
   for (const job of [ 'told', 'told-later' ]) {
-    mkdirSync(join(root, job, 'boards'), { recursive: true });
-    writeFileSync(join(root, job, 'boards/canvas.json'), '{"boards":{}}');
-    writeFileSync(join(root, job, 'asks.json'), asks('boards'));
+    mkdirSync(join(root, job, 'screens'), { recursive: true });
+    writeFileSync(join(root, job, 'screens/canvas.json'), '{"boards":{}}');
+    writeFileSync(join(root, job, 'asks.json'), asks('screens'));
   }
   symlinkSync(outside, join(root, 'told/replies'));
   // a dead link is made real by the first write
@@ -170,29 +170,29 @@ it('serves and reads no board outside the jobs folder, by a link or by its path'
   );
   mkdirSync(join(root, 'climbs'));
   writeFileSync(join(root, 'climbs/asks.json'), asks(outside));
-  // the folder is its own, and a board in it is not: it is neither read nor numbered
-  mkdirSync(join(root, 'strays/boards'), { recursive: true });
-  writeFileSync(join(root, 'strays/asks.json'), asks('boards'));
+  // the folder is its own, and a screen in it is not: it is neither read nor numbered
+  mkdirSync(join(root, 'strays/screens'), { recursive: true });
+  writeFileSync(join(root, 'strays/asks.json'), asks('screens'));
   writeFileSync(
-    join(root, 'strays/boards/canvas.json'),
+    join(root, 'strays/screens/canvas.json'),
     '{"boards":{"b.dc.html":{"h":1,"w":1,"x":0,"y":0}}}',
   );
   writeFileSync(join(outside, 'b.dc.html'), '<main><p>hers</p></main>');
   symlinkSync(
     join(outside, 'b.dc.html'),
-    join(root, 'strays/boards/b.dc.html'),
+    join(root, 'strays/screens/b.dc.html'),
   );
-  // an ask names its board by itself, and one that is applied is not looked for in the canvas
-  mkdirSync(join(root, 'asks-out/boards'), { recursive: true });
-  writeFileSync(join(root, 'asks-out/boards/canvas.json'), '{"boards":{}}');
+  // an ask names its screen by itself, and one that is applied is not looked for in the canvas
+  mkdirSync(join(root, 'asks-out/screens'), { recursive: true });
+  writeFileSync(join(root, 'asks-out/screens/canvas.json'), '{"boards":{}}');
   writeFileSync(
     join(root, 'asks-out/asks.json'),
     JSON.stringify({
       asks: [
         {
           applied: { at: '', in: 'v1' },
-          board:   relative(
-            join(root, 'asks-out/boards'),
+          screen:  relative(
+            join(root, 'asks-out/screens'),
             join(outside, 'b.dc.html'),
           ),
           id:       'ask-1',
@@ -200,21 +200,21 @@ it('serves and reads no board outside the jobs folder, by a link or by its path'
           question: '?',
         },
       ],
-      boards: 'boards',
-      round:  1,
+      screens: 'screens',
+      round:   1,
     }),
   );
-  // another job's boards are no secret
+  // another job's screens are no secret
   mkdirSync(join(root, 'shares'));
-  writeFileSync(join(root, 'shares/asks.json'), asks('../cv/boards'));
+  writeFileSync(join(root, 'shares/asks.json'), asks('../cv/screens'));
   symlinkSync(
     join(outside, 'secret.txt'),
-    join(root, 'speak/boards/secret.txt'),
+    join(root, 'speak/screens/secret.txt'),
   );
   const get = async (path: string) => (await fetch(`${ origin }${ path }`)).status;
 
-  expect(await get('/boards/linked/secret.txt')).toBe(400);
-  expect(await get('/boards/climbs/secret.txt')).toBe(400);
+  expect(await get('/screens/linked/secret.txt')).toBe(400);
+  expect(await get('/screens/climbs/secret.txt')).toBe(400);
   expect(await get(jobApi('linked'))).toBe(400);
   expect(await get(jobApi('strays'))).toBe(400);
   expect(await get(jobApi('nested'))).toBe(503);
@@ -239,7 +239,7 @@ it('serves and reads no board outside the jobs folder, by a link or by its path'
     method:  'POST',
   });
   expect(await round.json()).toMatchObject({
-    failed:  [{ board: 'b.dc.html' }],
+    failed:  [{ screen: 'b.dc.html' }],
     written: [],
   });
   const answer = await fetch(`${ origin }${ jobApi('asks-out', 'answer') }`, {
@@ -252,51 +252,53 @@ it('serves and reads no board outside the jobs folder, by a link or by its path'
   expect(readFileSync(join(outside, 'b.dc.html'), 'utf8')).toBe(
     '<main><p>hers</p></main>',
   );
-  expect(await get('/boards/speak/secret.txt')).toBe(404);
-  expect(await get('/boards/shares/a.dc.html')).toBe(200);
+  expect(await get('/screens/speak/secret.txt')).toBe(404);
+  expect(await get('/screens/shares/a.dc.html')).toBe(200);
 });
 
-it('gives a board to no other site, and to every page only locked', async () => {
-  const { boardFiles } = await (await fetch(`${ origin }${ jobApi('cv') }`)).json();
+it('gives a screen to no other site, and to every page only locked', async () => {
+  const { screenFiles } = await (
+    await fetch(`${ origin }${ jobApi('cv') }`)
+  ).json();
   const ask = (path: string, headers: Record<string, string> = {}) =>
     fetch(`${ origin }${ path }`, { headers, redirect: 'manual' });
   const elsewhere = {
     'sec-fetch-dest': 'empty',
     'sec-fetch-site': 'cross-site',
   };
-  expect((await ask('/boards/cv/a.dc.html', elsewhere)).status).toBe(403);
+  expect((await ask('/screens/cv/a.dc.html', elsewhere)).status).toBe(403);
   expect(
-    (await ask(boardFiles.replace(/.\/$/u, 'x/a.dc.html'), elsewhere)).status,
+    (await ask(screenFiles.replace(/.\/$/u, 'x/a.dc.html'), elsewhere)).status,
   ).toBe(403);
   // the seal of one job opens no other
   expect(
-    (await ask(`${ boardFiles.replace('/cv/', '/speak/') }a.dc.html`, elsewhere))
+    (await ask(`${ screenFiles.replace('/cv/', '/speak/') }a.dc.html`, elsewhere))
       .status,
   ).toBe(403);
-  // what he said lies beside the boards, and a link would hand it to them
-  symlinkSync('..', join(root, 'cv/boards/up'));
-  const isHis = await ask(`${ boardFiles }up/asks.json`, elsewhere);
+  // what he said lies beside the screens, and a link would hand it to them
+  symlinkSync('..', join(root, 'cv/screens/up'));
+  const isHis = await ask(`${ screenFiles }up/asks.json`, elsewhere);
   expect(isHis.status).toBe(404);
-  const own = await ask(`${ boardFiles }a.dc.html`, elsewhere);
+  const own = await ask(`${ screenFiles }a.dc.html`, elsewhere);
   expect([ own.status, await own.text() ]).toEqual([ 200, '<p id="ask-1"></p>' ]);
 
-  for (const path of [ `${ boardFiles }a.dc.html`, '/boards/cv/a.dc.html' ])
+  for (const path of [ `${ screenFiles }a.dc.html`, '/screens/cv/a.dc.html' ])
     expect((await ask(path)).headers.get('content-security-policy')).toMatch(
       /^sandbox allow-scripts;/u,
     );
-  const typed = await ask('/boards/cv/a.dc.html?calm', {
+  const typed = await ask('/screens/cv/a.dc.html?calm', {
     'sec-fetch-dest': 'document',
     'sec-fetch-site': 'none',
   });
   const { port } = new URL(origin);
   expect([ typed.status, typed.headers.get('location') ]).toEqual([
     302,
-    `http://boards.localhost:${ port }${ boardFiles }a.dc.html?calm`,
+    `http://screens.localhost:${ port }${ screenFiles }a.dc.html?calm`,
   ]);
   // and at that name there is no vellum
   const inTab = async (path: string) => {
     const call = request(`${ origin }${ path }`, {
-      headers: { host: `boards.localhost:${ port }` },
+      headers: { host: `screens.localhost:${ port }` },
     });
     call.end();
     const [ res ] = (await once(call, 'response')) as [IncomingMessage];
@@ -306,8 +308,8 @@ it('gives a board to no other site, and to every page only locked', async () => 
   };
   expect((await inTab(jobApi('cv'))).statusCode).toBe(404);
   expect((await inTab('/cv')).statusCode).toBe(404);
-  expect((await inTab('/boards/cv/a.dc.html')).statusCode).toBe(403);
-  const there = await inTab(`${ boardFiles }a.dc.html`);
+  expect((await inTab('/screens/cv/a.dc.html')).statusCode).toBe(403);
+  const there = await inTab(`${ screenFiles }a.dc.html`);
   expect(there.statusCode).toBe(200);
   expect(there.headers[ 'content-security-policy' ]).toMatch(/^frame-src /u);
 });
@@ -317,14 +319,14 @@ it('follows every link of a job, whatever its name, and opens nothing outside', 
   const secret = join(outside, 'secret.html');
   writeFileSync(secret, '<p id="ask-1">SECRET</p>');
   writeFileSync(join(outside, 'canvas.json'), '{"boards":{},"title":"SECRET"}');
-  const ask = { board: 'b.html', id: 'ask-1', kind: 'open', question: '?' };
+  const ask = { screen: 'b.html', id: 'ask-1', kind: 'open', question: '?' };
   const box = { h: 1, w: 1, x: 0, y: 0 };
   const make = (name: string, links: Record<string, string>) => {
     const dir = join(root, name);
-    mkdirSync(join(dir, 'boards'), { recursive: true });
+    mkdirSync(join(dir, 'screens'), { recursive: true });
     const files = {
-      'asks.json':          { asks: [ ask ], boards: 'boards', round: 1 },
-      'boards/canvas.json': { boards: { 'b.html': box } },
+      'asks.json':           { asks: [ ask ], screens: 'screens', round: 1 },
+      'screens/canvas.json': { boards: { 'b.html': box } },
     };
 
     for (const [ file, value ] of Object.entries(files))
@@ -344,8 +346,8 @@ it('follows every link of a job, whatever its name, and opens nothing outside', 
     },
     'out-slash':  { hop: join(outside, 'made'), replies: 'hop/' },
     'out-asks':   { 'asks.json': secret },
-    'out-board':  { 'boards/b.html': secret },
-    'out-canvas': { 'boards/canvas.json': join(outside, 'canvas.json') },
+    'out-screen': { 'screens/b.html': secret },
+    'out-canvas': { 'screens/canvas.json': join(outside, 'canvas.json') },
     // two steps, and nothing at the end: a write would make it
     'out-dead':   { hop: join(outside, 'made'), replies: 'hop' },
   };
@@ -367,14 +369,14 @@ it('follows every link of a job, whatever its name, and opens nothing outside', 
   expect(() => inJobs(circle, join(circle, 'asks.json'))).toThrow('ELOOP');
 
   // a link that stays inside is as good as a file
-  make('in-board', { 'boards/b.html': '../../cv/boards/a.dc.html' });
-  const inner = await fetch(`${ origin }${ jobApi('in-board') }`);
-  expect(await inner.json()).toMatchObject({ boards: [{ file: 'b.html' }] });
+  make('in-screen', { 'screens/b.html': '../../cv/screens/a.dc.html' });
+  const inner = await fetch(`${ origin }${ jobApi('in-screen') }`);
+  expect(await inner.json()).toMatchObject({ screens: [{ file: 'b.html' }] });
 
   // so is one to a folder in there that is not made yet: what he says lands at its end
   const shared = make('in-replies', {
-    'boards/b.html': '../../cv/boards/a.dc.html',
-    replies:         '../cv/shared-replies',
+    'screens/b.html': '../../cv/screens/a.dc.html',
+    replies:          '../cv/shared-replies',
   });
   const answered = await fetch(`${ origin }${ jobApi('in-replies', 'answer') }`, {
     body:    JSON.stringify({ id: 'ask-1', note: 'kept', pick: null }),
@@ -386,9 +388,9 @@ it('follows every link of a job, whatever its name, and opens nothing outside', 
     'kept',
   );
 
-  // a line of the comments names a board by its path: his words are read, that board is not
+  // a line of the comments names a screen by its path: his words are read, that screen is not
   const named = make('out-comment', {});
-  writeFileSync(join(named, 'boards/b.html'), readFileSync(secret));
+  writeFileSync(join(named, 'screens/b.html'), readFileSync(secret));
   const post = async (call: string, body: object) => {
     const said = await fetch(`${ origin }${ jobApi('out-comment', call) }`, {
       body:    JSON.stringify(body),
@@ -402,12 +404,12 @@ it('follows every link of a job, whatever its name, and opens nothing outside', 
     by:     'dima',
     writes: [
       {
-        ask:   { id: 'ask-1', question: '?', round: 1 },
-        board: 'b.html',
-        id:    'k',
-        kind:  'open at pin',
-        pin:   'ask-1',
-        text:  'hi',
+        ask:    { id: 'ask-1', question: '?', round: 1 },
+        screen: 'b.html',
+        id:     'k',
+        kind:   'open at pin',
+        pin:    'ask-1',
+        text:   'hi',
       },
     ],
   });
@@ -416,7 +418,7 @@ it('follows every link of a job, whatever its name, and opens nothing outside', 
     said,
     readFileSync(said, 'utf8').replace(
       '"b.html"',
-      JSON.stringify(relative(join(named, 'boards'), secret)),
+      JSON.stringify(relative(join(named, 'screens'), secret)),
     ),
   );
   expect(await post('comments/read', { by: 'x' })).toMatchObject({
@@ -424,10 +426,10 @@ it('follows every link of a job, whatever its name, and opens nothing outside', 
   });
 
   // the folder of a job that is open already is changed for a link
-  const swapped = join(root, 'in-board');
+  const swapped = join(root, 'in-screen');
   renameSync(swapped, join(outside, 'moved'));
   symlinkSync(join(outside, 'moved'), swapped);
-  expect((await fetch(`${ origin }${ jobApi('in-board') }`)).status).toBe(404);
+  expect((await fetch(`${ origin }${ jobApi('in-screen') }`)).status).toBe(404);
   expect(existsSync(join(outside, 'made'))).toBe(false);
 });
 
@@ -473,11 +475,11 @@ it('keeps a picture before the words that name it, and hands it back as its byte
         by,
         writes: [
           {
-            board: 'a.dc.html',
+            screen: 'a.dc.html',
             id,
-            kind:  'open at pin',
-            pin:   'ask-1',
-            text:  'first',
+            kind:   'open at pin',
+            pin:    'ask-1',
+            text:   'first',
           },
           {
             comment:  1,

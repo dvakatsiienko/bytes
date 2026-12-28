@@ -4,7 +4,7 @@ import { cn } from 'cn';
 import { askPath } from '../../wire/index.ts';
 import { dropFocus, handleLinkClick } from '@/nav';
 
-/** a jump to an ask's spot; the open ask clicked again frames its board again, after a pan */
+/** a jump to an ask's spot; the open ask clicked again frames its screen again, after a pan */
 export const AskLink = (props: AskLinkProps) => {
   return (
     <a

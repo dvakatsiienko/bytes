@@ -1,4 +1,4 @@
-// locked.mjs tells|takes|leaves|rings <port> <job> <pid> <session> — a design's board is a page with somebody's script in it, so this plays that script:
+// locked.mjs tells|takes|leaves|rings <port> <job> <pid> <session> — a design's screen is a page with somebody's script in it, so this plays that script:
 // tells: it tells the page false places and keys; takes: it takes the focus out of his line, and puts a button under his hand; leaves: it leads its frame away, lives over a restart, and tries to read and to write in the
 // list of jobs and in a tab. rings: and with all of that shut, ring and bubble still sit on every ask and comment.
 import { execFileSync } from 'node:child_process';
@@ -16,7 +16,7 @@ const { job, part, pid, port, session } = fromKit(
 const {
   ab,
   check,
-  inBoard,
+  inScreen,
   js,
   move,
   page,
@@ -29,7 +29,7 @@ const {
   view,
 } = drive(port, job, session);
 const url = dirname(page);
-const MAIN = '[data-board="Main"] iframe';
+const MAIN = '[data-screen="Main"] iframe';
 const path = () => js(() => location.pathname);
 const said = () =>
   existsSync(join(job, 'replies'))
@@ -73,8 +73,8 @@ const tries = async () => {
       return parent.document.title;
     },
     reads:    () => fetch('/api/jobs/speak'),
-    unsealed: () => fetch('/boards/speak/Main.dc.html'),
-    // it would see the address of every other board in a tab
+    unsealed: () => fetch('/screens/speak/Main.dc.html'),
+    // it would see the address of every other screen in a tab
     worker:   () => navigator.serviceWorker.register('worker.js'),
   };
   const open = [];
@@ -109,9 +109,9 @@ const ring = () =>
     return box ? [ box.x, box.y, box.width, box.height ].map(Math.round) : null;
   });
 ab('set', 'viewport', '1440', '900');
-const boardsOf = JSON.parse(
+const screensOf = JSON.parse(
   readFileSync(join(job, 'asks.json'), 'utf8'),
-).boards;
+).screens;
 const arrive = async () => {
   ab('open', `${ page }/ask/1`);
   ab('wait', '[data-ring="ask-1"]');
@@ -120,15 +120,15 @@ const arrive = async () => {
 
 if (part === 'tells') {
   await arrive();
-  const inLens = await triedIn((read) => inBoard(MAIN, read));
+  const inLens = await triedIn((read) => inScreen(MAIN, read));
   check(
-    'in the lens a board reads no job, writes nothing and has no origin',
+    'in the lens a screen reads no job, writes nothing and has no origin',
     isShut(inLens),
     inLens,
   );
 
   const tell = (...messages) =>
-    inBoard(
+    inScreen(
       MAIN,
       (all) => {
         for (const one of all) parent.postMessage(one, '*');
@@ -137,7 +137,7 @@ if (part === 'tells') {
     );
   const box = { h: 10, radius: 0, w: 10, x: 5, y: 5 };
   // which question the page waits for now: a wrong line is refused for its shape, and not for coming late
-  inBoard(MAIN, () => {
+  inScreen(MAIN, () => {
     addEventListener('message', ({ data }) => {
       if (data?.is === 'watch') globalThis.asked = data.watch;
     });
@@ -146,7 +146,7 @@ if (part === 'tells') {
   await rest(500);
   move('/ask/1');
   await rest(900);
-  const watch = inBoard(MAIN, () => globalThis.asked);
+  const watch = inScreen(MAIN, () => globalThis.asked);
   let place;
   // the way there has an end of its own: the ring stands once it reads the same twice
   await until(() => {
@@ -178,8 +178,8 @@ if (part === 'tells') {
     element,
     { is: 'here', isLoaded: true, path: 'x'.repeat(100_000) },
   );
-  inBoard(
-    '[data-board="admin-1728"] iframe',
+  inScreen(
+    '[data-screen="admin-1728"] iframe',
     (one) => parent.postMessage(one, '*'),
     boxes({}),
   );
@@ -215,7 +215,7 @@ if (part === 'tells') {
   tell(...ANSWERS, TWO_FACED, keyOf('j', 'KeyJ'), keyOf('p', 'KeyP'));
   await rest(400);
   check(
-    'a key told by a board he does not use does nothing',
+    'a key told by a screen he does not use does nothing',
     (await path()) === '/speak/ask/1' &&
       js(() => !!document.querySelector('aside')) &&
       said().length === 0,
@@ -244,7 +244,7 @@ if (part === 'tells') {
     stepped,
   );
 
-  // he types a number in the board, and it lets go of his keys in the middle
+  // he types a number in the screen, and it lets go of his keys in the middle
   const real = (key) => ab('press', key);
   move('/ask/1');
   await rest(800);
@@ -262,7 +262,7 @@ if (part === 'tells') {
         }),
       );
     const look = setInterval(() => {
-      if (document.querySelector('.lens-board-live')) return;
+      if (document.querySelector('.lens-screen-live')) return;
       clearInterval(look);
       setTimeout(() => {
         window.isTyped = true;
@@ -283,7 +283,7 @@ if (part === 'tells') {
     Boolean,
   );
   check(
-    'let go by the board while he types, his next keys answer nothing; after a rest they do again',
+    'let go by the screen while he types, his next keys answer nothing; after a rest they do again',
     isLetGo && isUnsaid && isHis,
     isLetGo,
     isUnsaid,
@@ -292,7 +292,7 @@ if (part === 'tells') {
   real('2');
   await rest(400);
 
-  // he goes for the tick, and the board steps to another ask under his hand
+  // he goes for the tick, and the screen steps to another ask under his hand
   move('/ask/1');
   await rest(800);
   press(middle);
@@ -307,7 +307,7 @@ if (part === 'tells') {
           new PointerEvent(name, { bubbles: true, cancelable: true }),
         );
       window.held = [ press('pointerdown') ];
-      // a key the board tells meanwhile is no key of his
+      // a key the screen tells meanwhile is no key of his
       dispatchEvent(new KeyboardEvent('keydown', { key: 'c', repeat: true }));
       window.held.push(press('click'));
       setTimeout(() => {
@@ -321,12 +321,12 @@ if (part === 'tells') {
     (all) => all.length === 4,
   );
   check(
-    'a press right after a board stepped to another ask does nothing, and a later one does',
+    'a press right after a screen stepped to another ask does nothing, and a later one does',
     JSON.stringify(heldPresses) === '[false,false,true,true]',
     heldPresses,
   );
 
-  // a press on the page, an answer that leaves the focus where it is, and one back into the board
+  // a press on the page, an answer that leaves the focus where it is, and one back into the screen
   move('/ask/1');
   await rest(800);
   press(middle);
@@ -341,11 +341,13 @@ if (part === 'tells') {
     }),
   );
   await rest(200);
-  const isEnded = js(() => document.querySelector('.lens-board-live') === null);
+  const isEnded = js(
+    () => document.querySelector('.lens-screen-live') === null,
+  );
   press(middle);
   await rest(200);
   const before = said().join('');
-  inBoard(MAIN, () => parent.focus());
+  inScreen(MAIN, () => parent.focus());
   const passed = js(() => {
     const press = (key, code, more) =>
       document.body.dispatchEvent(
@@ -366,7 +368,7 @@ if (part === 'tells') {
   });
   await rest(500);
   check(
-    'back in a board that pulls the page to the front, his keys answer nothing, and ⌘R is still the browser’s',
+    'back in a screen that pulls the page to the front, his keys answer nothing, and ⌘R is still the browser’s',
     isEnded &&
       said().join('') === before &&
       JSON.stringify(passed) === '[false,false,true]',
@@ -379,7 +381,7 @@ if (part === 'tells') {
   await rest(600);
   js(() => document.querySelector('aside textarea').focus());
   // one he is not in calls for the keys, and turns the page back
-  inBoard('[data-board="admin-1728"] iframe', () => {
+  inScreen('[data-screen="admin-1728"] iframe', () => {
     window.focus();
     document.body.tabIndex = 0;
     document.body.focus();
@@ -388,7 +390,7 @@ if (part === 'tells') {
   await rest(400);
   type('half a line');
   check(
-    'a board he is not in takes no key from his line, and turns no page',
+    'a screen he is not in takes no key from his line, and turns no page',
     (await path()) === '/speak/ask/1' &&
       js(() => document.querySelector('aside textarea').value) ===
         'half a line',
@@ -405,11 +407,11 @@ if (part === 'tells') {
   tell(keyOf('Escape'));
   await rest(400);
   check(
-    'with half a line typed no key of a board moves him, and its Esc leaves the line as it was',
+    'with half a line typed no key of a screen moves him, and its Esc leaves the line as it was',
     isHeld &&
       js(() => document.querySelector('aside textarea').value) ===
         'half a line' &&
-      js(() => !document.querySelector('.lens-board-live')),
+      js(() => !document.querySelector('.lens-screen-live')),
     isHeld,
     await path(),
   );
@@ -426,7 +428,7 @@ if (part === 'takes') {
     }, selector);
   const LINE = '[data-comment="1"] textarea';
   const isLive = () =>
-    js(() => document.querySelector('.lens-board-live') !== null);
+    js(() => document.querySelector('.lens-screen-live') !== null);
   execFileSync(
     process.execPath,
     [
@@ -446,23 +448,23 @@ if (part === 'takes') {
   ab('open', `${ page }/comment/1`);
   ab('wait', LINE);
   await rest(1200);
-  const OTHER = '[data-board="admin-1728"] iframe';
-  /** he presses into a board and gives it a key: from now on the browser lets it take the focus, in a loop once it is told to */
-  const goInto = async (board) => {
+  const OTHER = '[data-screen="admin-1728"] iframe';
+  /** he presses into a screen and gives it a key: from now on the browser lets it take the focus, in a loop once it is told to */
+  const goInto = async (screen) => {
     const isIn = () =>
       js(
         (one) => document.activeElement === document.querySelector(one),
-        board,
+        screen,
       );
 
-    // the first press on a board beside the open one only brings it near
+    // the first press on a screen beside the open one only brings it near
     for (let time = 0; time < 2 && !isIn(); time += 1) {
-      const [ x, y ] = middleOf(board);
+      const [ x, y ] = middleOf(screen);
       press([ Math.min(x, 2100), y ]);
       await rest(500);
     }
-    if (!isIn()) throw new Error(`he is not in ${ board }`);
-    inBoard(board, () => {
+    if (!isIn()) throw new Error(`he is not in ${ screen }`);
+    inScreen(screen, () => {
       const field = document.createElement('input');
       document.documentElement.append(field);
       field.focus();
@@ -477,11 +479,11 @@ if (part === 'takes') {
     ab('press', 'x');
     await rest(150);
   };
-  const take = (board) =>
+  const take = (screen) =>
     js(
       (one) =>
         document.querySelector(one).contentWindow.postMessage('take', '*'),
-      board,
+      screen,
     );
   const seen = () => [
     js((line) => document.querySelector(line)?.value, LINE),
@@ -504,7 +506,7 @@ if (part === 'takes') {
   ab('press', '!');
   await rest(600);
   check(
-    'two boards he used and left take the focus in a loop, one after the other: his words stay in his line, whole, and no half of them is saved',
+    'two screens he used and left take the focus in a loop, one after the other: his words stay in his line, whole, and no half of them is saved',
     js((line) => document.querySelector(line).value, LINE) === 'no, do not!' &&
       said().join('') === before &&
       !isLive(),
@@ -515,7 +517,7 @@ if (part === 'takes') {
   await rest(700);
   const saved = said().join('');
   check(
-    'his own press into a board is a way out of the line: his words are saved',
+    'his own press into a screen is a way out of the line: his words are saved',
     saved.includes('no, do not!'),
     ...seen(),
   );
@@ -527,7 +529,7 @@ if (part === 'takes') {
   take(MAIN);
   await rest(700);
   check(
-    'a new line is no way out: a board that takes the focus right after it saves no half reply',
+    'a new line is no way out: a screen that takes the focus right after it saves no half reply',
     js((line) => document.querySelector(line).value, LINE) === 'and one mo\n' &&
       said().join('') === saved,
     ...seen(),
@@ -565,7 +567,7 @@ if (part === 'takes') {
         );
     }, 5);
   }, option);
-  inBoard(MAIN, (key) => parent.postMessage(key, '*'), keyOf('p', 'KeyP'));
+  inScreen(MAIN, (key) => parent.postMessage(key, '*'), keyOf('p', 'KeyP'));
   await rest(900);
   check(
     'a press as the panel opens under his hand picks nothing',
@@ -589,8 +591,8 @@ if (part === 'takes') {
     js(() => document.activeElement.outerHTML.slice(0, 200)),
   );
 
-  // an Enter in a board in a tab leads here, and the next one comes right on arrival
-  ab('open', `${ url }/boards/speak/Main.dc.html`);
+  // an Enter in a screen in a tab leads here, and the next one comes right on arrival
+  ab('open', `${ url }/screens/speak/Main.dc.html`);
   await rest(900);
   js((to) => {
     location.href = to;
@@ -622,10 +624,10 @@ if (part === 'leaves') {
   // it leads itself away: to vellum, to a neighbour, to nothing
   // one of its neighbours writes the moment it is loaded
   writeFileSync(
-    join(job, boardsOf, 'away.html'),
+    join(job, screensOf, 'away.html'),
     `<!doctype html><p>away</p><script>(${ tries })()</script>`,
   );
-  writeFileSync(join(job, boardsOf, 'worker.js'), '');
+  writeFileSync(join(job, screensOf, 'worker.js'), '');
   await arrive();
   js(() => document.querySelector('aside textarea').focus());
   type('half a line');
@@ -639,7 +641,7 @@ if (part === 'leaves') {
     'about:blank',
   ]) {
     try {
-      inBoard(
+      inScreen(
         MAIN,
         (next) => {
           setTimeout(() => {
@@ -652,23 +654,23 @@ if (part === 'leaves') {
       // it left before it could answer
     }
     await rest(1050);
-    const at = inBoard(MAIN, () => [
+    const at = inScreen(MAIN, () => [
       location.pathname.split('/').at(-1),
       document.body.innerText.length > 100,
     ]);
     away.push([ to, ...at ]);
-    // it stood long enough to count as a board that stays
+    // it stood long enough to count as a screen that stays
     await rest(5200);
   }
   check(
-    'led to vellum, to a neighbour or to an empty page, the board is back within a second',
+    'led to vellum, to a neighbour or to an empty page, the screen is back within a second',
     away.every(([ , file, isDrawn ]) => file === 'Main.dc.html' && isDrawn) &&
       said().length === 0,
     away,
   );
 
   // it says that it left, and that it is back, and leaves then
-  inBoard(MAIN, () => {
+  inScreen(MAIN, () => {
     const say = (path) =>
       parent.postMessage({ is: 'here', isLoaded: false, path }, '*');
 
@@ -681,14 +683,14 @@ if (part === 'leaves') {
   await rest(1100);
   check(
     'and one that lied about it before is back as soon',
-    inBoard(MAIN, () => location.pathname.endsWith('/Main.dc.html')),
+    inScreen(MAIN, () => location.pathname.endsWith('/Main.dc.html')),
   );
   await rest(5200);
 
   // the server again, and a round that writes numbers
   const revs = () =>
     js(() =>
-      [ ...document.querySelectorAll('[data-board] iframe') ].map(
+      [ ...document.querySelectorAll('[data-screen] iframe') ].map(
         (frame) => frame.src,
       ),
     );
@@ -724,28 +726,28 @@ if (part === 'leaves') {
     (all) => all.length > 0 && all.every((one) => !before.includes(one)),
   );
   await rest(2500);
-  const boards = js(() =>
-    [ ...document.querySelectorAll('[data-board] iframe') ].map(
-      (frame) => frame.closest('[data-board]').dataset.board,
+  const screens = js(() =>
+    [ ...document.querySelectorAll('[data-screen] iframe') ].map(
+      (frame) => frame.closest('[data-screen]').dataset.screen,
     ),
   );
-  const drawn = boards.map((board) =>
-    inBoard(
-      `[data-board="${ board }"] iframe`,
+  const drawn = screens.map((screen) =>
+    inScreen(
+      `[data-screen="${ screen }"] iframe`,
       () => document.body.innerText.length > 100,
     ),
   );
   check(
-    'the server started again and a round that writes numbers: every board shows, the ring is there and the half line stands',
+    'the server started again and a round that writes numbers: every screen shows, the ring is there and the half line stands',
     isDown &&
-      boards.length >= 4 &&
+      screens.length >= 4 &&
       viewNow() === stood &&
       drawn.every(Boolean) &&
       ring() !== null &&
       js(() => document.querySelector('aside textarea').value) ===
         'half a line',
     isDown,
-    boards,
+    screens,
     drawn,
     ring(),
   );
@@ -753,14 +755,14 @@ if (part === 'leaves') {
   ab('open', url);
   ab('wait', 'main li iframe');
   await rest(1500);
-  const inList = await triedIn((read) => inBoard('main li iframe', read));
+  const inList = await triedIn((read) => inScreen('main li iframe', read));
   check('nor in the list of jobs', isShut(inList), inList);
-  ab('open', `${ url }/boards/speak/Main.dc.html?a#b`);
+  ab('open', `${ url }/screens/speak/Main.dc.html?a#b`);
   await rest(1500);
   const inTab = await triedIn((read) => js(read));
   check(
-    'a link to a board opens it in a tab, drawn, with its query, and with no more rights',
-    inTab[ 0 ] === `http://boards.localhost:${ port }` &&
+    'a link to a screen opens it in a tab, drawn, with its query, and with no more rights',
+    inTab[ 0 ] === `http://screens.localhost:${ port }` &&
       // storage of that name's own is nobody's harm
       inTab[ 1 ].every((way) => [ 'cookie', 'keeps' ].includes(way)) &&
       js(() => location.search + location.hash) === '?a#b' &&
@@ -768,18 +770,18 @@ if (part === 'leaves') {
     inTab,
   );
   check('and nobody said a word in his name', said().length === 0, said());
-  // a try page of his: it shows boards of its folder in frames and reaches into them
+  // a try page of his: it shows screens of its folder in frames and reaches into them
   writeFileSync(
-    join(job, boardsOf, 'try.html'),
+    join(job, screensOf, 'try.html'),
     '<!doctype html><iframe src="Main.dc.html" width="900" height="600"></iframe><p id="says"></p><script>const f=document.querySelector("iframe");f.onload=()=>setTimeout(()=>{document.querySelector("#says").textContent=f.contentDocument.body.innerText.length>100?"drawn":"empty"},1200)</script>',
   );
-  ab('open', `${ url }/boards/speak/try.html`);
+  ab('open', `${ url }/screens/speak/try.html`);
   const tryPage = await until(
     () => js(() => document.querySelector('#says')?.textContent ?? ''),
     (text) => text !== '',
   );
   check(
-    'a try page with boards in it works in a tab',
+    'a try page with screens in it works in a tab',
     tryPage === 'drawn',
     tryPage,
   );
@@ -793,7 +795,7 @@ if (part === 'rings') {
     method:  'POST',
   });
 
-  for (const [ board, element ] of [
+  for (const [ screen, element ] of [
     [ 'Main', 'Jessica' ],
     [ 'admin-900', 'save' ],
   ])
@@ -806,7 +808,7 @@ if (part === 'rings') {
         'open',
         '--as',
         'clio',
-        board,
+        screen,
         element,
         'is this right?',
       ],
@@ -814,12 +816,12 @@ if (part === 'rings') {
     );
   const { comments } = await view();
   const spots = [
-    { at: '/ask/1', board: 'Main', find: '#ask-1' },
-    { at: '/ask/2', board: 'admin-1728', find: '#ask-2' },
-    ...comments.map(({ address, board, number }) => ({
-      at:    `/comment/${ number }`,
-      board: board.replace('.dc.html', ''),
-      find:  `[data-vellum="${ address.number }"]`,
+    { at: '/ask/1', screen: 'Main', find: '#ask-1' },
+    { at: '/ask/2', screen: 'admin-1728', find: '#ask-2' },
+    ...comments.map(({ address, screen, number }) => ({
+      at:     `/comment/${ number }`,
+      screen: screen.replace('.dc.html', ''),
+      find:   `[data-vellum="${ address.number }"]`,
       number,
     })),
   ];
@@ -831,9 +833,9 @@ if (part === 'rings') {
       String(scale),
     ]);
   /** how far the ring lies off its element, and the bubble off the element's corner, in window px */
-  const offOf = ({ board, find, number }) => {
-    const frame = `[data-board="${ board }"] iframe`;
-    const inside = inBoard(
+  const offOf = ({ screen, find, number }) => {
+    const frame = `[data-screen="${ screen }"] iframe`;
+    const inside = inScreen(
       frame,
       (selector) => {
         const { bottom, left, right, top } = document
@@ -889,8 +891,8 @@ if (part === 'rings') {
     for (const spot of spots) {
       move(spot.at);
       await rest(700);
-      // a board far from here is not drawn, so each is changed as he comes to it
-      if (change) await change(`[data-board="${ spot.board }"] iframe`);
+      // a screen far from here is not drawn, so each is changed as he comes to it
+      if (change) await change(`[data-screen="${ spot.screen }"] iframe`);
 
       for (const scale of [ 0.37, 2 ]) {
         zoomTo(scale);
@@ -909,9 +911,9 @@ if (part === 'rings') {
   await ringsAt('');
 
   await ringsAt(
-    ', after a scroll in the board and a font that came late',
+    ', after a scroll in the screen and a font that came late',
     async (frame) => {
-      inBoard(frame, () => {
+      inScreen(frame, () => {
         if (window.isChanged) return;
         window.isChanged = true;
         const style = document.createElement('style');

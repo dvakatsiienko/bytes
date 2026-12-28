@@ -23,7 +23,7 @@ const box = { h: 1, radius: 0, w: 1, x: 0, y: 0 };
 const element = (more: object) =>
   heardFrom({ address: { ...address, ...more }, ask: 1, box, is: 'element' });
 
-it('takes an element as a board honestly tells it, and nothing larger', () => {
+it('takes an element as a screen honestly tells it, and nothing larger', () => {
   expect(element({})).toMatchObject({ address, box });
   const long = element({ text: 'x'.repeat(30_000) });
   expect(long).toMatchObject({ address: { text: 'x'.repeat(20_000) } });
@@ -35,7 +35,7 @@ it('takes an element as a board honestly tells it, and nothing larger', () => {
   ).toMatchObject({ address: { number: undefined } });
 });
 
-it('drops a box that no board can have', () => {
+it('drops a box that no screen can have', () => {
   const boxes = (pin: unknown) =>
     heardFrom({ drawn: [], is: 'boxes', marks: [], pin, watch: 1 });
   expect(boxes(box)).toMatchObject({ pin: box });

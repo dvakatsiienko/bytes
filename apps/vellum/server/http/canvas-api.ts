@@ -18,13 +18,13 @@ import {
   themeName,
   wakeBody,
 } from '../../wire/index.ts';
-import type { AwakeBoard, CanvasView, KeptDrawing } from '../../wire/index.ts';
-import { findBoard, pathOf } from '../awake/index.ts';
+import type { AwakeScreen, CanvasView, KeptDrawing } from '../../wire/index.ts';
+import { findScreen, pathOf } from '../awake/index.ts';
 import type { openAwake, openPictures } from '../awake/index.ts';
 import type { openCanvases } from '../canvas/index.ts';
 import { InputError } from '../store/index.ts';
 import { routeAddedPicture } from './added-picture.ts';
-import { boardsOn } from './awake-api.ts';
+import { screensOn } from './awake-api.ts';
 import type { openCanvasNews } from './canvas-news.ts';
 import type { openJobs } from './jobs.ts';
 import { asked, readBody, send, sendFile } from './respond.ts';
@@ -62,16 +62,16 @@ export const routeCanvas = async (
 
   if (await routeAddedPicture(comments.pictures, rest, req, res)) return;
   const [ area, id = '', file = '' ] = rest;
-  if (req.method === 'GET' && area === 'boards' && file !== '') {
+  if (req.method === 'GET' && area === 'screens' && file !== '') {
     const theme = themeName.safeParse(file.replace(/\.png$/u, ''));
     const part = (await store.read()).drawn?.get(id);
     const isSent =
       theme.success &&
       part !== undefined &&
-      'board' in part &&
+      'screen' in part &&
       (await sendFile(
         res,
-        pathOf(picturesDir, part.board, theme.data),
+        pathOf(picturesDir, part.screen, theme.data),
         // its address says when it was taken
         'max-age=31536000, immutable',
       ));
@@ -130,41 +130,41 @@ export const routeCanvas = async (
       return send(res, 200, {
         isYours: store.hold(asked(holdBody, await readBody(req))),
       });
-    case 'GET boards':
+    case 'GET screens':
       return send(
         res,
         200,
-        await boardsOn(
+        await screensOn(
           (await store.read()).drawn ?? new Map(),
           jobs,
           picturesDir,
         ),
       );
-    case 'POST boards/wake': {
+    case 'POST screens/wake': {
       const { id } = asked(wakeBody, await readBody(req));
       const part = (await store.read()).drawn?.get(id);
       // a caller names a part of the drawing, so nothing runs that is not drawn there
-      if (!part || !('board' in part))
-        throw new InputError(`${ id } is no board of ${ name }`);
-      const board = await findBoard(jobs.dirOf, part.board);
-      if ('why' in board) throw new InputError(board.why);
+      if (!part || !('screen' in part))
+        throw new InputError(`${ id } is no screen of ${ name }`);
+      const screen = await findScreen(jobs.dirOf, part.screen);
+      if ('why' in screen) throw new InputError(screen.why);
 
       return send(res, 200, {
-        file: board.file,
-        key:  awake.wake(board),
-      } satisfies AwakeBoard);
+        file: screen.file,
+        key:  awake.wake(screen),
+      } satisfies AwakeScreen);
     }
-    case 'POST boards/in-view': {
+    case 'POST screens/in-view': {
       const { ids, theme } = asked(inViewBody, await readBody(req));
       const { drawn } = await store.read();
       await Promise.all(
         ids.map(async (id) => {
           const part = drawn?.get(id);
-          if (!part || !('board' in part)) return;
-          const board = await findBoard(jobs.dirOf, part.board);
-          if ('why' in board) return;
-          await pictures.inView(picturesDir, part.board, {
-            board,
+          if (!part || !('screen' in part)) return;
+          const screen = await findScreen(jobs.dirOf, part.screen);
+          if ('why' in screen) return;
+          await pictures.inView(picturesDir, part.screen, {
+            screen,
             onNew:  () => news.tell(name),
             origin: `http://${ req.headers.host }`,
             theme,
@@ -174,7 +174,7 @@ export const routeCanvas = async (
 
       return send(res, 200, { ok: true });
     }
-    case 'POST boards/sleep':
+    case 'POST screens/sleep':
       awake.sleep(asked(sleepBody, await readBody(req)).key);
 
       return send(res, 200, { ok: true });

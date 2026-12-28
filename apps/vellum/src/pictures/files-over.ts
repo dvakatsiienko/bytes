@@ -56,7 +56,7 @@ export const turnFilesOver = (next: boolean) => {
   if (next) ends = setTimeout(() => turnFilesOver(false), 600);
   if (isOver === next) return;
   isOver = next;
-  // a board's own page under the pointer would take the file
+  // a screen's own page under the pointer would take the file
   document.documentElement.toggleAttribute('data-files-over', next);
 
   for (const listener of listeners) listener();

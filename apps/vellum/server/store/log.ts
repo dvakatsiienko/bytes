@@ -45,7 +45,7 @@ const replySchema = z.discriminatedUnion('kind', [
     pick:      z.string().nullable(),
     /** ticked: the ask is answered; a pick or a note without the tick leaves it open, unless it brings back what the designer has */
     ready:     z.boolean(),
-    /** the board's revision */
+    /** the screen's revision */
     rev:       z.string(),
     /** the ones of `over` the designer had by then; written down, for a later handover can sit in an older round's file */
     told:      z.array(z.string()).optional(),

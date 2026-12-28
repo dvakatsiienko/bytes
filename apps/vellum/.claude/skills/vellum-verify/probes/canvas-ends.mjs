@@ -34,7 +34,7 @@ const [ you, ok, note, shop, list, cart, store ] = [
   'the cart',
   'the store',
 ].map(id);
-const board = Object.keys(room.made).find((one) => one.startsWith('d'));
+const screen = Object.keys(room.made).find((one) => one.startsWith('d'));
 const arrow = Object.keys(room.made).find(
   (one) => room.made[ one ].from === you && room.made[ one ].to === list,
 );
@@ -127,7 +127,7 @@ const places = async () => {
     [ 'text', note ],
     [ 'section', shop ],
     [ 'closed level', store ],
-    [ 'board', board ],
+    [ 'screen', screen ],
   ]) {
     const misses = [];
 

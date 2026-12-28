@@ -3,14 +3,14 @@ import { describe, expect, it } from 'vitest';
 import { isTrustedRequest, pathInside } from './guards.ts';
 
 describe('pathInside', () => {
-  it('serves a file inside the boards folder', () => {
-    expect(pathInside('/job/boards', '/Main.dc.html')).toBe(
-      '/job/boards/Main.dc.html',
+  it('serves a file inside the screens folder', () => {
+    expect(pathInside('/job/screens', '/Main.dc.html')).toBe(
+      '/job/screens/Main.dc.html',
     );
   });
 
   it('refuses a path that climbs out, even encoded', () => {
-    expect(pathInside('/job/boards', '/..%2F..%2Fasks.json')).toBeNull();
+    expect(pathInside('/job/screens', '/..%2F..%2Fasks.json')).toBeNull();
   });
 });
 
@@ -41,8 +41,8 @@ describe('isTrustedRequest', () => {
     ).toBe(false);
   });
 
-  it('gives a board in a tab no worker, which would see every other board’s seal', () => {
-    const headers = { host: 'boards.localhost:5181' };
+  it('gives a screen in a tab no worker, which would see every other screen’s seal', () => {
+    const headers = { host: 'screens.localhost:5181' };
     expect(isTrustedRequest({ headers, method: 'GET' })).toBe(true);
     expect(
       isTrustedRequest({
@@ -52,7 +52,7 @@ describe('isTrustedRequest', () => {
     ).toBe(false);
   });
 
-  it('takes no write from a board, in a frame or in a tab', () => {
+  it('takes no write from a screen, in a frame or in a tab', () => {
     const write = (host: string, origin: string) =>
       isTrustedRequest({
         headers: { 'content-type': 'application/json', host, origin },
@@ -60,10 +60,12 @@ describe('isTrustedRequest', () => {
       });
     expect(write('localhost:5181', 'http://localhost:5181')).toBe(true);
     expect(write('localhost:5181', 'null')).toBe(false);
-    expect(write('localhost:5181', 'http://boards.localhost:5181')).toBe(false);
-    expect(write('boards.localhost:5181', 'http://boards.localhost:5181')).toBe(
+    expect(write('localhost:5181', 'http://screens.localhost:5181')).toBe(
       false,
     );
+    expect(
+      write('screens.localhost:5181', 'http://screens.localhost:5181'),
+    ).toBe(false);
   });
 
   it('refuses a write that is not json', () => {

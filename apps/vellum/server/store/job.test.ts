@@ -40,23 +40,23 @@ const shortHash = /^[0-9a-f]{8}$/u;
 
 beforeEach(() => {
   job = mkdtempSync(join(tmpdir(), 'lens-job-'));
-  mkdirSync(join(job, 'boards'));
+  mkdirSync(join(job, 'screens'));
   writeFileSync(
-    join(job, 'boards/canvas.json'),
+    join(job, 'screens/canvas.json'),
     JSON.stringify({
       boards: {
-        'a.dc.html': { h: 100, title: 'board a', w: 200, x: 0, y: 0 },
+        'a.dc.html': { h: 100, title: 'screen a', w: 200, x: 0, y: 0 },
         'b.dc.html': { h: 100, w: 200, x: 300, y: 0 },
       },
       title: 'test job',
     }),
   );
   writeFileSync(
-    join(job, 'boards/a.dc.html'),
+    join(job, 'screens/a.dc.html'),
     '<header id="ask-1">pinned</header>',
   );
   writeFileSync(
-    join(job, 'boards/b.dc.html'),
+    join(job, 'screens/b.dc.html'),
     '<header id="ask-2">pinned</header><footer>ask-3 is not pinned</footer>',
   );
   writeFileSync(
@@ -64,7 +64,7 @@ beforeEach(() => {
     JSON.stringify({
       asks: [
         {
-          board:     'a.dc.html',
+          screen:    'a.dc.html',
           id:        'ask-1',
           kind:      'pick',
           options:   [ 'x', 'y' ],
@@ -72,21 +72,21 @@ beforeEach(() => {
           recommend: 0,
         },
         {
-          board:    'b.dc.html',
+          screen:   'b.dc.html',
           id:       'ask-2',
           kind:     'open',
           question: 'what now?',
         },
         {
-          board:    'b.dc.html',
+          screen:   'b.dc.html',
           id:       'ask-3',
           kind:     'confirm',
           options:  [ 'yes', 'no' ],
           question: 'and this?',
         },
       ],
-      boards: 'boards',
-      round:  1,
+      screens: 'screens',
+      round:   1,
     }),
   );
 });
@@ -99,15 +99,15 @@ describe('readJob', () => {
     expect(await stateOf('ask-1')).toBe('open');
   });
 
-  it('marks an ask whose pin is gone from its board as moved', async () => {
+  it('marks an ask whose pin is gone from its screen as moved', async () => {
     const { asks } = await readJob(job);
     expect(asks.map((ask) => ask.isMoved)).toEqual([ false, false, true ]);
   });
 
-  it('reads on without a board that is gone: its ask alone is locked, and its answer is stuck', async () => {
+  it('reads on without a screen that is gone: its ask alone is locked, and its answer is stuck', async () => {
     await writeAnswer(job, { id: 'ask-1', isReady: true, note: '', pick: 0 });
     const asks = JSON.parse(readFileSync(join(job, 'asks.json'), 'utf8'));
-    asks.asks[ 0 ].board = 'gone.dc.html';
+    asks.asks[ 0 ].screen = 'gone.dc.html';
     writeFileSync(join(job, 'asks.json'), JSON.stringify(asks));
     const view = await readJob(job);
     expect([
@@ -116,21 +116,21 @@ describe('readJob', () => {
       view.unsent,
     ]).toEqual([[ true, false, true ], [ 'ask-1' ], []]);
     // named, and its file is not there
-    const canvas = join(job, 'boards/canvas.json');
+    const canvas = join(job, 'screens/canvas.json');
     const { boards: screens } = JSON.parse(readFileSync(canvas, 'utf8'));
     const [ box ] = Object.values(screens);
     writeFileSync(
       canvas,
       JSON.stringify({ boards: { ...screens, 'gone.dc.html': box } }),
     );
-    expect((await readJob(job)).boards.map(({ file }) => file)).toEqual(
+    expect((await readJob(job)).screens.map(({ file }) => file)).toEqual(
       Object.keys(screens),
     );
   });
 });
 
 describe('writeAnswer', () => {
-  it('records the pick with the board revision', async () => {
+  it('records the pick with the screen revision', async () => {
     await writeAnswer(job, { id: 'ask-1', isReady: true, note: '', pick: 1 });
     const line = JSON.parse(
       readFileSync(join(job, 'replies/round-1.jsonl'), 'utf8'),
@@ -383,11 +383,11 @@ describe('a moved ask', () => {
   });
 
   it('keeps an answer it had on file, out of the next send', async () => {
-    const path = join(job, 'boards/b.dc.html');
-    const board = readFileSync(path, 'utf8');
-    writeFileSync(path, `${ board }<p id="ask-3">pinned</p>`);
+    const path = join(job, 'screens/b.dc.html');
+    const screen = readFileSync(path, 'utf8');
+    writeFileSync(path, `${ screen }<p id="ask-3">pinned</p>`);
     await writeAnswer(job, { id: 'ask-3', note: '', pick: 0 });
-    writeFileSync(path, board);
+    writeFileSync(path, screen);
     const view = await readJob(job);
     expect([ view.asks[ 2 ]?.answer?.pick, view.unsent ]).toEqual([ 0, []]);
   });
@@ -398,13 +398,13 @@ describe('a moved ask', () => {
 });
 
 describe('claimPush', () => {
-  it('keeps what the designer saves in the asks while the boards get their numbers', async () => {
+  it('keeps what the designer saves in the asks while the screens get their numbers', async () => {
     const path = join(job, 'asks.json');
     const claim = claimPush(job);
     await new Promise((resolve) => {
       setTimeout(resolve, 40);
     });
-    const asks = JSON.parse(readFileSync(path, 'utf8')) as { boards: string };
+    const asks = JSON.parse(readFileSync(path, 'utf8')) as { screens: string };
     writeFileSync(path, JSON.stringify({ ...asks, asks: [] }));
     await claim;
 

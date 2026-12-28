@@ -1,12 +1,12 @@
 import { queryOptions, useQuery } from '@tanstack/react-query';
 
 import type {
-  AwakeBoard,
-  BoardOnCanvas,
+  AwakeScreen,
   CanvasEntry,
   CanvasView,
   CopyEdit,
   HoldBody,
+  ScreenOnCanvas,
   SeveralEdit,
   Side,
   Theme,
@@ -160,41 +160,41 @@ export const signHold = (name: string, body: HoldBody) =>
     () => true,
   );
 
-const boardsOptions = (name: string) =>
+const screensOptions = (name: string) =>
   queryOptions({
     networkMode: 'always',
     queryFn:     () =>
-      api<Record<string, BoardOnCanvas>>(canvasApi(name, 'boards')),
+      api<Record<string, ScreenOnCanvas>>(canvasApi(name, 'screens')),
     // under the drawing's own key, so it is read again with it
-    queryKey: [ ...homeKey(canvasHome(name)), 'boards' ],
+    queryKey: [ ...homeKey(canvasHome(name)), 'screens' ],
   });
 
-/** the boards of designs of a drawing, by the id of the part */
-export const useBoards = (name: string, hasAny: boolean) =>
+/** the screens of designs of a drawing, by the id of the part */
+export const useScreens = (name: string, hasAny: boolean) =>
   useQuery({
-    ...boardsOptions(name),
+    ...screensOptions(name),
     enabled:         hasAny,
     // no job is watched for a drawing: one that goes or comes back is seen by a look
     refetchInterval: LOOK_MS,
   }).data;
 const LOOK_MS = 3000;
 
-/** he sees these boards now: the server takes their pictures, and hears it again while he looks */
+/** he sees these screens now: the server takes their pictures, and hears it again while he looks */
 export const tellInView = (
   name: string,
   ids: readonly string[],
   theme: Theme,
 ) =>
-  post(canvasApi(name, 'boards/in-view'), { ids, theme }).catch(() => {
+  post(canvasApi(name, 'screens/in-view'), { ids, theme }).catch(() => {
     // a server that is away is said elsewhere, and this is told again soon
   });
 
-/** a key of its own for one wake of a board */
-export const wakeBoard = (name: string, id: string) =>
-  post<AwakeBoard>(canvasApi(name, 'boards/wake'), { id });
+/** a key of its own for one wake of a screen */
+export const wakeScreen = (name: string, id: string) =>
+  post<AwakeScreen>(canvasApi(name, 'screens/wake'), { id });
 /** the key is dead from now on, also when it is the page that goes */
-export const sleepBoard = (name: string, key: string) =>
-  post(canvasApi(name, 'boards/sleep'), { key }, { keepalive: true }).catch(
+export const sleepScreen = (name: string, key: string) =>
+  post(canvasApi(name, 'screens/sleep'), { key }, { keepalive: true }).catch(
     () => {
       // the keys of a server that is away died with it
     },

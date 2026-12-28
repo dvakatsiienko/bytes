@@ -1,18 +1,18 @@
 import { isOn } from '../../layout/index.ts';
 import type { Rect } from '../../layout/index.ts';
 
-/** air around a framed board, in window px */
+/** air around a framed screen, in window px */
 const FRAME_PAD = 48;
-/** how far past the viewport a board still counts as near and stays a live frame, in window px */
+/** how far past the viewport a screen still counts as near and stays a live frame, in window px */
 export const NEAR_MARGIN = 480;
 
-/** the box every board fits in, in canvas units; boards are placed relative to its corner */
-export const boundsOf = (boards: readonly Rect[]): Rect => {
-  if (boards.length === 0) return { h: 1, w: 1, x: 0, y: 0 };
-  const left = Math.min(...boards.map((board) => board.x));
-  const top = Math.min(...boards.map((board) => board.y));
-  const right = Math.max(...boards.map((board) => board.x + board.w));
-  const bottom = Math.max(...boards.map((board) => board.y + board.h));
+/** the box every screen fits in, in canvas units; screens are placed relative to its corner */
+export const boundsOf = (screens: readonly Rect[]): Rect => {
+  if (screens.length === 0) return { h: 1, w: 1, x: 0, y: 0 };
+  const left = Math.min(...screens.map((screen) => screen.x));
+  const top = Math.min(...screens.map((screen) => screen.y));
+  const right = Math.max(...screens.map((screen) => screen.x + screen.w));
+  const bottom = Math.max(...screens.map((screen) => screen.y + screen.h));
 
   return { h: bottom - top, w: right - left, x: left, y: top };
 };
@@ -88,7 +88,7 @@ export const wheelView = (view: View, wheel: Wheel): View => {
 };
 
 /**
- * A board reached by Tab must be in the window whole. Already whole → null, the
+ * A screen reached by Tab must be in the window whole. Already whole → null, the
  * view stays. It fits at this zoom → the smallest pan that brings it in. It
  * cannot fit → it is framed.
  */
@@ -108,14 +108,14 @@ export const revealRect = (
 };
 
 /**
- * The view that shows one element with the board around it, never closer than
+ * The view that shows one element with the screen around it, never closer than
  * life size. null when it is in sight and can be read: his own zoom stays. One
  * out of sight at a zoom he can read is brought to him at that zoom. `cover` is
  * what lies over the surface, in window px: nothing under it is in sight.
  */
 export const frameElement = (
   element: Rect,
-  board: Rect,
+  screen: Rect,
   view: View | undefined,
   viewport: Size,
   cover?: Rect,
@@ -140,11 +140,11 @@ export const frameElement = (
   }
   const scale = isReadable && view.scale <= fit ? view.scale : fit;
 
-  return middleOf(element, viewport, scale, board, { x: pad, y: pad }, false);
+  return middleOf(element, viewport, scale, screen, { x: pad, y: pad }, false);
 };
-/** the desk a framed element's board may leave at an edge, in window px: more than the minimap is high */
+/** the desk a framed element's screen may leave at an edge, in window px: more than the minimap is high */
 const EDGE = 160;
-/** from this zoom on a board's words can be read */
+/** from this zoom on a screen's words can be read */
 const READABLE = 0.5;
 /** nearer to the edge than this is not in sight, in window px */
 const SIGHT_PAD = 16;
@@ -230,7 +230,7 @@ const panTo = (
 /**
  * In the middle, but with no empty desk beside it while the drawing has more to
  * show. What is larger than the window starts at its left top edge, so its first
- * words are the ones he sees; an element of a board stays in the middle.
+ * words are the ones he sees; an element of a screen stays in the middle.
  */
 const middleOf = (
   rect: Rect,

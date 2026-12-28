@@ -9,7 +9,7 @@ export default defineConfig({
     alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) },
   },
   test: {
-    // a test announces rounds of its own: their board copies stay out of the real place
+    // a test announces rounds of its own: their screen copies stay out of the real place
     env:         { VELLUM_JOBS: join(tmpdir(), 'vellum-test-jobs') },
     environment: 'node',
     include:     [ '{cli,layout,server,src,wire}/**/*.test.ts' ],

@@ -1,8 +1,8 @@
 /**
- * A design's board that is gone from its job, and the way from a drawing to the
+ * A design's screen that is gone from its job, and the way from a drawing to the
  * lens: `node canvas-gone.mjs <port>`. A file taken away, a job taken away and a
  * server that never had the job, each over a restart; then all is back. A comment
- * on a board, and «open in the lens». All in its own temp folder. Exit 1 on a miss.
+ * on a screen, and «open in the lens». All in its own temp folder. Exit 1 on a miss.
  */
 import {
   cpSync,
@@ -26,7 +26,7 @@ const {
   call,
   check,
   close,
-  inBoard,
+  inScreen,
   js,
   kill,
   press,
@@ -51,12 +51,12 @@ const TOKEN = 'zebra-0614';
 const open = () => {
   ab('open', `${ url }/canvas/map`);
 };
-/** each board as the page shows it, by its id, and what stands round them */
+/** each screen as the page shows it, by its id, and what stands round them */
 const now = () =>
   js(() => ({
-    arrows: document.querySelectorAll('.react-flow__edge').length,
-    boards: Object.fromEntries(
-      [ ...document.querySelectorAll('.react-flow__node-board') ].map((node) => {
+    arrows:  document.querySelectorAll('.react-flow__edge').length,
+    screens: Object.fromEntries(
+      [ ...document.querySelectorAll('.react-flow__node-screen') ].map((node) => {
         const image = node.querySelector('img');
 
         return [
@@ -72,21 +72,21 @@ const now = () =>
     marks: document.querySelectorAll('[data-bubble]').length,
   }));
 const all = (seen, is) => {
-  const boards = Object.values(seen?.boards ?? {});
+  const screens = Object.values(seen?.screens ?? {});
 
-  return boards.length === 3 && boards.every(is);
+  return screens.length === 3 && screens.every(is);
 };
 const filesIn = (dir) =>
   readdirSync(dir, { recursive: true, withFileTypes: true })
     .filter((one) => one.isFile())
     .map((one) => join(one.parentPath, one.name))
     .toSorted();
-const said = async () => call('/map/boards');
+const said = async () => call('/map/screens');
 
 try {
   await serve();
   await call('', {
-    draw: 'board a own/one.dc.html: the first\nboard b own/low.dc.html: a low one\nboard c other/far.dc.html: of another job\na -> b\nb -> c\n',
+    draw: 'screen a own/one.dc.html: the first\nscreen b own/low.dc.html: a low one\nscreen c other/far.dc.html: of another job\na -> b\nb -> c\n',
     name: 'map',
     repo: 'frame',
   });
@@ -119,7 +119,7 @@ try {
   const comments = async () => (await call('/map')).comments;
   const kept = await until(comments, (list) => list.length === 1);
   check(
-    'a comment on a board holds to its part',
+    'a comment on a screen holds to its part',
     kept[ 0 ]?.spot?.part === 'd1' && kept[ 0 ]?.place.is === 'here',
     kept,
   );
@@ -147,7 +147,7 @@ try {
   const lens = await until(
     () =>
       js(() => ({
-        frame: document.querySelector('#board-one iframe')?.title,
+        frame: document.querySelector('#screen-one iframe')?.title,
         back:  [ ...document.querySelectorAll('main a') ]
           .find((one) => one.innerText.startsWith('back to'))
           ?.innerText.replaceAll(/\s+/gu, ' '),
@@ -156,8 +156,8 @@ try {
     ({ frame }) => frame !== undefined,
   );
   await rest(500);
-  const drawn = inBoard(
-    '#board-one iframe',
+  const drawn = inScreen(
+    '#screen-one iframe',
     () => document.querySelector('h1')?.innerText,
   );
   const covered = [];
@@ -199,18 +199,18 @@ try {
     (path) => path === '/canvas/map/d1',
   );
   check(
-    'there it says how he gets back, and what is said on that board in the drawing',
+    'there it says how he gets back, and what is said on that screen in the drawing',
     lens.back === 'back to map 1 comment there' && home === '/canvas/map/d1',
     lens.back,
     home,
   );
   const texts = [ ...filesIn(jobs), ...filesIn(join(root, 'frame')) ];
   check(
-    '«open in the lens» leads to that board there, and no job and no repo holds a new file or a word of his',
-    link === '/own/board/one' &&
+    '«open in the lens» leads to that screen there, and no job and no repo holds a new file or a word of his',
+    link === '/own/screen/one' &&
       lens.path === link &&
       drawn === 'one.dc.html' &&
-      // vellum's own folder beside copied jobs, with the key of its boards' addresses
+      // vellum's own folder beside copied jobs, with the key of its screens' addresses
       filesIn(jobs)
         .filter((file) => !file.startsWith(join(jobs, '.vellum')))
         .join() === before.join() &&
@@ -241,7 +241,7 @@ try {
     ({ isOpen }) => isOpen,
   );
   check(
-    'the link of that comment, opened cold in a small window, has the board in sight',
+    'the link of that comment, opened cold in a small window, has the screen in sight',
     cold.isOpen && cold.left >= 0 && cold.right <= 700,
     cold,
   );
@@ -257,18 +257,18 @@ try {
   const same = (seen) =>
     seen.arrows === 2 &&
     seen.marks === 1 &&
-    Object.entries(seen.boards).every(
-      ([ id, { at }]) => at === first.boards[ id ].at,
+    Object.entries(seen.screens).every(
+      ([ id, { at }]) => at === first.screens[ id ].at,
     );
   const gone = await until(now, (seen) => all(seen, isGone) && same(seen));
   check(
-    'two files and a job that go: each board keeps its picture, its place, its arrows and its comment, and says since when, with no reload',
+    'two files and a job that go: each screen keeps its picture, its place, its arrows and its comment, and says since when, with no reload',
     all(gone, isGone) && same(gone),
     first,
     gone,
   );
   const since = await said();
-  // past the time in which a saved board is taken anew
+  // past the time in which a saved screen is taken anew
   await rest(15_000);
   const late = await said();
   check(
@@ -305,7 +305,7 @@ try {
   });
   writeFileSync(
     join(jobs, 'other/asks.json'),
-    JSON.stringify({ asks: [], boards: 'v2', round: 2 }),
+    JSON.stringify({ asks: [], screens: 'v2', round: 2 }),
   );
   let moved = old;
 
@@ -326,8 +326,8 @@ try {
   await call('/map/edit', {
     does: 'add',
     id:   'x4',
-    kind: 'board',
-    part: { board: 'own/never.dc.html', text: 'never there' },
+    kind: 'screen',
+    part: { screen: 'own/never.dc.html', text: 'never there' },
   });
   const never = Object.values(await said()).find(
     ({ pictures }) => Object.keys(pictures).length === 0,

@@ -1,17 +1,17 @@
 /**
  * One job on disk: `asks.json` (the designer writes it), `replies/` (the log of
- * what was said about the asks, a file per round) and the boards folder
- * `asks.json` names, holding `canvas.json` and the `.dc.html` boards.
+ * what was said about the asks, a file per round) and the screens folder
+ * `asks.json` names, holding `canvas.json` and the `.dc.html` screens.
  */
 export { BrokenFileError, InputError } from '../errors.ts';
 export { clearedAsks, threadsOfAsks } from './ask-state.ts';
 export { readAsks } from './asks-file.ts';
 export {
   askAgain,
-  boardsDirOf,
-  readBoard,
-  readCanvas as readBoardList,
-} from './boards.ts';
+  screensDirOf,
+  readScreen,
+  readCanvas as readScreenList,
+} from './screens.ts';
 export {
   jobCommentsToAgents,
   readHandedOver,

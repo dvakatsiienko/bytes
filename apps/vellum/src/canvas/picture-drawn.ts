@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 
-import type { BoardOnCanvas, Theme } from '../../wire/index.ts';
+import type { ScreenOnCanvas, Theme } from '../../wire/index.ts';
 
 /** the library draws the arrows after it measured the parts, and the letters come last: a picture waits for both */
 export const usePictureDrawn = (
@@ -10,7 +10,7 @@ export const usePictureDrawn = (
   const [ isDrawn, setIsDrawn ] = useState(false);
   useEffect(() => {
     if (!isAsked) return;
-    // the picture of a board may never come
+    // the picture of a screen may never come
     const late = setTimeout(() => setIsDrawn(true), LONGEST_MS);
 
     return () => clearTimeout(late);
@@ -41,16 +41,16 @@ export const usePictureDrawn = (
 
 /** a call of the browser that waits for it ends after 20 s, and began before this page did */
 const LONGEST_MS = 15_000;
-/** each of these boards that is there has the picture of this theme */
+/** each of these screens that is there has the picture of this theme */
 export const isPictured = (
   ids: readonly string[],
-  boards: Readonly<Record<string, BoardOnCanvas>> | undefined,
+  screens: Readonly<Record<string, ScreenOnCanvas>> | undefined,
   theme: Theme,
 ) =>
   ids.length === 0 ||
-  (boards !== undefined &&
+  (screens !== undefined &&
     ids.every((id) => {
-      const board = boards[ id ];
+      const screen = screens[ id ];
 
-      return !board || 'why' in board || board.pictures[ theme ] !== undefined;
+      return !screen || 'why' in screen || screen.pictures[ theme ] !== undefined;
     }));

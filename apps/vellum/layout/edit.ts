@@ -139,14 +139,14 @@ const applyOne = (
           ([ , value ]) => value !== null,
         ),
       );
-      // another board has another page, and so another shape
-      const { board } = set;
+      // another screen has another page, and so another shape
+      const { screen } = set;
       const sized =
-        typeof board === 'string' &&
-        shapes.has(board) &&
+        typeof screen === 'string' &&
+        shapes.has(screen) &&
         !('size' in set) &&
         isPlaced(part) &&
-        sizeFor('board', { board, text: String(next.text ?? '') }, shapes);
+        sizeFor('screen', { screen, text: String(next.text ?? '') }, shapes);
 
       const isGrown =
         (edit.was !== undefined && 'text' in set) ||
@@ -251,9 +251,9 @@ const applyOne = (
           `${ id } is a level: closed it is as large as its title, open as what it holds`,
         );
       const made = resizeTo(canvas, id, { ...edit, isByHand: true }, shapes);
-      // the page of a board is not known everywhere: whoever asks has kept its shape
+      // the page of a screen is not known everywhere: whoever asks has kept its shape
       const size =
-        made && 'board' in part && !shapes.has(part.board)
+        made && 'screen' in part && !shapes.has(part.screen)
           ? edit.size
           : (made?.size ?? part.size);
       const at: [number, number] = [

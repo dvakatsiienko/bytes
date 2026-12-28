@@ -1,15 +1,15 @@
 # vellum
 
-Where the designer's questions reach dima, each one pinned to an element on a live board and answered in place, and where he and the agents draw how something works.
+Where the designer's questions reach dima, each one pinned to an element on a live screen and answered in place, and where he and the agents draw how something works.
 
 ## Language
 
 **Lens**:
-The mode of vellum for design work: a job's boards with the designer's asks beside them.
+The mode of vellum for design work: a job's screens with the designer's asks beside them.
 _Avoid_: the app (that is vellum)
 
 **Job**:
-One app being designed in studio (`studio/jobs/<app>/`); its boards and asks belong to it. Every link and every call names its job.
+One app being designed in studio (`studio/jobs/<app>/`); its screens and asks belong to it. Every link and every call names its job.
 _Avoid_: project, canvas (that is a drawing)
 
 **Jobs folder**:
@@ -28,16 +28,16 @@ _Avoid_: delete, remove
 Words or a press of his that the server never got, gone from this browser. «undo» gives them back.
 _Avoid_: discard, dismiss
 
-**Board**:
+**Screen**:
 One artboard of a job, a `.dc.html` file, rendered live from the studio files. Locked in: its script reaches its own folder and nothing of vellum.
 _Avoid_: frame, screen, comp
 
 **Ask**:
-One question from the designer to dima, pinned to an element on a board: a pick, a confirm, a compare or an open question, with a recommendation.
+One question from the designer to dima, pinned to an element on a screen: a pick, a confirm, a compare or an open question, with a recommendation.
 _Avoid_: comment, question (as the record), ballot
 
 **Pin**:
-The element an ask points at, marked `id="ask-N"` in its board; the id comes off when the ask is applied.
+The element an ask points at, marked `id="ask-N"` in its screen; the id comes off when the ask is applied.
 _Avoid_: anchor, marker
 
 **Round**:
@@ -101,14 +101,14 @@ Saved and not handed over yet, ticked or not; only the ticked ones go.
 _Avoid_: pending, queued
 
 **Ask states**:
-open (a pick with no tick, or an answer taken back, included) → answered (ticked: not sent, then sent) → the designer has it (a `wait` printed it) → applied (its board changed); any ask can be reopened. An ask whose round was cleared is «cleared»: neither open nor answered.
+open (a pick with no tick, or an answer taken back, included) → answered (ticked: not sent, then sent) → the designer has it (a `wait` printed it) → applied (its screen changed); any ask can be reopened. An ask whose round was cleared is «cleared»: neither open nor answered.
 
 **Clearing**:
 Moving a finished round's file to the Trash, by `vellum clear` or by hand. `vellum clear` keeps a round while it holds a reply the designer was not given, an open ask with replies, an answer he touched again later and has not sent anew, or a line nobody can read; a file deleted by hand is gone with all in it.
 _Avoid_: archive, reset
 
 **Ring**:
-The highlight vellum draws over a pinned element when a deep link opens it; drawn by the app, never injected into the board.
+The highlight vellum draws over a pinned element when a deep link opens it; drawn by the app, never injected into the screen.
 _Avoid_: focus ring, outline
 
 **Lamp**:
@@ -116,11 +116,11 @@ The one purple mark of the panel, a dot on an ask, its number on a comment: it i
 _Avoid_: dot, badge, highlight
 
 **Hidden number**:
-Six random letters and digits on each element of a board, in the board's own file (`data-vellum`), written by `vellum round` and never shown. The element keeps it for life, so a comment finds it again.
+Six random letters and digits on each element of a screen, in the screen's own file (`data-vellum`), written by `vellum round` and never shown. The element keeps it for life, so a comment finds it again.
 _Avoid_: id, stamp, key
 
 **Spot gone**:
-The state of an ask whose pin is gone from its board's current revision. The ask is locked until the designer pins it again: it takes no answer and is left out of every count and handover. An answer ticked before that is **stuck**: it goes with the next send after the pin is back, and the designer is told by name. An ask whose board left the canvas is locked the same way, «board gone».
+The state of an ask whose pin is gone from its screen's current revision. The ask is locked until the designer pins it again: it takes no answer and is left out of every count and handover. An answer ticked before that is **stuck**: it goes with the next send after the pin is back, and the designer is told by name. An ask whose screen left the canvas is locked the same way, «screen gone».
 _Avoid_: target moved, broken, stale (alone)
 
 **Topic**:
@@ -128,7 +128,7 @@ The words that opened a comment. They stand first in the list, larger than all e
 _Avoid_: title, subject
 
 **Comment**:
-Words on one element of a board, or on a part or an empty spot of a canvas, by dima or an agent, with the answers under it. It has a number of its own in the job or the canvas, `#5`, never given out again, and it outlives the round.
+Words on one element of a screen, or on a part or an empty spot of a canvas, by dima or an agent, with the answers under it. It has a number of its own in the job or the canvas, `#5`, never given out again, and it outlives the round.
 _Avoid_: ask (that is the designer's question with options), note, thread
 
 **Comment that asks**:
@@ -141,7 +141,7 @@ _Avoid_: retry, reject, no
 
 **Added picture**:
 A picture dima put with his words on a comment. It has a name of its own, a file beside the comments, and is safe in the browser until the server has it.
-_Avoid_: attachment, image, picture (alone: that is also a board's or a canvas's)
+_Avoid_: attachment, image, picture (alone: that is also a screen's or a canvas's)
 
 **Turn**:
 Whose word a comment waits for: an agent's after dima spoke or anybody reopened it, dima's after an agent spoke, nobody's once it is resolved. One that asks waits for dima until he ticks it or wants a replay, whatever he wrote; one he opened again after it was resolved waits for an agent.
@@ -176,24 +176,24 @@ A comment an agent resolved that dima has not looked at. It keeps its place and 
 _Avoid_: unread, done
 
 **Bubble**:
-A comment's number, drawn at the corner of its element, the same size at every zoom. A board zoomed far out shows one mark with their count instead.
+A comment's number, drawn at the corner of its element, the same size at every zoom. A screen zoomed far out shows one mark with their count instead.
 _Avoid_: pin (that is an ask's), marker, badge
 
 **Moved comment**:
-A comment whose element is not in the board any more; on a canvas its part or section, and the page says «gone». It keeps its words, sits on no other element, and is back on its own once that returns.
+A comment whose element is not in the screen any more; on a canvas its part or section, and the page says «gone». It keeps its words, sits on no other element, and is back on its own once that returns.
 _Avoid_: orphan, lost
 
 **Canvas**:
 A drawing an agent makes for dima, or he himself, one file in a repo: parts and the arrows between them. It has a name of its own across all repos, and belongs to no job.
-_Avoid_: board (that is a designer's artboard), diagram, map
+_Avoid_: screen (that is a designer's artboard), diagram, map
 
 **Part**:
-Anything on a canvas: a box, a circle, a text, a section, a design's board or an arrow. Its id, `b4`, says its kind and is its own for good.
-_Avoid_: node, element (that is on a board), shape
+Anything on a canvas: a box, a circle, a text, a section, a design's screen or an arrow. Its id, `b4`, says its kind and is its own for good.
+_Avoid_: node, element (that is on a screen), shape
 
 **Awake**:
-A design's board on a canvas that runs, the one dima woke: it has the pointer and the keys until he lets it go. Locked in, it reaches its own folder and nothing of vellum.
-_Avoid_: live (that is a board in the lens), active, open
+A design's screen on a canvas that runs, the one dima woke: it has the pointer and the keys until he lets it go. Locked in, it reaches its own folder and nothing of vellum.
+_Avoid_: live (that is a screen in the lens), active, open
 
 **Parts file**:
 A drawing as an agent writes it, a line a part and a line an arrow, with no place and no size. A canvas is drawn from it once.

@@ -28,11 +28,11 @@ it.each([
     ],
   ],
   [
-    'try it at localhost:5181/boards/cv/try.html.',
+    'try it at localhost:5181/screens/cv/try.html.',
     [
       'try it at ',
       {
-        'http://localhost:5181/boards/cv/try.html':
+        'http://localhost:5181/screens/cv/try.html':
           'localhost:5181/…/cv/try.html',
       },
       '.',
@@ -58,10 +58,12 @@ it.each([
     ],
   ],
   [
-    'open `localhost:5181/boards/a.html` now',
+    'open `localhost:5181/screens/a.html` now',
     [
       'open `',
-      { 'http://localhost:5181/boards/a.html': 'localhost:5181/boards/a.html' },
+      {
+        'http://localhost:5181/screens/a.html': 'localhost:5181/screens/a.html',
+      },
       '` now',
     ],
   ],

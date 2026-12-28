@@ -31,7 +31,7 @@ export const usePress = ({
   isComing,
   isPanning,
   isPicture,
-  letBoardGo,
+  letScreenGo,
   open,
   openLevel,
   pen,
@@ -207,7 +207,7 @@ export const usePress = ({
     const hasWords =
       isWords ||
       (press.id !== undefined && !press.isOnFold && isOpenSection(press.id));
-    const isBoard = press.id !== undefined && kindOf(press.id) === 'board';
+    const isScreen = press.id !== undefined && kindOf(press.id) === 'screen';
     if (press.isDrawing) {
       if (far >= SLOP) return pen.letGo(event);
       const isRewording = press.isDouble
@@ -215,7 +215,7 @@ export const usePress = ({
         : tool === 'text' && isWords;
       // the first of the two may have drawn one here
       const isSecond = press.isStray || press.isDouble;
-      const isTaken = tool === 'text' ? isBoard : hasWords || isBoard;
+      const isTaken = tool === 'text' ? isScreen : hasWords || isScreen;
       if (!isRewording && !isSecond && (!isTaken || isArrowTool(tool)))
         return pen.letGo(event);
       if (isRewording) {
@@ -247,15 +247,15 @@ export const usePress = ({
         return reword(press.id);
       }
       if (press.isOnFold && press.id !== undefined) {
-        // the level first: it is no way back to the whole while a board runs, so his pick stays
+        // the level first: it is no way back to the whole while a screen runs, so his pick stays
         const left = closeLevel(press.id);
-        if (awake !== undefined) letBoardGo(left);
+        if (awake !== undefined) letScreenGo(left);
 
         return;
       }
       if (awake !== undefined) {
-        letBoardGo();
-        // beside it is no part: he only leaves the board
+        letScreenGo();
+        // beside it is no part: he only leaves the screen
         if (press.id === undefined) return;
       }
       if (
@@ -276,29 +276,29 @@ export const usePress = ({
 type Levels = ReadonlySet<string>;
 
 interface Pressing {
-  /** the board that runs */
-  awake:      string | undefined;
-  closeLevel: (id: string) => Levels;
-  deskRef:    RefObject<HTMLElement | null>;
-  ends:       ReturnType<typeof useEnds>;
-  file:       Parts;
-  frame:      ReturnType<typeof useFrame>;
-  hand:       ReturnType<typeof useHand>;
-  isComing:   (id: string | undefined) => boolean;
+  /** the screen that runs */
+  awake:       string | undefined;
+  closeLevel:  (id: string) => Levels;
+  deskRef:     RefObject<HTMLElement | null>;
+  ends:        ReturnType<typeof useEnds>;
+  file:        Parts;
+  frame:       ReturnType<typeof useFrame>;
+  hand:        ReturnType<typeof useHand>;
+  isComing:    (id: string | undefined) => boolean;
   /** the hand is on: a drag moves the view, wherever it begins */
-  isPanning:  boolean;
-  isPicture:  boolean;
-  letBoardGo: (levels?: Levels) => void;
-  open:       Levels;
-  openLevel:  (id: string) => void;
-  pen:        ReturnType<typeof useDraw>;
-  pick:       (id: string | undefined) => void;
+  isPanning:   boolean;
+  isPicture:   boolean;
+  letScreenGo: (levels?: Levels) => void;
+  open:        Levels;
+  openLevel:   (id: string) => void;
+  pen:         ReturnType<typeof useDraw>;
+  pick:        (id: string | undefined) => void;
   /** the comment pointer is on: a press means a spot, and picks nothing */
-  pointAt:    ((press: NonNullable<Press>) => void) | undefined;
-  reword:     (id: string | undefined) => void;
+  pointAt:     ((press: NonNullable<Press>) => void) | undefined;
+  reword:      (id: string | undefined) => void;
   /** a press alone on a part draws nothing over it */
-  sayDrag:    (hasWords: boolean) => void;
-  selected:   string | undefined;
+  sayDrag:     (hasWords: boolean) => void;
+  selected:    string | undefined;
   several: Pick<
     ReturnType<typeof useSeveral>,
     'ids' | 'roots' | 'take' | 'toggle'

@@ -3,10 +3,10 @@ import { join } from 'node:path';
 import { isMovedAsk } from '../../wire/index.ts';
 import type { AskState } from '../../wire/index.ts';
 import type { Ask, Asks } from './asks-file.ts';
-import { boardsDirOf, pinsOf, readBoard, readCanvas } from './boards.ts';
 import type { JobLog } from './job-log.ts';
 import { standOf, stateOf, threadOf } from './log.ts';
 import type { Log, ThreadsOfAsks } from './log.ts';
+import { pinsOf, readCanvas, readScreen, screensDirOf } from './screens.ts';
 
 /** where each ask stands, read by the page's view and by every write alike */
 
@@ -29,9 +29,9 @@ export const clearedAsks = (asks: Asks, log: JobLog) =>
   asks.asks.filter((ask) => askStateOf(ask, asks, log) === 'cleared');
 
 /**
- * Moved: the pin is gone from its board's current file, or the board has no
+ * Moved: the pin is gone from its screen's current file, or the screen has no
  * file. An applied ask loses its pin on purpose, so it is moved only once he
- * opened it again and its board has no file: a tick there is refused. One of a
+ * opened it again and its screen has no file: a tick there is refused. One of a
  * cleared round is never moved. A moved ask is locked until the designer marks the
  * element again; it holds no round back, and no send takes it.
  */
@@ -44,7 +44,7 @@ export const movedOf = (
     asks.asks
       .filter((ask) => {
         if (isRoundGone(ask, asks, log)) return false;
-        const pins = pinsByFile.get(ask.board);
+        const pins = pinsByFile.get(ask.screen);
         const thread = threadOf(log, ask, asks.round);
         // from before the log
         if (ask.applied && !thread?.applied) return false;
@@ -91,22 +91,22 @@ export const isRoundAnswered = (
 };
 
 /**
- * The same from the files on disk, for the write paths. A board being saved has
- * no file for a moment, and `readBoard` waits that out.
+ * The same from the files on disk, for the write paths. A screen being saved has
+ * no file for a moment, and `readScreen` waits that out.
  */
 export const movedOnDisk = async (jobDir: string, asks: Asks, log: JobLog) => {
   const { boards: screens } = await readCanvas(
     jobDir,
-    boardsDirOf(jobDir, asks),
+    screensDirOf(jobDir, asks),
   );
-  const files = [ ...new Set(asks.asks.map((ask) => ask.board)) ].filter((file) =>
-    Object.hasOwn(screens, file),
+  const files = [ ...new Set(asks.asks.map((ask) => ask.screen)) ].filter(
+    (file) => Object.hasOwn(screens, file),
   );
   const entries = await Promise.all(
     files.map(async (file) => {
-      const html = await readBoard(
+      const html = await readScreen(
         jobDir,
-        join(boardsDirOf(jobDir, asks), file),
+        join(screensDirOf(jobDir, asks), file),
       ).catch(() => undefined);
 
       return html === undefined ? [] : [ [ file, pinsOf(html) ] as const ];

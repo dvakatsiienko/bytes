@@ -8,7 +8,7 @@ import { near, openHandRoom } from './hand-room.mjs';
 const room = await openHandRoom({
   draw: `box you: where you are now
 circle ok: the user opens shop page and pays for
-board page own/a.dc.html: the user opens shop page and pays
+screen page own/a.dc.html: the user opens shop page and pays
 next
 section shop: the shop
   box list: the list
@@ -302,7 +302,7 @@ try {
       await settled();
     }
     check(
-      'a board and a circle that are pulled in get no wider, and land as large as they were in his hand',
+      'a screen and a circle that are pulled in get no wider, and land as large as they were in his hand',
       misses.length === 0,
       misses,
     );

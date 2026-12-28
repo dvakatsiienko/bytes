@@ -62,7 +62,7 @@ describe('frameRect on a surface narrower than its pad', () => {
 });
 
 describe('frameElement', () => {
-  const board = { h: 900, w: 1440, x: 2000, y: 0 };
+  const screen = { h: 900, w: 1440, x: 2000, y: 0 };
   const button = { h: 40, w: 120, x: 2030, y: 830 };
   const viewport = { h: 900, w: 1000 };
   const seenAt = ({
@@ -78,25 +78,25 @@ describe('frameElement', () => {
     left:   x + button.x * scale,
   });
 
-  it('shows a small one at life size, with the board around it', () => {
-    const view = frameElement(button, board, undefined, viewport);
+  it('shows a small one at life size, with the screen around it', () => {
+    const view = frameElement(button, screen, undefined, viewport);
     expect(view).toEqual({ scale: 1, x: 160 - 2000, y: 900 - 160 - 900 });
   });
 
   it('leaves his zoom alone when it is in sight, and not when something lies over it', () => {
     const view = { scale: 0.6, x: -1190, y: 200 };
     const map = { h: 150, w: 220, x: 0, y: 740 };
-    expect(frameElement(button, board, view, viewport)).toBeNull();
+    expect(frameElement(button, screen, view, viewport)).toBeNull();
     const low = { ...view, y: 270 };
-    expect(frameElement(button, board, low, viewport)).toBeNull();
-    const next = frameElement(button, board, low, viewport, map);
+    expect(frameElement(button, screen, low, viewport)).toBeNull();
+    const next = frameElement(button, screen, low, viewport, map);
     expect(next?.scale).toBe(0.6);
     expect(seenAt(next ?? low).bottom).toBeLessThan(map.y);
   });
 
   it('comes nearer from a zoom nobody can read at', () => {
     expect(
-      frameElement(button, board, { scale: 0.1, x: 0, y: 0 }, viewport)?.scale,
+      frameElement(button, screen, { scale: 0.1, x: 0, y: 0 }, viewport)?.scale,
     ).toBe(1);
   });
 });
@@ -129,7 +129,7 @@ describe('wheelView', () => {
 describe('revealRect', () => {
   const viewport = { h: 800, w: 1000 };
 
-  it('leaves a board already in the window where it is', () => {
+  it('leaves a screen already in the window where it is', () => {
     expect(
       revealRect(
         { h: 100, w: 100, x: 100, y: 100 },
@@ -140,7 +140,7 @@ describe('revealRect', () => {
     ).toBeNull();
   });
 
-  it('pans a board half past the right edge just far enough to show it whole', () => {
+  it('pans a screen half past the right edge just far enough to show it whole', () => {
     const view = revealRect(
       { h: 100, w: 200, x: 900, y: 100 },
       { scale: 1, x: 0, y: 0 },
@@ -166,7 +166,7 @@ describe('revealRect', () => {
         ).toBeGreaterThanOrEqual(28);
   });
 
-  it('frames a board too big for the screen at this zoom', () => {
+  it('frames a screen too big for the screen at this zoom', () => {
     const view = revealRect(
       { h: 2000, w: 2000, x: 0, y: 0 },
       { scale: 1, x: 0, y: 0 },

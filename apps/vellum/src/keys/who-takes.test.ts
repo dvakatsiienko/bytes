@@ -100,7 +100,7 @@ const NOTHING = {
   tools:   { isDrawing: false, tool: undefined },
 } satisfies Now;
 const picked = (
-  is: 'board' | 'covered' | 'part' | 'several' | 'words',
+  is: 'screen' | 'covered' | 'part' | 'several' | 'words',
 ): Now => ({
   ...NOTHING,
   drawing: { isAwake: false, isHolding: false, picked: is },
@@ -149,7 +149,7 @@ const ANSWERS = {
 };
 const AWAKE: Now = {
   ...NOTHING,
-  drawing: { isAwake: true, isHolding: false, picked: 'board' },
+  drawing: { isAwake: true, isHolding: false, picked: 'screen' },
 };
 
 /** `keys-table.md` of slice 8, a state a line: what of it is other than with nothing on top */
@@ -221,8 +221,8 @@ const STATES: Record<
     picked('part'),
     { ...CHANGES, Enter: 'drawing.goIn()', '⌥Enter': 'drawing.reword()' },
   ],
-  'a design’s board': [
-    picked('board'),
+  'a design’s screen': [
+    picked('screen'),
     { ...CHANGES, Enter: 'drawing.wake()' },
   ],
   'a level that covers what is picked': [
@@ -278,20 +278,20 @@ const STATES: Record<
     { ...NONE, Escape: 'keys.close()' },
     'line',
   ],
-  'a board awake, he is beside it': [
+  'a screen awake, he is beside it': [
     AWAKE,
-    { Enter: 'drawing.wake()', Escape: 'drawing.letBoardGo()' },
+    { Enter: 'drawing.wake()', Escape: 'drawing.letScreenGo()' },
   ],
-  'a board awake, pointing': [
+  'a screen awake, pointing': [
     { ...AWAKE, pointer: { isOn: true } },
     { Enter: 'drawing.pointAtPicked()', Escape: 'pointer.end()' },
   ],
-  'a board awake, a question open': [
+  'a screen awake, a question open': [
     {
       ...QUESTION,
       drawing: { isAwake: true, isHolding: false, picked: undefined },
     },
-    { ...ANSWERS, Escape: 'drawing.letBoardGo()' },
+    { ...ANSWERS, Escape: 'drawing.letScreenGo()' },
   ],
   'a question open, pointing': [
     { ...QUESTION, pointer: { isOn: true } },
@@ -367,7 +367,7 @@ const STATES: Record<
     NONE,
     'line',
   ],
-  'a tool on, a board awake': [
+  'a tool on, a screen awake': [
     { ...AWAKE, tools: { isDrawing: false, tool: 'box' } },
     { Enter: 'tools.place()', Escape: 'tools.drop()' },
   ],
@@ -414,16 +414,16 @@ const HAS_MORE_ON_TOP: ReadonlySet<string> = new Set([
   'pointing, nothing picked',
   'pointing, a part picked',
   '«?» open over a question',
-  'a board awake, he is beside it',
-  'a board awake, pointing',
-  'a board awake, a question open',
+  'a screen awake, he is beside it',
+  'a screen awake, pointing',
+  'a screen awake, a question open',
   'a question open, pointing',
   'a part in his hand, a question open',
   'a large picture',
   'a tool on, a part picked',
   'a tool on, a question open',
   'a tool on, its button has the focus',
-  'a tool on, a board awake',
+  'a tool on, a screen awake',
   'a shape under his pen, a question open',
 ]);
 

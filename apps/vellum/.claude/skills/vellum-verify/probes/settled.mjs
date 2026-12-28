@@ -78,8 +78,8 @@ writeFileSync(asksPath, JSON.stringify(asks));
 // the fixture's third has no pin, and here all three are his to answer
 const third = join(
   job,
-  asks.boards,
-  asks.asks.find(({ id }) => id === 'ask-3').board,
+  asks.screens,
+  asks.asks.find(({ id }) => id === 'ask-3').screen,
 );
 writeFileSync(
   third,

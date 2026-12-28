@@ -6,12 +6,12 @@ import { isOn } from '../../layout/index.ts';
 import type { Route, Seen } from '../../layout/index.ts';
 import { commentPath, isLevel, kindOf } from '../../wire/index.ts';
 import type { CanvasSpot, CommentView } from '../../wire/index.ts';
-import { Bubble, BUBBLE_PX } from '@/board';
 import type { Point } from '@/canvas/place.ts';
 import { middleOf, pointOf } from '@/canvas/place.ts';
 import type { Rect } from '@/geometry';
 import { spreadPoints } from '@/geometry';
 import { openInPlace } from '@/nav';
+import { Bubble, BUBBLE_PX } from '@/screen';
 import { plainWords } from '@/words';
 
 /** where each mark stands, in px of the window from the canvas's own corner: on a part's corner, on an arrow, on an empty spot; a list is one mark for all of those */

@@ -42,8 +42,8 @@ export const drive = (port, job, session) => {
 
     return typeof value === 'string' ? JSON.parse(value) : value;
   };
-  /** the same inside a board: it has no origin, so the page can't look in, and the browser can */
-  const inBoard = (frame, read, ...given) => {
+  /** the same inside a screen: it has no origin, so the page can't look in, and the browser can */
+  const inScreen = (frame, read, ...given) => {
     ab('frame', frame);
     try {
       return js(read, ...given);
@@ -245,7 +245,7 @@ export const drive = (port, job, session) => {
     ab,
     button,
     check,
-    inBoard,
+    inScreen,
     isUp,
     js,
     key,

@@ -1,6 +1,6 @@
 /**
- * The pictures of the boards of designs on a canvas: `node canvas-pictures.mjs <port>`.
- * Nine boards, among them one that never rests, one with a broken script and one
+ * The pictures of the screens of designs on a canvas: `node canvas-pictures.mjs <port>`.
+ * Nine screens, among them one that never rests, one with a broken script and one
  * 6,000 px high; a stylesheet two of them share, saved ten times; a file that was
  * missing; a server killed while a picture is taken. Then the page,
  * where each comes by itself. All in its own temp folder. Exit 1 on a miss.
@@ -16,7 +16,7 @@ import { openRoom } from './canvas-room.mjs';
 const page = (body, head = '') =>
   `<!doctype html><html><head><style>body{margin:0;background:rgb(200,0,0)}@media (prefers-color-scheme:dark){body{background:rgb(0,0,200)}}</style>${ head }</head><body>${ body }</body></html>`;
 const shared = '<link rel="stylesheet" href="shared.css">';
-const boards = {
+const screens = {
   'broken.dc.html':  [ 900, 600, page('<script>throw new Error("no")</script>') ],
   'high.dc.html':    [ 1440, 6000, page('<p>high</p>') ],
   'missing.dc.html': [
@@ -52,14 +52,14 @@ const {
   until,
   url,
 } = await openRoom({
-  jobs: { own: { ...boards, 'low.dc.html': [ 1440, 420, page('low') ] } },
+  jobs: { own: { ...screens, 'low.dc.html': [ 1440, 420, page('low') ] } },
 });
 const browser = 'agent-browser';
 const canvas = `${ url }/api/canvases/map`;
 const takes = join(root, 'jobs/own/takes');
 writeFileSync(join(takes, 'shared.css'), 'p{color:red}');
 const now = async () => {
-  const said = await call('/map/boards');
+  const said = await call('/map/screens');
 
   return Object.fromEntries(
     Object.entries(said).map(([ id, one ]) => [
@@ -70,7 +70,7 @@ const now = async () => {
 };
 const png = async (id, theme) =>
   Buffer.from(
-    await (await fetch(`${ canvas }/boards/${ id }/${ theme }.png`)).arrayBuffer(),
+    await (await fetch(`${ canvas }/screens/${ id }/${ theme }.png`)).arrayBuffer(),
   );
 /** width and height, as the file says */
 const sizeOf = (bytes) => [ bytes.readUInt32BE(16), bytes.readUInt32BE(20) ];
@@ -82,8 +82,8 @@ let looking;
 try {
   let server = await serve();
   await call('', {
-    draw: Object.keys(boards)
-      .map((file, n) => `board b${ n } own/${ file }: ${ file }`)
+    draw: Object.keys(screens)
+      .map((file, n) => `screen b${ n } own/${ file }: ${ file }`)
       .join('\n'),
     name: 'map',
     repo: 'frame',
@@ -100,7 +100,7 @@ try {
   );
   let theme = 'light';
   const look = () =>
-    call('/map/boards/in-view', { ids, theme }).catch(() => undefined);
+    call('/map/screens/in-view', { ids, theme }).catch(() => undefined);
   looking = setInterval(look, 4000);
   const started = Date.now();
   await look();
@@ -120,7 +120,7 @@ try {
   const light = await first('light');
   const took = Date.now() - started;
   check(
-    `nine boards have their picture within 30 s: ${ (took / 1000).toFixed(1) } s`,
+    `nine screens have their picture within 30 s: ${ (took / 1000).toFixed(1) } s`,
     took < 30_000 &&
       Object.values(light).every((one) => one.light && !one.dark),
     light,
@@ -155,7 +155,7 @@ try {
     [ ...seen ].map(([ file, times ]) => [ file, times.size - 1 ]),
   );
   check(
-    'a stylesheet saved ten times gives the two boards that share it one new picture each, a file that was missing gives its board one, and the others get none',
+    'a stylesheet saved ten times gives the two screens that share it one new picture each, a file that was missing gives its screen one, and the others get none',
     Object.entries(news).every(
       ([ file, count ]) => count === (/^(?:one|two|missing)/u.test(file) ? 1 : 0),
     ),
@@ -198,8 +198,8 @@ try {
   );
   // the page itself: it tells what is in view, and each name gives way to its picture
   await call('', {
-    draw: Object.keys(boards)
-      .map((file, n) => `board b${ n } own/${ file }: board ${ file }`)
+    draw: Object.keys(screens)
+      .map((file, n) => `screen b${ n } own/${ file }: screen ${ file }`)
       .join('\n'),
     name: 'seen',
     repo: 'frame',
@@ -209,7 +209,7 @@ try {
   ab('open', `${ url }/canvas/seen`);
   const drawn = () =>
     js(() => ({
-      names:    document.querySelectorAll('.react-flow__node-board').length,
+      names:    document.querySelectorAll('.react-flow__node-screen').length,
       pictures: [ ...document.querySelectorAll('.react-flow__node img') ]
         .filter((image) => image.complete && image.naturalWidth > 0)
         .map((image) => {
@@ -243,11 +243,11 @@ try {
   const texts = [
     'the overview of every round he answered this week',
     'the overview of every round he answered this week, with all that he took back since then and the words he gave for it',
-  ].map((text) => ({ board: 'own/low.dc.html', text }));
+  ].map((text) => ({ screen: 'own/low.dc.html', text }));
   const parts = new Map();
 
   for (const [ row, part ] of texts.entries()) {
-    const { size } = sizeFor('board', part, new Map([[ part.board, shape ]]));
+    const { size } = sizeFor('screen', part, new Map([[ part.screen, shape ]]));
 
     for (const [ column, high ] of [ size[ 1 ], 100, 80, 60 ].entries())
       parts.set(`d${ parts.size + 1 }`, {
@@ -260,7 +260,7 @@ try {
   ab('open', `${ url }/canvas/titles`);
   const titles = () =>
     js(() =>
-      [ ...document.querySelectorAll('.react-flow__node-board') ].map((node) => {
+      [ ...document.querySelectorAll('.react-flow__node-screen') ].map((node) => {
         const words = node.querySelector('[data-words]');
         const image = node.querySelector('img');
 
@@ -300,7 +300,7 @@ try {
   }).stdout;
   check(
     'its browser is closed once all are taken',
-    !open.includes(`vellum-boards-${ server.pid }`),
+    !open.includes(`vellum-screens-${ server.pid }`),
     open,
   );
 } catch (error) {

@@ -76,7 +76,7 @@ export const Comment = (props: CommentProps) => {
   const { comment, isMoved, isOpen, job, write } = props;
   const rowRef = useRef<HTMLLIElement>(null);
   useInSight(rowRef, isOpen);
-  const board = job.boards.find(({ file }) => file === comment.board);
+  const screen = job.screens.find(({ file }) => file === comment.screen);
   const [ first, ...rest ] = comment.words;
   const last = rest.findLast(({ mark, text }) => text !== '' || mark);
   const pictureCount = countIn(comment.words);
@@ -151,9 +151,9 @@ export const Comment = (props: CommentProps) => {
             ? `your answer to ${ comment.ask.id }`
             : spokenName(comment.address) }
         </MiddleCut>
-        { job.boards.length > 1 ? (
+        { job.screens.length > 1 ? (
           <MiddleCut className = 'max-w-[40%] shrink-0'>
-            { board?.title ?? comment.board }
+            { screen?.title ?? comment.screen }
           </MiddleCut>
         ) : null }
         { isMoved ? (
@@ -255,7 +255,7 @@ export const Comment = (props: CommentProps) => {
   );
 };
 
-/** its number as it stands on the board or the drawing; lit, it is the open one or the next that waits for him, and the line to its spot starts here */
+/** its number as it stands on the screen or the drawing; lit, it is the open one or the next that waits for him, and the line to its spot starts here */
 const NumberMark = (props: {
   comment:  CommentView;
   isLit:    boolean;
@@ -315,7 +315,7 @@ const quoted = (words: string) => `«${ plainWords(words).slice(0, 160) }»`;
 /** the element is gone: what it was about is still said, in words */
 const MovedNote = (props: { comment: CommentView }) => {
   const { address, place, spot } = props.comment;
-  const why = place.is === 'moved' ? place.why : 'it is gone from the board';
+  const why = place.is === 'moved' ? place.why : 'it is gone from the screen';
 
   return (
     <output className = 'well flex gap-2 rounded-xl px-3 py-2.5 text-sm'>
@@ -668,7 +668,7 @@ const Answer = (
             variant = 'ghost'
             onClick = { () => {
               write.takeBack(comment);
-              // the boards stay where he looks
+              // the screens stay where he looks
               navigate(commentsPath(job), IN_PLACE);
             } }>
             take back

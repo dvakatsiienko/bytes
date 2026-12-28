@@ -221,7 +221,7 @@ it('lays no new level on a part, and leaves a section that is none already as la
 
 it('gives a level room for its whole title beside its sign, and names one that has too little', () => {
   const canvas = drawn(
-    'level board: the board: what waits for him\nbox b: other',
+    'level screen: the screen: what waits for him\nbox b: other',
   );
   const [ w ] = (canvas.get('s1') as { size: [number, number] }).size;
   expect(faultsSeen(canvas)).toEqual([]);
@@ -377,8 +377,8 @@ it.each([
   [ 'a level said as a section', 'section s11: other', 's11 is a level' ],
   [ 'a section said as a level', 'level s12: other', 's12 is a section' ],
   [
-    'a board with too long a name',
-    `board d ${ 'j'.repeat(395) }/a.html`,
+    'a screen with too long a name',
+    `screen d ${ 'j'.repeat(395) }/a.html`,
     'at most 400',
   ],
 ])('refuses in a dig, and saves nothing of it: %s', (_what, draw, why) => {
@@ -1056,13 +1056,13 @@ it('takes the same words under another look as they fit, as a new drawing does',
   }
 });
 
-it('gives a low wide board the room of its whole title', () => {
+it('gives a low wide screen the room of its whole title', () => {
   const text = 'the page header with its nav and the long search';
 
   for (const high of [ 48, 72, 900 ])
     expect(
       drawParts(
-        `board nav j/a.html: ${ text }`,
+        `screen nav j/a.html: ${ text }`,
         {},
         new Map([[ 'j/a.html', [ 1440, high ]]]),
       ),

@@ -244,7 +244,7 @@ const beside = async () => {
 
 const COMMANDS = { c: 'copy', v: 'paste', x: 'cut' };
 /** the browser's own copy and paste come with the key, as they do for him */
-const board = async (key) => {
+const screen = async (key) => {
   await hand.key('keyDown', key, COMMAND, { commands: [ COMMANDS[ key ] ] });
   await hand.key('keyUp', key, COMMAND);
   await hand.frame();
@@ -253,7 +253,7 @@ const moveTo = (at) =>
   hand.mouse('mouseMoved', at, { button: 'none', buttons: 0 });
 /** one more ⌘V: what it made, and how that is seen; `undo` puts it all back */
 const pasted = async (was, count = 1) => {
-  for (let press = 0; press < count; press += 1) await board('v');
+  for (let press = 0; press < count; press += 1) await screen('v');
   const seen = await settled();
 
   return { made: newIn(was, await filed()), seen };
@@ -290,7 +290,7 @@ const paste = async () => {
 
   await press(middle(now.parts[ you ]));
   let edits = hisEdits();
-  await board('c');
+  await screen('c');
   let { made } = await pasted(first);
   const [ copy ] = Object.keys(made);
   check(
@@ -342,7 +342,7 @@ const paste = async () => {
 
   edits = hisEdits();
   await moveTo(middle(now.parts[ store ]));
-  await board('v');
+  await screen('v');
   const why = await says();
   await settled();
   check(
@@ -353,7 +353,7 @@ const paste = async () => {
 
   await press(middle(now.parts[ you ]));
   await press(middle(now.parts[ ok ]), SHIFT);
-  await board('c');
+  await screen('c');
   await edit({ does: 'change', part: ok, set: { text: 'changed since' } });
   await settled();
   const changed = await filed();
@@ -384,7 +384,7 @@ const paste = async () => {
   now = await look();
   const title = [ now.parts[ shop ][ 0 ] + 40, now.parts[ shop ][ 1 ] + 12 ];
   await moveTo(title);
-  await board('c');
+  await screen('c');
   await moveTo(inShop);
   ({ made } = await pasted(changed));
   const inner = Object.values(made).filter((part) => part.text === 'the shop');
@@ -400,7 +400,7 @@ const paste = async () => {
 
   await open(`/${ you }`);
   await moveTo(empty);
-  await board('c');
+  await screen('c');
   await hand.wheel(0, 2400);
   await settled();
   ({ made, seen } = await pasted(changed));
@@ -413,7 +413,7 @@ const paste = async () => {
   await undo();
 
   await open(`/${ you }`);
-  await board('c');
+  await screen('c');
   await press(middle((await look()).parts[ store ]));
   await settled();
   const before = await look();
@@ -439,18 +439,18 @@ const paste = async () => {
   await undo();
 
   await open(`/${ you }`);
-  await board('c');
+  await screen('c');
   await edit({ does: 'delete', part: note });
   await settled();
   const without = await filed();
   edits = hisEdits();
   await tap('Enter');
   await hand.key('keyDown', 'a', COMMAND, { commands: [ 'selectAll' ] });
-  await board('c');
+  await screen('c');
   await hand.key('keyDown', 'ArrowRight', 0, {
     commands: [ 'moveToEndOfDocument' ],
   });
-  await board('v');
+  await screen('v');
   await tap('Escape');
   await settled();
   const twice = (await filed())[ you ].text;
@@ -463,11 +463,11 @@ const paste = async () => {
   await undo();
 
   await open(`/${ one }`);
-  await board('c');
+  await screen('c');
   await tap('x');
   await settled();
   edits = hisEdits();
-  await board('v');
+  await screen('v');
   const shut = await says();
   await settled();
   check(
@@ -481,11 +481,11 @@ const paste = async () => {
   await hand.key('keyUp', 'c', 2);
   await tap('Enter');
   await hand.key('keyDown', 'a', COMMAND, { commands: [ 'selectAll' ] });
-  await board('c');
+  await screen('c');
   await hand.key('keyDown', 'ArrowRight', 0, {
     commands: [ 'moveToEndOfDocument' ],
   });
-  await board('v');
+  await screen('v');
   await tap('Escape');
   await settled();
   const words = (await filed())[ you ].text;
@@ -497,7 +497,7 @@ const paste = async () => {
   await undo();
 
   edits = hisEdits();
-  await board('v');
+  await screen('v');
   await settled();
   check(
     'words he copied since are never taken for parts',
@@ -506,10 +506,10 @@ const paste = async () => {
   );
 
   await open(`/${ you }`);
-  await board('c');
+  await screen('c');
   await open(`/${ you }`);
   edits = hisEdits();
-  await board('v');
+  await screen('v');
   const lost = await says();
   await settled();
   check(
@@ -545,7 +545,7 @@ const cut = async () => {
   let edits = hisEdits();
 
   await open(`/${ ok }`);
-  await board('x');
+  await screen('x');
   const [ dim, why ] = [ await dimmed(), await says() ];
   check(
     '⌘X dims the part, changes nothing, and a line says how it goes on',
@@ -558,7 +558,7 @@ const cut = async () => {
   await tap('Escape');
   const after = [ await dimmed(), await pickedNow() ];
   await moveTo(empty);
-  await board('v');
+  await screen('v');
   await settled();
   check(
     'esc ends it, the part stays picked, and ⌘V does nothing any more',
@@ -569,15 +569,15 @@ const cut = async () => {
     after,
   );
 
-  await board('x');
-  await board('v');
+  await screen('x');
+  await screen('v');
   await settled();
   check(
     'with a resting mouse ⌘V leaves it where it was, with no edit',
     (await dimmed()) === '' && hisEdits() === edits && (await isFirst()),
   );
 
-  await board('x');
+  await screen('x');
   await edit({ does: 'change', part: ok, set: { text: 'said meanwhile' } });
   await settled();
   const said = await filed();
@@ -613,7 +613,7 @@ const cut = async () => {
   );
 
   await open(`/${ shop }`);
-  await board('x');
+  await screen('x');
   const all = await dimmed();
   await press(middle((await look()).parts[ store ]));
   const before = await settled();
@@ -636,7 +636,7 @@ const cut = async () => {
   await undo();
 
   await open(`/${ one }`);
-  await board('x');
+  await screen('x');
   await tap('x');
   await settled();
   await moveTo(empty);
@@ -655,7 +655,7 @@ const cut = async () => {
   now = await look();
   await press(middle(now.parts[ you ]));
   await press(middle(now.parts[ ok ]), SHIFT);
-  await board('x');
+  await screen('x');
   await edit({ does: 'delete', part: ok });
   await settled();
   edits = hisEdits();

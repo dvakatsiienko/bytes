@@ -10,7 +10,7 @@ import { join } from 'node:path';
 import { build } from 'vite';
 
 import { appDir, pageCode } from '../server/place.ts';
-import { IN_BOARD } from '../wire/index.ts';
+import { IN_SCREEN } from '../wire/index.ts';
 
 /**
  * Builds the page beside `dist/` and swaps it in whole, so an open page never
@@ -43,18 +43,18 @@ try {
     logLevel: 'warn',
     root:     appDir,
   });
-  // what the server puts into every board, as one script that runs before the board's own
+  // what the server puts into every screen, as one script that runs before the screen's own
   await build({
     build: {
       emptyOutDir: false,
       lib:         {
-        entry:    join(appDir, 'src/in-board/in-board.ts'),
-        fileName: () => IN_BOARD,
+        entry:    join(appDir, 'src/in-screen/in-screen.ts'),
+        fileName: () => IN_SCREEN,
         formats:  [ 'iife' ],
-        name:     'vellumInBoard',
+        name:     'vellumInScreen',
       },
       outDir:          join(temp, 'next'),
-      // it is read anew by every board: what it does not use of wire/ stays out
+      // it is read anew by every screen: what it does not use of wire/ stays out
       rolldownOptions: { treeshake: { moduleSideEffects: false } },
       copyPublicDir:   false,
     },

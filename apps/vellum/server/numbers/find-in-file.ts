@@ -3,9 +3,9 @@ import type { Address, Found } from '../../wire/index.ts';
 import { readMarkup } from './markup.ts';
 
 /**
- * A comment's element asked of the board's file, for a reader with no browser.
- * A template's words are not in there yet, and an imported board is another
- * file, so what the file can't tell is `unsure` and only the drawn board knows:
+ * A comment's element asked of the screen's file, for a reader with no browser.
+ * A template's words are not in there yet, and an imported screen is another
+ * file, so what the file can't tell is `unsure` and only the drawn screen knows:
  * never «here» or «moved» where that one says the other.
  */
 export const findInFile = (html: string) => {

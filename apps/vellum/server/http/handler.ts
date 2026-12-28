@@ -2,10 +2,10 @@ import { readFile } from 'node:fs/promises';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { join } from 'node:path';
 
-import { boardFiles, canvasName, LED_HERE } from '../../wire/index.ts';
+import { canvasName, LED_HERE, screenFiles } from '../../wire/index.ts';
 import type { Health } from '../../wire/index.ts';
 import {
-  findBoard,
+  findScreen,
   openAwake,
   openPictures,
   openSeals,
@@ -14,7 +14,6 @@ import { openCanvases } from '../canvas/index.ts';
 import { jobPictures } from '../store/index.ts';
 import { routeAddedPicture } from './added-picture.ts';
 import { sendAwake } from './awake-api.ts';
-import { sendBoard } from './boards-api.ts';
 import { routeCanvas } from './canvas-api.ts';
 import { openCanvasNews } from './canvas-news.ts';
 import {
@@ -27,13 +26,14 @@ import {
 import { routeJob } from './job-api.ts';
 import { openJobs, streamChanges } from './jobs.ts';
 import { send, sendError, sendFile } from './respond.ts';
+import { sendScreen } from './screens-api.ts';
 
 /**
  * vellum's server, as one request handler:
  *
  *   GET  /api/health                 which server this is, which code it runs, and which build of the page it hands out
  *   GET  /api/jobs                   the names of the jobs
- *   GET  /api/jobs/<job>             the job: boards, asks, answers, states
+ *   GET  /api/jobs/<job>             the job: screens, asks, answers, states
  *   GET  /api/jobs/<job>/events      a line each time the job changes; `?wait` says that a `vellum wait` follows it
  *   POST /api/jobs/<job>/answer      {id, pick, note, …} — dima's answer, or a note saved on leaving the line
  *   POST /api/jobs/<job>/reopen      {id} — drops the answer
@@ -58,14 +58,14 @@ import { send, sendError, sendFile } from './respond.ts';
  *   POST /api/canvases/<name>/comments, comments/claim, comments/read, PUT and GET pictures/<id>.<kind>   as a job's
  *   POST /api/canvases/<name>/send           {key} — wakes the agent that waits
  *   POST /api/canvases/<name>/handovers, printed   a `wait` asks for what it has not printed, and says that it did
- *   GET  /api/canvases/<name>/boards         the board of a design each board part means, or why there is none
- *   POST /api/canvases/<name>/boards/wake    {id} — that board runs, under a key of its own
- *   POST /api/canvases/<name>/boards/sleep   {key} — and the key is dead
- *   POST /api/canvases/<name>/boards/in-view {ids, theme} — he looks at them, so their pictures are kept new
- *   GET  /api/canvases/<name>/boards/<id>/<theme>.png   a board's picture
+ *   GET  /api/canvases/<name>/screens         the screen of a design each screen part means, or why there is none
+ *   POST /api/canvases/<name>/screens/wake    {id} — that screen runs, under a key of its own
+ *   POST /api/canvases/<name>/screens/sleep   {key} — and the key is dead
+ *   POST /api/canvases/<name>/screens/in-view {ids, theme} — he looks at them, so their pictures are kept new
+ *   GET  /api/canvases/<name>/screens/<id>/<theme>.png   a screen's picture
  *   GET  /awake/<key>/               the page a picture of it is taken in
- *   GET  /awake/<key>/<file>         a file of a board that runs on a canvas, locked: `awake/awake.ts`
- *   GET  /boards/<job>/<seal>/<file>  a board file, its assets, `support.js` (the runtime) and our script, all locked: `boards-api.ts`; a link with no seal leads there, in a tab to `boards.localhost`
+ *   GET  /awake/<key>/<file>         a file of a screen that runs on a canvas, locked: `awake/awake.ts`
+ *   GET  /screens/<job>/<seal>/<file>  a screen file, its assets, `support.js` (the runtime) and our script, all locked: `screens-api.ts`; a link with no seal leads there, in a tab to `screens.localhost`
  *   GET  anything else               the built page
  *
  * Trust: the jobs folder comes from the server's own env, a job is one the
@@ -77,9 +77,9 @@ export const createVellum = (options: VellumOptions) => {
   const canvases = openCanvases({
     ...options.canvases,
     shapeOf: async (says) => {
-      const board = await findBoard(jobs.dirOf, says);
+      const screen = await findScreen(jobs.dirOf, says);
 
-      return 'why' in board ? undefined : [ board.w, board.h ];
+      return 'why' in screen ? undefined : [ screen.w, screen.h ];
     },
   });
   const news = openCanvasNews(options.canvases.repos);
@@ -93,9 +93,9 @@ export const createVellum = (options: VellumOptions) => {
     const isWait =
       searchParams.has('wait') && req.headers[ 'sec-fetch-site' ] === undefined;
     const [ , area = '', kind, name = '', ...rest ] = pathname.split('/');
-    // the name a board has in a tab: vellum itself is not there
-    if (area !== 'boards' && isTabHost(req.headers.host))
-      return send(res, 404, { error: 'only a design’s board is opened here' });
+    // the name a screen has in a tab: vellum itself is not there
+    if (area !== 'screens' && isTabHost(req.headers.host))
+      return send(res, 404, { error: 'only a design’s screen is opened here' });
     if (area === 'api' && isAskedFromElsewhere(req))
       return send(res, 403, { error: 'only vellum’s own page asks for that' });
     if (area === 'api' && kind === 'health')
@@ -127,7 +127,7 @@ export const createVellum = (options: VellumOptions) => {
 
       return routeJob(
         job,
-        () => boardFiles(decoded(name), sealOf(decoded(name))),
+        () => screenFiles(decoded(name), sealOf(decoded(name))),
         rest.join('/'),
         req,
         res,
@@ -157,11 +157,11 @@ export const createVellum = (options: VellumOptions) => {
         req,
         res,
       );
-    if (area === 'boards') {
+    if (area === 'screens') {
       const job = await jobs.find(decoded(kind ?? ''));
       if (!job) return send(res, 404, { error: noJob(kind ?? '') });
 
-      return sendBoard(
+      return sendScreen(
         { ...options, sealOf },
         job,
         decoded(kind ?? ''),
@@ -222,7 +222,7 @@ const sendPage = async (
   )
     return;
   if (isAsset) return send(res, 404, { error: `no ${ path } in this build` });
-  // a board can lead its own frame away, and the page round it is what stops that;
+  // a screen can lead its own frame away, and the page round it is what stops that;
   // led to this page itself, it would have its file opened here with vellum's rights
   const isSent = await sendFile(res, page, 'no-cache', {
     'content-security-policy': "frame-src 'self'; frame-ancestors 'none'",
@@ -238,6 +238,6 @@ interface VellumOptions {
   /** the built page */
   dist:     string;
   health:   Omit<Health, 'canvases'>;
-  /** the canvas runtime every board loads as ./support.js; it lives beside the app, out of git */
+  /** the canvas runtime every screen loads as ./support.js; it lives beside the app, out of git */
   runtime:  string;
 }

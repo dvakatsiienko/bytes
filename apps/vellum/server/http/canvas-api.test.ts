@@ -732,7 +732,7 @@ it('keeps a spot in place when its section went wider, git brought the older dra
   expect(await place()).toEqual([[ true, 960, 720 ]]);
 });
 
-it('runs a design’s board under a key of its own, with the files of its folder alone', async () => {
+it('runs a design’s screen under a key of its own, with the files of its folder alone', async () => {
   const asks = { asks: [], round: 1 };
   const list = { boards: { 'a.dc.html': { h: 9, w: 9, x: 0, y: 0 } } };
   const put = (path: string, said: unknown) =>
@@ -741,28 +741,28 @@ it('runs a design’s board under a key of its own, with the files of its folder
       typeof said === 'string' ? said : JSON.stringify(said),
     );
 
-  for (const [ job, boards ] of [
+  for (const [ job, screens ] of [
     [ 'one', 'takes' ],
     [ 'bare', '.' ],
   ] as const) {
-    mkdirSync(join(root, job, boards), { recursive: true });
-    put(`${ job }/asks.json`, { ...asks, boards });
-    put(`${ job }/${ boards }/canvas.json`, list);
-    put(`${ job }/${ boards }/a.dc.html`, '<head></head>a');
+    mkdirSync(join(root, job, screens), { recursive: true });
+    put(`${ job }/asks.json`, { ...asks, screens });
+    put(`${ job }/${ screens }/canvas.json`, list);
+    put(`${ job }/${ screens }/a.dc.html`, '<head></head>a');
   }
   symlinkSync(join(root, 'one/asks.json'), join(root, 'one/takes/linked.json'));
   await call('/api/canvases', {
     draw: [
-      'board a one/a.dc.html: a',
-      'board b one/gone.dc.html: b',
-      'board c bare/a.dc.html: c',
-      'board d nowhere/a.dc.html: d',
+      'screen a one/a.dc.html: a',
+      'screen b one/gone.dc.html: b',
+      'screen c bare/a.dc.html: c',
+      'screen d nowhere/a.dc.html: d',
       'box e: e',
     ].join('\n'),
-    name: 'boards',
+    name: 'screens',
     repo: 'frame',
   });
-  const { said } = await call(canvasApi('boards', 'boards'));
+  const { said } = await call(canvasApi('screens', 'screens'));
   expect(said).toEqual({
     d1: {
       file:     'a.dc.html',
@@ -772,18 +772,19 @@ it('runs a design’s board under a key of its own, with the files of its folder
       w:        9,
       pictures: {},
     },
-    d2: { why: 'one has no board gone.dc.html', pictures: {} },
+    d2: { why: 'one has no screen gone.dc.html', pictures: {} },
     // his answers lie there too
-    d3: { why: 'bare has no folder of its own for its boards', pictures: {} },
+    d3: { why: 'bare has no folder of its own for its screens', pictures: {} },
     d4: { why: 'there is no job nowhere here', pictures: {} },
   });
 
   for (const id of [ 'd2', 'd3', 'd4', 'b1' ])
     expect(
-      (await call(canvasApi('boards', 'boards/wake'), { id })).status,
+      (await call(canvasApi('screens', 'screens/wake'), { id })).status,
     ).toBe(400);
-  const { key } = (await call(canvasApi('boards', 'boards/wake'), { id: 'd1' }))
-    .said;
+  const { key } = (
+    await call(canvasApi('screens', 'screens/wake'), { id: 'd1' })
+  ).said;
   const get = (file: string, dest = 'empty') =>
     fetch(`${ origin }/awake/${ key }/${ file }`, {
       headers: { 'sec-fetch-dest': dest },
@@ -797,7 +798,7 @@ it('runs a design’s board under a key of its own, with the files of its folder
   );
   expect(await (await get('a.dc.html')).text()).toBe('<head></head>a');
   expect((await get('linked.json')).status).toBe(404);
-  await call(canvasApi('boards', 'boards/sleep'), { key });
+  await call(canvasApi('screens', 'screens/sleep'), { key });
   expect((await get('a.dc.html')).status).toBe(404);
 });
 

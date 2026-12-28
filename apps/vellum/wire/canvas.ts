@@ -10,7 +10,7 @@ export const KINDS = {
   a: 'arrow',
   b: 'box',
   c: 'circle',
-  d: 'board',
+  d: 'screen',
   s: 'section',
   t: 'text',
 } as const;
@@ -26,8 +26,8 @@ const FAR = 1_000_000;
 const length = z.number().int().min(-FAR).max(FAR);
 const side = z.number().int().min(4).max(FAR);
 export const MOST_LETTERS = 4000;
-/** the letters in the name of a design's board, its job in front */
-export const MOST_BOARD = 400;
+/** the letters in the name of a design's screen, its job in front */
+export const MOST_SCREEN = 400;
 const words = z.string().max(MOST_LETTERS);
 
 /** what a colour means is the drawing's own */
@@ -76,10 +76,10 @@ export const partShapes = {
     to:     partId,
     toAt:   endPlace.optional(),
   }),
-  board: z.strictObject({
+  screen: z.strictObject({
     ...placed,
-    /** the board of a design it shows, `<job>/<file>` */
-    board: z.string().max(MOST_BOARD),
+    /** the screen of a design it shows, `<job>/<file>` */
+    screen: z.string().max(MOST_SCREEN),
   }),
   box: z.strictObject({
     ...placed,
@@ -102,7 +102,7 @@ export const canvasPart = z.union(Object.values(partShapes));
 const LEFT = { at: true, size: true } as const;
 const newShapes = {
   arrow:   partShapes.arrow,
-  board:   partShapes.board.partial(LEFT),
+  screen:  partShapes.screen.partial(LEFT),
   box:     partShapes.box.partial(LEFT),
   circle:  partShapes.circle.partial(LEFT),
   section: partShapes.section.partial(LEFT),
@@ -186,7 +186,7 @@ export const canvasEdit = z.discriminatedUnion('does', [
     'kind',
     [
       adding('arrow'),
-      adding('board'),
+      adding('screen'),
       adding('box'),
       adding('circle'),
       adding('section').extend({
@@ -304,7 +304,7 @@ export const partsNamedIn = (edit: CanvasEdit): readonly string[] => {
 export type Arrow = z.infer<(typeof partShapes)[ 'arrow' ]>;
 type Section = z.infer<(typeof partShapes)[ 'section' ]>;
 export type Placed = z.infer<
-  (typeof partShapes)[ 'board' | 'box' | 'circle' | 'section' | 'text' ]
+  (typeof partShapes)[ 'screen' | 'box' | 'circle' | 'section' | 'text' ]
 >;
 export type Part = Arrow | Placed;
 
@@ -458,8 +458,8 @@ export interface KeptDrawing {
   parts: number | undefined;
 }
 
-/** which board of a design a part of a canvas means, or why there is none */
-export type BoardOnCanvas = (
+/** which screen of a design a part of a canvas means, or why there is none */
+export type ScreenOnCanvas = (
   | { file: string; h: number; job: string; title: string; w: number }
   | {
       /** the first time it was missed, for one that was seen here before */
@@ -473,20 +473,20 @@ export type BoardOnCanvas = (
 
 const theme = z.enum([ 'dark', 'light' ]);
 export type Theme = z.infer<typeof theme>;
-/** the boards he has in view, told again while he looks: only of these a picture is taken */
+/** the screens he has in view, told again while he looks: only of these a picture is taken */
 export const inViewBody = z.object({ ids: z.array(partId).max(200), theme });
 export const themeName = theme;
 
-/** a board runs only while he uses it: woken by the id of its part, let go by its key */
+/** a screen runs only while he uses it: woken by the id of its part, let go by its key */
 export const wakeBody = z.object({ id: partId });
 export const sleepBody = z.object({ key: z.string() });
 
-export interface AwakeBoard {
+export interface AwakeScreen {
   file: string;
   /** it is served under it, and only until it sleeps */
   key:  string;
 }
 
-/** all a board that is awake can say to the page round it */
-export const ESC_FROM_BOARD = 'vellum: esc';
-export const DRAWN_IN_BOARD = 'vellum: drawn';
+/** all a screen that is awake can say to the page round it */
+export const ESC_FROM_SCREEN = 'vellum: esc';
+export const DRAWN_IN_SCREEN = 'vellum: drawn';

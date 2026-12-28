@@ -24,7 +24,7 @@ const isOf = (pid, root) =>
   }).includes(`VELLUM_JOBS=${ root }`);
 
 /**
- * A check's own temp folder: empty `repos`, a design for each of `jobs`, whose boards are `file: [ width, height, html ]`, and a
+ * A check's own temp folder: empty `repos`, a design for each of `jobs`, whose screens are `file: [ width, height, html ]`, and a
  * browser on its port. `serve` starts its server; `close` leaves nothing behind.
  */
 export const openRoom = async ({
@@ -39,19 +39,19 @@ export const openRoom = async ({
 
   for (const dir of [ ...repos, 'jobs', 'none' ]) mkdirSync(join(root, dir));
 
-  for (const [ job, boards ] of Object.entries(jobs)) {
+  for (const [ job, screens ] of Object.entries(jobs)) {
     const dir = join(root, 'jobs', job);
     mkdirSync(join(dir, 'takes'), { recursive: true });
     mkdirSync(join(dir, 'replies'));
     writeFileSync(
       join(dir, 'asks.json'),
-      JSON.stringify({ asks: [], boards: 'takes', round: 1 }),
+      JSON.stringify({ asks: [], screens: 'takes', round: 1 }),
     );
     writeFileSync(
       join(dir, 'takes/canvas.json'),
       JSON.stringify({
         boards: Object.fromEntries(
-          Object.entries(boards).map(([ file, [ w, h ]]) => [
+          Object.entries(screens).map(([ file, [ w, h ]]) => [
             file,
             { h, title: file.replace('.dc.html', ''), w, x: 0, y: 0 },
           ]),
@@ -59,7 +59,7 @@ export const openRoom = async ({
       }),
     );
 
-    for (const [ file, [ , , html ]] of Object.entries(boards))
+    for (const [ file, [ , , html ]] of Object.entries(screens))
       writeFileSync(join(dir, 'takes', file), html);
   }
   const url = `http://localhost:${ port }`;

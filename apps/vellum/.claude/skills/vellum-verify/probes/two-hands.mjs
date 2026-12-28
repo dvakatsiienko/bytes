@@ -99,7 +99,7 @@ const left = () =>
   );
 const say = (by, one) =>
   write('comments', { by, writes: [{ id: crypto.randomUUID(), ...one }] });
-/** an element of the board, as the command finds it */
+/** an element of the screen, as the command finds it */
 const addressOf = async () => {
   const { comments } = await view();
   if (comments[ 0 ]) return comments[ 0 ].address;
@@ -125,7 +125,7 @@ const opened = async (text, by = 'designer', asks) => {
   const [{ comment }] = await say(by, {
     address: await addressOf(),
     asks,
-    board:   'Main.dc.html',
+    screen:  'Main.dc.html',
     kind:    'open',
     text,
   });

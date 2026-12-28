@@ -170,7 +170,7 @@ const isTelling = ({ part }: Tag, whole: string) =>
   /\p{L}/u.test(`${ signsOf(part).label } ${ part.text }`) ||
   /<(?:svg|img)\b|\s(?:id|href|src)=/iu.test(whole);
 
-/** a board's text with no numbers in it, and its tags */
+/** a screen's text with no numbers in it, and its tags */
 export interface Source extends Markup {
   html: string;
 }

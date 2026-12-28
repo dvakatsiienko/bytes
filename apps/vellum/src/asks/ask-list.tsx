@@ -77,7 +77,7 @@ export const AskList = (props: AskListProps) => {
     const word = wordOf(
       ask,
       said,
-      job.boards.some(({ file }) => file === ask.board),
+      job.screens.some(({ file }) => file === ask.screen),
       ask.state === 'open' && job.unsent.includes(ask.id),
     );
     // done with: one line, his answer beside the question
@@ -175,7 +175,6 @@ export const AskList = (props: AskListProps) => {
           <Ask
             answeredIn = { said }
             ask = { ask }
-            board = { job.boards.find((board) => board.file === ask.board) }
             edited = { editedIn(ask, draft) }
             isLast = { isLast(ask) }
             isUnsaved = { unsaved.asks.has(ask.id) }
@@ -183,6 +182,7 @@ export const AskList = (props: AskListProps) => {
             job = { job.name }
             line = { line }
             notes = { notesBeside(ask, draft) }
+            screen = { job.screens.find((screen) => screen.file === ask.screen) }
             unsavedNotes = { unsaved.ids }
             onComment = { () => comment(ask) }
             onEdit = { (note) => {
@@ -210,7 +210,7 @@ export const AskList = (props: AskListProps) => {
   return (
     <>
       <LeftDrafts
-        boards = { job.boards }
+        screens = { job.screens }
         drafts = { Object.entries(drafts).filter(
           ([ key, draft ]) =>
             draft.job === jobName &&
@@ -286,15 +286,15 @@ const StateMark = (props: {
 const wordOf = (
   ask: AskView,
   said: readonly number[],
-  hasBoard: boolean,
+  hasScreen: boolean,
   isTakenBack: boolean,
 ) => {
   if (ask.isMoved && said.length > 0)
     return `you answered in ${ said.map((number) => `#${ number }`).join(', ') }`;
   if (ask.isMoved && ask.state === 'open')
-    return hasBoard
+    return hasScreen
       ? 'its spot is gone, the designer marks it anew'
-      : 'the designer took its board away';
+      : 'the designer took its screen away';
   if (isRepicked(ask)) return 'changed, not ticked';
   if (isTakenBack) return 'taken back, not sent';
 

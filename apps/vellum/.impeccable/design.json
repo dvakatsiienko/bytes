@@ -254,7 +254,7 @@
       },
       "body": {
         "displayName": "Body",
-        "purpose": "questions, the why, notes, status, board titles."
+        "purpose": "questions, the why, notes, status, screen titles."
       },
       "body-strong": {
         "displayName": "Body Strong",
@@ -298,7 +298,7 @@
       {
         "name": "sheet",
         "value": "0 0 0 calc(1px / var(--zoom, 1)) var(--edge-dark), 0 calc(2px / var(--zoom, 1)) calc(4px / var(--zoom, 1)) rgb(var(--cast) / 0.08), 0 calc(18px / var(--zoom, 1)) calc(36px / var(--zoom, 1)) calc(-14px / var(--zoom, 1)) rgb(var(--cast) / var(--cast-slab))",
-        "purpose": "a board on the desk, zoom-proof."
+        "purpose": "a screen on the desk, zoom-proof."
       },
       {
         "name": "ring",
@@ -430,13 +430,13 @@
   ],
   "narrative": {
     "northStar": "One Matte Ceramic Tool on a Desk",
-    "overview": "boards lie on a stone-coloured desk, and one ceramic tool lies beside them. the slab is its body. a tile is the part raised for him, a well is pressed in and takes his words, a key sits low and sinks when it is picked. nothing shines.\n\nthe tool has one lamp, and it is purple. it is lit where something waits for him, and a thin line runs from it to the spot on the board. everything else is warm stone and warm ink. a small lime mark says a thing is settled: ready, sent, or further on.\n\nthe desk belongs to the boards, so vellum draws as little as it can on it: a title above each board, the ring, the comment bubbles, a small map. the page follows the system theme live. the boards keep their own colours in both themes, and so does the ring.",
+    "overview": "screens lie on a stone-coloured desk, and one ceramic tool lies beside them. the slab is its body. a tile is the part raised for him, a well is pressed in and takes his words, a key sits low and sinks when it is picked. nothing shines.\n\nthe tool has one lamp, and it is purple. it is lit where something waits for him, and a thin line runs from it to the spot on the screen. everything else is warm stone and warm ink. a small lime mark says a thing is settled: ready, sent, or further on.\n\nthe desk belongs to the screens, so vellum draws as little as it can on it: a title above each screen, the ring, the comment bubbles, a small map. the page follows the system theme live. the screens keep their own colours in both themes, and so does the ring.",
     "keyCharacteristics": [
       "one material: a fine-grained matte ceramic, in warm stone by day and warm near-black by night",
       "one lamp: purple means «waits for you»",
       "small lime for what is settled, and nothing else",
       "depth from tone and one soft shadow; wells go in, keys stay low",
-      "lines drawn on the boards keep their screen width at every zoom"
+      "lines drawn on the screens keep their screen width at every zoom"
     ],
     "rules": [
       {
@@ -461,7 +461,7 @@
       },
       {
         "name": "The One Ring Rule",
-        "body": "the ring is one purple in both themes, with a pale edge, because the boards keep their own colours.",
+        "body": "the ring is one purple in both themes, with a pale edge, because the screens keep their own colours.",
         "section": "colors"
       },
       {
@@ -496,7 +496,7 @@
       },
       {
         "name": "The Zoom-Proof Line Rule",
-        "body": "any line vellum draws on the boards divides its width by the current zoom (`--zoom`), so it is as wide in the window at every zoom.",
+        "body": "any line vellum draws on the screens divides its width by the current zoom (`--zoom`), so it is as wide in the window at every zoom.",
         "section": "elevation"
       },
       {
@@ -506,7 +506,7 @@
       },
       {
         "name": "The Stops at the Edge Rule",
-        "body": "the line from the panel never crosses a board's art. it stops at the board's edge, level with the ring; when another board lies between, it stops beside the panel. it may run down the narrow strip beside the panel, whatever lies under it.",
+        "body": "the line from the panel never crosses a screen's art. it stops at the screen's edge, level with the ring; when another screen lies between, it stops beside the panel. it may run down the narrow strip beside the panel, whatever lies under it.",
         "section": "components"
       }
     ],
@@ -515,7 +515,7 @@
       "Do light the lamp only on what waits for him.",
       "Do say a state in shape and words too, never in colour alone.",
       "Do take behaviour from `packages/kit`, and lay the material over it in the app.",
-      "Do divide any line drawn on the boards by `--zoom`.",
+      "Do divide any line drawn on the screens by `--zoom`.",
       "Do give each new pair of colours a contrast check in both themes; muted text holds 4.7:1 or more."
     ],
     "donts": [
@@ -523,7 +523,7 @@
       "Don't use purple for hover, focus or a picked option.",
       "Don't write in lime, or put lime and purple in one mark.",
       "Don't add shine, glass or a gradient on a lit key.",
-      "Don't draw over a board more than the ring and the bubbles.",
+      "Don't draw over a screen more than the ring and the bubbles.",
       "Don't let any motion run past 200ms, or loop.",
       "Don't put brand values into kit."
     ]

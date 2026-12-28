@@ -24,7 +24,7 @@ const { job, part, pid, port, session } = fromKit('line', 'lost', 'late');
 const {
   ab,
   check,
-  inBoard,
+  inScreen,
   js,
   key,
   page,
@@ -123,10 +123,10 @@ const ask = async (text) => {
     by:     'designer',
     writes: [
       {
-        board: (await view()).asks[ 0 ].board,
-        id:    randomUUID(),
-        kind:  'open at pin',
-        pin:   'ask-1',
+        screen: (await view()).asks[ 0 ].screen,
+        id:     randomUUID(),
+        kind:   'open at pin',
+        pin:    'ask-1',
         text,
       },
     ],
@@ -430,7 +430,7 @@ if (part === 'line') {
     writes: [
       {
         address:  place.address,
-        board:    place.board,
+        screen:   place.screen,
         id:       randomUUID(),
         kind:     'open',
         pictures: [ said.pictures[ 0 ] ],
@@ -614,15 +614,15 @@ if (part === 'line') {
     toldOf,
   );
 
-  // a live board has a document of its own, and he may come straight onto it
-  ab('open', `${ page }/board/admin-chain-of-one`);
-  ab('wait', '[data-board="admin-chain-of-one"] button');
+  // a live screen has a document of its own, and he may come straight onto it
+  ab('open', `${ page }/screen/admin-chain-of-one`);
+  ab('wait', '[data-screen="admin-chain-of-one"] button');
   await rest(1000);
-  ab('click', '[data-board="admin-chain-of-one"] button');
-  const board = await until(
+  ab('click', '[data-screen="admin-chain-of-one"] button');
+  const screen = await until(
     () =>
       js(() => {
-        const frame = document.querySelector('.lens-board-live iframe');
+        const frame = document.querySelector('.lens-screen-live iframe');
         if (!frame) return null;
         const { height, width, x, y } = frame.getBoundingClientRect();
         const at = [ x + width / 2, y + height / 2 ];
@@ -633,13 +633,13 @@ if (part === 'line') {
   );
   const stands = () => [
     js(() => location.pathname),
-    inBoard('.lens-board-live iframe', () => location.pathname),
+    inScreen('.lens-screen-live iframe', () => location.pathname),
   ];
   const before = [ stands(), ab('tab') ];
-  await drag([ one ], board);
+  await drag([ one ], screen);
   await rest(600);
   check(
-    'a file dropped straight onto a live board opens nowhere: the page, the board and the tabs stay',
+    'a file dropped straight onto a live screen opens nowhere: the page, the screen and the tabs stay',
     JSON.stringify([ stands(), ab('tab') ]) === JSON.stringify(before),
     before,
     stands(),
@@ -746,13 +746,13 @@ if (part === 'lost') {
 if (part === 'late') {
   const asked = async (text) => {
     const number = await ask(text);
-    const { address, board } = (await view()).comments.find(
+    const { address, screen } = (await view()).comments.find(
       (one) => one.number === number,
     );
     const [{ comment }] = await write('comments', {
       by:     'designer',
       writes: [
-        { address, asks: {}, board, id: randomUUID(), kind: 'open', text },
+        { address, asks: {}, screen, id: randomUUID(), kind: 'open', text },
       ],
     });
 

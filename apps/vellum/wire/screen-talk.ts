@@ -1,15 +1,15 @@
 import type { Address } from './address.ts';
 
 /**
- * What vellum's page and its own script in a board say to each other: a board has
- * no origin (ADR-0007), so the page can't look in, and asks. A board can say any
- * of its lines falsely, so the page holds each to a shape: `src/board/heard.ts`.
+ * What vellum's page and its own script in a screen say to each other: a screen has
+ * no origin (ADR-0007), so the page can't look in, and asks. A screen can say any
+ * of its lines falsely, so the page holds each to a shape: `src/screen/heard.ts`.
  */
 
-/** our script, served beside every board */
-export const IN_BOARD = 'vellum-in-board.js';
+/** our script, served beside every screen */
+export const IN_SCREEN = 'vellum-in-screen.js';
 
-export type ToBoard =
+export type ToScreen =
   /** the element at a spot; `isPress` when a comment goes on it, and only then its address is worth its price */
   | { ask: number; is: 'at'; isPress: boolean; x: number; y: number }
   /** say `here` again: the page may have come to listen after the first one */
@@ -22,10 +22,10 @@ export type ToBoard =
       watch: number;
     };
 
-export type FromBoard =
+export type FromScreen =
   | {
       is:    'boxes';
-      /** whether the drawn board has the comment's element; empty until it is drawn */
+      /** whether the drawn screen has the comment's element; empty until it is drawn */
       drawn: (readonly [number, boolean])[];
       marks: (readonly [number, ElementBox])[];
       pin:   ElementBox | null;
@@ -42,7 +42,7 @@ export type FromBoard =
   | { is: 'here'; isLoaded: boolean; path: string }
   | { code: string; is: 'key'; key: string; repeat: boolean };
 
-/** an element's box and corner radius, in board px */
+/** an element's box and corner radius, in screen px */
 export interface ElementBox {
   h:      number;
   radius: number;

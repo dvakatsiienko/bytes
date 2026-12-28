@@ -3,27 +3,27 @@ import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import type {
   Address,
   ElementBox,
-  FromBoard,
-  ToBoard,
+  FromScreen,
+  ToScreen,
 } from '../../wire/index.ts';
-import { heardFrom } from '@/board/heard.ts';
 import {
-  giveKeysToBoard,
+  giveKeysToScreen,
   holdPresses,
   letterOf,
   MOVES,
   takeKeysBack,
 } from '@/nav';
 import { turnFilesOver } from '@/pictures';
+import { heardFrom } from '@/screen/heard.ts';
 
 /**
- * A board's frame from the outside. It has no origin of its own (ADR-0007), so
- * vellum's script in it, `src/in-board/`, looks and tells; the board can tell
+ * A screen's frame from the outside. It has no origin of its own (ADR-0007), so
+ * vellum's script in it, `src/in-screen/`, looks and tells; the screen can tell
  * the same falsely. So it is believed about itself alone, and never answers for him.
  */
-export const useBoardFrame = (
+export const useScreenFrame = (
   frame: HTMLIFrameElement | null,
-  options: BoardFrameOptions,
+  options: ScreenFrameOptions,
 ) => {
   const { isLive, marks, pinId, src } = options;
   const [ pin, setPin ] = useState<(ElementBox & { id: string }) | null>(null);
@@ -39,7 +39,7 @@ export const useBoardFrame = (
 
   /** the one of this moment: a question can wait over a new revision */
   const frameRef = useRef(frame);
-  const say = (message: ToBoard) =>
+  const say = (message: ToScreen) =>
     // it has no origin to name; only its own job's words are in it
     frameRef.current?.contentWindow?.postMessage(message, '*');
   const watch = () => {
@@ -53,7 +53,7 @@ export const useBoardFrame = (
   };
   const watchAnew = useEffectEvent(watch);
 
-  const handleBoxes = (said: Extract<FromBoard, { is: 'boxes' }>) => {
+  const handleBoxes = (said: Extract<FromScreen, { is: 'boxes' }>) => {
     if (said.watch !== watchRef.current) return;
     const asked = new Set(marks.map(({ number }) => number));
     const next: Marked = {
@@ -70,8 +70,8 @@ export const useBoardFrame = (
     );
   };
 
-  /** a key out of a board moves or opens and never answers, and only from the board that has his keys */
-  const handleKey = (said: Extract<FromBoard, { is: 'key' }>) => {
+  /** a key out of a screen moves or opens and never answers, and only from the screen that has his keys */
+  const handleKey = (said: Extract<FromScreen, { is: 'key' }>) => {
     if (!isLive || document.activeElement !== frame) return;
     if (said.key === 'Escape') return options.onLeave();
     const key = letterOf(said);
@@ -81,15 +81,15 @@ export const useBoardFrame = (
     window.dispatchEvent(
       new KeyboardEvent('keydown', { key, repeat: said.repeat }),
     );
-    // the ask that is open now is one the board chose
-    giveKeysToBoard();
+    // the ask that is open now is one the screen chose
+    giveKeysToScreen();
     // any of them can put another button under his hand, but `c` alone, which only waits for a press
     if (location.pathname !== pathname || (key !== 'c' && !said.repeat))
       holdPresses();
   };
 
   const home = useRef<Home>({ tries: 0 });
-  /** a frame that left its board is sent back to it, each time a little later while it does not stay */
+  /** a frame that left its screen is sent back to it, each time a little later while it does not stay */
   const bringBack = () => {
     const { current } = home;
     clearTimeout(current.stays);
@@ -107,7 +107,7 @@ export const useBoardFrame = (
   };
   const bringBackLate = useEffectEvent(bringBack);
   const leaveLate = useEffectEvent(() => options.onLeave());
-  const handleHere = (said: Extract<FromBoard, { is: 'here' }>) => {
+  const handleHere = (said: Extract<FromScreen, { is: 'here' }>) => {
     const { current } = home;
     clearTimeout(current.wait);
     if (said.path !== new URL(src, location.href).pathname) return bringBack();
@@ -151,7 +151,7 @@ export const useBoardFrame = (
     if (!frame) return;
     const { current } = home;
     const listen = (event: MessageEvent) => hear(event);
-    // a page our script runs in says so before it is loaded; one that says nothing is no board
+    // a page our script runs in says so before it is loaded; one that says nothing is no screen
     const handleLoad = () => {
       clearTimeout(current.wait);
       current.wait = setTimeout(
@@ -189,13 +189,13 @@ export const useBoardFrame = (
 
   useEffect(() => {
     if (!(isLive && frame)) return;
-    giveKeysToBoard({ frame, leave: () => leaveLate() });
+    giveKeysToScreen({ frame, leave: () => leaveLate() });
     frame.focus();
 
     return takeKeysBack;
   }, [ frame, isLive ]);
 
-  /** the element at a spot of the board, in board px; nothing when it does not say in time */
+  /** the element at a spot of the screen, in screen px; nothing when it does not say in time */
   const elementAt = (x: number, y: number, isPress: boolean) =>
     new Promise<Pointed | undefined>((resolve) => {
       askRef.current += 1;
@@ -216,14 +216,14 @@ export const useBoardFrame = (
 };
 
 const NOTHING: Marked = { boxes: new Map(), drawn: new Map() };
-/** a page that is loaded and has not said by then that it is a board is none */
+/** a page that is loaded and has not said by then that it is a screen is none */
 const HERE_MS = 400;
-/** a board that stands this long is not one that leaves by itself */
+/** a screen that stands this long is not one that leaves by itself */
 const STAYS_MS = 5000;
 const LONGEST_MS = 8000;
 const BUSY_MS = 3000;
 const ANSWER_MS = 1000;
-/** a board that still draws itself answers late, and a press must not be lost for that */
+/** a screen that still draws itself answers late, and a press must not be lost for that */
 const PRESS_MS = 6000;
 
 const hasHalfLine = () =>
@@ -249,7 +249,7 @@ const isSameBox = (one: ElementBox | null, other: ElementBox | null) =>
     one.h === other.h &&
     one.radius === other.radius);
 
-/** a comment, as far as a board has to know it */
+/** a comment, as far as a screen has to know it */
 interface Mark {
   address: Address;
   number:  number;
@@ -261,19 +261,19 @@ export interface Pointed {
   box:     ElementBox;
 }
 
-interface BoardFrameOptions {
+interface ScreenFrameOptions {
   isLive:  boolean;
   marks:   readonly Mark[];
   /** he left it, by Esc or by going on elsewhere */
   onLeave: () => void;
   pinId:   string | undefined;
-  /** the board itself; a frame that left it is sent back there */
+  /** the screen itself; a frame that left it is sent back there */
   src:     string;
 }
 
 interface Marked {
   boxes: ReadonlyMap<number, ElementBox>;
-  /** whether the drawn board has the comment's element; empty until it is drawn */
+  /** whether the drawn screen has the comment's element; empty until it is drawn */
   drawn: ReadonlyMap<number, boolean>;
 }
 
@@ -281,9 +281,9 @@ type Timer = ReturnType<typeof setTimeout>;
 
 interface Home {
   back?:      Timer | undefined;
-  /** the page that loads now said that it is a board */
+  /** the page that loads now said that it is a screen */
   isHeard?:   boolean;
-  /** the board stood here whole since it was last sent here */
+  /** the screen stood here whole since it was last sent here */
   isSettled?: boolean;
   stays?:     Timer;
   tries:      number;

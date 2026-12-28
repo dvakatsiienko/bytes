@@ -4,7 +4,7 @@ import { inOurNames } from '../../wire/index.ts';
 import type { Rect, Size } from '@/geometry';
 import { isSeenBefore } from '@/nav';
 
-/** Where he was on the boards as the page went, for this tab alone: a refresh gives it back, so nothing has to move into place. */
+/** Where he was on the screens as the page went, for this tab alone: a refresh gives it back, so nothing has to move into place. */
 export const keepView = (kept: Omit<Kept, 'path'>) => {
   try {
     sessionStorage.setItem(
@@ -16,7 +16,7 @@ export const keepView = (kept: Omit<Kept, 'path'>) => {
   }
 };
 
-/** once, and only for the same boards in a window of the same size */
+/** once, and only for the same screens in a window of the same size */
 export const takeView = (
   job: string,
   bounds: Rect,
@@ -44,7 +44,7 @@ export const takeView = (
 const KEY = 'vellum-view';
 const point = z.object({ x: z.number(), y: z.number() });
 const kept = z.object({
-  /** every board stands from it */
+  /** every screen stands from it */
   corner:   point,
   isByHand: z.boolean(),
   job:      z.string(),

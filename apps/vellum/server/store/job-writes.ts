@@ -7,7 +7,7 @@ import type {
   Cleared,
   Mark,
   Marked,
-  NumberedBoards,
+  NumberedScreens,
   ReopenInput,
 } from '../../wire/index.ts';
 import { afterPress } from '../../wire/index.ts';
@@ -22,7 +22,6 @@ import {
 } from './ask-state.ts';
 import { readAsks, stampAsks, stampRounds } from './asks-file.ts';
 import type { Ask, Asks } from './asks-file.ts';
-import { boardsDirOf, readBoard, revisionOf } from './boards.ts';
 import { inTurn } from './in-turn.ts';
 import {
   countUnsentComments,
@@ -48,6 +47,7 @@ import {
   wordsIn,
 } from './log.ts';
 import type { Thread } from './log.ts';
+import { readScreen, revisionOf, screensDirOf } from './screens.ts';
 
 /** every change dima or the designer makes to a job; each is lines added to the log */
 
@@ -152,12 +152,12 @@ const writeAnswerNow = async (jobDir: string, input: AnswerInput) => {
     );
 
   if (isChanged || ready !== standing.ready) {
-    const html = await readBoard(
+    const html = await readScreen(
       jobDir,
-      join(boardsDirOf(jobDir, asks), ask.board),
+      join(screensDirOf(jobDir, asks), ask.screen),
     ).catch((error: NodeJS.ErrnoException) => {
       if (error.code !== 'ENOENT') throw error;
-      throw new InputError(`${ input.id }'s board has no file right now`);
+      throw new InputError(`${ input.id }'s screen has no file right now`);
     });
     await appendLog(jobDir, asks.round, [
       {
@@ -395,7 +395,7 @@ export const reopenAsk = (jobDir: string, input: ReopenInput) =>
     ]);
   });
 
-/** the designer's side: mark answers it was given seen, or applied in a board version; one it can't mark stops no other */
+/** the designer's side: mark answers it was given seen, or applied in a screen version; one it can't mark stops no other */
 export const markAsks = (jobDir: string, mark: Mark) =>
   inTurn(() => markNow(jobDir, mark));
 
@@ -577,7 +577,7 @@ const lineOf = (author: 'designer' | 'dima', round: number) => ({
 });
 
 /**
- * Announces the round: its new asks are stamped with it, and its boards get their
+ * Announces the round: its new asks are stamped with it, and its screens get their
  * hidden numbers. A second call is refused, unless the designer has said something
  * in a comment since: then the link goes out for that alone.
  */
@@ -595,13 +595,13 @@ const claimNow = async (jobDir: string): Promise<Announced> => {
   // before the copies become this round's
   await noteLastRound(jobDir, round).catch(() => undefined);
   // the asks matter more: whatever happens to the numbers, the round goes out
-  const numbered = await numberJob(jobDir, boardsDirOf(jobDir, before)).catch(
-    (error: unknown): NumberedBoards => ({
-      failed:  [{ board: 'every board', why: String(error) }],
+  const numbered = await numberJob(jobDir, screensDirOf(jobDir, before)).catch(
+    (error: unknown): NumberedScreens => ({
+      failed:  [{ screen: 'every screen', why: String(error) }],
       written: [],
     }),
   );
-  // read anew: the boards took a moment, and the designer may have saved the asks in it
+  // read anew: the screens took a moment, and the designer may have saved the asks in it
   await stampAsks(jobDir, async (asks) => {
     const log = await checkClaim(jobDir, asks);
     // the file says «this round was here», also before anything is said in it

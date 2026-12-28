@@ -5,24 +5,24 @@ import { useViewportStore, ViewportPortal } from '@xyflow/react';
 import { cn } from 'cn';
 import { CornerDownLeftIcon } from 'lucide-react';
 
-import type { BoardOnCanvas } from '../../wire/index.ts';
+import type { ScreenOnCanvas } from '../../wire/index.ts';
 import {
   awakePath,
-  boardNameOf,
-  boardPath,
-  ESC_FROM_BOARD,
+  ESC_FROM_SCREEN,
+  screenNameOf,
+  screenPath,
 } from '../../wire/index.ts';
-import { sleepBoard, wakeBoard } from '@/canvas/client.ts';
+import { sleepScreen, wakeScreen } from '@/canvas/client.ts';
 import type { Rect } from '@/geometry';
 import {
-  giveKeysToBoard,
+  giveKeysToScreen,
   handleLinkClick,
   rememberDrawing,
   takeKeysBack,
 } from '@/nav';
 
 /**
- * The one board of a design that runs, the one he woke. All of it is as it was then,
+ * The one screen of a design that runs, the one he woke. All of it is as it was then,
  * its place too: an agent that edits the drawing takes nothing from under his hands.
  */
 export const useAwake = (name: string) => {
@@ -34,31 +34,31 @@ export const useAwake = (name: string) => {
 
   const letGo = () => {
     wishRef.current += 1;
-    if (keyRef.current !== undefined) void sleepBoard(name, keyRef.current);
+    if (keyRef.current !== undefined) void sleepScreen(name, keyRef.current);
     keyRef.current = undefined;
     setAwake(undefined);
   };
-  /** false when the server has no such board to give */
-  const wake = async (board: Omit<Awake, 'src'>) => {
+  /** false when the server has no such screen to give */
+  const wake = async (screen: Omit<Awake, 'src'>) => {
     letGo();
     const wish = wishRef.current;
     setWhy(undefined);
-    setAwake(board);
+    setAwake(screen);
     try {
-      const { file, key } = await wakeBoard(name, board.id);
+      const { file, key } = await wakeScreen(name, screen.id);
       if (wish !== wishRef.current) {
-        void sleepBoard(name, key);
+        void sleepScreen(name, key);
 
         return true;
       }
       keyRef.current = key;
-      setAwake({ ...board, src: awakePath(key, file) });
+      setAwake({ ...screen, src: awakePath(key, file) });
 
       return true;
     } catch (error) {
       if (wish !== wishRef.current) return true;
       setWhy({
-        id:   board.id,
+        id:   screen.id,
         says: error instanceof Error ? error.message : String(error),
       });
 
@@ -72,7 +72,7 @@ export const useAwake = (name: string) => {
   return { awake, letGo, wake, why };
 };
 
-/** where the page of a board stands while it runs: over its picture, and never too narrow to fill the window */
+/** where the page of a screen stands while it runs: over its picture, and never too narrow to fill the window */
 export const sheetOf = (rect: Rect, page: { h: number; w: number }): Rect => {
   const w = Math.max(rect.w, LEAST_WIDE);
   const h = (w * page.h) / page.w;
@@ -81,7 +81,7 @@ export const sheetOf = (rect: Rect, page: { h: number; w: number }): Rect => {
 };
 const LEAST_WIDE = 320;
 
-/** the board itself, over its part; its picture stands there until its own page does */
+/** the screen itself, over its part; its picture stands there until its own page does */
 export const AwakeSheet = (props: AwakeSheetProps) => {
   const { image, sheet, src } = props.awake;
   const frameRef = useRef<HTMLIFrameElement>(null);
@@ -92,7 +92,7 @@ export const AwakeSheet = (props: AwakeSheetProps) => {
 
   // this window can't look in, and hears one thing from it
   const hear = useEffectEvent(({ data, source }: MessageEvent) => {
-    if (data === ESC_FROM_BOARD && source === frameRef.current?.contentWindow)
+    if (data === ESC_FROM_SCREEN && source === frameRef.current?.contentWindow)
       props.onEscape();
   });
   useEffect(() => {
@@ -104,7 +104,7 @@ export const AwakeSheet = (props: AwakeSheetProps) => {
   useEffect(() => {
     const { current: frame } = frameRef;
     if (!frame || !isUsed) return;
-    giveKeysToBoard({ frame, leave: () => setIsUsed(false) });
+    giveKeysToScreen({ frame, leave: () => setIsUsed(false) });
     frame.focus({ preventScroll: true });
 
     // it can say his Esc itself, and his next Enter would tick the comment that is open
@@ -131,7 +131,7 @@ export const AwakeSheet = (props: AwakeSheetProps) => {
             className = 'block origin-top-left border-0'
             height = { props.awake.h }
             inert = { !isUsed }
-            // it keeps the lock wherever the board leads it (ADR-0006)
+            // it keeps the lock wherever the screen leads it (ADR-0006)
             sandbox = 'allow-scripts'
             src = { src }
             title = { props.awake.title }
@@ -163,14 +163,14 @@ export const AwakeSheet = (props: AwakeSheetProps) => {
   );
 };
 
-/** below the handles that make a board larger, in window px */
+/** below the handles that make a screen larger, in window px */
 const UNDER_HANDLES = 20;
 
-/** what he can do with the board he selected, under it and never past the window's edge */
-export const BoardBar = (props: BoardBarProps) => {
+/** what he can do with the screen he selected, under it and never past the window's edge */
+export const ScreenBar = (props: ScreenBarProps) => {
   const [ x, y, zoom ] = useViewportStore(({ transform }) => transform);
-  const { board, isAwake, rect } = props;
-  const why = board && 'why' in board ? board.why : props.why;
+  const { screen, isAwake, rect } = props;
+  const why = screen && 'why' in screen ? screen.why : props.why;
 
   return (
     <div
@@ -201,7 +201,7 @@ export const BoardBar = (props: BoardBarProps) => {
             let it go <Kbd>esc</Kbd>
           </Button>
         </>
-      ) : board && 'file' in board ? (
+      ) : screen && 'file' in screen ? (
         <Button
           className = 'h-9 rounded-xl px-3 max-md:h-11'
           variant = 'ghost'
@@ -212,13 +212,13 @@ export const BoardBar = (props: BoardBarProps) => {
           </Kbd>
         </Button>
       ) : null }
-      { board && 'file' in board && !isAwake ? (
+      { screen && 'file' in screen && !isAwake ? (
         <a
           className = 'flex h-9 items-center rounded-xl px-3 whitespace-nowrap text-muted-foreground outline-none hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring max-md:h-11'
-          href = { boardPath(board.job, boardNameOf(board.file)) }
+          href = { screenPath(screen.job, screenNameOf(screen.file)) }
           title = 'where its elements take comments, and the asks are'
           onClick = { (event) => {
-            rememberDrawing({ ...props.from, job: board.job });
+            rememberDrawing({ ...props.from, job: screen.job });
             handleLinkClick(event);
           } }>
           open in the lens
@@ -242,14 +242,14 @@ export interface Awake {
 
 interface AwakeSheetProps {
   awake:    Awake;
-  /** off while a press means a comment for the board */
+  /** off while a press means a comment for the screen */
   canPress: boolean;
   onEscape: () => void;
 }
 
-interface BoardBarProps {
+interface ScreenBarProps {
   /** none once an agent took the part of the awake one away */
-  board:     BoardOnCanvas | undefined;
+  screen:    ScreenOnCanvas | undefined;
   /** this part, for the way back from the lens */
   from:      { canvas: string; comments: number; part: string };
   isAwake:   boolean;

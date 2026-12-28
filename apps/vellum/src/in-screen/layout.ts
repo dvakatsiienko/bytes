@@ -1,8 +1,8 @@
-/** `read` runs now and in the frame after anything that can move an element; an idle board costs nothing. Returns the way to have it run again */
+/** `read` runs now and in the frame after anything that can move an element; an idle screen costs nothing. Returns the way to have it run again */
 export const onEveryLayout = (read: () => void) => {
   let isAwaited = false;
   let movingUntil = performance.now() + SETTLE_MS + MOVE_MS;
-  /** a board outside the window gets no frames, and its elements are asked for all the same */
+  /** a screen outside the window gets no frames, and its elements are asked for all the same */
   const next = () => {
     isAwaited = true;
     let isDone = false;

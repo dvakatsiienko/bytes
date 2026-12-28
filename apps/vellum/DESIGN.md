@@ -1,6 +1,6 @@
 ---
 name: vellum
-description: the designer's asks, pinned to live boards; one matte ceramic tool on a desk, one lamp for what waits
+description: the designer's asks, pinned to live screens; one matte ceramic tool on a desk, one lamp for what waits
 colors:
   lens: "oklch(0.49 0.22 314)"
   lens-dark: "oklch(0.76 0.16 314)"
@@ -167,7 +167,7 @@ components:
     textColor: "{colors.ink}"
     rounded: "{rounded.xl}"
     padding: "10px 16px"
-  board-title:
+  screen-title:
     textColor: "{colors.desk-ink}"
     typography: "{typography.body}"
 ---
@@ -178,39 +178,39 @@ components:
 
 **Creative North Star: "One Matte Ceramic Tool on a Desk"**
 
-boards lie on a stone-coloured desk, and one ceramic tool lies beside them. the slab is its body. a tile is the part raised for him, a well is pressed in and takes his words, a key sits low and sinks when it is picked. nothing shines.
+screens lie on a stone-coloured desk, and one ceramic tool lies beside them. the slab is its body. a tile is the part raised for him, a well is pressed in and takes his words, a key sits low and sinks when it is picked. nothing shines.
 
-the tool has one lamp, and it is purple. it is lit where something waits for him, and a thin line runs from it to the spot on the board. everything else is warm stone and warm ink. a small lime mark says a thing is settled: ready, sent, or further on.
+the tool has one lamp, and it is purple. it is lit where something waits for him, and a thin line runs from it to the spot on the screen. everything else is warm stone and warm ink. a small lime mark says a thing is settled: ready, sent, or further on.
 
-the desk belongs to the boards, so vellum draws as little as it can on it: a title above each board, the ring, the comment bubbles, a small map. the page follows the system theme live. the boards keep their own colours in both themes, and so does the ring.
+the desk belongs to the screens, so vellum draws as little as it can on it: a title above each screen, the ring, the comment bubbles, a small map. the page follows the system theme live. the screens keep their own colours in both themes, and so does the ring.
 
 **Key Characteristics:**
 - one material: a fine-grained matte ceramic, in warm stone by day and warm near-black by night
 - one lamp: purple means «waits for you»
 - small lime for what is settled, and nothing else
 - depth from tone and one soft shadow; wells go in, keys stay low
-- lines drawn on the boards keep their screen width at every zoom
+- lines drawn on the screens keep their screen width at every zoom
 
 ## Colors
 
 warm stone and warm ink; the two hues are signals, never decoration.
 
 ### Primary
-- **Lamp Purple** (`lens` / `lens-dark`): the lamp of the open ask, or of the next one when none is open; the line to its spot; the tick that sends the round, and «send all» when no other tick is left to send the round; a job that waits. a purple on the red side, since the boards may carry a blue one of their own. on a tile it holds 7.1:1 in light and 6.2:1 in dark.
+- **Lamp Purple** (`lens` / `lens-dark`): the lamp of the open ask, or of the next one when none is open; the line to its spot; the tick that sends the round, and «send all» when no other tick is left to send the round; a job that waits. a purple on the red side, since the screens may carry a blue one of their own. on a tile it holds 7.1:1 in light and 6.2:1 in dark.
 - **Lamp Ink** (`lens-ink` / `lens-ink-dark`): the words on a lit key.
-- **Ring Purple** (`ring-line`): the ring on the board and the bubble of the open comment. one value in both themes.
+- **Ring Purple** (`ring-line`): the ring on the screen and the bubble of the open comment. one value in both themes.
 
 ### Secondary
 - **Done Lime** (`done` / `done-dark`): a small round mark with a check, for ready and sent. it stays when the ask is read or applied.
 - **Done Ink** (`done-ink`): the check on it, 11.3:1.
 
 ### Neutral
-- **Desk, Desk Ink, Desk Dot** (`desk`, `desk-ink`, `desk-dot`): the surface under everything, the board titles lying on it, and its faint 22px dot grid.
+- **Desk, Desk Ink, Desk Dot** (`desk`, `desk-ink`, `desk-dot`): the surface under everything, the screen titles lying on it, and its faint 22px dot grid.
 - **Tray** (`tray`): a section of a drawing, a shallow place cut into the desk.
 - **Slab, Tile, Well** (`slab`, `tile`, `well`): the three depths of the tool: its body, the raised part, the pressed-in part.
 - **Key, Pressed** (`key`, `pressed`): a key at rest and a picked one. pressed is a step deeper than a well.
 - **Ink, Muted Ink** (`ink`, `ink-muted`): ink holds 11:1 or more on every surface in light and 10.4:1 or more in dark; muted ink holds 4.7:1 or more.
-- **Primary** (`primary`, `primary-ink`): near-black in light, near-white in dark. the counts in the tabs, the check of a picked option, a bubble that waits for him, a live board's outline.
+- **Primary** (`primary`, `primary-ink`): near-black in light, near-white in dark. the counts in the tabs, the check of a picked option, a bubble that waits for him, a live screen's outline.
 - **Hairline, Focus** (`hairline`, `focus`): thin borders; the focus outline, a neutral and never the lamp.
 - **Destructive** (`destructive`): words about what is not saved or cannot be read. text only, never a fill.
 
@@ -223,7 +223,7 @@ warm stone and warm ink; the two hues are signals, never decoration.
 
 **The Never Mixed Rule.** purple and lime never meet in one mark. a thing waits or it is done.
 
-**The One Ring Rule.** the ring is one purple in both themes, with a pale edge, because the boards keep their own colours.
+**The One Ring Rule.** the ring is one purple in both themes, with a pale edge, because the screens keep their own colours.
 
 ## Typography
 
@@ -237,7 +237,7 @@ warm stone and warm ink; the two hues are signals, never decoration.
 - **Headline** (600, 20px): the headings of the full-page errors.
 - **Title** (600, 17px on 24px, -0.01em): the open question, the opening words of a comment, open or not, the summary with no ask open, a job's name.
 - **Wordmark** (600, 16px): «vellum» in the panel's head, «lens», the mode, beside it in quiet ink, the title of the «about» card, and the heading of a part that stopped drawing.
-- **Body** (400, 14px): the other questions, the why, notes, the round's status, board titles on the desk.
+- **Body** (400, 14px): the other questions, the why, notes, the round's status, screen titles on the desk.
 - **Body Strong** (500, 14px): keys, tabs, his answer in an answered line.
 - **Label** (400, 12px): ask ids, states, times, hints, «recommended». counts and bubble numbers go to 600.
 - **Mono** (400, 12px): error text.
@@ -251,7 +251,7 @@ numbers that change are tabular. a note line is 16px in a narrow window, so a ph
 
 ## Layout
 
-the boards take the window; the slab stands over the desk at the right, 384px wide and 12px off the edges. top to bottom it holds the head, the two tabs in a well, the scrolling list and the foot. the desk is one: the boards run on under the slab, and the view is framed beside it. the map floats 12px from the bottom-left corner, the comment key stands by the slab.
+the screens take the window; the slab stands over the desk at the right, 384px wide and 12px off the edges. top to bottom it holds the head, the two tabs in a well, the scrolling list and the foot. the desk is one: the screens run on under the slab, and the view is framed beside it. the map floats 12px from the bottom-left corner, the comment key stands by the slab.
 
 in the slab, text starts at 22px. a tile is 8px in from the slab and 14px inside, so its text starts on the same line. options are 8px apart, the parts of an open ask 14px. what scrolls fades out over 14px at both ends of the list. the note line and its tick stick to the foot of the list, always whole, when the list is 240px or taller. in a shorter one they would cover the choices, so they scroll with the rest.
 
@@ -276,18 +276,18 @@ every ceramic part and the desk carry the same fine grain, a 180px tile drawn at
 - **Key** (`0 0 0 1px var(--edge-dark), 0 2px 4px -1px rgb(var(--cast) / var(--cast-key))`): low, about the height of a real key.
 - **Well** (`inset 0 1px 2px var(--sink)`, with a thin inner edge): a note line, the tabs' groove, a job's picture, a notice in the panel.
 - **Part** (`0 0 0 1px var(--edge-dark), 0 2px 0 1px rgb(var(--cast) / calc(var(--cast-key) * 0.4))`): a part of a drawing. it has no blur and no grain, because thousands may be in sight and a blur is drawn anew at every step of a zoom.
-- **Sheet**: a board on the desk, a thin edge and one soft shadow, zoom-proof.
+- **Sheet**: a screen on the desk, a thin edge and one soft shadow, zoom-proof.
 
 ### Named Rules
 **The Matte Rule.** a fine grain, low keys, wells that are pressed in. no shine, and no gradient on the lit key. depth comes from tone and one soft shadow.
 
 **The Half Grain Rule.** on a 1x display the grain is half as strong, since each grain is a whole pixel there.
 
-**The Zoom-Proof Line Rule.** any line vellum draws on the boards divides its width by the current zoom (`--zoom`), so it is as wide in the window at every zoom.
+**The Zoom-Proof Line Rule.** any line vellum draws on the screens divides its width by the current zoom (`--zoom`), so it is as wide in the window at every zoom.
 
 ## Shapes
 
-soft and generous, and tighter the smaller the part: slab and job card 22px, tile 18px, keys and wells 14px, key caps 6px. lamps, marks and counts are round. boards are square: they are his work, not part of the tool.
+soft and generous, and tighter the smaller the part: slab and job card 22px, tile 18px, keys and wells 14px, key caps 6px. lamps, marks and counts are round. screens are square: they are his work, not part of the tool.
 
 the ring takes the corner of the element it marks plus its 5px gap. a comment's bubble is a round drop with one sharp corner, bottom left, and that tip stands on the element's corner. the comment cursor is the same drop with a longer tip, Ring Purple with a white and a dark edge.
 
@@ -300,13 +300,13 @@ motion is short and one-shot: a press 120ms, what opens rises 4px in 160ms, the 
 ### Named Rules
 **The Short Motion Rule.** motion takes at most 200ms. under reduced motion there is none but the tick's hold fill, because that fill shows time.
 
-**The Always Tied Rule.** the line from the panel always ends on its ring, in every frame of a drag, a glide or a zoom. it goes round a board that lies between, through the free gap; with no gap in the window it goes over it. over any board, its own too, it is thin and quiet, and takes the shortest side. a ring out of sight has a small arrow at the edge it lies behind.
+**The Always Tied Rule.** the line from the panel always ends on its ring, in every frame of a drag, a glide or a zoom. it goes round a screen that lies between, through the free gap; with no gap in the window it goes over it. over any screen, its own too, it is thin and quiet, and takes the shortest side. a ring out of sight has a small arrow at the edge it lies behind.
 
 ### The Lamp (signature)
 - an 8px purple dot with a 3px glow at 20%; for a comment, its number's mark instead. one in the panel at a time: on what is open, or on what is next. on the jobs page, one on each job that waits.
 
 ### The Line
-- a 1.25px hairline out of the lamp, through the gaps between the boards, to a 3px dot on the ring; over a board it is 1px at 55 %. its turns are cut at 6px. with the lamp's row scrolled away it leaves the slab at that end of the list.
+- a 1.25px hairline out of the lamp, through the gaps between the screens, to a 3px dot on the ring; over a screen it is 1px at 55 %. its turns are cut at 6px. with the lamp's row scrolled away it leaves the slab at that end of the list.
 
 ### The Ring (signature)
 - a 2.5px purple line 5px off the element, a 1.5px pale edge outside it (white at 90%), and one soft dark shadow. zoom-proof. an element that is gone draws no ring.
@@ -334,27 +334,27 @@ motion is short and one-shot: a press 120ms, what opens rises 4px in 160ms, the 
 - **Answered:** one line. a read one says «read», an applied one the version it is in; the lime check stays. notes beside a pick are counted, «+ a note».
 
 ### Comment
-- the same tile and the same flat row. its mark is the small drop with its number, drawn as on the board, at the start of its first line: the ring's purple when it is open or next, dark when it is his turn, a pale outline otherwise. on the board, a waiting one is filled with primary, the others are pale with a dark edge, the open one takes the ring's purple. a board too small for its bubbles shows one count. one that asks has tick and replay as one pair side by side under its note line, 36px high, in the same look.
+- the same tile and the same flat row. its mark is the small drop with its number, drawn as on the screen, at the start of its first line: the ring's purple when it is open or next, dark when it is his turn, a pale outline otherwise. on the screen, a waiting one is filled with primary, the others are pale with a dark edge, the open one takes the ring's purple. a screen too small for its bubbles shows one count. one that asks has tick and replay as one pair side by side under its note line, 36px high, in the same look.
 
 ### Job Card
-- a tile with a well for its picture: the board that waits, in front of the next one. under it the name, then a lamp and what waits, or «nothing waits for you».
+- a tile with a well for its picture: the screen that waits, in front of the next one. under it the name, then a lamp and what waits, or «nothing waits for you».
 
 ### Map
-- a small slab; boards as muted blocks, the framed one darker, the view bordered in ink. never purple.
+- a small slab; screens as muted blocks, the framed one darker, the view bordered in ink. never purple.
 
 ### Drawing
 - it lies on the bare desk over the whole window, with one small slab at the top left for its name and the way back, and the zoom keys at the bottom left. notices stand under the head, in the middle.
 - **Zoom keys:** out, the zoom in percent, in, the whole drawing. a drawing with levels has one more, «close all that is open», disabled while nothing is open.
 - **Keys list:** a tile under the head. in a window up to 720px high its rows stand 4px apart in place of 10px, and what still does not fit scrolls.
 - **Part:** a tile with its words in the middle. a box has 14px corners; a card starts at the top left with a semibold first line and muted ink under it; a pill and a circle are round. a text lies on the desk with no tile.
-- **A design's board:** a tile with 8px corners, its title on top and the picture of its whole page under it, edge to edge, in the page's own shape and colours. with no picture yet it shows its name, and «board of a design» under it in muted ink unless the name says board; one that is gone keeps its picture and says «gone since 23 Dec» there. picked, it has a small slab under it with «wake it» and «open in the lens». awake, the page itself fills the window in place of its picture, with a 2px line in primary round it, and the slab says that nothing is kept, and «let it go».
+- **A design's screen:** a tile with 8px corners, its title on top and the picture of its whole page under it, edge to edge, in the page's own shape and colours. with no picture yet it shows its name, and «screen of a design» under it in muted ink unless the name says screen; one that is gone keeps its picture and says «gone since 23 Dec» there. picked, it has a small slab under it with «wake it» and «open in the lens». awake, the page itself fills the window in place of its picture, with a 2px line in primary round it, and the slab says that nothing is kept, and «let it go».
 - **Section:** a tray with 22px corners, its name semibold at the top left. a section in a section lies over it in the same tone, told apart by its edge.
 - **Level:** a section that opens and closes in its place. closed, it is a tile with 14px corners: its name semibold, under it in 12px muted ink how much it holds, «9 parts, 1 comment» or «empty», and a chevron to the right at its end. open, it is the tray of a section, with a chevron down at the top right that closes it, 44px to press; what stands beside it moves aside. one that holds the comment he reads or writes does not close, and a small slab at the bottom says why for 5 seconds.
 - **Top view:** in a drawing with levels, the words of the parts that stand in no section grow as he zooms out, so they stay at least 11px in the window, as far as their part holds them whole.
 - **Arrow:** a 1.5px line in desk ink with 10px corners and a small notched head, as wide in the window at every zoom; dashed, plain or with two heads. it goes round every part it does not join. its words stand beside its longest free piece, 10px clear of other arrows, never on a line. an arrow into a closed level ends on its tile, and those that then run alike are drawn as one that says how many, «3 arrows».
 - **Selected:** a 2px line in primary, 4px off, the same in the window at every zoom; the arrows of a selected part turn to ink. never purple: a drawing waits for nobody, so it has no lamp.
 - **About:** what the picked part is about, when an agent gave it words: its name at 16px semibold, the words under it at 14px on 24px, and a cross that lets go of the part. it is a slab over the drawing at the right, 320px wide, 12px off the edge and under the comment key, so nothing moves as he walks from part to part, and a part is framed beside it. under 768px it stands at the bottom over the keys, as wide as the window less 12px at each side and at most 32% of its height. with the list open it is no slab of its own: it stands over the list in the same slab, at most 45% of it, with a hairline under it. it is away while he points at a spot and writes a comment there.
-- **Comment:** the same bubble as on a board, at the corner of a part, beside an arrow or on the empty spot, the same size at every zoom. where it would hide the words of an arrow it takes the nearest spot that hides none; with none near it stays. one in a closed level has no bubble, its tile counts it. the list is the same slab on the right, away until a comment is opened.
+- **Comment:** the same bubble as on a screen, at the corner of a part, beside an arrow or on the empty spot, the same size at every zoom. where it would hide the words of an arrow it takes the nearest spot that hides none; with none near it stays. one in a closed level has no bubble, its tile counts it. the list is the same slab on the right, away until a comment is opened.
 - a part never gets smaller than 24px, so it can be seen and pressed.
 
 ## Do's and Don'ts
@@ -364,7 +364,7 @@ motion is short and one-shot: a press 120ms, what opens rises 4px in 160ms, the 
 - **Do** light the lamp only on what waits for him.
 - **Do** say a state in shape and words too, never in colour alone.
 - **Do** take behaviour from `packages/kit`, and lay the material over it in the app.
-- **Do** divide any line drawn on the boards by `--zoom`.
+- **Do** divide any line drawn on the screens by `--zoom`.
 - **Do** give each new pair of colours a contrast check in both themes; muted text holds 4.7:1 or more.
 
 ### Don't:
@@ -372,6 +372,6 @@ motion is short and one-shot: a press 120ms, what opens rises 4px in 160ms, the 
 - **Don't** use purple for hover, focus or a picked option.
 - **Don't** write in lime, or put lime and purple in one mark.
 - **Don't** add shine, glass or a gradient on a lit key.
-- **Don't** draw over a board more than the ring and the bubbles.
+- **Don't** draw over a screen more than the ring and the bubbles.
 - **Don't** let any motion run past 200ms, or loop.
 - **Don't** put brand values into kit.

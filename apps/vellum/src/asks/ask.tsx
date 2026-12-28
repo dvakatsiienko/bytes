@@ -3,8 +3,8 @@ import { Button } from '@ui/kit/components/button';
 import { Kbd } from '@ui/kit/components/kbd';
 import { CheckIcon, MapPinOffIcon } from 'lucide-react';
 
-import type { BoardView } from '../../wire/index.ts';
-import { boardPath, commentPath } from '../../wire/index.ts';
+import type { ScreenView } from '../../wire/index.ts';
+import { commentPath, screenPath } from '../../wire/index.ts';
 import { HAS_IT, NOT_READ } from '@/arrival';
 import { AskLink } from '@/asks/ask-link';
 import { isLocked, isOwnAnswer, isSent } from '@/asks/ask-order.ts';
@@ -93,7 +93,9 @@ export const Ask = (props: AskProps) => {
             <a
               className = 'font-medium text-foreground underline'
               href = {
-                props.board ? boardPath(props.job, props.board.name) : undefined
+                props.screen
+                  ? screenPath(props.job, props.screen.name)
+                  : undefined
               }
               onClick = { handleLinkClick }>
               { props.ask.applied?.in }
@@ -113,20 +115,20 @@ export const Ask = (props: AskProps) => {
         className = '-mt-1.5 self-start text-xs text-muted-foreground underline-offset-2 hover:text-foreground hover:underline'
         isCurrent = { false }
         job = { props.job }>
-        on { props.board?.title ?? props.ask.board }
+        on { props.screen?.title ?? props.ask.screen }
       </AskLink>
       { props.ask.isMoved ? (
         <output className = 'well flex gap-2 rounded-xl px-3 py-2.5 text-sm'>
           <MapPinOffIcon aria-hidden className = 'mt-0.5 size-4 shrink-0' />
-          { props.board ? (
+          { props.screen ? (
             <span>
               <span className = 'font-medium'>its spot is gone</span>, the
               designer marks it anew. You can answer below meanwhile
             </span>
           ) : (
             <span>
-              <span className = 'font-medium'>its board is gone</span>: the
-              designer took it away. The ask is locked until the board is back;
+              <span className = 'font-medium'>its screen is gone</span>: the
+              designer took it away. The ask is locked until the screen is back;
               the others go on without it
             </span>
           ) }
@@ -162,7 +164,7 @@ export const Ask = (props: AskProps) => {
         ask = { props.ask }
         beside = { beside }
         edited = { props.edited }
-        hasBoard = { props.board !== undefined }
+        hasScreen = { props.screen !== undefined }
         isLast = { props.isLast }
         isUnticked = { props.isUnticked }
         line = { props.line }
@@ -193,11 +195,11 @@ export const Ask = (props: AskProps) => {
 
 interface AskProps extends Omit<
   ComponentProps<typeof NoteLine>,
-  'beside' | 'hasBoard'
+  'beside' | 'hasScreen'
 > {
   /** the comments he answered it in */
   answeredIn:   readonly number[];
-  board:        BoardView | undefined;
+  screen:       ScreenView | undefined;
   /** the job's name, the first segment of every link */
   job:          string;
   /** a note he gave goes back into the line, to be changed */

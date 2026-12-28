@@ -42,8 +42,8 @@ export const useSaveAnswer = (
     const note = draft?.text.trim() ? draft.text : '';
     addPress(
       {
-        board: ask.board,
-        body:  {
+        screen: ask.screen,
+        body:   {
           id:         ask.id,
           isReady,
           isRoundKept,
@@ -78,14 +78,14 @@ export const useSaveAnswer = (
     const draft = typedOn(ask);
     if (
       !draft?.text.trim() ||
-      !job.boards.some(({ file }) => file === ask.board)
+      !job.screens.some(({ file }) => file === ask.screen)
     )
       return;
     addPress(
       {
         ...noteAsComment({
           ask:      ask.id,
-          board:    ask.board,
+          screen:   ask.screen,
           id:       draft.key,
           question: ask.question,
           round:    job.round,

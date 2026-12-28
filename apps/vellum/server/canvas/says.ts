@@ -20,7 +20,7 @@ export const lineOf = (canvas: Canvas): string => {
   const names = new Map(
     outer.map(({ id, part }) => [
       id,
-      part.text || ('board' in part ? part.board : ''),
+      part.text || ('screen' in part ? part.screen : ''),
     ]),
   );
   const { rows } = readOrder(outer.map(({ id, part }) => spotOf([ id, part ])));

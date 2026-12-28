@@ -62,8 +62,8 @@ export const canvasUsage = `  ${ CANVAS }                           the drawings
                                      you.right25 -> list.top         from a quarter down its right side to the middle
                                                                      of the top; .centre aims at the true middle
                                      box list green large: its words a colour, ${ COLOURS.join(', ') }, and letters, ${ LETTER_SIZES.join(' or ') },
-                                                                     behind the name of any but a board; you -> list red: an arrow's
-                                   box, card, pill, circle, text, section, and board <name> <job>/<file>
+                                                                     behind the name of any but a screen; you -> list red: an arrow's
+                                   box, card, pill, circle, text, section, and screen <name> <job>/<file>
                                      level store: the store          a section that opens and closes: closed it is one
                                                                      tile that says how much it holds
                                      about you: more words           shown beside the drawing once you is picked
@@ -83,20 +83,20 @@ export const canvasUsage = `  ${ CANVAS }                           the drawings
                                    a png of it as dima sees it, or of one section, arrow or part with what stands
                                    around it, for you to look at; it prints the file's path
   ${ CANVAS } <name> add <kind> [x,y] <words>
-                                   box, circle, text, section or board; with no x,y after the last one there, else
+                                   box, circle, text, section or screen; with no x,y after the last one there, else
                                    its left top corner at x,y, and pinned. in a section (--in s1) that counts from
                                    the section's corner. with no --size w,h it is as large as its words need,
-                                   and a board has the shape of its page.
+                                   and a screen has the shape of its page.
                                    words that begin like 1,200 go in quotes with the rest
   ${ CANVAS } <name> add arrow <from> <to> [words]
                                    b1.right25 b2.centre say where on a part it ends, here and in --from and --to;
                                    with the part alone the layout picks the end; a change to the part it is on
                                    already leaves its place, and free <id> takes that off
   ${ CANVAS } <name> change <id> [words]
-                                   and for add and change: --size w,h; --look card|pill for a box; --board <job>/<file>
-                                   for a board; --about "more words" for any but an arrow; --level yes for a section
+                                   and for add and change: --size w,h; --look card|pill for a box; --screen <job>/<file>
+                                   for a screen; --about "more words" for any but an arrow; --level yes for a section
                                    that opens and closes; --line dashed|plain|two-way for an arrow; --colour ${ COLOURS.join('|') }
-                                   for any but a board; --letters ${ LETTER_SIZES.join('|') } for any but a board and an arrow, and the
+                                   for any but a screen; --letters ${ LETTER_SIZES.join('|') } for any but a screen and an arrow, and the
                                    part grows with them. change alone has --from and --to for an arrow, and takes a look,
                                    a line, a level, a colour, the letters or an about off with none
   ${ CANVAS } <name> move <id> [x,y] [--in s2|none]
@@ -544,7 +544,7 @@ const editOf = (verb: string, rest: readonly string[], flags: Flags) => {
         kind: first,
         part: {
           at:          at === undefined ? undefined : pairOf(at),
-          board:       flags.board,
+          screen:      flags.screen,
           colour:      worn(flags.colour),
           in:          flags.in,
           description: flags.about,
@@ -787,7 +787,7 @@ const FLAGS = [
   'about',
   'as',
   'ask',
-  'board',
+  'screen',
   'colour',
   'edit',
   'from',
@@ -818,7 +818,7 @@ const TAKEN: Record<
 > = {
   add:           { flags: FLAGS.filter((one) => !SPOKEN.includes(one)) },
   'add arrow':   { flags: [ 'as', 'colour', 'edit', 'line' ] },
-  'add board':   { flags: [ 'about', 'as', 'board', 'edit', 'in', 'size' ] },
+  'add screen':  { flags: [ 'about', 'as', 'screen', 'edit', 'in', 'size' ] },
   'add box':     { flags: [ ...WORDED, 'look' ] },
   'add circle':  { flags: WORDED },
   'add section': { flags: [ ...WORDED, 'level' ] },

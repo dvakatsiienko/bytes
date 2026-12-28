@@ -1,6 +1,6 @@
 /**
  * What he draws with the tools: `node canvas-tools.mjs <port> first|spot|row|down|strays|held|over|looks`. `first`: an empty drawing, each shape by mouse and
- * by keys, one edit each, and one ⌘Z each. `spot`: a shape begins under his mouse and ends there, at three zooms, small ones too, and an agent's part does not jump in his hand. `row`: several in a row with one tool, and words by a double press. `down`: `v` or its button right after a shape, and nothing is picked. `strays`: what comes while a tool is on, and makes no part; `held`: a key held down as a line opens, and a hand that shakes as a level closes; `over`: on a comment's mark, on a board that runs, under a pinch. `looks`: the toolbar at four
+ * by keys, one edit each, and one ⌘Z each. `spot`: a shape begins under his mouse and ends there, at three zooms, small ones too, and an agent's part does not jump in his hand. `row`: several in a row with one tool, and words by a double press. `down`: `v` or its button right after a shape, and nothing is picked. `strays`: what comes while a tool is on, and makes no part; `held`: a key held down as a line opens, and a hand that shakes as a level closes; `over`: on a comment's mark, on a screen that runs, under a pinch. `looks`: the toolbar at four
  * widths, light and dark. In its own temp folder. Exit 1 on a miss.
  */
 import { near, openHandRoom } from './hand-room.mjs';
@@ -349,7 +349,7 @@ const row = async () => {
   }
   await settled();
   check(
-    'nor in the room of a section, nor on a design’s board',
+    'nor in the room of a section, nor on a design’s screen',
     newIn(was, await filed()).length === 1 &&
       saidOf.every((said) => said.includes('drag to draw')) &&
       !saidOf[ 1 ].includes('write'),
@@ -868,7 +868,7 @@ const over = async () => {
       },
     ],
   });
-  const board = Object.keys(room.made).find((one) => one.startsWith('d'));
+  const screen = Object.keys(room.made).find((one) => one.startsWith('d'));
   const was = await filed();
   const isNone = async (name, more) => {
     await rest(250);
@@ -909,7 +909,7 @@ const over = async () => {
       },
     );
 
-    await open(`/${ board }`);
+    await open(`/${ screen }`);
     await tap('Enter');
     let frame = null;
 
@@ -931,7 +931,7 @@ const over = async () => {
       () => document.querySelector('[data-awake]') !== null,
     );
     await isNone(
-      `the ${ name } tool on, a drag on a board that runs is the board’s`,
+      `the ${ name } tool on, a drag on a screen that runs is the screen’s`,
       {
         miss: !isUp,
       },

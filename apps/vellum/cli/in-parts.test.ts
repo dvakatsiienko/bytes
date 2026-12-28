@@ -31,7 +31,7 @@ it('cuts a long one between two items, folds a long line, and loses no letter', 
   );
   // an odd start, so a cut by count would halve an emoji
   const solid = `x${ '😀'.repeat(650) }`;
-  const huge = `#1 on a board\n${ Array.from({ length: 60 }, (_, line) => `  line ${ line } ${ 'z'.repeat(90) }`).join('\n') }`;
+  const huge = `#1 on a screen\n${ Array.from({ length: 60 }, (_, line) => `  line ${ line } ${ 'z'.repeat(90) }`).join('\n') }`;
   const parts = inParts([ ...items, solid, huge ], again);
   const lines = parts.flatMap((part) => part.split('\n'));
 

@@ -37,7 +37,7 @@ const [ you, ok, note, shop, list, cart, store ] = [
   'the cart',
   'the store',
 ].map(id);
-const board = Object.keys(room.made).find((one) => one.startsWith('d'));
+const screen = Object.keys(room.made).find((one) => one.startsWith('d'));
 const drag = async (from, to) => {
   await hand.down(from);
   await hand.go(to);
@@ -122,8 +122,8 @@ const drawn = async () => {
     'to it',
     () => drag(at(list), at(store)),
   );
-  await makes('a drag onto a board', [ note, board ], '', () =>
-    drag(at(note), at(board)),
+  await makes('a drag onto a screen', [ note, screen ], '', () =>
+    drag(at(note), at(screen)),
   );
   const [ left, top, , high ] = start[ shop ];
   await makes(

@@ -1,8 +1,8 @@
 import {
   COLOURS,
   LETTER_SIZES,
-  MOST_BOARD,
   MOST_LETTERS,
+  MOST_SCREEN,
   noPlace,
   partId,
   readEndWord,
@@ -144,17 +144,17 @@ export const readPartsFile = (
         `no part and no arrow: a part is «box name: its words», of ${ Object.keys(KINDS).join(', ') }; an arrow is «one -> other: its words», of ${ Object.keys(LINES).join(', ') }; more of a part is «about name: its words»`,
       );
     const more = part.more ?? '';
-    // a board's file is all that stands behind its name
-    const board = /^\S*\//u.test(more) ? more : undefined;
+    // a screen's file is all that stands behind its name
+    const screen = /^\S*\//u.test(more) ? more : undefined;
     const worn =
-      board === undefined
+      screen === undefined
         ? wornIn(more)
         : { colour: undefined, flow: undefined };
     if (typeof worn === 'string')
       return refused(
         index,
-        kind === 'board'
-          ? NO_BOARD
+        kind === 'screen'
+          ? NO_SCREEN
           : `«${ worn }» says nothing of a ${ part.kind }: behind its name stands a colour, ${ COLOURS.join(', ') }, and a size of letters, ${ LETTER_SIZES.join(' or ') }, one of each`,
       );
     const { colour, flow, letters } = worn;
@@ -165,15 +165,15 @@ export const readPartsFile = (
       return refused(index, `line ${ before + 1 } has the name ${ name } already`);
     if (flow && kind !== 'section')
       return refused(index, `only a section goes ${ flow }`);
-    if ((board === undefined) === (kind === 'board'))
+    if ((screen === undefined) === (kind === 'screen'))
       return refused(
         index,
-        kind === 'board' ? NO_BOARD : `a ${ part.kind } shows no board`,
+        kind === 'screen' ? NO_SCREEN : `a ${ part.kind } shows no screen`,
       );
-    if (board !== undefined && board.length > MOST_BOARD)
+    if (screen !== undefined && screen.length > MOST_SCREEN)
       return refused(
         index,
-        `the name of a board has at most ${ MOST_BOARD } letters, and this one has ${ board.length }`,
+        `the name of a screen has at most ${ MOST_SCREEN } letters, and this one has ${ screen.length }`,
       );
     if (words.length > MOST_LETTERS) return refused(index, tooMany(words));
     names.set(name, index);
@@ -183,7 +183,7 @@ export const readPartsFile = (
       name,
       text: wordsOf(words),
       ...(part.words !== undefined ? {} : { isByName: true }),
-      ...(board === undefined ? {} : { board }),
+      ...(screen === undefined ? {} : { screen }),
       ...(colour ? { colour } : {}),
       ...(letters ? { letters } : {}),
       ...(part.kind === 'card' || part.kind === 'pill'
@@ -250,7 +250,7 @@ export const marksIn = (
 
 /** what the first word of a line may be, and what it draws */
 const KINDS = {
-  board:   'board',
+  screen:  'screen',
   box:     'box',
   card:    'box',
   circle:  'circle',
@@ -288,8 +288,8 @@ const placeApart = (line: string) => {
 const PART =
   /^(?<kind>[a-z]+) +(?<name>[^\s:]+)(?: +(?<more>[^:]+?))?(?:: *(?<words>.*))?$/u;
 
-const NO_BOARD =
-  'a board says which one it shows: «board name job/file.dc.html: its words»';
+const NO_SCREEN =
+  'a screen says which one it shows: «screen name job/file.dc.html: its words»';
 
 /** what stands behind a part's name, each word at most once of its kind; or the word that says nothing */
 const wornIn = (more: string): Worn | string => {
@@ -318,14 +318,14 @@ interface Worn {
 const tooMany = (words: string) =>
   `its words are ${ words.length } letters, and one part holds ${ MOST_LETTERS }`;
 
-/** the boards of designs a parts file names, so what is known of each can be looked up before it is drawn */
-export const boardsNamedIn = (text: string, isDig = false) => {
+/** the screens of designs a parts file names, so what is known of each can be looked up before it is drawn */
+export const screensNamedIn = (text: string, isDig = false) => {
   const file = readPartsFile(text, isDig);
   const named = ({ rows }: Tree): string[] =>
     rows
       .flat()
-      .flatMap(({ board, inner }) => [
-        ...(board === undefined ? [] : [ board ]),
+      .flatMap(({ screen, inner }) => [
+        ...(screen === undefined ? [] : [ screen ]),
         ...(inner ? named(inner) : []),
       ]);
 
@@ -366,7 +366,7 @@ export interface Tree {
   rows: Item[][];
 }
 export interface Item {
-  board?:    string;
+  screen?:   string;
   colour?:   Colour;
   index:     number;
   /** what a section holds */

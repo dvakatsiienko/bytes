@@ -58,9 +58,9 @@ export {
   askIdOf,
   askPath,
   awakePath,
-  boardFiles,
-  boardNameOf,
-  boardPath,
+  screenFiles,
+  screenNameOf,
+  screenPath,
   CANVAS,
   canvasApi,
   canvasesPath,
@@ -123,13 +123,13 @@ export type {
   AnswerInput,
   AskState,
   AskView,
-  BoardView,
+  ScreenView,
   Cleared,
   Health,
   JobView,
   Mark,
   Marked,
-  NumberedBoards,
+  NumberedScreens,
   ReopenInput,
   SendInput,
 } from './messages.ts';
@@ -146,8 +146,8 @@ export {
 } from './pictures.ts';
 export { isOnlyWrapping, NAMING, NOT_DRAWN, NUMBER, partsIn } from './parts.ts';
 export type { Part } from './parts.ts';
-export { IN_BOARD } from './board-talk.ts';
-export type { ElementBox, FromBoard, ToBoard } from './board-talk.ts';
+export { IN_SCREEN } from './screen-talk.ts';
+export type { ElementBox, FromScreen, ToScreen } from './screen-talk.ts';
 export type { Address, Found } from './address.ts';
 export type {
   CanvasComments,
@@ -168,9 +168,9 @@ export {
   holdBody,
   SIDES,
   canvasPart,
-  DRAWN_IN_BOARD,
+  DRAWN_IN_SCREEN,
   dug,
-  ESC_FROM_BOARD,
+  ESC_FROM_SCREEN,
   giveBackBody,
   isArrow,
   isLevel,
@@ -179,7 +179,7 @@ export {
   COLOURS,
   KINDS,
   LETTER_SIZES,
-  MOST_BOARD,
+  MOST_SCREEN,
   MOST_LETTERS,
   newCanvasBody,
   partId,
@@ -195,8 +195,8 @@ export {
 } from './canvas.ts';
 export type {
   Arrow,
-  AwakeBoard,
-  BoardOnCanvas,
+  AwakeScreen,
+  ScreenOnCanvas,
   Theme,
   CanvasEdit,
   CopyEdit,

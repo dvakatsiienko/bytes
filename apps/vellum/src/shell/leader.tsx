@@ -1,13 +1,13 @@
 import { useEffect, useRef } from 'react';
 
-import { MOVED_EVENT } from '@/board';
 import type { Rect } from '@/geometry';
 import { leaderTo } from '@/geometry';
+import { MOVED_EVENT } from '@/screen';
 
 /**
  * The hairline from what is open in the panel to its spot: it ends on the ring,
  * wherever a drag or a zoom takes it, and at the window's edge with an arrow when
- * the ring is out of sight. Over a board it is thin and quiet. It is drawn by hand
+ * the ring is out of sight. Over a screen it is thin and quiet. It is drawn by hand
  * in the very move of the view, so it never lags a frame behind it.
  */
 export const Leader = (props: { place: string }) => {
@@ -15,7 +15,7 @@ export const Leader = (props: { place: string }) => {
   useEffect(() => {
     let frame = 0;
     let again: ReturnType<typeof setTimeout> | undefined;
-    // a board far out of sight is no live frame, so its ring is gone: it is where it was on the board
+    // a screen far out of sight is no live frame, so its ring is gone: it is where it was on the screen
     let last: Seen | undefined;
     const draw = () => {
       cancelAnimationFrame(frame);
@@ -24,7 +24,7 @@ export const Leader = (props: { place: string }) => {
       if (!group) return;
       last = seenNow(last);
       clearTimeout(again);
-      // nothing moves when a board has loaded and its spot is gone from it
+      // nothing moves when a screen has loaded and its spot is gone from it
       if (last?.loadsSince) again = setTimeout(draw, AGAIN_MS);
       const line = last && lineTo(last);
       group.toggleAttribute('hidden', !line);
@@ -86,15 +86,15 @@ export const Leader = (props: { place: string }) => {
   );
 };
 
-/** the ring as a part of its board; the one seen last while its board is no live frame */
+/** the ring as a part of its screen; the one seen last while its screen is no live frame */
 const seenNow = (last: Seen | undefined): Seen | undefined => {
   const ring = document.querySelector(
     '[data-ring]:not([data-ring="pointed"], [data-ring="writing"])',
   );
-  const sheet = ring?.closest('[data-board]');
+  const sheet = ring?.closest('[data-screen]');
   if (!(ring && sheet)) {
     if (!last?.sheet.isConnected) return undefined;
-    // on its way back into view the board loads first, and its ring comes after
+    // on its way back into view the screen loads first, and its ring comes after
     const loadsSince = last.sheet.querySelector('iframe')
       ? (last.loadsSince ?? performance.now())
       : undefined;
@@ -103,15 +103,15 @@ const seenNow = (last: Seen | undefined): Seen | undefined => {
       ? undefined
       : { ...last, loadsSince };
   }
-  const board = sheet.getBoundingClientRect();
+  const screen = sheet.getBoundingClientRect();
   const box = ring.getBoundingClientRect();
 
   return {
     part: {
-      h: box.height / board.height,
-      w: box.width / board.width,
-      x: (box.x - board.x) / board.width,
-      y: (box.y - board.y) / board.height,
+      h: box.height / screen.height,
+      w: box.width / screen.width,
+      x: (box.x - screen.x) / screen.width,
+      y: (box.y - screen.y) / screen.height,
     },
     sheet,
   };
@@ -129,20 +129,20 @@ const lineTo = ({ part, sheet }: Seen) => {
     list.bottom - LAMP_PX,
     Math.max(list.top + LAMP_PX, lampY),
   );
-  const board = rectOf(sheet);
+  const screen = rectOf(sheet);
 
   return leaderTo({
-    boards: [ ...document.querySelectorAll('[data-board]') ]
+    screens: [ ...document.querySelectorAll('[data-screen]') ]
       .filter((one) => one !== sheet)
       .map(rectOf),
     gap:    slab.x - GAP_PX,
     others: rectsOf('[data-title], .lens-map, [data-over]'),
-    sheet:  board,
+    sheet:  screen,
     spot:   {
-      h: part.h * board.h + 2 * RING_PX,
-      w: part.w * board.w + 2 * RING_PX,
-      x: board.x + part.x * board.w - RING_PX,
-      y: board.y + part.y * board.h - RING_PX,
+      h: part.h * screen.h + 2 * RING_PX,
+      w: part.w * screen.w + 2 * RING_PX,
+      x: screen.x + part.x * screen.w - RING_PX,
+      y: screen.y + part.y * screen.h - RING_PX,
     },
     start: {
       x: startY === lampY ? from.x + from.width / 2 - LAMP_PX : slab.x,
@@ -167,13 +167,13 @@ const RING_PX = 5;
 /** how far beside the panel the line runs down */
 const GAP_PX = 6;
 
-/** a board that stands this long with no ring has none */
+/** a screen that stands this long with no ring has none */
 const LOADS_MS = 4000;
 const AGAIN_MS = 250;
 
 interface Seen {
   loadsSince?: number | undefined;
-  /** its box as shares of the board's */
+  /** its box as shares of the screen's */
   part:        Rect;
   sheet:       Element;
 }

@@ -2,7 +2,7 @@ box dima: dima
 box thread: a claude thread
 box files: the files
 next
-level stash: the board
+level stash: the screen
   box orbit: orbit
   box phases: phases
   box glide: glide
@@ -18,7 +18,7 @@ level herdr: herdr mods
   box list: the list of threads
   box chat: the chat view
   next
-  box panel: the board's panel
+  box panel: the screen's panel
   box tabs: tabs by project
 dima -> thread: asks
 rules -> thread: read first

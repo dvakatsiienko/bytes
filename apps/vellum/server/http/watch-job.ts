@@ -1,11 +1,11 @@
 import { watch } from 'node:fs';
 import { dirname, resolve, sep } from 'node:path';
 
-import { boardsDirOf, readAsks, repliesDir } from '../store/index.ts';
+import { readAsks, repliesDir, screensDirOf } from '../store/index.ts';
 import { followFolder } from './follow-folder.ts';
 
 /**
- * Says when a job changed on disk: its folder and its boards folder, a burst of
+ * Says when a job changed on disk: its folder and its screens folder, a burst of
  * writes (a rename, a regenerated take) once.
  */
 export const watchJob = (jobDir: string, onChange: () => void) => {
@@ -15,16 +15,16 @@ export const watchJob = (jobDir: string, onChange: () => void) => {
     clearTimeout(timer);
     timer = setTimeout(onChange, 80);
   };
-  // the boards folder comes from asks.json, so a new round can move it: re-read on every asks.json change
-  let boards: { dir: string; stop: () => void } | undefined;
-  const followBoards = async () => {
+  // the screens folder comes from asks.json, so a new round can move it: re-read on every asks.json change
+  let screens: { dir: string; stop: () => void } | undefined;
+  const followScreens = async () => {
     const dir = await readAsks(jobDir)
-      .then((asks) => boardsDirOf(jobDir, asks))
+      .then((asks) => screensDirOf(jobDir, asks))
       .catch(() => undefined);
-    if (isOver || dir === boards?.dir) return;
-    boards?.stop();
+    if (isOver || dir === screens?.dir) return;
+    screens?.stop();
     // it may lie beside the job, never outside the jobs
-    boards =
+    screens =
       dir === undefined || dir === resolve(jobDir)
         ? undefined
         : { dir, stop: followFolder(dirname(jobDir), dir, announce) };
@@ -33,14 +33,14 @@ export const watchJob = (jobDir: string, onChange: () => void) => {
     // the takes live deeper in the same folder; only the job's own files and the log speak here
     if (file?.includes(sep) && !file.startsWith(`${ repliesDir }${ sep }`)) return;
     announce();
-    if (file === 'asks.json') followBoards();
+    if (file === 'asks.json') followScreens();
   });
-  followBoards();
+  followScreens();
 
   return () => {
     isOver = true;
     clearTimeout(timer);
     job.close();
-    boards?.stop();
+    screens?.stop();
   };
 };

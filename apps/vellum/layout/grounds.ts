@@ -3,7 +3,7 @@ import type { CanvasPart } from '../wire/index.ts';
 import type { Rect } from './arrows.ts';
 
 /**
- * The boxes, circles and boards that others stand on, each with how many it stands on itself: a page he drew as a box, with a list and
+ * The boxes, circles and screens that others stand on, each with how many it stands on itself: a page he drew as a box, with a list and
  * a form over it. Such a one is no thing in an arrow's way but the ground it runs on, as a section is.
  */
 export const groundsIn = (

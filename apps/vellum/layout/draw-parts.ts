@@ -101,7 +101,7 @@ export const numbered = (
 
           return {
             id,
-            isShaped: shapes.has(item.board ?? ''),
+            isShaped: shapes.has(item.screen ?? ''),
             ...sizeOf(item),
             titleIn:
               item.kind === 'text' ? (most) => overAll(item, most) : undefined,
@@ -160,7 +160,7 @@ export const numbered = (
 
 /** all of a part but its place and its size */
 export const fieldsOf = (
-  { board, colour, in: section, isLevel, letters, look, text }: Numbered,
+  { screen, colour, in: section, isLevel, letters, look, text }: Numbered,
   description: string | undefined,
 ) => ({
   text,
@@ -169,7 +169,7 @@ export const fieldsOf = (
   ...(colour ? { colour } : {}),
   ...(letters ? { letters } : {}),
   ...(look ? { look } : {}),
-  ...(board === undefined ? {} : { board }),
+  ...(screen === undefined ? {} : { screen }),
   ...(isLevel ? { level: true as const } : {}),
 });
 

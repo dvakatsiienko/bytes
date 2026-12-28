@@ -1,6 +1,6 @@
 /**
  * The comments of one file of lines: what dima and the agents say about an
- * element, both ways. It knows a comment's board and address and nothing of a
+ * element, both ways. It knows a comment's screen and address and nothing of a
  * job; whoever holds the file runs one call at a time.
  */
 export { openToAgents } from './agent-door.ts';

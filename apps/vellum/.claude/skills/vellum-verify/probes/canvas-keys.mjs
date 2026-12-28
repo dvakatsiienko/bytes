@@ -311,11 +311,11 @@ const two = async () => {
       document.activeElement.blur();
       document.querySelector('[data-drawing]').focus();
     });
-    // a board that had his keys gives them back after a second of rest
+    // a screen that had his keys gives them back after a second of rest
     await rest(1200);
   };
   await cell(
-    'a board awake, pointing',
+    'a screen awake, pointing',
     async () => {
       await awake();
       await key('c');
@@ -324,7 +324,7 @@ const two = async () => {
     (is, was) => was.isAwake && was.isPointing && is.isAwake && !is.isPointing,
   );
   await cell(
-    'a board awake, a question open',
+    'a screen awake, a question open',
     async () => {
       await awake();
       await key('j');
@@ -576,7 +576,7 @@ const moves = async () => {
   await until(look, (is) => is.isAwake);
   await rest(600);
 
-  // out, until the board leaves the fold free
+  // out, until the screen leaves the fold free
   const isFoldFree = () =>
     js(() => {
       const fold = document.querySelector('[data-fold]');
@@ -595,7 +595,7 @@ const moves = async () => {
   press(placeOf('[data-fold]'));
   const folded = await settled();
   check(
-    'the last open level closed by its fold while a board runs: the board stops, and what he picked stays picked',
+    'the last open level closed by its fold while a screen runs: the screen stops, and what he picked stays picked',
     awake.isAwake &&
       awake.path === '/d1' &&
       !folded.isAwake &&
@@ -728,7 +728,7 @@ const frame = async () => {
 try {
   await serve();
   await call('', {
-    draw: 'box one: one\nbox two: two\nnext\nlevel lev: a level\nbox far: far\nnext\nboard dd own/a.dc.html: board\none -> two: words\n',
+    draw: 'box one: one\nbox two: two\nnext\nlevel lev: a level\nbox far: far\nnext\nscreen dd own/a.dc.html: screen\none -> two: words\n',
     name: 'map',
     repo: 'frame',
   });

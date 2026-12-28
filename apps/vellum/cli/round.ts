@@ -49,11 +49,11 @@ export const round = async (jobDir: string) => {
   } = await post<Partial<Announced>>(jobDir, 'round');
   if (written.length > 0)
     console.error(
-      `vellum: hidden numbers written into ${ written.length > 4 ? `${ written.length } boards` : written.join(', ') }; read a board again before you edit it, and leave every ${ NUMBER } as it is`,
+      `vellum: hidden numbers written into ${ written.length > 4 ? `${ written.length } screens` : written.join(', ') }; read a screen again before you edit it, and leave every ${ NUMBER } as it is`,
     );
 
-  for (const { board, why } of failed)
-    console.error(`vellum: no hidden numbers in ${ board }: ${ why }`);
+  for (const { screen, why } of failed)
+    console.error(`vellum: no hidden numbers in ${ screen }: ${ why }`);
   const asks = isAgain ? 0 : open.length;
   const [ comment ] = comments;
   const ofComments =

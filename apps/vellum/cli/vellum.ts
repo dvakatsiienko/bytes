@@ -34,10 +34,10 @@ const usage = `vellum <verb> <job dir> — the agents' side of vellum
                                    read is kept and named, exit 1
   mark <job> <ask>… seen           the designer read these answers, any number in one call; <ask> is ask-1,
                                    or ask-1@2 as wait prints it: the version you were given
-  mark <job> <ask>… applied <v>    they landed in board version <v> (e.g. v1.20); an ask that cannot be
+  mark <job> <ask>… applied <v>    they landed in screen version <v> (e.g. v1.20); an ask that cannot be
                                    marked is named, the others are marked, exit 1
 
-  comments <job> --as <name>       the comments on the boards, for any agent, by your own name; every open one, each
+  comments <job> --as <name>       the comments on the screens, for any agent, by your own name; every open one, each
                                    time, whole, with its element and whose word it waits for
   comments <job> --as <name> 5 7   these, resolved ones too
                                    «picture: <path>» under his words is a picture he added: open it
@@ -51,7 +51,7 @@ const usage = `vellum <verb> <job dir> — the agents' side of vellum
                                      #7 pick <what you would take>, the next round of one opened with --ask
                                      #8 reopen
                                    the same call again adds nothing; a refused one is named, exit 1
-  comments <job> open --as <name> <board> <element> <words>
+  comments <job> open --as <name> <screen> <element> <words>
                                    a comment of your own; <element> is its data-vellum number, its id or
                                    words on it, and one that fits several lists them. begin with your
                                    question: dima sees the first words, large, before anything else
@@ -68,7 +68,7 @@ ${ canvasUsage }
 const verbs: Record<string, (jobDir: string, args: string[]) => Promise<void>> =
   { clear, comments, mark, replies, round, wait };
 
-// what he pasted or a board holds must not steer the terminal or the session that reads it, whichever line prints it
+// what he pasted or a screen holds must not steer the terminal or the session that reads it, whichever line prints it
 for (const out of [ process.stdout, process.stderr ]) {
   const write = out.write.bind(out) as (
     text: unknown,

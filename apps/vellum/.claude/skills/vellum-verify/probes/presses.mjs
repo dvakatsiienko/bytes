@@ -99,7 +99,7 @@ const say = (by, ...writes) =>
   });
 const comment = (text) => ({
   address: ADDRESS,
-  board:   'Main.dc.html',
+  screen:  'Main.dc.html',
   kind:    'open',
   text,
 });

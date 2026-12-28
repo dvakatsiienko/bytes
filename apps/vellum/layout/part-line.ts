@@ -81,7 +81,7 @@ export const partLine = (
     isLevel(part) && ' level',
     'colour' in part && part.colour && ` ${ part.colour }`,
     'letters' in part && part.letters && ` ${ part.letters } letters`,
-    'board' in part && ` shows ${ quoted(part.board) }`,
+    'screen' in part && ` shows ${ quoted(part.screen) }`,
   ];
   const about = part.description ? `, about ${ quoted(part.description) }` : '';
 

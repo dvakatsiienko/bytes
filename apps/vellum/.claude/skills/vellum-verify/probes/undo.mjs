@@ -45,7 +45,7 @@ ab('open', `${ page }/ask/1`);
 ab('wait', 'aside');
 await rest(1500);
 
-// the list of keys goes with a press elsewhere, on a board too
+// the list of keys goes with a press elsewhere, on a screen too
 const isListed = () => js(() => document.querySelector('[data-keys]') !== null);
 const pressAt = ([ x, y ]) => {
   ab('mouse', 'move', String(x), String(y));
@@ -85,7 +85,7 @@ check(
   JSON.stringify(whole),
 );
 check(
-  'the list of keys: a press in it leaves it, one on a board or its own button puts it away',
+  'the list of keys: a press in it leaves it, one on a screen or its own button puts it away',
   lists.every(([ opened, inside, after ]) => opened && inside && !after),
   JSON.stringify(lists),
 );
@@ -126,7 +126,7 @@ key('1');
 key('Enter');
 await rest(500);
 check(
-  '`p` gives the boards the whole window, and no key answers behind it',
+  '`p` gives the screens the whole window, and no key answers behind it',
   isFolded() && wide === 1440 && (await pick(0)) === undefined,
   wide,
   await pick(0),
@@ -148,7 +148,7 @@ check(
     (await path()) === 'ask/1' &&
     js(() => !document.querySelector('[data-leader]').hasAttribute('hidden')),
 );
-// he looks somewhere else on the boards, and puts the panel away there
+// he looks somewhere else on the screens, and puts the panel away there
 const viewNow = () =>
   js(
     () => document.querySelector('.react-transform-component').style.transform,
@@ -214,7 +214,7 @@ check(
 
 // his own, by hand, then taken back and wanted again
 key('c');
-press(spotOf('[data-board=admin-1728]'));
+press(spotOf('[data-screen=admin-1728]'));
 await until(
   () => js(() => document.activeElement.tagName),
   (tag) => tag === 'TEXTAREA',
@@ -272,7 +272,7 @@ check(
   back,
 );
 
-// the panel away, its open comment pressed on the board
+// the panel away, its open comment pressed on the screen
 move(`/comment/${ mine?.number }`);
 await rest(800);
 key('p');

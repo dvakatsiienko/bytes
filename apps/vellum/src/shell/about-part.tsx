@@ -16,7 +16,7 @@ export const AboutPart = (props: AboutPartProps) => {
       <div className = 'flex items-start gap-2'>
         <h2 className = 'min-w-0 flex-1 text-base font-semibold tracking-[-0.01em] wrap-anywhere'>
           { part.text.split('\n', 1)[ 0 ] ||
-            ('board' in part ? String(part.board) : '') }
+            ('screen' in part ? String(part.screen) : '') }
         </h2>
         <a
           aria-label = 'let go of this part'

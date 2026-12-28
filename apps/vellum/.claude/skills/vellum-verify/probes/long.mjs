@@ -13,7 +13,7 @@ const { check, rest, tally, write, startWait } = drive(port, job, session);
 const path = join(job, 'asks.json');
 const asks = JSON.parse(readFileSync(path, 'utf8'));
 const [ first ] = asks.asks;
-const main = join(job, asks.boards, first.board);
+const main = join(job, asks.screens, first.screen);
 const names = Array.from({ length: 40 }, (_, index) => `ask-${ index + 101 }`);
 asks.asks = names.map((id) => ({
   ...first,
@@ -120,11 +120,11 @@ check(
 await write('comments', {
   by:     'dima',
   writes: Array.from({ length: 30 }, (_, index) => ({
-    board: first.board,
-    id:    randomUUID(),
-    kind:  'open at pin',
-    pin:   names[ index ],
-    text:  `${ 'over here too '.repeat(index * 6) }end of comment ${ index }`,
+    screen: first.screen,
+    id:     randomUUID(),
+    kind:   'open at pin',
+    pin:    names[ index ],
+    text:   `${ 'over here too '.repeat(index * 6) }end of comment ${ index }`,
   })),
 });
 await write('send', { key: randomUUID() });

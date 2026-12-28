@@ -29,7 +29,7 @@ const {
 const asksPath = join(job, 'asks.json');
 const asks = JSON.parse(readFileSync(asksPath, 'utf8'));
 const IDS = [ 10, 11, 12, 13, 14, 15 ];
-const board = join(job, asks.boards, asks.asks[ 0 ].board);
+const screen = join(job, asks.screens, asks.asks[ 0 ].screen);
 
 for (const id of IDS)
   asks.asks.push({
@@ -40,8 +40,8 @@ for (const id of IDS)
   });
 writeFileSync(asksPath, JSON.stringify(asks));
 writeFileSync(
-  board,
-  readFileSync(board, 'utf8').replace(
+  screen,
+  readFileSync(screen, 'utf8').replace(
     '</x-dc>',
     `${ IDS.map((id) => `<p id="ask-${ id }">x</p>`).join('') }</x-dc>`,
   ),

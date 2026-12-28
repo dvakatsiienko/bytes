@@ -317,7 +317,7 @@ interface Given {
   onPut:    (held: Held) => void;
   open:     ReadonlySet<string>;
   setHand:  (hand: Hand | undefined) => void;
-  /** how large the pages of its boards of designs are */
+  /** how large the pages of its screens of designs are */
   shapes:   Shapes;
   /** a place in the window, on the canvas */
   toCanvas: (at: Point) => Point | undefined;

@@ -22,7 +22,7 @@ const {
 } = room;
 const [ ALT, SHIFT, COMMAND ] = [ 1, 8, 4 ];
 const ids = {
-  'a board':   Object.keys(made).find((one) => one.startsWith('d')),
+  'a screen':  Object.keys(made).find((one) => one.startsWith('d')),
   'a box':     id('where you are now'),
   'a circle':  id('it goes well'),
   'a section': id('the shop'),
@@ -126,7 +126,7 @@ try {
         const grown = [ 0, 1 ].map((axis) => then.size[ axis ] - before.size[ axis ]);
         const far = [ 0, 1 ].map((axis) => then.at[ axis ] - before.at[ axis ]);
         const isShaped =
-          name === 'a board' || (name === 'a text' && /[ew]/u.test(side));
+          name === 'a screen' || (name === 'a text' && /[ew]/u.test(side));
         const asked = by.map((px) => Math.abs(px) / now.zoom);
         const good = {
           drawn: near(
@@ -168,7 +168,7 @@ try {
       [ 'a box', 'its words need this room' ],
       [ 'a circle', 'its words need this room' ],
       [ 'a text', 'its words need this room' ],
-      [ 'a board', 'its words need this room' ],
+      [ 'a screen', 'its words need this room' ],
       [ 'a section', 'what stands in it needs this room' ],
     ]) {
       const one = ids[ name ];
@@ -246,8 +246,8 @@ try {
     {
       const { part: one } = await edit({
         does: 'add',
-        kind: 'board',
-        part: { at: [ 1400, 0 ], board: 'own/tall.dc.html', text: 'tall' },
+        kind: 'screen',
+        part: { at: [ 1400, 0 ], screen: 'own/tall.dc.html', text: 'tall' },
       });
       await open(`/${ one }`);
       const sizes = [ (await filed())[ one ].size ];
@@ -259,7 +259,7 @@ try {
       }
       const high = sizes.map((size) => size[ 1 ]);
       check(
-        'by keys a tall design’s board gets lower with each press, and higher again',
+        'by keys a tall design’s screen gets lower with each press, and higher again',
         high[ 1 ] < high[ 0 ] && high[ 2 ] < high[ 1 ] && high[ 3 ] > high[ 2 ],
         sizes,
       );

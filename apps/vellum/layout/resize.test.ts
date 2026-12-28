@@ -15,7 +15,7 @@ const DRAWN: Canvas = new Map<string, CanvasPart>([
   [ 't1', { at: [ 1200, 400 ], size: [ 200, 60 ], text: WORDS }],
   [
     'd1',
-    { at: [ 400, 800 ], board: 'own/a.html', size: [ 320, 240 ], text: 'a page' },
+    { at: [ 400, 800 ], screen: 'own/a.html', size: [ 320, 240 ], text: 'a page' },
   ],
   [ 's1', { at: [ 1000, 800 ], size: [ 400, 300 ], text: 'the shop' }],
   [ 'b2', { at: [ 60, 80 ], in: 's1', size: [ 120, 52 ], text: 'a list' }],
@@ -269,32 +269,32 @@ it.each([
   [
     'd1',
     's',
-    { at: [ 0, 0 ], board: 'own/a.html', size: [ 320, 240 ], text: LONG },
+    { at: [ 0, 0 ], screen: 'own/a.html', size: [ 320, 240 ], text: LONG },
   ],
   [
     'd1',
     'n',
-    { at: [ 0, 0 ], board: 'own/a.html', size: [ 320, 240 ], text: LONG },
+    { at: [ 0, 0 ], screen: 'own/a.html', size: [ 320, 240 ], text: LONG },
   ],
   [
     'd1',
     'e',
-    { at: [ 0, 0 ], board: 'own/a.html', size: [ 320, 240 ], text: LONG },
+    { at: [ 0, 0 ], screen: 'own/a.html', size: [ 320, 240 ], text: LONG },
   ],
   [
     'd1',
     'se',
-    { at: [ 0, 0 ], board: 'own/a.html', size: [ 320, 240 ], text: LONG },
+    { at: [ 0, 0 ], screen: 'own/a.html', size: [ 320, 240 ], text: LONG },
   ],
   [
     'd1',
     's',
-    { at: [ 0, 0 ], board: 'own/a.html', size: [ 240, 212 ], text: LONG },
+    { at: [ 0, 0 ], screen: 'own/a.html', size: [ 240, 212 ], text: LONG },
   ],
   [
     'd1',
     'n',
-    { at: [ 0, 0 ], board: 'own/a.html', size: [ 160, 160 ], text: LONG },
+    { at: [ 0, 0 ], screen: 'own/a.html', size: [ 160, 160 ], text: LONG },
   ],
   [ 'c1', 'e', { at: [ 0, 0 ], size: [ 164, 72 ], text: `${ LONG } for` }],
   [ 'c1', 'w', { at: [ 0, 0 ], size: [ 212, 100 ], text: `${ LONG } for` }],

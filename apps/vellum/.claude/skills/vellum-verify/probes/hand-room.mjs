@@ -220,7 +220,7 @@ export const openHandRoom = async ({ draw: drawn = DRAW, parts } = {}) => {
 export const DRAW = `box you: where you are now
 circle ok: it goes well
 text note: some words to be selected
-board page own/a.dc.html
+screen page own/a.dc.html
 next
 section shop: the shop
   box list: the list

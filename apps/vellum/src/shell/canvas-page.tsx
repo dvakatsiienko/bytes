@@ -94,7 +94,7 @@ const Desk = (props: DeskProps) => {
   const home = useMemo(
     (): CommentHome => ({
       asks:           [],
-      boards:         [],
+      screens:        [],
       brokenComments: view?.brokenComments ?? [],
       comments:       view?.comments ?? [],
       name:           canvasHome(props.name),

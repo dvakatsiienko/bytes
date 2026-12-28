@@ -1,5 +1,5 @@
-// comments.mjs talk|boards <port> <job> <pid> <session> — comments both ways, by real presses and the real command, one
-// `✅` or `🐞` line a check. talk: twenty comments, the batch, the handover, words taken back. boards: forty on one board,
+// comments.mjs talk|screens <port> <job> <pid> <session> — comments both ways, by real presses and the real command, one
+// `✅` or `🐞` line a check. talk: twenty comments, the batch, the handover, words taken back. screens: forty on one screen,
 // an element that goes and comes back, a server that is down: it stops <pid> and starts one, whose pid it prints.
 import { randomUUID } from 'node:crypto';
 import { readFileSync, writeFileSync } from 'node:fs';
@@ -7,12 +7,12 @@ import { basename, join } from 'node:path';
 
 import { app, drive, fromKit } from './drive.mjs';
 
-const { job, part, pid, port, session } = fromKit('talk', 'boards');
+const { job, part, pid, port, session } = fromKit('talk', 'screens');
 const {
   ab,
   button,
   check,
-  inBoard,
+  inScreen,
   js,
   key,
   move,
@@ -75,15 +75,15 @@ const find = async (number) =>
 ab('set', 'viewport', '1440', '900');
 
 const talk = async () => {
-  // line 7: 20 comments by hand, on 20 elements of four boards
-  const BOARDS = [ 'Main', 'admin-900', 'stats-cut', 'admin-settings' ];
+  // line 7: 20 comments by hand, on 20 elements of four screens
+  const SCREENS = [ 'Main', 'admin-900', 'stats-cut', 'admin-settings' ];
   const placed = [];
   const cursors = [];
 
-  for (const board of BOARDS) {
-    await go(`/board/${ board }`, 'iframe');
+  for (const screen of SCREENS) {
+    await go(`/screen/${ screen }`, 'iframe');
     key('c');
-    const frame = `[data-board="${ board }"] iframe`;
+    const frame = `[data-screen="${ screen }"] iframe`;
     const {
       at,
       scale,
@@ -98,7 +98,7 @@ const talk = async () => {
         window: [ innerWidth, innerHeight ],
       };
     }, frame);
-    const spots = inBoard(frame, () =>
+    const spots = inScreen(frame, () =>
       [ ...document.querySelectorAll('button,h1,h2,h3,p,span,a,div') ].flatMap(
         (element) => {
           const { height, width, x, y } = element.getBoundingClientRect();
@@ -127,7 +127,7 @@ const talk = async () => {
           ),
         spots.slice(Math.floor((one * spots.length) / 5)),
       );
-      const words = `${ board } ${ one }`;
+      const words = `${ screen } ${ one }`;
       ab('mouse', 'move', ...spot.map(String));
       await rest(120);
       cursors.push(
@@ -149,7 +149,7 @@ const talk = async () => {
       type(words);
       // Enter saves one, the click on the next element saves the other
       if (one % 2 === 0) ab('press', 'Enter');
-      placed.push({ board, ring, words });
+      placed.push({ screen, ring, words });
     }
     js(() => document.activeElement.blur());
     await rest(400);
@@ -159,11 +159,11 @@ const talk = async () => {
     comments.find((one) => one.words[ 0 ].text === words)?.number;
   const lost = [];
 
-  for (const board of BOARDS) {
-    await go(`/board/${ board }`, '[data-bubble]');
+  for (const screen of SCREENS) {
+    await go(`/screen/${ screen }`, '[data-bubble]');
     const drawn = bubbles();
 
-    for (const one of placed.filter((each) => each.board === board)) {
+    for (const one of placed.filter((each) => each.screen === screen)) {
       const at = drawn[ numberOf(one.words) ]?.at;
       const away = at && Math.hypot(at[ 0 ] - one.ring[ 0 ], at[ 1 ] - one.ring[ 1 ]);
       if (!(away < 45)) lost.push([ one.words, away, one.ring, at ]);
@@ -171,13 +171,13 @@ const talk = async () => {
   }
   const listed = vellum([ 'comments', job, '--as', 'clio' ]);
   check(
-    '7 twenty comments by hand on four boards: after a reload each bubble sits on the element that was framed',
+    '7 twenty comments by hand on four screens: after a reload each bubble sits on the element that was framed',
     comments.length === 20 && lost.length === 0,
     comments.length,
     lost,
   );
   check(
-    'over a board the comment cursor is ours',
+    'over a screen the comment cursor is ours',
     cursors.length === 20 && cursors.every((one) => one.includes('svg')),
     cursors,
   );
@@ -421,11 +421,11 @@ const talk = async () => {
     kept.words,
   );
 
-  const { address, board } = comments[ 0 ];
+  const { address, screen } = comments[ 0 ];
   const add = async (text) => {
     const [{ comment }] = await post('comments', {
       by:     'dima',
-      writes: [{ address, board, id: randomUUID(), kind: 'open', text }],
+      writes: [{ address, screen, id: randomUUID(), kind: 'open', text }],
     });
 
     return comment;
@@ -505,10 +505,10 @@ const talk = async () => {
   );
 };
 
-const onBoards = async () => {
-  // line 10f and 9: forty on one board, three on one element, one click each
+const onScreens = async () => {
+  // line 10f and 9: forty on one screen, three on one element, one click each
   const file = 'admin-900.dc.html';
-  const path = join(job, 'boards', file);
+  const path = join(job, 'screens', file);
   const html = readFileSync(path, 'utf8');
   const { addressOf, partsIn } = await import(join(app, 'wire/index.ts')).then(
     async (wire) => ({
@@ -535,14 +535,14 @@ const onBoards = async () => {
       by:     'dima',
       writes: picks.map((part, index) => ({
         address: addressOf(part),
-        board:   file,
+        screen:  file,
         id:      randomUUID(),
         kind:    'open',
         text:    `forty ${ index }`,
       })),
     })
   ).map(({ comment }) => comment);
-  await go('/board/admin-900', '[data-bubble]');
+  await go('/screen/admin-900', '[data-bubble]');
   // off the place a link frames, so a click that moves the view shows
   ab('mouse', 'move', '500', '400');
   ab('mouse', 'wheel', '60');
@@ -554,7 +554,7 @@ const onBoards = async () => {
     );
   const still = viewAt();
   const drawn = Object.entries(bubbles()).filter(
-    // the board runs past the window's lower edge, and a mark stands over the top of its element
+    // the screen runs past the window's lower edge, and a mark stands over the top of its element
     ([ number, { at }]) =>
       numbers.includes(Number(number)) && at[ 1 ] > 0 && at[ 1 ] < 885,
   );
@@ -576,7 +576,7 @@ const onBoards = async () => {
   await rest(600);
   const pressed = [ atEdge, viewAt() ];
   check(
-    `10f forty on one board: ${ drawn.length } bubbles in view, three on one element, each free of the others and open by one click with the view unmoved; the rest open from the list`,
+    `10f forty on one screen: ${ drawn.length } bubbles in view, three on one element, each free of the others and open by one click with the view unmoved; the rest open from the list`,
     drawn.length > 20 &&
       drawn.every(([ , { isFree }]) => isFree) &&
       missed.length === 0 &&
@@ -621,7 +621,7 @@ const onBoards = async () => {
   writeFileSync(path, html);
   const back = await until(standing, ({ bubble, moved }) => bubble && !moved);
   check(
-    '9 its element gone from the board, a comment reads «moved» and sits on no other; the element back, it is back on it',
+    '9 its element gone from the screen, a comment reads «moved» and sits on no other; the element back, it is back on it',
     gone.moved && !gone.bubble && !gone.ring && back.bubble && !back.moved,
     gone,
     back,
@@ -709,6 +709,6 @@ const onBoards = async () => {
   console.log(`the server runs again, pid=${ again }`);
 };
 
-await (part === 'talk' ? talk() : onBoards());
+await (part === 'talk' ? talk() : onScreens());
 ab('close');
 tally(`comments, ${ part }`);

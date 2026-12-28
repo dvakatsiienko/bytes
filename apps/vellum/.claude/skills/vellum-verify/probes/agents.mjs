@@ -260,11 +260,11 @@ const words = 'a long word of his '.repeat(200);
 await post(`${ jobAt }/comments`, {
   by:     'clio',
   writes: Array.from({ length: 30 }, () => ({
-    board: 'Main.dc.html',
-    id:    randomUUID(),
-    kind:  'open at pin',
-    pin:   'ask-1',
-    text:  words,
+    screen: 'Main.dc.html',
+    id:     randomUUID(),
+    kind:   'open at pin',
+    pin:    'ask-1',
+    text:   words,
   })),
 });
 const numbers = Array.from({ length: 30 }, (_, index) => String(index + 1));

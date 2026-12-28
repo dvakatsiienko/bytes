@@ -2,19 +2,12 @@ import { readdir, stat } from 'node:fs/promises';
 import { basename, join } from 'node:path';
 
 import type { Answer, AskView, JobView } from '../../wire/index.ts';
-import { boardNameOf, SENDS_TOLD } from '../../wire/index.ts';
+import { screenNameOf, SENDS_TOLD } from '../../wire/index.ts';
 import { inJobs } from '../inside.ts';
 import { changesOf } from '../numbers/index.ts';
 import { askStateOf, movedOf, threadsOfAsks } from './ask-state.ts';
 import { readAsks } from './asks-file.ts';
 import type { Ask } from './asks-file.ts';
-import {
-  boardsDirOf,
-  pinsOf,
-  readBoard,
-  readCanvas,
-  revisionOf,
-} from './boards.ts';
 import { inTurn } from './in-turn.ts';
 import { commentViews } from './job-comments.ts';
 import { readJobLog } from './job-log.ts';
@@ -29,6 +22,13 @@ import {
   waitingThreads,
 } from './log.ts';
 import type { Log, Thread } from './log.ts';
+import {
+  pinsOf,
+  readCanvas,
+  readScreen,
+  revisionOf,
+  screensDirOf,
+} from './screens.ts';
 
 /** the job with no write half done in it: an answer and the handover it makes are two */
 export const readJobAfterWrites = async (jobDir: string) => {
@@ -40,15 +40,15 @@ export const readJobAfterWrites = async (jobDir: string) => {
 /** the whole job as the page shows it; throws a readable error on a shape a person must fix */
 export const readJob = async (
   jobDir: string,
-): Promise<Omit<JobView, 'boardFiles'>> => {
+): Promise<Omit<JobView, 'screenFiles'>> => {
   const asks = await readAsks(jobDir);
   const log = await readJobLog(jobDir);
-  const boardsDir = boardsDirOf(jobDir, asks);
-  const canvas = await readCanvas(jobDir, boardsDir);
+  const screensDir = screensDirOf(jobDir, asks);
+  const canvas = await readCanvas(jobDir, screensDir);
 
   const read = await Promise.all(
     Object.entries(canvas.boards).map(async ([ file, box ]) => {
-      const html = await readBoard(jobDir, join(boardsDir, file)).catch(
+      const html = await readScreen(jobDir, join(screensDir, file)).catch(
         (error: NodeJS.ErrnoException) => {
           if (error.code === 'ENOENT') return undefined;
           throw error;
@@ -61,7 +61,7 @@ export const readJob = async (
             ...box,
             file,
             html,
-            name:  boardNameOf(file),
+            name:  screenNameOf(file),
             pins:  pinsOf(html),
             rev:   revisionOf(html),
             title: box.title ?? file,
@@ -69,12 +69,12 @@ export const readJob = async (
     }),
   );
   // one that has no file is left out, and what is about it says so
-  const boards = read.filter((board) => board !== undefined);
+  const screens = read.filter((screen) => screen !== undefined);
 
   const moved = movedOf(
     asks,
     log,
-    new Map(boards.map((board) => [ board.file, board.pins ])),
+    new Map(screens.map((screen) => [ screen.file, screen.pins ])),
   );
   const askViews = asks.asks.map((ask): AskView => {
     const thread = threadOf(log, ask, asks.round);
@@ -98,26 +98,26 @@ export const readJob = async (
   const changes = await changesOf(
     jobDir,
     asks.round,
-    new Map(boards.map(({ file, html }) => [ file, html ])),
+    new Map(screens.map(({ file, html }) => [ file, html ])),
   );
   const { broken, comments, unsent } = await commentViews(
     jobDir,
-    new Map(boards.map(({ file, html }) => [ file, html ])),
+    new Map(screens.map(({ file, html }) => [ file, html ])),
   );
 
   return {
-    asks:   askViews,
-    boards: boards.map(({ html: _html, pins: _pins, ...board }) => ({
-      ...board,
-      change: changes.get(board.file),
+    asks:    askViews,
+    screens: screens.map(({ html: _html, pins: _pins, ...screen }) => ({
+      ...screen,
+      change: changes.get(screen.file),
     })),
     brokenComments: broken,
     brokenReplies:  log.broken,
     comments,
     movedAt:        await lastChangeOf(jobDir, [
       join(jobDir, 'asks.json'),
-      join(boardsDir, 'canvas.json'),
-      ...boards.map(({ file }) => join(boardsDir, file)),
+      join(screensDir, 'canvas.json'),
+      ...screens.map(({ file }) => join(screensDir, file)),
       ...(await readdir(join(jobDir, repliesDir)).catch(() => [])).map((file) =>
         join(jobDir, repliesDir, file),
       ),

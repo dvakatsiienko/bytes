@@ -1,15 +1,15 @@
 import { expect, it } from 'vitest';
 
 import { readMarkup } from './markup.ts';
-import { numberBoard } from './number-board.ts';
+import { numberScreen } from './number-screen.ts';
 
 const page = (block: string) =>
   `<body><header><b>Dima</b></header><section><h2>Work here</h2>${ block }</section></body>`;
 /** what each element of the block is once it was written anew: the text of the one that has its number now */
 const after = (was: string, is: string, isWhole = false) => {
-  const before = numberBoard(page(was));
+  const before = numberScreen(page(was));
   const [ head = '' ] = before.split('</h2>');
-  const text = numberBoard(
+  const text = numberScreen(
     isWhole ? page(is) : `${ head }</h2>${ is }</section></body>`,
     before,
   );
@@ -22,7 +22,7 @@ const after = (was: string, is: string, isWhole = false) => {
     .map(({ number, part }) => [ part.text, now.get(number?.value) ]);
 };
 
-it('gives an element with other words its number back in its old place, from the outside in, in a block and in a whole board', () => {
+it('gives an element with other words its number back in its old place, from the outside in, in a block and in a whole screen', () => {
   for (const isWhole of [ false, true ])
     expect(
       after(

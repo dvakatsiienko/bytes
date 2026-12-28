@@ -1,5 +1,5 @@
-// pins.mjs all <port> <job> <pid> <session> — an ask whose pin, question or board goes away under him, one `✅` or `🐞`
-// line a check, by real presses and the real command. It adds asks to the job and drops one of its boards.
+// pins.mjs all <port> <job> <pid> <session> — an ask whose pin, question or screen goes away under him, one `✅` or `🐞`
+// line a check, by real presses and the real command. It adds asks to the job and drops one of its screens.
 import {
   existsSync,
   readFileSync,
@@ -33,7 +33,7 @@ const {
 
 const asksPath = join(job, 'asks.json');
 const readAsks = () => JSON.parse(readFileSync(asksPath, 'utf8'));
-const boards = join(job, readAsks().boards);
+const screens = join(job, readAsks().screens);
 const edit = (path, change) =>
   writeFileSync(path, change(readFileSync(path, 'utf8')));
 const editAsks = (change) => {
@@ -73,8 +73,8 @@ await until(
   () => round().some(({ ready }) => ready),
   (isTicked) => isTicked,
 );
-const main = join(boards, readAsks().asks[ 0 ].board);
-const second = join(boards, readAsks().asks[ 1 ].board);
+const main = join(screens, readAsks().asks[ 0 ].screen);
+const second = join(screens, readAsks().asks[ 1 ].screen);
 edit(second, (html) => html.replace('id="ask-2"', 'id="was-2"'));
 await rest(3500);
 check(
@@ -142,8 +142,8 @@ editAsks(({ asks }) => {
   asks.find(({ id }) => id === 'ask-7').question = 'which colour?';
 });
 await until(words, (text) => text.includes('the question is gone'));
-const offered = button('make it a comment on its board') !== null;
-await pressButton('make it a comment on its board');
+const offered = button('make it a comment on its screen') !== null;
+await pressButton('make it a comment on its screen');
 const { comments } = await until(view, (job) => job.comments.length === 1);
 check(
   'a note whose question changed goes as a comment on the same element with one press, its question with it',
@@ -168,7 +168,7 @@ writeFileSync(asksPath, whole.replace('how tall?', 'how wide?'));
 await until(words, (text) => text.includes('not done:'));
 const refused = words();
 const useless = [ button('press it again'), button('save the words alone') ];
-await pressButton('make it a comment on its board');
+await pressButton('make it a comment on its screen');
 const two = await until(view, (job) => job.comments.length === 2);
 check(
   'a press on a half-written asks.json waits; refused since the question changed, it offers only what can work, and its words land as a comment',
@@ -246,7 +246,7 @@ await until(kept, (many) => many === 0);
 const thrown = kept();
 await pressButton('undo');
 const put = await until(kept, (many) => many === 1);
-await pressButton('make it a comment on its board');
+await pressButton('make it a comment on its screen');
 const three = await until(view, (job) =>
   job.comments.some((one) => one.words[ 0 ].text.includes('one more step')),
 );
@@ -269,39 +269,39 @@ editAsks((file) => {
   file.round = 1;
 });
 
-// its board leaves the canvas, then a board loses its file
-const canvas = join(boards, 'canvas.json');
+// its screen leaves the canvas, then a screen loses its file
+const canvas = join(screens, 'canvas.json');
 const third = readAsks().asks[ 2 ];
 edit(canvas, (text) => {
   const json = JSON.parse(text);
-  delete json.boards[ third.board ];
+  delete json.boards[ third.screen ];
 
   return JSON.stringify(json);
 });
 await at(`/ask/${ third.id.slice(4) }`);
-await until(words, (text) => text.includes('its board is gone'));
+await until(words, (text) => text.includes('its screen is gone'));
 const gone = words();
 await at('/ask/1');
 await rest(500);
 const ring = js(() => document.querySelector('[data-ring]')?.dataset.ring);
 check(
-  'a board taken off the canvas: its ask says so, the page and the other asks stand',
-  gone.includes('its board is gone') &&
-    gone.includes('the designer took its board away') &&
+  'a screen taken off the canvas: its ask says so, the page and the other asks stand',
+  gone.includes('its screen is gone') &&
+    gone.includes('the designer took its screen away') &&
     ring === 'ask-1' &&
     !js(() => document.body.innerText).includes('showing the last good'),
   gone.slice(0, 600),
   ring,
 );
 const other = Object.keys(JSON.parse(readFileSync(canvas, 'utf8')).boards).find(
-  (file) => !readAsks().asks.some(({ board }) => board === file),
+  (file) => !readAsks().asks.some(({ screen }) => screen === file),
 );
-rmSync(join(boards, other));
+rmSync(join(screens, other));
 await rest(700);
 const left = await view();
 check(
-  'a board with no file is left out, and the rest reads on',
-  left.boards.length > 0 && !left.boards.some(({ file }) => file === other),
+  'a screen with no file is left out, and the rest reads on',
+  left.screens.length > 0 && !left.screens.some(({ file }) => file === other),
   left.error,
 );
 

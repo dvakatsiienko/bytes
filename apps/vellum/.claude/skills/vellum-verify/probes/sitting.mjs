@@ -81,16 +81,16 @@ await until(
 );
 if (from) cpSync(from, job, { force: true, recursive: true });
 
-// a round of three questions, each with a pin of its own on the board most of the job is about
+// a round of three questions, each with a pin of its own on the screen most of the job is about
 const ASKS = [ 'ask-901', 'ask-902', 'ask-903' ];
 const asksFile = join(job, 'asks.json');
 const given = JSON.parse(readFileSync(asksFile, 'utf8'));
-const { board } = given.asks.at(-1).round ? given.asks.at(-1) : given.asks[ 0 ];
-const boardFile = join(job, given.boards, board);
+const { screen } = given.asks.at(-1).round ? given.asks.at(-1) : given.asks[ 0 ];
+const screenFile = join(job, given.screens, screen);
 let pins = 0;
 writeFileSync(
-  boardFile,
-  readFileSync(boardFile, 'utf8').replaceAll(
+  screenFile,
+  readFileSync(screenFile, 'utf8').replaceAll(
     /<(?:div|h1|h2|p|section|span)(?=[ >])(?![^>]*\sid=)/gu,
     (tag) => {
       const pin = ASKS[ pins ];
@@ -109,7 +109,7 @@ writeFileSync(
       asks: [
         ...given.asks.filter(({ round }) => round !== undefined),
         ...ASKS.map((id) => ({
-          board,
+          screen,
           id,
           kind:      'pick',
           options:   [ 'yes', 'no' ],
@@ -146,7 +146,7 @@ const opened = async (text, asks) => {
     : { kind: 'open at pin', pin: ASKS[ 0 ] };
   const [{ comment }] = await say(
     'designer',
-    [{ ...one, board, id: randomUUID(), text }],
+    [{ ...one, screen, id: randomUUID(), text }],
     at,
   );
   address ??= (await view()).comments.find(
@@ -471,14 +471,14 @@ const parts = {
     );
 
     // a comment of his own, half typed when the page goes
-    await go(`/board/${ board.replace('.dc.html', '') }`, '[data-board]');
+    await go(`/screen/${ screen.replace('.dc.html', '') }`, '[data-screen]');
     key('c');
     await rest(1200);
     press(
       js(
         (name) => {
           const box = document
-            .querySelector(`[data-board="${ name }"] iframe`)
+            .querySelector(`[data-screen="${ name }"] iframe`)
             .getBoundingClientRect();
           const wide = document
             .querySelector('aside')
@@ -489,7 +489,7 @@ const parts = {
             (Math.max(box.y, 60) + Math.min(box.bottom, 860)) / 2,
           ];
         },
-        board.replace('.dc.html', ''),
+        screen.replace('.dc.html', ''),
       ),
     );
     await until(

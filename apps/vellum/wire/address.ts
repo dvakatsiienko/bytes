@@ -2,8 +2,8 @@ import { aroundPart, partsIn, rootOf } from './parts.ts';
 import type { Part } from './parts.ts';
 
 /**
- * Where a comment sits: an element of a board, kept by its hidden number and by
- * what a person would call it, so it is found again in the board's next version.
+ * Where a comment sits: an element of a screen, kept by its hidden number and by
+ * what a person would call it, so it is found again in the screen's next version.
  */
 export const addressOf = (element: Part): Address => {
   const sharing = element.number
@@ -21,7 +21,7 @@ export const addressOf = (element: Part): Address => {
 };
 
 /**
- * The element an address means in a later version of its board, or why nobody
+ * The element an address means in a later version of its screen, or why nobody
  * can tell. Its number says which tag; rows drawn from one tag share it, and
  * the signs tell those apart. A number on a tag that has nothing left of the old
  * element is another thing. With no number at all, the signs look everywhere.
@@ -32,7 +32,7 @@ export const resolve = (body: Part, address: Address): Found => {
   if (!(number && isNumbered)) return findBySigns(body, address);
   const sharing = withNumber(body, number);
   const [ only ] = sharing;
-  if (!only) return { moved: 'it is gone from the board' };
+  if (!only) return { moved: 'it is gone from the screen' };
   if (sharing.length > 1 || address.shared > 1)
     return findBySigns(body, address, sharing);
 

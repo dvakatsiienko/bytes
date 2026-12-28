@@ -26,8 +26,8 @@ const offset = () => {
 /** an explicit PORT wins, as in every bytes app */
 export const portOf = () => Number(process.env.PORT ?? 5181 + offset());
 
-/** the last round's boards; a server on copied jobs keeps them beside those, never in the real place */
-export const boardCopiesDir = () => {
+/** the last round's screens; a server on copied jobs keeps them beside those, never in the real place */
+export const screenCopiesDir = () => {
   const dir = process.env.VELLUM_JOBS
     ? join(resolve(process.env.VELLUM_JOBS), '.vellum')
     : join(homedir(), '.local/state/vellum');

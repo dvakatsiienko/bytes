@@ -1,6 +1,6 @@
 /**
- * The path is the place: `/speak/ask/2` opens an ask, `/speak/board/Main`
- * frames a board, `/speak/comments` lists the comments and `/speak/comment/5` opens one, anything else is the overview.
+ * The path is the place: `/speak/ask/2` opens an ask, `/speak/screen/Main`
+ * frames a screen, `/speak/comments` lists the comments and `/speak/comment/5` opens one, anything else is the overview.
  * `/canvas` lists the canvases, `/canvas/map` is one and `/canvas/map/b4` a part of it, so no job can be named canvas; its comments have
  * the same two places as a job's, `/canvas/map/comments` and `/canvas/map/comment/5`. The page and
  * the command both write these links.
@@ -22,8 +22,8 @@ export const parseRoute = (path: string): Route => {
   if (kind === 'comment' && ONLY_DIGITS.test(rest))
     return { comment: Number(rest), job, kind: 'comment' };
   if (kind === 'comments') return { job, kind: 'comments' };
-  if (kind === 'board' && rest)
-    return { board: textOf(rest), job, kind: 'board' };
+  if (kind === 'screen' && rest)
+    return { screen: textOf(rest), job, kind: 'screen' };
 
   return { job, kind: 'overview' };
 };
@@ -42,11 +42,11 @@ export const jobPath = (job: string) => `/${ encodeURIComponent(job) }`;
 export const askPath = (job: string, askId: string) =>
   `${ jobPath(job) }/ask/${ askId.replace(ASK_PREFIX, '') }`;
 
-/** what a board is called in a link: its file, less what every board's file ends on */
-export const boardNameOf = (file: string) => file.replace(/\.dc\.html$/u, '');
+/** what a screen is called in a link: its file, less what every screen's file ends on */
+export const screenNameOf = (file: string) => file.replace(/\.dc\.html$/u, '');
 
-export const boardPath = (job: string, board: string) =>
-  `${ jobPath(job) }/board/${ encodeURIComponent(board) }`;
+export const screenPath = (job: string, screen: string) =>
+  `${ jobPath(job) }/screen/${ encodeURIComponent(screen) }`;
 
 /**
  * Where comments are said: a job by its name, a canvas as `canvas/<name>`, which
@@ -84,7 +84,7 @@ export type Route =
 
 export type JobRoute =
   | { kind: 'ask'; ask: string; job: string }
-  | { kind: 'board'; board: string; job: string }
+  | { kind: 'screen'; screen: string; job: string }
   | { kind: 'comment'; comment: number; job: string }
   | { kind: 'comments'; job: string }
   | { kind: 'overview'; job: string };
@@ -104,11 +104,11 @@ export const homeApi = (home: string, call: string) => {
 export const addedPicture = (home: string, name: string) =>
   homeApi(home, `pictures/${ name }`);
 
-/** where a job's board files are served: the boards ask for their assets beside them. The seal is the server's: no other site can make this address up */
-export const boardFiles = (job: string, seal: string) =>
-  `/boards/${ encodeURIComponent(job) }/${ seal }/`;
+/** where a job's screen files are served: the screens ask for their assets beside them. The seal is the server's: no other site can make this address up */
+export const screenFiles = (job: string, seal: string) =>
+  `/screens/${ encodeURIComponent(job) }/${ seal }/`;
 
-/** a file of a board that is awake on a canvas, under the key of that wake */
+/** a file of a screen that is awake on a canvas, under the key of that wake */
 export const awakePath = (key: string, file: string) =>
   `/awake/${ key }/${ encodeURIComponent(file) }`;
 

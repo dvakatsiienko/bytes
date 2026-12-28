@@ -2,11 +2,16 @@ import { readFile } from 'node:fs/promises';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { dirname, join } from 'node:path';
 
-import { boardFiles, IN_BOARD } from '../../wire/index.ts';
+import { IN_SCREEN, screenFiles } from '../../wire/index.ts';
 import { lockOf, tabLockOf, withScript } from '../awake/index.ts';
 import type { openSeals } from '../awake/index.ts';
 import { isInside, realOf } from '../inside.ts';
-import { askAgain, boardsDirOf, InputError, readAsks } from '../store/index.ts';
+import {
+  askAgain,
+  InputError,
+  readAsks,
+  screensDirOf,
+} from '../store/index.ts';
 import {
   isAskedFromElsewhere,
   isTabHost,
@@ -17,11 +22,11 @@ import type { OpenJob } from './jobs.ts';
 import { send, sendFile } from './respond.ts';
 
 /**
- * A file of a job's boards folder, `/boards/<job>/<seal>/<file>`. In a frame of
- * vellum's a board has no origin (ADR-0007). In a tab it has one, of another name
- * than vellum's. A link to a board has no seal, so it is led to the address that has.
+ * A file of a job's screens folder, `/screens/<job>/<seal>/<file>`. In a frame of
+ * vellum's a screen has no origin (ADR-0007). In a tab it has one, of another name
+ * than vellum's. A link to a screen has no seal, so it is led to the address that has.
  */
-export const sendBoard = async (
+export const sendScreen = async (
   { dist, runtime, sealOf }: Served,
   job: OpenJob,
   name: string,
@@ -31,7 +36,7 @@ export const sendBoard = async (
 ) => {
   const { host = '', 'sec-fetch-dest': dest } = req.headers;
   const seal = sealOf(name);
-  const files = boardFiles(name, seal);
+  const files = screenFiles(name, seal);
   const isSealed = path[ 0 ] === seal;
   const isTab = isTabHost(host);
   if (!isSealed && (isTab || isAskedFromElsewhere(req)))
@@ -55,7 +60,7 @@ export const sendBoard = async (
     ? { ...shut, 'access-control-allow-origin': toAll }
     : shut;
   const asked = (isSealed ? path.slice(1) : path).join('/');
-  // every board loads the canvas runtime as ./support.js
+  // every screen loads the canvas runtime as ./support.js
   if (asked === 'support.js') {
     if (!(await sendFile(res, runtime, 'no-cache', lock)))
       send(res, 404, {
@@ -64,18 +69,18 @@ export const sendBoard = async (
 
     return;
   }
-  const dir = boardsDirOf(job.dir, await readAsks(job.dir));
-  // the job's own folder holds what he said in it, and a board can read all of the folder it lies in
+  const dir = screensDirOf(job.dir, await readAsks(job.dir));
+  // the job's own folder holds what he said in it, and a screen can read all of the folder it lies in
   if (dirname(realOf(dir)) === realOf(dirname(job.dir)))
-    throw new InputError(`${ name } has no folder of its own for its boards`);
+    throw new InputError(`${ name } has no folder of its own for its screens`);
   const isSent = await askAgain(async () => {
-    if (asked === IN_BOARD)
+    if (asked === IN_SCREEN)
       return (
-        (await sendFile(res, join(dist, IN_BOARD), 'no-cache', lock)) ||
+        (await sendFile(res, join(dist, IN_SCREEN), 'no-cache', lock)) ||
         undefined
       );
     const file = pathInside(dir, asked);
-    // a link in it leads to no other folder: a board reads all that is served here
+    // a link in it leads to no other folder: a screen reads all that is served here
     if (!(file && isInside(dir, file))) return undefined;
     if (isTab || !(dest === 'iframe' && file.endsWith('.html')))
       return (await sendFile(res, file, 'no-store', lock)) || undefined;
@@ -91,15 +96,15 @@ export const sendBoard = async (
       'cache-control': 'no-store',
       'content-type':  'text/html; charset=utf-8',
     });
-    res.end(withScript(html, `<script src="${ files }${ IN_BOARD }"></script>`));
+    res.end(withScript(html, `<script src="${ files }${ IN_SCREEN }"></script>`));
 
     return true;
   });
-  if (!isSent) send(res, 404, { error: `no board file ${ asked }` });
+  if (!isSent) send(res, 404, { error: `no screen file ${ asked }` });
 };
 
 interface Served {
-  /** the built page, with our script for the boards beside it */
+  /** the built page, with our script for the screens beside it */
   dist:    string;
   runtime: string;
   sealOf:  ReturnType<typeof openSeals>;

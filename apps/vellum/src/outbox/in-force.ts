@@ -249,7 +249,7 @@ const withAnswerOf = <View extends Laid>(view: View, press: Press): View => {
       ? withAnswer(
           ask,
           press.call === 'reopen' ? 'reopen' : press,
-          view.boards?.some(({ file }) => file === ask.board) ?? true,
+          view.screens?.some(({ file }) => file === ask.screen) ?? true,
         )
       : ask,
   );
@@ -329,7 +329,7 @@ type Presses = Pick<Outbox, 'gone' | 'presses'>;
 /** a job, or a canvas, which has no questions */
 interface Laid {
   asks?:             AskView[];
-  boards?:           JobView[ 'boards' ];
+  screens?:          JobView[ 'screens' ];
   comments:          CommentView[];
   sends?:            readonly string[] | undefined;
   unsent?:           number | string[];

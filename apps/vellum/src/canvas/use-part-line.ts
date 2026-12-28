@@ -267,7 +267,7 @@ export const usePartLine = (given: Given) => {
                     {
                       key,
                       kind:
-                        kind === 'arrow' || kind === 'board' ? 'text' : kind,
+                        kind === 'arrow' || kind === 'screen' ? 'text' : kind,
                       text: text.trimEnd(),
                     },
                     rect,
@@ -388,7 +388,7 @@ const lookOf = (
       : isLevel(part)
         ? 'opened'
         : 'title';
-  if (kind === 'board') return 'box';
+  if (kind === 'screen') return 'box';
   if (isGround(drawn, to.part)) return 'ground';
 
   return (part && 'look' in part && part.look) || kind;
@@ -517,7 +517,7 @@ interface Given {
   highest:   Highest;
   /** nothing else moves for it, beside an open level */
   holdStill: (hold: Hold) => void;
-  /** he has a part in his hand, a tool, the comment pointer or a running board: no line opens by itself */
+  /** he has a part in his hand, a tool, the comment pointer or a running screen: no line opens by itself */
   isBusy:    boolean;
   name:      string;
   newArrow:  ReturnType<typeof useNewArrow>;

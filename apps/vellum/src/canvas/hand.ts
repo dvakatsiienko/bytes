@@ -341,7 +341,7 @@ const sizedIn = (
   };
 };
 
-/** a box, a circle, a text or a board: the top view may be drawn larger than the file has it */
+/** a box, a circle, a text or a screen: the top view may be drawn larger than the file has it */
 const tileAxis = ({ isBefore, long, seen, was }: Sized): Axis => {
   const times = long / was;
 

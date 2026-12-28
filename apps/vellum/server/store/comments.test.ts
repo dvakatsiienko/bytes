@@ -27,21 +27,21 @@ import {
 let job: string;
 let ids = 0;
 
-const board = (body: string) => {
-  writeFileSync(join(job, 'boards/a.dc.html'), body);
+const screen = (body: string) => {
+  writeFileSync(join(job, 'screens/a.dc.html'), body);
 };
 
 beforeEach(() => {
   job = mkdtempSync(join(tmpdir(), 'vellum-comments-'));
-  mkdirSync(join(job, 'boards'));
+  mkdirSync(join(job, 'screens'));
   writeFileSync(
-    join(job, 'boards/canvas.json'),
+    join(job, 'screens/canvas.json'),
     JSON.stringify({ boards: { 'a.dc.html': { h: 1, w: 1, x: 0, y: 0 } } }),
   );
-  board('<main><button data-vellum="n1">Play</button></main>');
+  screen('<main><button data-vellum="n1">Play</button></main>');
   writeFileSync(
     join(job, 'asks.json'),
-    JSON.stringify({ asks: [], boards: 'boards', round: 1 }),
+    JSON.stringify({ asks: [], screens: 'screens', round: 1 }),
   );
 });
 
@@ -75,7 +75,7 @@ const play = {
 
 const opening = (text: string, id = newId()): CommentWrite => ({
   address: play,
-  board:   'a.dc.html',
+  screen:  'a.dc.html',
   id,
   kind:    'open',
   text,
@@ -292,14 +292,14 @@ it('says moved while the element is gone, and finds it once it is back', async (
   await writeJobComments(job, 'dima', [ opening('a') ]);
   const placeNow = async () => (await readJob(job)).comments[ 0 ]?.place.is;
   expect(await placeNow()).toBe('here');
-  board('<main><button data-vellum="n2">Stop</button></main>');
+  screen('<main><button data-vellum="n2">Stop</button></main>');
   expect(await placeNow()).toBe('moved');
-  board('<main><p>new</p><button data-vellum="n1">Play</button></main>');
+  screen('<main><p>new</p><button data-vellum="n1">Play</button></main>');
   expect(await placeNow()).toBe('here');
 });
 
 it('says what its element said then while it says something else, and nothing of one a template draws', async () => {
-  board(
+  screen(
     '<main><p>one two</p><button data-vellum="n1">Play it all</button></main>',
   );
   const about = structuredClone(opening('a'));
@@ -307,7 +307,7 @@ it('says what its element said then while it says something else, and nothing of
   about.address.text = 'Play it all';
   await writeJobComments(job, 'dima', [ about ]);
   const saidNow = async (words: string) => {
-    board(
+    screen(
       `<main><p>one two</p><button data-vellum="n1">${ words }</button></main>`,
     );
     const [ comment ] = (await readJob(job)).comments;
@@ -327,7 +327,7 @@ it('says what its element said then while it says something else, and nothing of
   if (sign.kind !== 'open') throw new Error('it opens none');
   Object.assign(sign.address, { label: 'Delete the row', text: 'x' });
   await writeJobComments(job, 'dima', [ sign ]);
-  board(
+  screen(
     '<main><p>one two</p><button data-vellum="n1" aria-label="Copy the row">x</button></main>',
   );
   expect((await readJob(job)).comments[ 1 ]).toMatchObject({
@@ -335,7 +335,7 @@ it('says what its element said then while it says something else, and nothing of
     saysNow:  'Copy the row',
   });
   // or none any more
-  board('<main><p>one two</p><button data-vellum="n1">x</button></main>');
+  screen('<main><p>one two</p><button data-vellum="n1">x</button></main>');
   expect((await readJob(job)).comments[ 1 ]).toMatchObject({
     saidThen: 'Delete the row',
     saysNow:  '',
@@ -460,25 +460,25 @@ it('gives a wait that wakes on the first line of a handover its comments too', a
   }
 });
 
-it('opens nothing on a board this job has not', async () => {
+it('opens nothing on a screen this job has not', async () => {
   await expect(
     writeJobComments(job, 'dima', [
-      { ...opening('a'), board: '../asks.json' } as CommentWrite,
+      { ...opening('a'), screen: '../asks.json' } as CommentWrite,
     ]),
-  ).rejects.toThrow('no board');
+  ).rejects.toThrow('no screen');
   expect(existsSync(join(job, 'replies/comments.jsonl'))).toBe(false);
 });
 
-it('opens a note as a comment on the element that still has the pin of its ask, else on the whole board', async () => {
-  board(
+it('opens a note as a comment on the element that still has the pin of its ask, else on the whole screen', async () => {
+  screen(
     '<helmet><style>p{}</style></helmet><main><p>see ask-1</p><p id="ask-1">Stop</p></main>',
   );
   const note = (pin: string) => ({
-    board: 'a.dc.html',
-    id:    newId(),
-    kind:  'open at pin' as const,
+    screen: 'a.dc.html',
+    id:     newId(),
+    kind:   'open at pin' as const,
     pin,
-    text:  'thinner',
+    text:   'thinner',
   });
   const ask = { id: 'ask-2', question: 'how thick?', round: 1 };
   const notes = [ note('ask-1'), { ...note('ask-2'), ask }];
@@ -495,9 +495,9 @@ it('opens a note as a comment on the element that still has the pin of its ask, 
     [ expect.stringContaining('see ask-1'), 'here', ask ],
   ]);
 
-  // sent again after a lost reply, with their board gone since
-  writeFileSync(join(job, 'boards/canvas.json'), '{"boards":{}}');
-  unlinkSync(join(job, 'boards/a.dc.html'));
+  // sent again after a lost reply, with their screen gone since
+  writeFileSync(join(job, 'screens/canvas.json'), '{"boards":{}}');
+  unlinkSync(join(job, 'screens/a.dc.html'));
   expect(await writeJobComments(job, 'dima', notes)).toEqual(landed);
 });
 
@@ -514,21 +514,21 @@ it('finishes a handover that was cut short when its press comes again, a send an
   await sendToDesigner(job, 'send-1');
   expect((await readJob(job)).unsentComments).toBe(0);
 
-  board('<p id="ask-1">pinned</p>');
+  screen('<p id="ask-1">pinned</p>');
   writeFileSync(
     join(job, 'asks.json'),
     JSON.stringify({
       asks: [
         {
-          board:    'a.dc.html',
+          screen:   'a.dc.html',
           id:       'ask-1',
           kind:     'pick',
           options:  [ 'x' ],
           question: 'x?',
         },
       ],
-      boards: 'boards',
-      round:  1,
+      screens: 'screens',
+      round:   1,
     }),
   );
   await writeJobComments(job, 'dima', [ opening('two') ]);
@@ -831,7 +831,7 @@ const openLine = (comment: number, author: string, text: string) =>
   line({
     address: play,
     author,
-    board:   'a.dc.html',
+    screen:  'a.dc.html',
     comment,
     kind:    'open',
     text,

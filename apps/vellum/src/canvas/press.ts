@@ -30,7 +30,7 @@ export const ELSEWHERE = '';
 /** what Enter means on each */
 export const KEYS_OF = {
   arrow:   'words',
-  board:   'board',
+  screen:  'screen',
   box:     'words',
   circle:  'words',
   section: 'part',

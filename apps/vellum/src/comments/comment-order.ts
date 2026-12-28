@@ -57,7 +57,7 @@ export const nextNeedsYou = (
 export const needsYou = (comments: readonly CommentView[]) =>
   comments.filter(({ turn }) => turn === 'dima').length;
 
-/** a resolved one he has looked at is off the boards and off the list, unless he opens it or asks for them all */
+/** a resolved one he has looked at is off the screens and off the list, unless he opens it or asks for them all */
 export const shownComments = (
   comments: readonly CommentView[],
   open: number | undefined,

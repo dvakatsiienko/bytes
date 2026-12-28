@@ -3,24 +3,24 @@ import { realpathSync } from 'node:fs';
 import { basename, join, resolve } from 'node:path';
 
 import { within } from '../inside.ts';
-import { boardCopiesDir } from '../place.ts';
+import { screenCopiesDir } from '../place.ts';
 
-/** outside the job, so the designer's folder and its git hold only the boards */
+/** outside the job, so the designer's folder and its git hold only the screens */
 export const copiesOf = (jobDir: string) => {
   const path = realpathSync(jobDir);
   const hash = createHash('sha1').update(path).digest('hex').slice(0, 8);
 
-  return inCopies(join(boardCopiesDir(), `${ basename(path) }-${ hash }`));
+  return inCopies(join(screenCopiesDir(), `${ basename(path) }-${ hash }`));
 };
 
 /** a file among the copies, read and written there alone */
 export const inCopies = (path: string) => {
   const jobs = process.env.VELLUM_JOBS;
   // beside copied jobs they lie in the jobs folder, where a link may stand in their way too
-  if (jobs) within(resolve(jobs), boardCopiesDir(), 'the jobs folder');
+  if (jobs) within(resolve(jobs), screenCopiesDir(), 'the jobs folder');
 
-  return within(boardCopiesDir(), path, 'the kept boards');
+  return within(screenCopiesDir(), path, 'the kept screens');
 };
 
-export const isBoard = (name: string) =>
+export const isScreen = (name: string) =>
   name.endsWith('.dc.html') && !name.startsWith('.');

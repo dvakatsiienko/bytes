@@ -126,12 +126,12 @@ export const lookAfter = (
       return goTo({ scale: from.scale, x: from.x - x, y: from.y - y }, 'place');
     }
     case 'wakes': {
-      const { board } = event;
+      const { screen } = event;
       const before =
         was.shown === 'awake' ? was.before : { shown: was.shown, view: from };
 
-      return goTo(fillView(board.sheet, scene.free), 'awake', {
-        awake: board,
+      return goTo(fillView(screen.sheet, scene.free), 'awake', {
+        awake: screen,
         before,
       });
     }
@@ -228,7 +228,7 @@ const afterEdit = (
   if (last.drawing !== scene.drawing) {
     // another one under the same name: nothing in it is what he looked at
     const { looking: fresh, view } = firstLook(scene, now.isInPlace);
-    // the board he is in stands over whatever is drawn
+    // the screen he is in stands over whatever is drawn
     if (now.awake)
       return {
         looking: {
@@ -523,12 +523,12 @@ const STEPS: Record<Way, readonly [number, number]> = {
   ArrowUp:    [ 0, -PAN_PX ],
 };
 
-/** what the view was last put on: all of the drawing, a board that runs, a part, or a place he found himself */
+/** what the view was last put on: all of the drawing, a screen that runs, a part, or a place he found himself */
 export type Shown = 'all' | 'awake' | 'part' | 'place';
 
 export interface Looking {
-  awake?:    AwakeBoard | undefined;
-  /** his place before he woke a board: he is back there once it is let go */
+  awake?:    AwakeScreen | undefined;
+  /** his place before he woke a screen: he is back there once it is let go */
   before?:   { shown: Exclude<Shown, 'awake'>; view: View } | undefined;
   /** where the view travels to, or stands: what comes on the way counts from there; none once his hand moved it */
   goal?:     View | undefined;
@@ -545,7 +545,7 @@ export interface Looking {
 }
 
 export type ViewEvent =
-  | { board: AwakeBoard; is: 'wakes' }
+  | { screen: AwakeScreen; is: 'wakes' }
   | { is: 'clicks'; shown: Shown }
   | { is: 'closes'; level: string | undefined }
   | { is: 'covers'; isCovered: boolean }
@@ -563,7 +563,7 @@ interface Next {
   moves:   readonly { isGlide: boolean; view: View }[];
 }
 
-interface AwakeBoard {
+interface AwakeScreen {
   id:    string;
   sheet: Rect;
 }

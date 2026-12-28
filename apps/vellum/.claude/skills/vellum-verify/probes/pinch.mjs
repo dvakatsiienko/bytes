@@ -16,7 +16,7 @@ const scaleNow = async () =>
     (
       await send('Runtime.evaluate', {
         expression:
-          "getComputedStyle(document.querySelector('[data-board]').parentElement).getPropertyValue('--zoom')",
+          "getComputedStyle(document.querySelector('[data-screen]').parentElement).getPropertyValue('--zoom')",
         returnByValue: true,
       })
     ).result.value,

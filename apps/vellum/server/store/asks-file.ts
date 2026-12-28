@@ -7,10 +7,10 @@ import { inOurNames } from '../../wire/index.ts';
 import { InputError } from '../errors.ts';
 import { inJobs } from '../inside.ts';
 import { swapIf } from '../write-whole.ts';
-import { boardFile } from './boards.ts';
 import { parseJson, readJson } from './json-file.ts';
 import { threadOf } from './log.ts';
 import type { Log } from './log.ts';
+import { screenFile } from './screens.ts';
 
 /** `asks.json`: the designer writes it, the app only stamps rounds into it */
 
@@ -19,7 +19,7 @@ const askId = z.string().regex(/^ask-\d+$/u, 'an ask id is ask-<n>');
 const askSchema = z.object({
   /** written before the log held it; still read, so an ask applied back then is never «moved» */
   applied:   z.object({ at: z.string(), in: z.string() }).optional(),
-  board:     boardFile,
+  screen:    screenFile,
   id:        askId,
   kind:      z.enum([ 'pick', 'confirm', 'compare', 'open' ]),
   options:   z.array(z.string()).max(9).default([]),
@@ -32,12 +32,12 @@ const askSchema = z.object({
 });
 
 const asksSchema = z.object({
-  asks:   z.array(askSchema),
-  /** the boards folder, relative to the job */
-  boards: z.string(),
+  asks:    z.array(askSchema),
+  /** the screens folder, relative to the job */
+  screens: z.string(),
   /** the round `vellum round` already announced */
-  pushed: z.number().int().optional(),
-  round:  z.number().int().positive(),
+  pushed:  z.number().int().optional(),
+  round:   z.number().int().positive(),
 });
 
 export const readAsks = async (jobDir: string) =>

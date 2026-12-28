@@ -8,7 +8,7 @@ import type { JobView } from './messages.ts';
 import { whereTheyPart } from './one-line.ts';
 import { pictureName } from './pictures.ts';
 
-/** a comment on one element of a board, dima's or an agent's, and what is said under it */
+/** a comment on one element of a screen, dima's or an agent's, and what is said under it */
 
 /** its types alone: old lines are read by it too */
 export const addressBody: z.ZodType<Address> = z.object({
@@ -153,14 +153,14 @@ const commentWrite = z.discriminatedUnion('kind', [
     address: addressBody,
     ask:     askSaidOn.optional(),
     asks:    asks.optional(),
-    board:   z.string(),
+    screen:  z.string(),
     /** which of the drawings that had the canvas's name, from 0; the server says it */
     drawing: z.number().int().optional(),
     id,
     kind:    z.literal('open'),
     near:    nearPart.optional(),
     pictures,
-    /** on a canvas; `address` and `board` say it in words then */
+    /** on a canvas; `address` and `screen` say it in words then */
     spot:    canvasSpot.optional(),
     text:    words,
   }),
@@ -187,14 +187,14 @@ const commentWrite = z.discriminatedUnion('kind', [
   z.object({ comment, id, kind: z.literal('restore') }),
 ]);
 
-/** a note whose question is gone, as a comment: the server finds the element that still carries the ask's pin, or takes the whole board */
+/** a note whose question is gone, as a comment: the server finds the element that still carries the ask's pin, or takes the whole screen */
 const openAtPin = z.object({
-  ask:   askSaidOn.optional(),
-  board: z.string(),
+  ask:    askSaidOn.optional(),
+  screen: z.string(),
   id,
-  kind:  z.literal('open at pin'),
-  pin:   z.string(),
-  text:  words,
+  kind:   z.literal('open at pin'),
+  pin:    z.string(),
+  text:   words,
 });
 
 /** `dima`, or the agent's own name */
@@ -339,7 +339,7 @@ export type CommentFold = Omit<
   | 'address'
   | 'ask'
   | 'asks'
-  | 'board'
+  | 'screen'
   | 'isNew'
   | 'near'
   | 'number'
@@ -364,7 +364,7 @@ export interface CommentView {
     | undefined;
   /** his last word is an answer to this agent */
   asker:      string | undefined;
-  board:      string;
+  screen:     string;
   canRemove:  boolean;
   canReword:  boolean;
   /** the agent that is on it, until then */
@@ -384,7 +384,7 @@ export interface CommentView {
   number:     number;
   /** where his last word is */
   stand:      CommentStand;
-  /** where its element is in the board's file; only the drawn board knows an `unsure` one */
+  /** where its element is in the screen's file; only the drawn screen knows an `unsure` one */
   place:      { is: 'here' | 'unsure' } | { is: 'moved'; why: string };
   /** the agents that were given all that is said on it */
   readBy:     readonly string[];
@@ -403,7 +403,7 @@ export interface CommentView {
   words:      CommentWord[];
 }
 
-/** «it said ‹these› then»; on a board today's words stand nowhere else beside it */
+/** «it said ‹these› then»; on a screen today's words stand nowhere else beside it */
 export const saySaidThen = (
   saidThen: string,
   saysNow: string,

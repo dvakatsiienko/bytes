@@ -56,7 +56,7 @@ try {
       [ 'a box', ids.box, holdOf.low ],
       [ 'a circle', ids.circle, holdOf.low ],
       [ 'a text', ids.text, middle ],
-      [ 'a board', ids.page, holdOf.low ],
+      [ 'a screen', ids.page, holdOf.low ],
       [ 'a closed level', ids.level, middle ],
       [ 'an open section by its title', ids.section, holdOf.title ],
       [ 'an open section by its edge', ids.section, holdOf.edge ],
@@ -663,7 +663,7 @@ try {
       [ ids.box ]:     'a box',
       [ ids.circle ]:  'a circle',
       [ ids.level ]:   'a closed level',
-      [ ids.page ]:    'a board',
+      [ ids.page ]:    'a screen',
       [ ids.section ]: 'an open section',
       [ ids.text ]:    'a text',
     };

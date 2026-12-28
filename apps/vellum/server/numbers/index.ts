@@ -1,5 +1,5 @@
 /**
- * The hidden number each element of a board carries in the board's own file, so
+ * The hidden number each element of a screen carries in the screen's own file, so
  * a comment finds its element again: written when a round is announced, put back
  * when a file lost them all, never shown.
  */

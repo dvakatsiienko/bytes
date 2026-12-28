@@ -9,7 +9,7 @@ import { pressSend, UnsavedPresses, WAKE } from '@/outbox';
 import { FoldButton } from '@/shell/fold';
 import { UndoLines } from '@/undo';
 
-/** what is said on a canvas, beside it: the same list and the same turns as on a job's boards, with no asks and no round */
+/** what is said on a canvas, beside it: the same list and the same turns as on a job's screens, with no asks and no round */
 export const CanvasPanel = (props: CanvasPanelProps) => {
   const { home } = props;
 

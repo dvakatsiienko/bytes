@@ -1,5 +1,5 @@
 // asking.mjs job|canvas <port> <job> <pid> <session> — a comment that asks him: tick, replay, a next round, one `✅` or `🐞` line
-// a check, on a job's boards or on a drawing. It stops <pid> and starts servers of its own, and ends them.
+// a check, on a job's screens or on a drawing. It stops <pid> and starts servers of its own, and ends them.
 import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { basename, join } from 'node:path';
@@ -483,7 +483,7 @@ check(
   withThem.words,
 );
 
-// a key out of a live board is no answer of his
+// a key out of a live screen is no answer of his
 const third = ask('Keep the footer?', '--pick', 'keep it');
 await open(third);
 js(() => {
@@ -498,7 +498,7 @@ js(() => {
 await rest(400);
 const inFrame = js(() => document.activeElement.id);
 check(
-  'a key while a board has the focus answers nothing',
+  'a key while a screen has the focus answers nothing',
   inFrame === 'probe' && (await of(third)).words.length === 1,
   inFrame,
   await of(third),

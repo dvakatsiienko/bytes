@@ -209,9 +209,9 @@ const sayOnPage = async (
   for (const step of steps.slice(mine)) await play(early, step, presses);
   const read = async () => ({
     ...(await readJob(early.dir)),
-    asked:      1,
-    boardFiles: '',
-    name:       'job',
+    asked:       1,
+    screenFiles: '',
+    name:        'job',
   });
   const kept = await read();
   const waiting = jobInForce(kept, { gone: [], presses });
@@ -294,7 +294,7 @@ it.each(ON_A_DRAWING)('on a drawing, %s: %s', (said, should) => {
 const notesOf = ({ asks: [ ask ] }: Job) =>
   ask?.answer?.notes.map(({ isSent, text }) => [ isSent, text ]);
 
-it('leaves a question whose board has no file out of the round and out of a send', async () => {
+it('leaves a question whose screen has no file out of the round and out of a send', async () => {
   const at = newJob();
   await play(at, 'pick');
   await play(at, 'tick');
@@ -316,9 +316,9 @@ it('sends nothing by a pick that brings back what the designer has', async () =>
   await writeAnswer(at.dir, { id: 'ask-2', isReady: true, note: '', pick: 0 });
   const view = {
     ...(await readJob(at.dir)),
-    asked:      1,
-    boardFiles: '',
-    name:       'job',
+    asked:       1,
+    screenFiles: '',
+    name:        'job',
   };
   const presses: Press[] = [];
   await play(at, 'pick', presses);
@@ -342,18 +342,18 @@ const newId = () => {
 const newJob = (): At => {
   const dir = mkdtempSync(join(tmpdir(), 'vellum-states-'));
   const box = { h: 1, w: 1, x: 0, y: 0 };
-  mkdirSync(join(dir, 'boards'));
+  mkdirSync(join(dir, 'screens'));
   writeFileSync(
-    join(dir, 'boards/canvas.json'),
+    join(dir, 'screens/canvas.json'),
     JSON.stringify({ boards: { 'a.dc.html': box, 'b.dc.html': box } }),
   );
   writeFileSync(
-    join(dir, 'boards/a.dc.html'),
+    join(dir, 'screens/a.dc.html'),
     '<main><p id="ask-1">x</p><button data-vellum="n1">Play</button></main>',
   );
-  writeFileSync(join(dir, 'boards/b.dc.html'), '<p id="ask-2">x</p>');
-  const ask = (id: string, board: string) => ({
-    board,
+  writeFileSync(join(dir, 'screens/b.dc.html'), '<p id="ask-2">x</p>');
+  const ask = (id: string, screen: string) => ({
+    screen,
     id,
     kind:     'pick',
     options:  [ 'x', 'y' ],
@@ -362,9 +362,9 @@ const newJob = (): At => {
   writeFileSync(
     join(dir, 'asks.json'),
     JSON.stringify({
-      asks:   [ ask('ask-1', 'a.dc.html'), ask('ask-2', 'b.dc.html') ],
-      boards: 'boards',
-      round:  1,
+      asks:    [ ask('ask-1', 'a.dc.html'), ask('ask-2', 'b.dc.html') ],
+      screens: 'screens',
+      round:   1,
     }),
   );
 
@@ -430,7 +430,7 @@ const play = async (at: At, step: string, waiting?: Press[]) => {
   const [ who = '', ...rest ] = step.split(' ');
   const by = who === 'he' ? 'dima' : who;
   const { saw } = at;
-  const open = { address, board: 'a.dc.html', kind: 'open', text: 'Bigger?' };
+  const open = { address, screen: 'a.dc.html', kind: 'open', text: 'Bigger?' };
   const acts: Record<string, () => unknown> = {
     apply: () =>
       markAsks(dir, { as: 'applied', asks: [ 'ask-1' ], version: 'v2' }),
@@ -439,8 +439,8 @@ const play = async (at: At, step: string, waiting?: Press[]) => {
     back:        () => change('thin'),
     edit:        () => change('thick'),
     'edit more': () => change('thicker'),
-    'no file':   () => unlinkSync(join(dir, 'boards/a.dc.html')),
-    'no pin':    () => writeFileSync(join(dir, 'boards/a.dc.html'), '<p>x</p>'),
+    'no file':   () => unlinkSync(join(dir, 'screens/a.dc.html')),
+    'no pin':    () => writeFileSync(join(dir, 'screens/a.dc.html'), '<p>x</p>'),
     note:        () => {
       at.note = id;
 
@@ -493,7 +493,7 @@ const play = async (at: At, step: string, waiting?: Press[]) => {
     'the rest is answered': () =>
       writeAnswer(dir, { id: 'ask-2', isReady: true, note: '', pick: 0 }),
     'the rest loses its pin': () =>
-      writeFileSync(join(dir, 'boards/b.dc.html'), '<p>x</p>'),
+      writeFileSync(join(dir, 'screens/b.dc.html'), '<p>x</p>'),
     tick:               () => answer({ isReady: true }),
     'tick now':         () => answer({ isReady: true, sendNow: true }),
     ticks:              () => write(by, { kind: 'reply', mark: 'tick', saw, text: 'yes' }),

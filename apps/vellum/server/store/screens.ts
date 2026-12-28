@@ -7,30 +7,30 @@ import { InputError } from '../errors.ts';
 import { inJobs, isInside } from '../inside.ts';
 import { readJson } from './json-file.ts';
 
-/** the boards folder `asks.json` names, and what is read out of a board's text */
+/** the screens folder `asks.json` names, and what is read out of a screen's text */
 
-/** it may lie in another job, and never outside their folder: all in it is served, and its boards get numbers written in */
-export const boardsDirOf = (jobDir: string, asks: { boards: string }) => {
-  const dir = resolve(jobDir, asks.boards);
+/** it may lie in another job, and never outside their folder: all in it is served, and its screens get numbers written in */
+export const screensDirOf = (jobDir: string, asks: { screens: string }) => {
+  const dir = resolve(jobDir, asks.screens);
   if (!isInside(dirname(resolve(jobDir)), dir))
     throw new InputError(
-      `asks.json: boards «${ asks.boards }» leads out of the jobs folder`,
+      `asks.json: screens «${ asks.screens }» leads out of the jobs folder`,
     );
 
   return dir;
 };
 
-/** a board's name, wherever one is written down: with no path in it, it can lead to no other folder */
-export const boardFile = z
+/** a screen's name, wherever one is written down: with no path in it, it can lead to no other folder */
+export const screenFile = z
   .string()
   .refine(
     (file) => !file.includes('/'),
-    'a board lies in the boards folder itself',
+    'a screen lies in the screens folder itself',
   );
 
 const canvasSchema = z.object({
   boards: z.record(
-    boardFile,
+    screenFile,
     z.object({
       h:     z.number(),
       title: z.string().optional(),
@@ -42,14 +42,14 @@ const canvasSchema = z.object({
   title: z.string().optional(),
 });
 
-/** which boards there are and where each stands on the canvas */
-export const readCanvas = async (jobDir: string, boardsDir: string) =>
+/** which screens there are and where each stands on the canvas */
+export const readCanvas = async (jobDir: string, screensDir: string) =>
   canvasSchema.parse(
-    await readJson(inJobs(jobDir, join(boardsDir, 'canvas.json')), undefined),
+    await readJson(inJobs(jobDir, join(screensDir, 'canvas.json')), undefined),
   );
 
-/** a board's text */
-export const readBoard = async (jobDir: string, path: string) =>
+/** a screen's text */
+export const readScreen = async (jobDir: string, path: string) =>
   (await askAgain(() =>
     readFile(inJobs(jobDir, path), 'utf8').catch(
       (error: NodeJS.ErrnoException) => {
@@ -59,7 +59,7 @@ export const readBoard = async (jobDir: string, path: string) =>
     ),
   )) ?? readFile(inJobs(jobDir, path), 'utf8');
 
-/** while its numbers go in a board has no file for an instant: that is no board that is gone, so it is looked for again */
+/** while its numbers go in a screen has no file for an instant: that is no screen that is gone, so it is looked for again */
 export const askAgain = async <T>(look: () => Promise<T | undefined>) => {
   for (let tries = 0; tries < 3; tries += 1) {
     const found = await look();
@@ -72,11 +72,11 @@ export const askAgain = async <T>(look: () => Promise<T | undefined>) => {
   return undefined;
 };
 
-/** the asks a board holds a pin for */
+/** the asks a screen holds a pin for */
 export const pinsOf = (html: string) =>
   [ ...html.matchAll(pinId) ].map((match) => match.groups?.id ?? '');
 
-/** a short content hash: the same board text is the same revision on every machine */
+/** a short content hash: the same screen text is the same revision on every machine */
 export const revisionOf = (html: string) =>
   createHash('sha1').update(html).digest('hex').slice(0, 8);
 

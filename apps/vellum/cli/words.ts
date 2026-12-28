@@ -79,7 +79,7 @@ export const describeHandover = (
     ...answers.map(({ text }) => text),
     ...(count > 0
       ? [
-          `  once a board shows them: bun run vellum mark ${ shellWord(jobDir) } ${ answers
+          `  once a screen shows them: bun run vellum mark ${ shellWord(jobDir) } ${ answers
             .filter(({ ready }) => ready)
             .map(({ name }) => shellWord(name))
             .join(' ') } applied VERSION`,
@@ -127,11 +127,11 @@ const isChangedSince = (log: Log, thread: Thread, { id }: Reply) =>
       log.sentReplies.has(reply.id),
   );
 
-/** the asks with no pin on their board: the answers no handover can take, and the open ones dima cannot answer */
+/** the asks with no pin on their screen: the answers no handover can take, and the open ones dima cannot answer */
 export const describePinless = (
   {
     asks = [],
-    boards = [],
+    screens = [],
     comments = [],
     round = 0,
     stuck = [],
@@ -139,14 +139,14 @@ export const describePinless = (
   withOpen: boolean,
 ) => {
   const place = (ask: AskView) => {
-    const { board, id } = ask;
+    const { screen, id } = ask;
     const said = answeredIn(ask, { comments, round })
       .map((number) => `, he answered in #${ number }`)
       .join('');
 
-    return boards.some(({ file }) => file === board)
-      ? `${ id } (no pin on ${ board }${ said })`
-      : `${ id } (the board ${ board } is gone${ said })`;
+    return screens.some(({ file }) => file === screen)
+      ? `${ id } (no pin on ${ screen }${ said })`
+      : `${ id } (the screen ${ screen } is gone${ said })`;
   };
   const answered = asks.filter(({ id }) => stuck.includes(id));
   const open = withOpen

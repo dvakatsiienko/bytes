@@ -4,7 +4,7 @@
 #   walk <port> <job>           every FTR.md line on that server and job
 #   broken <port> <job> · ticks <port> <job> · parallel <port> <job> [n] · typed <port> <job> <pid>
 #                               on that same server; typed stops it and prints the pid of its own
-#   essentials <port> [/path…] · probe <port> <name> [/path] · loads <port> [/path…] · boards <port>
+#   essentials <port> [/path…] · probe <port> <name> [/path] · loads <port> [/path…] · screens <port>
 #   stop <pid> <job>            ends that server and trashes the copy
 #   agents, asking, bar, comment-pictures, comments, edit, first-pick, full, line, links, locked, long, pins, presses, server,
 #   settled, still, told, two-hands, undo, way, words, sitting [old app] [job]
@@ -43,7 +43,7 @@ claim() {
   exit 2
 }
 case "${1:-}" in
-  '' | walk | essentials | probe | broken | parallel | typed | ticks | loads | boards | stop | red-anchors) ;;
+  '' | walk | essentials | probe | broken | parallel | typed | ticks | loads | screens | stop | red-anchors) ;;
   *) [[ "${2:-}" =~ ^[0-9]+$ ]] || { claim; set -- "$1" "${claimed}" "${@:2}"; } ;;
 esac
 # the command talks to the kit's own server, and starts none
@@ -51,14 +51,14 @@ case "${2:-}" in '' | *[!0-9]*) ;; *) export VELLUM_URL="http://localhost:${2}" 
 # a browser per port, so runs on different ports go side by side
 export AGENT_BROWSER_SESSION="${AGENT_BROWSER_SESSION:-verify-vellum-${2:-}}"
 # a browser per port would pile up
-case "${1:-}" in probe | loads | boards) trap 'agent-browser close >/dev/null 2>&1' EXIT ;; esac
+case "${1:-}" in probe | loads | screens) trap 'agent-browser close >/dev/null 2>&1' EXIT ;; esac
 fails=0
 
 checks=0
 pass() { echo "✅ $1"; checks=$((checks + 1)); }
 fail() { echo "🐞 $1 — $2"; fails=$((fails + 1)); checks=$((checks + 1)); }
 js() { agent-browser eval "$(cat "${kit}/probes/$1.js")" | tr -d '\\' | sed -e 's/^"//' -e 's/"$//'; }
-in_board() { node "${kit}/probes/in-board.mjs" "$1"; }
+in_screen() { node "${kit}/probes/in-screen.mjs" "$1"; }
 key() { agent-browser eval "(() => { window.dispatchEvent(new KeyboardEvent('keydown', { key: '$1' })); return 1; })()" >/dev/null; }
 # an in-page move, the way a link click makes one: pushState, then the popstate the route store hears
 go() { agent-browser eval "(() => { history.pushState(null, '', '$1'); dispatchEvent(new PopStateEvent('popstate')); return 1; })()" >/dev/null; sleep 1; }
@@ -122,15 +122,15 @@ case "${1:-}" in
     [ "$(printf '%s\n' "${first}" | wc -l | tr -d ' ')" = 1 ] && [[ "${first}" == *"2 asks → http://localhost:${port}/speak/ask/1"* ]] && [ "${code}" = 1 ] \
       && pass "one link per round: «${first}», a second call refused" \
       || fail 'one link per round' "first «${first}», second «${second}» (exit ${code})"
-    # the numbers it wrote, against the boards the job was copied from; round 3 below puts lost ones back
-    numbers=$(node "${kit}/probes/numbers.mjs" "${job}/boards" "${app}/fixtures/speak/boards")
+    # the numbers it wrote, against the screens the job was copied from; round 3 below puts lost ones back
+    numbers=$(node "${kit}/probes/numbers.mjs" "${job}/screens" "${app}/fixtures/speak/screens")
 
     # 🧭 a deep link opens an ask at its pin — at the framed zoom, then 0.37 and 2.0
-    ring=$(in_board ring)
+    ring=$(in_screen ring)
     for target in 0.37 2.0; do
       node "${kit}/probes/pinch.mjs" "$(agent-browser get cdp-url)" "${port}" "${target}" >/dev/null
       sleep 0.6
-      ring="${ring} | $(in_board ring)"
+      ring="${ring} | $(in_screen ring)"
     done
     worst=$(printf '%s' "${ring}" | grep -oE 'delta=[0-9.]+' | cut -d= -f2 | sort -n | tail -1)
     scales=$(printf '%s' "${ring}" | grep -oE 'scale=[0-9.]+' | cut -d= -f2 | tr '\n' ' ')
@@ -138,12 +138,12 @@ case "${1:-}" in
       && pass "a deep link opens an ask at its pin: ring within ${worst} px at zoom ${scales}(chrome)" \
       || fail 'a deep link opens an ask at its pin' "${ring}"
 
-    # the ring follows its pin when the board's own layout moves, long after the load
-    before=$(in_board push)
-    ring=$(in_board ring)
+    # the ring follows its pin when the screen's own layout moves, long after the load
+    before=$(in_screen push)
+    ring=$(in_screen ring)
     delta=$(grep -oE 'delta=[0-9.]+' <<< "${ring}" | cut -d= -f2)
     [ "${before}" = 'pushed 60' ] && awk "BEGIN{exit !(${delta:-99} <= 2)}" \
-      && pass "the ring follows its pin: 60 px down in a slow second inside the board, ring within ${delta} px" \
+      && pass "the ring follows its pin: 60 px down in a slow second inside the screen, ring within ${delta} px" \
       || fail 'the ring follows its pin' "${before}, ${ring}"
 
     # 🧭 a moved target says so
@@ -153,7 +153,7 @@ case "${1:-}" in
     anew=$(agent-browser get text aside | grep -o 'marks it anew' | wc -l | tr -d ' ')
     spot=$(agent-browser get text aside | grep -o 'its spot is gone' | wc -l | tr -d ' ')
     [ "${anew}" = 2 ] && [ "${spot}" = 2 ] && [ "${moved}" = 'whole admin-900 no-ring' ] \
-      && pass 'a moved target says so, on its row and open: «the designer marks it anew», the whole board framed, no ring' \
+      && pass 'a moved target says so, on its row and open: «the designer marks it anew», the whole screen framed, no ring' \
       || fail 'a moved target says so' "${anew} and ${spot} times, ${moved}"
 
     # 🧭 picking and ticking — Enter takes the recommendation and ticks it, 2 picks option 2, Enter ticks that
@@ -173,13 +173,13 @@ case "${1:-}" in
     sleep 1
     picks="$(api '[.asks[0,1].answer.pick] | tojson') rev $(jq -r 'select(.kind == "answer").rev | length' "${job}/replies/round-1.jsonl" | sort -u | tr '\n' ' ')"
     [ "${sent}" = 'sent from the ask-2 link' ] && [ "${early}" = '[]' ] && [ "${picks}" = '[0,1] rev 8 ' ] && [ "${open}" = open ] && [ "$(agent-browser get text aside | grep -c 'sent, not read yet')" -ge 2 ] && ! agent-browser get text aside | grep -q 'the designer has it' \
-      && pass 'answering an ask: Enter → option 1, 2 → option 2 and still open until Enter ticks it, each with a board revision; Enter on a link answers nothing' \
+      && pass 'answering an ask: Enter → option 1, 2 → option 2 and still open until Enter ticks it, each with a screen revision; Enter on a link answers nothing' \
       || fail 'answering an ask' "Enter on a link: «${sent}» → ${early}, answers ${picks}, before the tick «${open}»"
 
     # 🧭 an ask's question is text — plain, selectable, outside every link
     question=$(js question)
     [ "${question}" = 'plain, 2 jump links' ] \
-      && pass 'the question is text: plain and selectable; the header and the board line are the 2 jumps' \
+      && pass 'the question is text: plain and selectable; the header and the screen line are the 2 jumps' \
       || fail 'the question is text' "${question}"
 
     # 🧭 notes — words he left in the line are in no file; two notes an older build saved with no tick stand in the line again
@@ -210,7 +210,7 @@ case "${1:-}" in
     (cd "${app}" && node cli/vellum.ts mark "${job}" ask-2 applied v1.20 >/dev/null)
     sleep 1
     href=$(js applied)
-    [ "${covered}" = 0 ] && [[ "${refused}" == *'ask-2 not marked: dima changed it since'* ]] && [ "${seen}" = 1 ] && [ "${href}" = '/speak/board/admin-1728' ] \
+    [ "${covered}" = 0 ] && [[ "${refused}" == *'ask-2 not marked: dima changed it since'* ]] && [ "${seen}" = 1 ] && [ "${href}" = '/speak/screen/admin-1728' ] \
       && pass "an ask's life is visible: a mark is refused over a note not sent; once sent, read, then applied in v1.20 → ${href}" \
       || fail "an ask's life is visible" "first mark «${refused}», read ${seen}, applied link «${href}»"
 
@@ -230,14 +230,14 @@ case "${1:-}" in
       && pass 'the open count: every live ask answered → speak · vellum, no favicon count' \
       || fail 'the open count, all answered' "title «$(title)», favicon «$(js favicon)»"
 
-    # 🧭 only nearby boards are live
-    go '/speak/board/admin-chain-of-one'
+    # 🧭 only nearby screens are live
+    go '/speak/screen/admin-chain-of-one'
     sleep 0.8
     near=$(js frames)
     live=$(printf '%s' "${near}" | cut -d' ' -f1)
     [ "${live}" -ge 1 ] && [ "${live}" -lt 25 ] \
-      && pass "only nearby boards are live: ${near} of 25 when one board is framed" \
-      || fail 'only nearby boards are live' "${near}"
+      && pass "only nearby screens are live: ${near} of 25 when one screen is framed" \
+      || fail 'only nearby screens are live' "${near}"
 
     # 🧭 a click on the minimap goes there — at two zooms, with a still hand and a shaking one; a drag still pans
     map=$(node "${kit}/probes/minimap.mjs" "$(agent-browser get cdp-url)" "${port}")
@@ -248,32 +248,32 @@ case "${1:-}" in
     awk "BEGIN{exit !(${miss:-99} <= 5)}" && [ "${dragged}" = right ] && [ "$(grep -o 'zoom kept' <<< "${map}" | wc -l | tr -d ' ')" = 2 ] \
       && pass "a click on the minimap goes there: ${map}" \
       || fail 'a click on the minimap' "${map}"
-    go '/speak/board/admin-chain-of-one'
+    go '/speak/screen/admin-chain-of-one'
 
-    # 🧭 a board made interactive
-    agent-browser click '[data-board="admin-chain-of-one"] button' >/dev/null
+    # 🧭 a screen made interactive
+    agent-browser click '[data-screen="admin-chain-of-one"] button' >/dev/null
     sleep 0.4
     on=$(js live)
-    in_board esc >/dev/null
+    in_screen esc >/dev/null
     sleep 0.4
     off=$(js live)
     [ "${on}" = 'auto' ] && [ "${off}" = 'none' ] \
-      && pass 'a board made interactive: a click → it takes the pointer; Esc inside it → panning' \
-      || fail 'a board made interactive' "after click «${on}», after Esc «${off}»"
+      && pass 'a screen made interactive: a click → it takes the pointer; Esc inside it → panning' \
+      || fail 'a screen made interactive' "after click «${on}», after Esc «${off}»"
 
-    # 🧭 a board's own links stay inside it — the comp's logo points at «/», vellum itself
-    agent-browser click '[data-board="admin-chain-of-one"] button' >/dev/null
+    # 🧭 a screen's own links stay inside it — the comp's logo points at «/», vellum itself
+    agent-browser click '[data-screen="admin-chain-of-one"] button' >/dev/null
     sleep 0.4
-    clicked=$(in_board link)
-    in_board esc >/dev/null
-    [[ "${clicked}" == clicked*', every frame on its board, kept' ]] \
-      && pass "a board's own links stay inside it: ${clicked}" \
-      || fail "a board's own links stay inside it" "${clicked}"
+    clicked=$(in_screen link)
+    in_screen esc >/dev/null
+    [[ "${clicked}" == clicked*', every frame on its screen, kept' ]] \
+      && pass "a screen's own links stay inside it: ${clicked}" \
+      || fail "a screen's own links stay inside it" "${clicked}"
 
-    # 🧭 a deep link opens an ask at its pin — moving between asks and boards never reloads the page
+    # 🧭 a deep link opens an ask at its pin — moving between asks and screens never reloads the page
     [ "$(js kept)" = kept ] \
-      && pass 'moving between asks and boards: one page marker held across every move of the walk' \
-      || fail 'moving between asks and boards' 'the page reloaded'
+      && pass 'moving between asks and screens: one page marker held across every move of the walk' \
+      || fail 'moving between asks and screens' 'the page reloaded'
 
     # 🧭 a deep link opens an ask at its pin — a path naming a job that is not there says so, over the list of jobs
     agent-browser open "${url}/nope/ask/1" >/dev/null
@@ -285,18 +285,18 @@ case "${1:-}" in
       && pass 'a job that is not there: /nope/ask/1 says so over the list of jobs, and a click opens /speak' \
       || fail 'a job that is not there' "${other}, then $(agent-browser get url)"
 
-    # 🧭 a board reached by Tab comes into view — admin · 900 sits half under the panel at 1280
+    # 🧭 a screen reached by Tab comes into view — admin · 900 sits half under the panel at 1280
     agent-browser set viewport 1280 800 >/dev/null
     agent-browser open "${url}/speak/ask/2" >/dev/null
     agent-browser wait '[data-ring="ask-2"]' >/dev/null
     sleep 1
-    tabs=$(node "${kit}/probes/tab.mjs" "$(agent-browser get cdp-url)" "${port}" '[data-board="admin-900"] button')
+    tabs=$(node "${kit}/probes/tab.mjs" "$(agent-browser get cdp-url)" "${port}" '[data-screen="admin-900"] button')
     sleep 0.6
     seen=$(js onscreen)
     agent-browser set viewport 1440 900 >/dev/null
     [ "${seen}" = 'whole admin-900' ] \
-      && pass "a board reached by Tab comes into view: admin · 900 whole in the window after ${tabs} Tabs at 1280" \
-      || fail 'a board reached by Tab comes into view' "after ${tabs} Tabs: ${seen}"
+      && pass "a screen reached by Tab comes into view: admin · 900 whole in the window after ${tabs} Tabs at 1280" \
+      || fail 'a screen reached by Tab comes into view' "after ${tabs} Tabs: ${seen}"
 
     # 🧭 the designer wakes once per round — nothing on one answer, one block when the last open ask is answered
     # the handovers made while no wait ran come first, each once
@@ -391,20 +391,20 @@ case "${1:-}" in
 
     # 🧭 finished rounds are cleared — rounds 1 to 3; round 2's handover is one no wait printed
     round() {
-      jq --argjson n "$1" '.round = $n | .asks += [{board: "Main.dc.html", id: "ask-1\($n)", kind: "pick", options: ["yes", "no"], question: "kit round \($n)?"}]' "${job}/asks.json" > "${job}/asks.next" && mv "${job}/asks.next" "${job}/asks.json"
-      sed -i '' "s/ id=\"ask-1\"/&><i id=\"ask-1$1\"><\/i/" "${job}/boards/Main.dc.html"
+      jq --argjson n "$1" '.round = $n | .asks += [{screen: "Main.dc.html", id: "ask-1\($n)", kind: "pick", options: ["yes", "no"], question: "kit round \($n)?"}]' "${job}/asks.json" > "${job}/asks.next" && mv "${job}/asks.next" "${job}/asks.json"
+      sed -i '' "s/ id=\"ask-1\"/&><i id=\"ask-1$1\"><\/i/" "${job}/screens/Main.dc.html"
       (cd "${app}" && node cli/vellum.ts round "${job}" >/dev/null)
     }
     round 2
     kill "${waiter}" 2>/dev/null
     post answer '{"id":"ask-12","isReady":true,"pick":0,"note":"said in round two"}'
-    cp "${job}/boards/admin-900.dc.html" "${job}/numbered"
-    node "${kit}/probes/numbers.mjs" "${job}/boards" strip admin-900.dc.html
-    lost=$(grep -c data-vellum "${job}/boards/admin-900.dc.html")
+    cp "${job}/screens/admin-900.dc.html" "${job}/numbered"
+    node "${kit}/probes/numbers.mjs" "${job}/screens" strip admin-900.dc.html
+    lost=$(grep -c data-vellum "${job}/screens/admin-900.dc.html")
     round 3
-    back=$(cmp "${job}/numbered" "${job}/boards/admin-900.dc.html" 2>&1 && echo same)
-    [[ "${numbers}" == *' boards, '* ]] && [ "${lost} ${back}" = '0 same' ] \
-      && pass "hidden numbers: ${numbers}, each once in its file and nothing else changed; a board that lost them all has the same ones after the next round" \
+    back=$(cmp "${job}/numbered" "${job}/screens/admin-900.dc.html" 2>&1 && echo same)
+    [[ "${numbers}" == *' screens, '* ]] && [ "${lost} ${back}" = '0 same' ] \
+      && pass "hidden numbers: ${numbers}, each once in its file and nothing else changed; a screen that lost them all has the same ones after the next round" \
       || fail 'hidden numbers' "${numbers}; after the loss ${lost} left, then «${back}»"
     post answer '{"id":"ask-13","isReady":true,"pick":1,"note":"said in round three"}'
     now=$(cd "${app}" && node cli/vellum.ts replies "${job}" | grep -c '^ask-')
@@ -621,10 +621,10 @@ case "${1:-}" in
     log=$(mktemp)
     # three asks more, pinned in Main: a long question, one with no options, a plain pick
     jq '.asks += [
-      {board: "Main.dc.html", id: "ask-4", kind: "pick", options: ["yes", "no"], question: (([range(60)] | map("word\(.)") | join(" ")) + " LASTWORD")},
-      {board: "Main.dc.html", id: "ask-5", kind: "open", question: "what else?"},
-      {board: "Main.dc.html", id: "ask-6", kind: "pick", options: ["left", "right"], recommend: 1, question: "which side?"}]' "${job}/asks.json" > "${job}/asks.next" && mv "${job}/asks.next" "${job}/asks.json"
-    sed -i '' 's/ id="ask-1"/&><i id="ask-4"><\/i><i id="ask-5"><\/i><i id="ask-6"><\/i/' "${job}/boards/Main.dc.html"
+      {screen: "Main.dc.html", id: "ask-4", kind: "pick", options: ["yes", "no"], question: (([range(60)] | map("word\(.)") | join(" ")) + " LASTWORD")},
+      {screen: "Main.dc.html", id: "ask-5", kind: "open", question: "what else?"},
+      {screen: "Main.dc.html", id: "ask-6", kind: "pick", options: ["left", "right"], recommend: 1, question: "which side?"}]' "${job}/asks.json" > "${job}/asks.next" && mv "${job}/asks.next" "${job}/asks.json"
+    sed -i '' 's/ id="ask-1"/&><i id="ask-4"><\/i><i id="ask-5"><\/i><i id="ask-6"><\/i/' "${job}/screens/Main.dc.html"
     said() { api ".asks[] | select(.id == \"ask-$1\") | [.state, .answer.picked, .answer.youDecide] | tojson"; }
     sends() { jq -s '[.[] | select(.kind == "sent")] | length' "${job}/replies/round-1.jsonl"; }
     bar() { agent-browser get text 'aside output' | tr '\n' ' '; }
@@ -732,7 +732,7 @@ case "${1:-}" in
       "$0" stop "${again:-${pid}}" "${job}" >/dev/null
       return "${code}"
     }
-    case "${probe}" in asking) parts=(job canvas) ;; comments) parts=(talk boards) ;; comment-pictures) parts=(line lost late) ;; presses) parts=(gone hung) ;; way) parts=(asks comments) ;; locked) parts=(tells takes leaves rings) ;; sitting) parts=(sitting); [ -z "${3:-}" ] || parts+=(build) ;; two-hands) parts=(tick tabs lines others later) ;; told) parts=(heard away hands tabs back) ;; edit) parts=(given late) ;; full) parts=(room old) ;; *) parts=(all) ;; esac
+    case "${probe}" in asking) parts=(job canvas) ;; comments) parts=(talk screens) ;; comment-pictures) parts=(line lost late) ;; presses) parts=(gone hung) ;; way) parts=(asks comments) ;; locked) parts=(tells takes leaves rings) ;; sitting) parts=(sitting); [ -z "${3:-}" ] || parts+=(build) ;; two-hands) parts=(tick tabs lines others later) ;; told) parts=(heard away hands tabs back) ;; edit) parts=(given late) ;; full) parts=(room old) ;; *) parts=(all) ;; esac
     runs=()
     for index in "${!parts[@]}"; do part "${parts[${index}]}" $((port + index)) & runs+=($!); done
     for run in "${runs[@]}"; do wait "${run}" || fails=1; done
@@ -743,7 +743,7 @@ case "${1:-}" in
     port=${2:?port}
     page
     timeout 170 node "${kit}/probes/canvas-kills.mjs" 10 & runs=($!)
-    # `boards` takes the port above its own too, so it is the last
+    # `screens` takes the port above its own too, so it is the last
     side_by_side 17 <<'PARTS'
 cli
 page look
@@ -760,7 +760,7 @@ keys two
 keys moves
 keys frame
 edits
-boards
+screens
 PARTS
     all_ended
     # it times each picture, and fourteen browsers beside it are not what he has
@@ -844,12 +844,12 @@ PARTS
   loads)
     port=${2:?port}
     shift 2
-    # the first path opens cold, the rest are in-page moves: a board must survive both
+    # the first path opens cold, the rest are in-page moves: a screen must survive both
     [ $# -gt 0 ] || set -- /speak /speak/ask/1
     visited="$*"
     agent-browser set viewport 1440 900 >/dev/null
     # the page holds still — the loads and the mounted frames read the same twice, 1 s apart, 15 s at most —
-    # before each move and before the count: boards mount in waves, and a reload comes after the first render
+    # before each move and before the count: screens mount in waves, and a reload comes after the first render
     steady() {
       local before="" now
       for _ in $(seq 1 15); do
@@ -867,13 +867,13 @@ PARTS
       go "${path}"
       steady
     done
-    [[ "${counts}" == *' boards' && "${counts}" != '0 boards' ]] \
+    [[ "${counts}" == *' screens' && "${counts}" != '0 screens' ]] \
       && pass "iframe loads: ${counts} over ${visited}, each loaded once" \
       || fail 'iframe loads' "${counts}"
     exit $((fails > 0))
     ;;
 
-  boards)
+  screens)
     port=${2:?port}
     agent-browser set viewport 1440 900 >/dev/null
     agent-browser open "http://localhost:${port}/$(api .name)" >/dev/null
@@ -882,9 +882,9 @@ PARTS
       go "${path}"
       framed=$(js framed)
       [[ "${framed}" == "whole ${name} "* ]] && pass "${path}" || fail "${path}" "${framed}"
-    done < <(api '.name as $job | .boards[] | "/\($job)/board/\(.name | @uri) \(.name)"')
-    [ "${checks}" -gt 0 ] || fail 'the variant path list' "the job on :${port} lists no boards"
-    echo "boards: $((checks - fails)) ✅ · ${fails} 🐞"
+    done < <(api '.name as $job | .screens[] | "/\($job)/screen/\(.name | @uri) \(.name)"')
+    [ "${checks}" -gt 0 ] || fail 'the variant path list' "the job on :${port} lists no screens"
+    echo "screens: $((checks - fails)) ✅ · ${fails} 🐞"
     exit $((fails > 0))
     ;;
 

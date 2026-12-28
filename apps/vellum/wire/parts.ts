@@ -1,12 +1,12 @@
 /**
- * A board as a plain tree of its elements, so the rule that finds an element
+ * A screen as a plain tree of its elements, so the rule that finds an element
  * again needs no browser and can't differ between the readers that ask it.
  */
 export interface Part {
   /** the attributes that name an element: `aria-label`, `alt`, `title`, `id` and the like */
   attrs:    Readonly<Record<string, string>>;
   children: Part[];
-  /** the hidden number, in the board's own markup */
+  /** the hidden number, in the screen's own markup */
   number?:  string | undefined;
   /** null for the body */
   parent:   Part | null;

@@ -29,7 +29,7 @@ export default defineConfig({
       '/api/health':   toServer,
       '/api/jobs':     toServer,
       '/awake':        toServer,
-      '/boards':       toServer,
+      '/screens':      toServer,
     },
     strictPort: true,
     watch:      { ignored: [ '**/fixtures/**', '**/.runtime/**', '**/dist/**' ] },

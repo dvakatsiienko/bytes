@@ -23,9 +23,8 @@ import {
 } from '../../wire/index.ts';
 import { isEndInside, setFor } from '@/canvas/arrow-ends.ts';
 import type { HeldEnd } from '@/canvas/arrow-ends.ts';
-import { AwakeSheet, BoardBar, sheetOf, useAwake } from '@/canvas/awake';
-import { idsInView, pictureUrl, shapesOf, useInView } from '@/canvas/boards.ts';
-import { editDrawing, useBoards } from '@/canvas/client.ts';
+import { AwakeSheet, ScreenBar, sheetOf, useAwake } from '@/canvas/awake';
+import { editDrawing, useScreens } from '@/canvas/client.ts';
 import type { NewShape } from '@/canvas/draw.ts';
 import type { DrawingProps } from '@/canvas/drawing-props.ts';
 import { DrawnArrow, EndInHand } from '@/canvas/drawn-arrow';
@@ -70,6 +69,12 @@ import {
   STOPS,
   titleOf,
 } from '@/canvas/says.ts';
+import {
+  idsInView,
+  pictureUrl,
+  shapesOf,
+  useInView,
+} from '@/canvas/screens.ts';
 import { cursorOf, SizeHandles } from '@/canvas/size-handles';
 import { TypedPart } from '@/canvas/typed-part';
 import { useByTab } from '@/canvas/use-by-tab.ts';
@@ -156,11 +161,11 @@ export const Drawing = (props: DrawingProps) => {
   const lit = picked === undefined ? undefined : seen.drawnAs(picked);
   const isAway = (spot: CanvasSpot) =>
     closedOver(file, seen, open, spot) !== undefined;
-  const boardRects = useMemo(
-    () => new Map([ ...rects ].filter(([ id ]) => kindOf(id) === 'board')),
+  const screenRects = useMemo(
+    () => new Map([ ...rects ].filter(([ id ]) => kindOf(id) === 'screen')),
     [ rects ],
   );
-  const boards = useBoards(name, boardRects.size > 0);
+  const screens = useScreens(name, screenRects.size > 0);
   const isKept = usePartsKept();
   const theme = useTheme();
   const { awake, letGo, wake, why } = useAwake(name);
@@ -307,40 +312,40 @@ export const Drawing = (props: DrawingProps) => {
   };
   const closeLevel = (id: string) => closeLevels([ id ], id);
   const closeAll = () => {
-    // the whole is what he asked for, and no board stands over that
-    if (awake) letBoardGo();
+    // the whole is what he asked for, and no screen stands over that
+    if (awake) letScreenGo();
     tell({ is: 'fits' }, closeLevels([ ...open ]));
     // its button rests now, and a key pressed next is for the drawing
     deskRef.current?.focus({ preventScroll: true });
   };
-  const wakeBoard = (id: string) => {
-    const board = boards?.[ id ];
+  const wakeScreen = (id: string) => {
+    const screen = screens?.[ id ];
     const rect = rects.get(id);
-    if (!board || !('file' in board) || !rect || awake?.id === id) return;
-    const sheet = sheetOf(rect, board);
-    const image = pictureUrl(name, id, board, theme);
-    void wake({ ...board, id, image, sheet }).then((isDone) => {
-      if (!isDone) letBoardGoRef.current();
+    if (!screen || !('file' in screen) || !rect || awake?.id === id) return;
+    const sheet = sheetOf(rect, screen);
+    const image = pictureUrl(name, id, screen, theme);
+    void wake({ ...screen, id, image, sheet }).then((isDone) => {
+      if (!isDone) letScreenGoRef.current();
     });
-    tell({ board: { id, sheet }, is: 'wakes' });
+    tell({ screen: { id, sheet }, is: 'wakes' });
   };
-  const letBoardGo = (levels: ReadonlySet<string> = open) => {
+  const letScreenGo = (levels: ReadonlySet<string> = open) => {
     letGo();
     tell({ is: 'leaves' }, levels);
   };
   // a wake can fail after the drawing changed, and the view is to know the one that is there then
-  const letBoardGoRef = useRef(letBoardGo);
+  const letScreenGoRef = useRef(letScreenGo);
   const keepNow = useEffectEvent(() => {
     const view = viewNow();
     if (lookingRef.current && view) keepPlace(name, lookingRef.current, view);
   });
   useLayoutEffect(() => {
-    letBoardGoRef.current = letBoardGo;
+    letScreenGoRef.current = letScreenGo;
   });
-  // the browser may bring this very page back, and then no board runs and the view knows it
+  // the browser may bring this very page back, and then no screen runs and the view knows it
   useEffect(() => {
     const handleLeave = () => {
-      letBoardGoRef.current();
+      letScreenGoRef.current();
       keepNow();
     };
     window.addEventListener('pagehide', handleLeave);
@@ -349,12 +354,12 @@ export const Drawing = (props: DrawingProps) => {
   }, []);
   const zoom = (isIn: boolean) => tell({ is: 'zooms', isIn });
 
-  useInView(name, boardRects, theme, () => ({
+  useInView(name, screenRects, theme, () => ({
     size: sizeNow(),
     view: viewNow(),
   }));
 
-  // a board he is in stays, whatever becomes of the drawing
+  // a screen he is in stays, whatever becomes of the drawing
   const isEmpty = rects.size === 0 && !awake;
   const start = useEffectEvent(() => {
     const scene = sceneWith(open);
@@ -520,7 +525,7 @@ export const Drawing = (props: DrawingProps) => {
   };
   const toCanvas = (at: Point) =>
     flowRef.current?.screenToFlowPosition(at, { snapToGrid: false });
-  const shapes = useMemo(() => shapesOf(boards, file), [ boards, file ]);
+  const shapes = useMemo(() => shapesOf(screens, file), [ screens, file ]);
   const hand = useHand({
     drawing,
     drawn,
@@ -564,9 +569,9 @@ export const Drawing = (props: DrawingProps) => {
     !isComing(selected) &&
     !isBusy;
   const hasGrips = isAtHand && !isPanning && isArrow(chosen);
-  /** a design's board has nothing to set */
+  /** a design's screen has nothing to set */
   const worn = (several.ids.length > 0 ? several.ids : [ selected ?? '' ]).filter(
-    (id) => file.has(id) && kindOf(id) !== 'board',
+    (id) => file.has(id) && kindOf(id) !== 'screen',
   );
   const hasPanel =
     worn.length > 0 && (several.ids.length > 0 ? !isBusy : isAtHand);
@@ -636,7 +641,7 @@ export const Drawing = (props: DrawingProps) => {
     partLine.addNew(shape);
   };
   const reword = (id: string | undefined) => {
-    if (id === undefined || !file.has(id) || kindOf(id) === 'board' || awake)
+    if (id === undefined || !file.has(id) || kindOf(id) === 'screen' || awake)
       return;
     if (isComing(id)) return setNote({ says: PART_NOT_SAVED });
     if ((seen.bundles.get(seen.drawnAs(id))?.length ?? 1) > 1)
@@ -789,7 +794,7 @@ export const Drawing = (props: DrawingProps) => {
         deskRef.current?.focus({ preventScroll: true });
         ends.goTo(end === 'none' ? undefined : end);
       },
-      letBoardGo,
+      letScreenGo,
       moveEnd:      ends.moveBy,
       nudge,
       openOver:     () => lit !== undefined && openLevel(lit),
@@ -810,7 +815,7 @@ export const Drawing = (props: DrawingProps) => {
       stepOut,
       stretch,
       undo:   () => step('undo'),
-      wake:   () => selected !== undefined && wakeBoard(selected),
+      wake:   () => selected !== undefined && wakeScreen(selected),
       walk,
       zoom,
     },
@@ -867,7 +872,7 @@ export const Drawing = (props: DrawingProps) => {
     isComing,
     isPanning,
     isPicture: picture !== undefined,
-    letBoardGo,
+    letScreenGo,
     open,
     openLevel,
     pen,
@@ -905,7 +910,7 @@ export const Drawing = (props: DrawingProps) => {
   const hasLevels = useMemo(() => [ ...file.values() ].some(isLevel), [ file ]);
   const { edges, nodes } = useFlow({
     awake:    awake?.id,
-    boards,
+    screens,
     comments: talk?.comments,
     copy:     held?.isCopy ? hand.moved : undefined,
     cut:      copies.cutNow,
@@ -940,15 +945,15 @@ export const Drawing = (props: DrawingProps) => {
   const barJSX =
     barId !== undefined &&
     barRect &&
-    (awake || boards?.[ barId ]) &&
+    (awake || screens?.[ barId ]) &&
     !picture &&
     !line &&
     !props.onPoint ? (
-      <BoardBar
-        board = { boards?.[ barId ] }
+      <ScreenBar
         isAwake = { awake !== undefined }
         isCovered = { props.isCovered === true }
         rect = { barRect }
+        screen = { screens?.[ barId ] }
         why = { why?.id === barId ? why.says : undefined }
         from = {{
           canvas: name,
@@ -958,8 +963,8 @@ export const Drawing = (props: DrawingProps) => {
             ).length ?? 0,
           part: barId,
         }}
-        onLetGo = { () => letBoardGo() }
-        onWake = { () => wakeBoard(barId) }
+        onLetGo = { () => letScreenGo() }
+        onWake = { () => wakeScreen(barId) }
       />
     ) : null;
   const isNoted =
@@ -991,8 +996,8 @@ export const Drawing = (props: DrawingProps) => {
     picture &&
       isPictured(
         // one outside of it is not asked for, so its picture may never come
-        idsInView(boardRects, picture, { h: innerHeight, w: innerWidth }),
-        boards,
+        idsInView(screenRects, picture, { h: innerHeight, w: innerWidth }),
+        screens,
         theme,
       )
       ? edges.length
@@ -1141,7 +1146,7 @@ export const Drawing = (props: DrawingProps) => {
               key = { awake.id }
               awake = { awake }
               canPress = { !props.onPoint }
-              onEscape = { () => letBoardGo() }
+              onEscape = { () => letScreenGo() }
             />
           ) : null }
           { barJSX }

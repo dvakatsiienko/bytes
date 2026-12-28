@@ -6,35 +6,35 @@ import { KeepScale, Virtualize } from 'react-zoom-pan-pinch';
 
 import type {
   Address,
-  BoardView,
   CommentView,
   ElementBox,
+  ScreenView,
 } from '../../wire/index.ts';
-import { Bubbles } from '@/board/bubbles';
-import { useBoardFrame } from '@/board/frame.ts';
-import { MOVED_EVENT } from '@/board/moved.ts';
 import { NEAR_MARGIN } from '@/geometry';
 import { MiddleCut } from '@/middle-cut';
 import { isTyping } from '@/nav';
+import { Bubbles } from '@/screen/bubbles';
+import { useScreenFrame } from '@/screen/frame.ts';
+import { MOVED_EVENT } from '@/screen/moved.ts';
 
 /**
- * One board at its canvas place. It is a live frame only while it is in view
+ * One screen at its canvas place. It is a live frame only while it is in view
  * or one ring of neighbours out (`Virtualize`); further out it is a titled
  * placeholder. tldraw's embed recipe: the frame takes no pointer until the
- * board is clicked, so a drag over it pans the surface.
+ * screen is clicked, so a drag over it pans the surface.
  */
-export const Board = (props: BoardProps) => {
+export const Screen = (props: ScreenProps) => {
   // state, not a ref: the frame mounts only once Virtualize shows it, and what listens to it must follow
   const [ frame, setFrame ] = useState<HTMLIFrameElement | null>(null);
   const isStill = useReducedMotion() === true;
   const downAt = useRef<{ x: number; y: number } | null>(null);
-  const src = `${ props.files }${ encodeURIComponent(props.board.file) }?rev=${ props.board.rev }`;
+  const src = `${ props.files }${ encodeURIComponent(props.screen.file) }?rev=${ props.screen.rev }`;
   const {
     boxes,
     drawn,
     elementAt,
     pin: pinRect,
-  } = useBoardFrame(frame, {
+  } = useScreenFrame(frame, {
     isLive:  props.isLive,
     marks:   props.comments,
     onLeave: () => props.onLive(null),
@@ -66,17 +66,17 @@ export const Board = (props: BoardProps) => {
     if (drawn.size > 0) tellDrawn(drawn);
   }, [ drawn ]);
 
-  /** where the pointer is, in board px; a key's click has no place, so it means the middle */
+  /** where the pointer is, in screen px; a key's click has no place, so it means the middle */
   const spotAt = (event: MouseEvent<HTMLElement>) => {
     const cover = event.currentTarget.getBoundingClientRect();
-    const scale = cover.width / props.board.w;
+    const scale = cover.width / props.screen.w;
     const isKey = event.type === 'click' && event.detail === 0;
-    const x = isKey ? props.board.w / 2 : (event.clientX - cover.left) / scale;
-    const y = isKey ? props.board.h / 2 : (event.clientY - cover.top) / scale;
+    const x = isKey ? props.screen.w / 2 : (event.clientX - cover.left) / scale;
+    const y = isKey ? props.screen.h / 2 : (event.clientY - cover.top) / scale;
 
     return { at: { x, y }, scale };
   };
-  /** the board is asked for one spot at a time, and then for the last one he came to meanwhile */
+  /** the screen is asked for one spot at a time, and then for the last one he came to meanwhile */
   const hoverRef = useRef<Hover>({ isAsked: false });
   const hoverAt = async (x: number, y: number) => {
     const { current } = hoverRef;
@@ -106,7 +106,7 @@ export const Board = (props: BoardProps) => {
     pressCount += 1;
     const press = pressCount;
     const element = await elementAt(at.x, at.y, true);
-    // a slow board answers after he pressed elsewhere, ended it or began to write
+    // a slow screen answers after he pressed elsewhere, ended it or began to write
     if (
       !element?.address ||
       press !== pressCount ||
@@ -124,50 +124,50 @@ export const Board = (props: BoardProps) => {
           ? Math.min(at.y, Math.max(box.y, at.y - near))
           : Math.max(at.y, Math.min(box.y + box.h, at.y + near)),
       },
-      board:  props.board.file,
+      screen: props.screen.file,
       box,
       isLeft: clientX > innerWidth / 2,
       isUp,
     });
   };
-  const width = props.board.w * props.zoom;
+  const width = props.screen.w * props.zoom;
 
   return (
     <div
-      className = { props.isLive ? 'lens-board-live absolute' : 'absolute' }
-      data-board = { props.board.name }
-      id = { `board-${ props.board.name }` }
+      className = { props.isLive ? 'lens-screen-live absolute' : 'absolute' }
+      data-screen = { props.screen.name }
+      id = { `screen-${ props.screen.name }` }
       style = {{
-        height: props.board.h,
+        height: props.screen.h,
         left:   props.left,
         top:    props.top,
-        width:  props.board.w,
+        width:  props.screen.w,
       }}>
       <KeepScale
         className = 'pointer-events-none absolute bottom-full left-0 pb-1.5'
-        // the title keeps its size in the window but never runs wider than its board, so zoomed out they never overlap
+        // the title keeps its size in the window but never runs wider than its screen, so zoomed out they never overlap
         style = {{
           transformOrigin: 'bottom left',
-          width:           `calc(${ props.board.w }px * var(--zoom, 1) - ${ TITLE_GAP_PX }px)`,
+          width:           `calc(${ props.screen.w }px * var(--zoom, 1) - ${ TITLE_GAP_PX }px)`,
         }}>
         <span
           data-title
           className = 'flex w-fit max-w-full items-center gap-1.5 text-sm font-medium text-desk-ink'>
-          { /* too narrow for any word of it: the board's hover says it */ }
+          { /* too narrow for any word of it: the screen's hover says it */ }
           <MiddleCut
             className = { width < WORD_PX ? 'invisible' : undefined }
             short = {
-              width < props.board.title.length * LETTER_PX &&
-              props.shortTitle !== props.board.title
+              width < props.screen.title.length * LETTER_PX &&
+              props.shortTitle !== props.screen.title
                 ? props.shortTitle
                 : undefined
             }>
-            { props.board.title }
+            { props.screen.title }
           </MiddleCut>
-          { props.board.change ? (
+          { props.screen.change ? (
             <span
-              data-change = { props.board.change }
-              title = { `${ props.board.change } since the last round` }
+              data-change = { props.screen.change }
+              title = { `${ props.screen.change } since the last round` }
               className = { cn(
                 'shrink-0 bg-desk-ink',
                 width < CHIP_PX
@@ -175,7 +175,7 @@ export const Board = (props: BoardProps) => {
                   : 'rounded-[4px] px-1.5 text-xs/4.5 text-background',
               ) }>
               <span className = { width < CHIP_PX ? 'sr-only' : undefined }>
-                { props.board.change }
+                { props.screen.change }
               </span>
             </span>
           ) : null }
@@ -183,9 +183,9 @@ export const Board = (props: BoardProps) => {
       </KeepScale>
       <Virtualize
         className = 'lens-sheet absolute inset-0 bg-card'
-        height = { props.board.h }
+        height = { props.screen.h }
         margin = { NEAR_MARGIN }
-        width = { props.board.w }
+        width = { props.screen.w }
         x = { props.left }
         y = { props.top }
         placeholder = {
@@ -193,26 +193,28 @@ export const Board = (props: BoardProps) => {
             data-placeholder
             className = 'lens-sheet absolute inset-0 grid place-items-center bg-card/60'>
             <KeepScale>
-              <span className = 'text-sm text-desk-ink'>{ props.board.title }</span>
+              <span className = 'text-sm text-desk-ink'>
+                { props.screen.title }
+              </span>
             </KeepScale>
           </div>
         }>
         <iframe
-          key = { props.board.rev }
+          key = { props.screen.rev }
           ref = { setFrame }
           className = 'block border-0'
-          height = { props.board.h }
-          // a cover board is a picture: nothing inside it takes Tab or a click until it is live
+          height = { props.screen.h }
+          // a cover screen is a picture: nothing inside it takes Tab or a click until it is live
           inert = { !props.isLive }
           // it keeps the lock wherever its script leads it (ADR-0007)
           sandbox = 'allow-scripts'
           src = { src }
           style = {{ pointerEvents: props.isLive ? 'auto' : 'none' }}
-          // out of the tab order until it is live: the board behind the glass takes no keys
+          // out of the tab order until it is live: the screen behind the glass takes no keys
           // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex
           tabIndex = { props.isLive ? 0 : -1 }
-          title = { props.board.title }
-          width = { props.board.w }
+          title = { props.screen.title }
+          width = { props.screen.w }
         />
         { ring ? (
           <Ring
@@ -229,12 +231,12 @@ export const Board = (props: BoardProps) => {
       { props.isLive ? null : (
         <button
           className = 'absolute inset-0 cursor-grab bg-transparent transition-colors outline-none hover:bg-foreground/[0.04] focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset active:cursor-grabbing'
-          title = { props.isPointing ? undefined : props.board.title }
+          title = { props.isPointing ? undefined : props.screen.title }
           type = 'button'
           aria-label = {
             props.isPointing
-              ? `comment on ${ props.board.title }`
-              : `use ${ props.board.title } to hover and play; Esc returns to panning`
+              ? `comment on ${ props.screen.title }`
+              : `use ${ props.screen.title } to hover and play; Esc returns to panning`
           }
           // a press that moves is a pan, never a click
           onClick = { (event) => {
@@ -245,16 +247,16 @@ export const Board = (props: BoardProps) => {
             )
               return;
             if (!props.isPointing) {
-              props.onLive(props.board.name);
+              props.onLive(props.screen.name);
 
               return;
             }
             void pressAt(event);
           } }
-          // Tab onto a board half under the panel brings it into the window; a pointer press is not a reveal
+          // Tab onto a screen half under the panel brings it into the window; a pointer press is not a reveal
           onFocus = { (event) => {
             if (event.currentTarget.matches(':focus-visible'))
-              props.onReveal(props.board.name);
+              props.onReveal(props.screen.name);
           } }
           onPointerDown = { (event) => {
             downAt.current = { x: event.clientX, y: event.clientY };
@@ -271,11 +273,11 @@ export const Board = (props: BoardProps) => {
         />
       ) }
       <Bubbles
-        board = { props.board }
         boxes = { boxes }
         comments = { props.comments }
         job = { props.job }
         openComment = { props.openComment }
+        screen = { props.screen }
         zoom = { props.zoom }
       />
       { props.line ? (
@@ -294,7 +296,7 @@ export const Board = (props: BoardProps) => {
             if (!(event.target instanceof HTMLTextAreaElement))
               event.preventDefault();
           } }
-          // a press in the line is no press on the boards, which would leave it
+          // a press in the line is no press on the screens, which would leave it
           onPointerDown = { (event) => event.stopPropagation() }>
           { props.line.node }
         </div>
@@ -325,7 +327,7 @@ const Ring = (props: { box: ElementBox; isStill: boolean; name: string }) => {
   );
 };
 
-/** the presses on all boards: the last one is the one he means */
+/** the presses on all screens: the last one is the one he means */
 let pressCount = 0;
 
 /** between one name and the next, in window px */
@@ -335,17 +337,17 @@ const LETTER_PX = 7.5;
 /** room for a short word */
 const WORD_PX = 40;
 
-/** a board narrower than this in the window has room for a dot, not for the word */
+/** a screen narrower than this in the window has room for a dot, not for the word */
 const CHIP_PX = 200;
 
 /** how far from the press the line may open, in window px */
 const LINE_NEAR_PX = 48;
 
-interface BoardProps {
-  board:       BoardView;
-  /** the ones to show on this board */
+interface ScreenProps {
+  screen:      ScreenView;
+  /** the ones to show on this screen */
   comments:    readonly CommentView[];
-  /** where the job's boards are served */
+  /** where the job's screens are served */
   files:       string;
   isLive:      boolean;
   /** a click means «comment on this», not «play» */
@@ -355,19 +357,19 @@ interface BoardProps {
   left:        number;
   /** where he is writing a new comment, and its line */
   line:        (Spot & { node: ReactNode }) | undefined;
-  /** which comments the drawn board has the element of */
+  /** which comments the drawn screen has the element of */
   onDrawn:     (drawn: ReadonlyMap<number, boolean>) => void;
-  /** a board name makes it live, null makes every board a cover again */
-  onLive:      (board: string | null) => void;
-  /** keyboard focus landed on the board's cover */
-  onReveal:    (board: string) => void;
+  /** a screen name makes it live, null makes every screen a cover again */
+  onLive:      (screen: string | null) => void;
+  /** keyboard focus landed on the screen's cover */
+  onReveal:    (screen: string) => void;
   onSpot:      (spot: Spot) => void;
-  /** where the open ask's pin or the open comment's element is, in board px, each time that changes */
+  /** where the open ask's pin or the open comment's element is, in screen px, each time that changes */
   onTarget:    (key: string, box: ElementBox) => void;
   openComment: number | undefined;
-  /** the open ask's pin on this board, ringed */
+  /** the open ask's pin on this screen, ringed */
   pinId:       string | undefined;
-  /** what tells its title from the others', for a board too narrow for all of it */
+  /** what tells its title from the others', for a screen too narrow for all of it */
   shortTitle:  string | undefined;
   top:         number;
   zoom:        number;
@@ -381,10 +383,10 @@ interface Hover {
 /** the element he pointed at for a new comment */
 export interface Spot {
   address: Address;
-  /** where the line opens, in board px */
+  /** where the line opens, in screen px */
   at:      { x: number; y: number };
-  /** the board's file */
-  board:   string;
+  /** the screen's file */
+  screen:  string;
   box:     ElementBox;
   /** which way the line opens, so it stays in the window */
   isLeft:  boolean;

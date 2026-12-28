@@ -10,7 +10,7 @@ export const mark = async (jobDir: string, args: string[]) => {
   if (at < 1 || rest.length > 0 || (as === 'seen' && version))
     throw new Error('mark <job> <ask>… seen | applied <version>');
   if (as === 'applied' && !version)
-    throw new Error('applied needs the board version, e.g. v1.20');
+    throw new Error('applied needs the screen version, e.g. v1.20');
   const { marked, refused } = await post<Marked>(jobDir, 'mark', {
     as,
     asks: args.slice(0, at),

@@ -271,17 +271,17 @@ const lookPart = async () => {
   await call('', { name: 'kinds', repo: 'frame' });
   await edit('kinds', {
     does: 'add',
-    kind: 'board',
-    part: { at: [ 0, 0 ], board: 'demo/a.dc.html', size: [ 240, 96 ], text: '' },
+    kind: 'screen',
+    part: { at: [ 0, 0 ], screen: 'demo/a.dc.html', size: [ 240, 96 ], text: '' },
   });
   await edit('kinds', {
     does: 'add',
-    kind: 'board',
+    kind: 'screen',
     part: {
-      at:    [ 0, 200 ],
-      board: 'demo/a.dc.html',
-      size:  [ 240, 96 ],
-      text:  'the board of a design',
+      at:     [ 0, 200 ],
+      screen: 'demo/a.dc.html',
+      size:   [ 240, 96 ],
+      text:   'the screen of a design',
     },
   });
   await box('kinds', [ 400, 0 ], 'small', { size: [ 4, 4 ] });
@@ -296,7 +296,7 @@ const lookPart = async () => {
     ).a;
 
     return {
-      boards: [ 'd1', 'd2' ].map(
+      screens: [ 'd1', 'd2' ].map(
         (id) =>
           document.querySelector(`.react-flow__node[data-id="${ id }"]`)
             .innerText,
@@ -307,10 +307,10 @@ const lookPart = async () => {
     };
   });
   check(
-    "a design’s board is a box with its name, and says what it is once, a tiny part is drawn as large as it is, the library's link is there",
-    kinds.boards[ 0 ].includes('demo/a.dc.html') &&
-      kinds.boards[ 0 ].includes('board of a design') &&
-      kinds.boards[ 1 ].trim() === 'the board of a design' &&
+    "a design’s screen is a box with its name, and says what it is once, a tiny part is drawn as large as it is, the library's link is there",
+    kinds.screens[ 0 ].includes('demo/a.dc.html') &&
+      kinds.screens[ 0 ].includes('screen of a design') &&
+      kinds.screens[ 1 ].trim() === 'the screen of a design' &&
       kinds.frames === 0 &&
       kinds.small.every((side) => Math.abs(side - 4) < 0.5) &&
       kinds.link.includes('reactflow'),

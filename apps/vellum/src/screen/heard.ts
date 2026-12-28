@@ -1,19 +1,19 @@
 import { z } from 'zod';
 
-import type { Address, FromBoard } from '../../wire/index.ts';
+import type { Address, FromScreen } from '../../wire/index.ts';
 import { addressBody } from '../../wire/index.ts';
 
 /**
- * What a board said, held to its shape: its script is somebody's, so any line can
+ * What a screen said, held to its shape: its script is somebody's, so any line can
  * be false, too long or no line at all. Undefined for anything but one of ours.
  */
-export const heardFrom = (data: unknown): FromBoard | undefined => {
-  const { data: said } = fromBoard.safeParse(data);
+export const heardFrom = (data: unknown): FromScreen | undefined => {
+  const { data: said } = fromScreen.safeParse(data);
 
   return said;
 };
 
-/** in board px; no board is as large */
+/** in screen px; no screen is as large */
 const FAR = 100_000;
 const MOST_WORDS = 20_000;
 const MOST_MARKS = 5000;
@@ -62,7 +62,7 @@ const cut = (address: Address): Address => {
 const NUMBER = /^[a-z][\da-z]{5}$/u;
 const first = (words: string) => words.slice(0, MOST_WORDS);
 
-const fromBoard = z.discriminatedUnion('is', [
+const fromScreen = z.discriminatedUnion('is', [
   z.object({
     drawn: z.array(z.tuple([ count, z.boolean() ])).max(MOST_MARKS),
     is:    z.literal('boxes'),

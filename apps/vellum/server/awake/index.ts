@@ -6,7 +6,7 @@ export {
   withOurLine,
   withScript,
 } from './awake.ts';
-export { findBoard } from './find-board.ts';
-export type { FoundBoard } from './find-board.ts';
+export { findScreen } from './find-screen.ts';
+export type { FoundScreen } from './find-screen.ts';
 export { openSeals } from './seal.ts';
 export { goneSince, openPictures, pathOf, picturesOf } from './pictures.ts';

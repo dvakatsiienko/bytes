@@ -6,7 +6,7 @@ import type { Fault } from './check.ts';
 import { fieldsOf, isId, numbered, sayFull } from './draw-parts.ts';
 import type { Highest, Numbered } from './draw-parts.ts';
 import { faultsSeen, insideOf } from './levels.ts';
-import { boardHigh, heightFor, isCutAt } from './part-size.ts';
+import { heightFor, isCutAt, screenHigh } from './part-size.ts';
 import type { Shapes } from './part-size.ts';
 import { readPartsFile } from './parts-file.ts';
 import type { Item } from './parts-file.ts';
@@ -130,8 +130,8 @@ export const digParts = (
       pin === true || said.text === part.text
         ? larger(
             size,
-            'board' in said
-              ? boardWith(said, size, shapes)
+            'screen' in said
+              ? screenWith(said, size, shapes)
               : sizeWithWords(next, item.id, part, said),
           )
         : undefined;
@@ -316,18 +316,18 @@ const rowsIn = (
 
 const larger = (size: Pair, needed: Pair | undefined): Pair | undefined =>
   needed && [ Math.max(size[ 0 ], needed[ 0 ]), Math.max(size[ 1 ], needed[ 1 ]) ];
-/** a board as wide as it is, with room for its title */
-const boardWith = (
-  said: Parameters<typeof boardHigh>[ 0 ],
+/** a screen as wide as it is, with room for its title */
+const screenWith = (
+  said: Parameters<typeof screenHigh>[ 0 ],
   [ w ]: Pair,
   shapes: Shapes,
 ): Pair => {
-  const shape = shapes.get(said.board ?? '');
+  const shape = shapes.get(said.screen ?? '');
   const page = shape ? onGrid((w * shape[ 1 ]) / shape[ 0 ]) : 0;
-  const high = shape && boardHigh(said, w, shape);
+  const high = shape && screenHigh(said, w, shape);
 
   // more lines than a new one may have still stand over its page
-  return [ w, high ?? heightFor('board', said, w).high + page ];
+  return [ w, high ?? heightFor('screen', said, w).high + page ];
 };
 /** in which letters its words stand */
 const facesIn = (part: object | undefined) =>

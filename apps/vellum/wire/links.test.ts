@@ -2,12 +2,12 @@ import { describe, expect, it } from 'vitest';
 
 import {
   askPath,
-  boardPath,
   canvasHome,
   canvasPath,
   commentPath,
   commentsPath,
   parseRoute,
+  screenPath,
 } from './links.ts';
 
 describe('parseRoute', () => {
@@ -19,11 +19,11 @@ describe('parseRoute', () => {
     });
   });
 
-  it('reads a board path', () => {
-    expect(parseRoute('/speak/board/admin-900')).toEqual({
-      board: 'admin-900',
-      job:   'speak',
-      kind:  'board',
+  it('reads a screen path', () => {
+    expect(parseRoute('/speak/screen/admin-900')).toEqual({
+      screen: 'admin-900',
+      job:    'speak',
+      kind:   'screen',
     });
   });
 
@@ -62,10 +62,10 @@ describe('the paths', () => {
     expect(askPath('speak', 'ask-3')).toBe('/speak/ask/3');
   });
 
-  it('read back what they write for a board', () => {
-    expect(parseRoute(boardPath('my job', 'T1 merge · admin'))).toMatchObject({
-      board: 'T1 merge · admin',
-      job:   'my job',
+  it('read back what they write for a screen', () => {
+    expect(parseRoute(screenPath('my job', 'T1 merge · admin'))).toMatchObject({
+      screen: 'T1 merge · admin',
+      job:    'my job',
     });
   });
 });

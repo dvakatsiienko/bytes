@@ -85,13 +85,13 @@ it.each([
   [ 'box a\na -> a', 'line 2, «a -> a»: an arrow to its own part' ],
   [ 'box a\nbox b\na => b', 'line 3, «a => b»: no part and no arrow' ],
   [ 'box a down', 'line 1, «box a down»: only a section goes down' ],
-  [ 'board a: b', 'line 1, «board a: b»: a board says which one' ],
-  [ 'box a x/y.dc.html', 'line 1, «box a x/y.dc.html»: a box shows no board' ],
+  [ 'screen a: b', 'line 1, «screen a: b»: a screen says which one' ],
+  [ 'box a x/y.dc.html', 'line 1, «box a x/y.dc.html»: a box shows no screen' ],
   [ `box a: ${ 'many words '.repeat(40) }`, 'line 1: the words of a take' ],
   [ 'box a green pink: b', '«pink» says nothing of a box' ],
   [ 'box a green red', '«red» says nothing of a box' ],
-  [ 'board a green: b', 'a board says which one' ],
-  [ 'board a green job/x.dc.html: b', 'a board says which one' ],
+  [ 'screen a green: b', 'a screen says which one' ],
+  [ 'screen a green job/x.dc.html: b', 'a screen says which one' ],
   [ 'box a\nbox b\na -> b large', '«large» is no colour: blue' ],
   [ 'constructor a: b', 'line 1, «constructor a: b»: no part' ],
   [ `text a: ${ 'x'.repeat(4001) }`, 'its words are 4001 letters' ],
@@ -138,14 +138,14 @@ it('gives the parts of a row one height, and an arrow room for its words', () =>
   expect(routesOf(canvas).get('a1')?.corners).toHaveLength(2);
 });
 
-it('gives a design’s board its page’s own shape, whatever stands beside it, and keeps it once the page is gone', () => {
+it('gives a design’s screen its page’s own shape, whatever stands beside it, and keeps it once the page is gone', () => {
   const shapes = new Map([
     [ 'app/wide', [ 1440, 900 ]],
     [ 'app/high', [ 900, 1200 ]],
     [ 'app/low', [ 1440, 420 ]],
   ] as const);
   const made = drawParts(
-    'board a app/wide: one\nboard b app/high: two\nboard d app/low: low\nbox c: three',
+    'screen a app/wide: one\nscreen b app/high: two\nscreen d app/low: low\nbox c: three',
     {},
     shapes,
   );

@@ -232,7 +232,7 @@ const writeOf = (
   if (!('comment' in to))
     return {
       address: to.address,
-      board:   to.board,
+      screen:  to.screen,
       id:      key,
       kind:    'open',
       ...said,

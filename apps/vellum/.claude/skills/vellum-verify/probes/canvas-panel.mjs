@@ -38,7 +38,7 @@ const [ you, ok, note, shop, list, store ] = [
   'the list',
   'the store',
 ].map(id);
-const board = Object.keys(room.made).find((one) => one.startsWith('d'));
+const screen = Object.keys(room.made).find((one) => one.startsWith('d'));
 const arrow = Object.keys(room.made).find(
   (one) => room.made[ one ].from === you && room.made[ one ].to === list,
 );
@@ -134,13 +134,13 @@ const rows = async () => {
     set:  { description: 'more words about it' },
   });
   const wanted = {
-    [ arrow ]: `one way,both ways,a line,dashed,${ COLOURS }`,
-    [ board ]: undefined,
-    [ list ]:  `${ COLOURS },${ LETTERS },plain box,card,pill`,
-    [ note ]:  `${ COLOURS },${ LETTERS }`,
-    [ ok ]:    `${ COLOURS },${ LETTERS }`,
-    [ shop ]:  `${ COLOURS },${ LETTERS }`,
-    [ store ]: `${ COLOURS },${ LETTERS }`,
+    [ arrow ]:  `one way,both ways,a line,dashed,${ COLOURS }`,
+    [ screen ]: undefined,
+    [ list ]:   `${ COLOURS },${ LETTERS },plain box,card,pill`,
+    [ note ]:   `${ COLOURS },${ LETTERS }`,
+    [ ok ]:     `${ COLOURS },${ LETTERS }`,
+    [ shop ]:   `${ COLOURS },${ LETTERS }`,
+    [ store ]:  `${ COLOURS },${ LETTERS }`,
   };
 
   for (const [ w, h ] of [

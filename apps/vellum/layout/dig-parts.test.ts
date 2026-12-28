@@ -85,7 +85,7 @@ it.each([
   [ 'narrow, with no page', undefined, [ 160, 140 ], 10 ],
   [ 'narrow, its title of six lines', [ 1200, 900 ], [ 160, 140 ], 7 ],
 ] as const)(
-  'keeps the width he gave a design’s board under a longer title, %s',
+  'keeps the width he gave a design’s screen under a longer title, %s',
   (_what, shape, [ w, h ], times) => {
     const shapes = shape && new Map([[ 'j/a.dc.html', shape ]]);
     const canvas = new Map<string, CanvasPart>([
@@ -93,16 +93,16 @@ it.each([
       [
         'd1',
         {
-          at:    [ 36, 56 ],
-          board: 'j/a.dc.html',
-          in:    's1',
-          pin:   true,
-          size:  [ w, h ],
-          text:  'a',
+          at:     [ 36, 56 ],
+          screen: 'j/a.dc.html',
+          in:     's1',
+          pin:    true,
+          size:   [ w, h ],
+          text:   'a',
         },
       ],
     ]);
-    const draw = `board d1 j/a.dc.html: ${ 'some more words '.repeat(times) }`;
+    const draw = `screen d1 j/a.dc.html: ${ 'some more words '.repeat(times) }`;
     const after = applyEdit(
       canvas,
       { does: 'dig', draw, id: 'dig', part: 's1' },

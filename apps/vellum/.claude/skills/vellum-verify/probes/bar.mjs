@@ -66,9 +66,9 @@ const at = async (path) => {
   await rest(300);
 };
 const words = () => panel().replaceAll(/\s+/g, ' ');
-const { board } = (await view()).asks[ 0 ];
+const { screen } = (await view()).asks[ 0 ];
 const comment = (text) => ({
-  board,
+  screen,
   id:   randomUUID(),
   kind: 'open at pin',
   pin:  'ask-1',

@@ -6,13 +6,13 @@ import { isDeepStrictEqual } from 'node:util';
 import {
   applyEdit,
   applyUndo,
-  boardsNamedIn,
   changedIn,
   drawingOf,
   fieldsIn,
   isIn,
   isSameIn,
   looseArrows,
+  screensNamedIn,
 } from '../../layout/index.ts';
 import type { Applied, Change, Highest, Shapes } from '../../layout/index.ts';
 import { DIMA, isPlaced, jsonOf, kindOf, numberOf } from '../../wire/index.ts';
@@ -151,15 +151,17 @@ export const createCanvasStore = ({
       ...(asked.does === 'change' ? [ asked.set ] : []),
     ]
       .flatMap((part) =>
-        'board' in part && typeof part.board === 'string' ? [ part.board ] : [],
+        'screen' in part && typeof part.screen === 'string'
+          ? [ part.screen ]
+          : [],
       )
-      .concat(asked.does === 'dig' ? boardsNamedIn(asked.draw, true) : []);
+      .concat(asked.does === 'dig' ? screensNamedIn(asked.draw, true) : []);
 
     return asked.does === 'add' ||
       asked.does === 'dig' ||
       asked.does === 'resize' ||
       asked.does === 'tidy' ||
-      (asked.does === 'change' && 'board' in asked.set)
+      (asked.does === 'change' && 'screen' in asked.set)
       ? shapesOf(named, shapeOf)
       : new Map();
   };
@@ -677,7 +679,7 @@ const saved = ({ asked, changes, dug, part }: NewEdit): Landed => ({
   part,
 });
 
-/** the page of each board that is there */
+/** the page of each screen that is there */
 export const shapesOf = async (
   named: readonly string[],
   shapeOf: ShapeOf,
@@ -805,7 +807,7 @@ interface Place {
   /** a link stands where the file or its folder should: nothing goes through one */
   isLink?:  (() => boolean) | undefined;
   onStep?:  ((step: Step) => Promise<void> | void) | undefined;
-  /** how large the page of a design's board is; the store knows no job */
+  /** how large the page of a design's screen is; the store knows no job */
   shapeOf?: ShapeOf;
 }
 

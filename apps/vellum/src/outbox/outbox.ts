@@ -617,7 +617,7 @@ type HisEdit = CanvasEdit & { by: typeof DIMA };
 
 export type NewPress = Call & {
   /** where the ask of an answer stands, so its note can still land there with the question gone */
-  board?:   string;
+  screen?:  string;
   id:       string;
   /** nothing he pressed himself, so it is neither counted nor asked about */
   isQuiet?: true;

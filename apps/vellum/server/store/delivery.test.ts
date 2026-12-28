@@ -34,14 +34,14 @@ let job: string;
 
 const pin = (...ids: string[]) =>
   writeFileSync(
-    join(job, 'boards/a.dc.html'),
+    join(job, 'screens/a.dc.html'),
     ids.map((id) => `<p id="${ id }">pinned</p>`).join(''),
   );
 
 const ask = (id: string, question: string, options = [ 'x', 'y' ]) => ({
-  board: 'a.dc.html',
+  screen: 'a.dc.html',
   id,
-  kind:  'pick',
+  kind:   'pick',
   options,
   question,
 });
@@ -49,7 +49,7 @@ const ask = (id: string, question: string, options = [ 'x', 'y' ]) => ({
 const writeAsks = (round: number, asks: object[]) =>
   writeFileSync(
     join(job, 'asks.json'),
-    JSON.stringify({ asks, boards: 'boards', round }),
+    JSON.stringify({ asks, screens: 'screens', round }),
   );
 
 /** what the designer reads: every handover so far, as `wait` prints it */
@@ -60,7 +60,7 @@ const printed = async () => {
     [ ...Map.groupBy(log.handovers, ({ handover }) => handover).values() ]
       .map((parts) => describeHandover(log, parts, 'job').join('\n'))
       // the mark line is run by the kit's walk
-      .map((block) => block.replace(/\n {2}once a board.*$/u, ''))
+      .map((block) => block.replace(/\n {2}once a screen.*$/u, ''))
   );
 };
 
@@ -68,9 +68,9 @@ const firstAsk = async () => (await readJob(job)).asks[ 0 ];
 
 beforeEach(() => {
   job = mkdtempSync(join(tmpdir(), 'lens-delivery-'));
-  mkdirSync(join(job, 'boards'));
+  mkdirSync(join(job, 'screens'));
   writeFileSync(
-    join(job, 'boards/canvas.json'),
+    join(job, 'screens/canvas.json'),
     JSON.stringify({ boards: { 'a.dc.html': { h: 1, w: 1, x: 0, y: 0 } } }),
   );
   pin('ask-1', 'ask-2');
