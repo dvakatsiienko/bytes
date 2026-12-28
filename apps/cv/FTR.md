@@ -96,6 +96,8 @@
 - ✅ `bun run paper:write` prints the PDF and draws the link's picture anew
   - makes: `public/dima-vakatsiienko-cv.pdf` and `src/app/opengraph-image.png`, 1200 × 630, by Chrome from pages only `next dev` has
   - given a page fails, or a word stands past its sheet, then the last good file stays
+- ✅ a build warns once the PDF has fallen behind the page by itself
+  - given a year that passed or a clock change since the PDF was printed, when the site is built, then the build's log names each line that differs, what the PDF says and what the page says, and the build passes
 - ✅ `bun run paper:check` reads the PDF back, before a push too
   - given a changed word, a year that passed, summer time, a lost link, or a colour, a logo or a line that moved, then it exits 1 and says which
   - then it names the next day the PDF will differ from the site by itself: a year that passes or the clock change

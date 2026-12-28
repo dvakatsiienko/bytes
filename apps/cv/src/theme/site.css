@@ -5,6 +5,11 @@
 @import './display.css';
 @import './cv.css';
 
+/* kit's stylesheet scans every kit component; the site draws one, the dev badge, and that wears kit's button */
+@source not '../../../../packages/kit/src';
+@source '../../../../packages/kit/src/components/build-badge.tsx';
+@source '../../../../packages/kit/src/components/button.tsx';
+
 /* paper is light: nothing of the dark theme reaches it */
 @custom-variant dark {
   @media screen {

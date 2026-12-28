@@ -7,7 +7,7 @@
     "dev": "node ../../script/with-port.ts 3000 next dev --inspect",
     "dev:analyze": "next experimental-analyze",
     "dev:vc": "vercel dev",
-    "build": "next build",
+    "build": "node script/paper-today.ts; next build",
     "build:clean": "rimraf .next",
     "serve": "next start",
     "content:check": "node script/content.ts check",

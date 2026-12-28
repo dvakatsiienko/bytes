@@ -74,6 +74,25 @@ export const paperLinks = (content: Content) => {
   ];
 };
 
+/** what the printed pdf says and the page of `now` no longer does: a year that passed, the clock that moved */
+export const behindOf = (printed: Now, now: Now) => {
+  const page = linesOf(now);
+  const pdf = linesOf(printed);
+
+  return page.flatMap((line, index) =>
+    line === pdf[ index ]
+      ? []
+      : [ `the pdf says «${ pdf[ index ] ?? '' }», the page «${ line }»` ],
+  );
+};
+
+const linesOf = ({ place, years }: Now) => [
+  place,
+  ...years.map(({ count, name }) => `${ name } ${ count } years`),
+];
+
+type Now = ReturnType<typeof countNow>;
+
 export const wordsHash = (content: Content) => hash(JSON.stringify(content));
 export const fileHash = (path: string) => hash(readFileSync(path));
 
