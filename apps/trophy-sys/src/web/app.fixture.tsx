@@ -27,16 +27,18 @@ export const appRender = (path: string, answers: Answers) => {
     defaultOptions: { queries: { refetchInterval: false, retry: false } },
   });
 
+  const history = createMemoryHistory({ initialEntries: [ path ] });
+
   render(
     <QueryClientProvider client = { client }>
       <RouterProvider
         router = { createRouter({
-          history:   createMemoryHistory({ initialEntries: [ path ] }),
+          history,
           routeTree: router.routeTree,
         }) }
       />
     </QueryClientProvider>,
   );
 
-  return client;
+  return { client, history };
 };

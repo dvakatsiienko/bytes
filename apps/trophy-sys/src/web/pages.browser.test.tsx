@@ -1,7 +1,8 @@
 import { afterEach, expect, test, vi } from 'vitest';
 import { cleanup } from 'vitest-browser-react';
-import { page } from 'vitest/browser';
+import { page, userEvent } from 'vitest/browser';
 
+import type { Trophy } from '../shared/types.ts';
 import { type Answers, appRender } from './app.fixture.tsx';
 import { archiveFixture, gamesFixture } from './campaign.fixture.ts';
 
@@ -73,7 +74,7 @@ test.each([
   [ `/library/${ first.id }`, 'trophies' ],
 ])('a failed refresh keeps %s on screen', async (path, content) => {
   const answers = healthy();
-  const client = appRender(path, answers);
+  const { client } = appRender(path, answers);
   await expect.poll(bodyText).toContain(content);
   await expect.poll(bodyText).not.toContain('reading…');
 
@@ -83,6 +84,70 @@ test.each([
   await expect.poll(bodyText).toContain('could not refresh');
   expect(bodyText()).toContain(content);
   expect(bodyText()).not.toContain('could not read');
+});
+
+const trophyOf = (id: number, name: string): Trophy => ({
+  detail:   '',
+  earned:   false,
+  earnedAt: null,
+  grade:    'bronze',
+  group:    'default',
+  hidden:   false,
+  iconUrl:  'data:,',
+  id,
+  name,
+  progress: null,
+  rarity:   10,
+});
+
+test('a trophy filter stays with its game, through a refresh too', async () => {
+  const [ , second ] = games;
+  if (!second) throw new Error('the fixture holds two games');
+  const sets = new Map([
+    [ first.id, [ trophyOf(1, 'find a flag'), trophyOf(2, 'swim') ]],
+    [ second.id, [ trophyOf(1, 'climb'), trophyOf(2, 'dive') ]],
+  ]);
+  const answers = healthy();
+
+  for (const game of [ first, second ])
+    answers[ `GET /games/${ game.id }` ] = () => ({
+      ...game,
+      groups:   [],
+      trophies: sets.get(game.id),
+    });
+  const { client, history } = appRender(`/library/${ first.id }`, answers);
+  const box = page.getByPlaceholder('filter trophies…');
+  const rowOf = (name: string) =>
+    page.getByRole('navigation').getByText(name, { exact: true });
+  const filterTyped = async (words: string, isShown: string) => {
+    await box.fill(words);
+    await expect.poll(bodyText).toContain('showing 1 of');
+    expect(bodyText()).toContain(isShown);
+  };
+  const isWhole = async (...names: string[]) => {
+    for (const name of names) await expect.poll(bodyText).toContain(name);
+    await expect.element(box).toHaveValue('');
+    expect(bodyText()).not.toContain('showing 1 of');
+  };
+
+  await expect.poll(bodyText).toContain('find a flag');
+  await filterTyped('flag', 'find a flag');
+  sets.get(first.id)?.push(trophyOf(3, 'plant a tree'));
+  await client.refetchQueries();
+  await expect.poll(bodyText).toContain('showing 1 of 3');
+  await expect.element(box).toHaveValue('flag');
+
+  await rowOf(second.name).click();
+  await isWhole('climb', 'dive');
+
+  await filterTyped('climb', 'climb');
+  rowOf(first.name).element().closest('button')?.focus();
+  await userEvent.keyboard('{Enter}');
+  await isWhole('find a flag', 'swim');
+
+  await filterTyped('swim', 'swim');
+  history.back();
+  await isWhole('climb', 'dive');
 });
 
 test.each([

@@ -112,6 +112,11 @@ export const LibraryGame = () => {
     );
 
   return (
-    <GamePanel error = { game.error?.message ?? null } game = { game.data ?? null } />
+    // The key empties the filter for each game; a refresh of the same one keeps it.
+    <GamePanel
+      key = { gameId }
+      error = { game.error?.message ?? null }
+      game = { game.data ?? null }
+    />
   );
 };
