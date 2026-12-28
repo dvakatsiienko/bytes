@@ -28,9 +28,9 @@ import { idsInView, pictureUrl, shapesOf, useInView } from '@/canvas/boards.ts';
 import { editDrawing, useBoards } from '@/canvas/client.ts';
 import type { NewShape } from '@/canvas/draw.ts';
 import type { DrawingProps } from '@/canvas/drawing-props.ts';
-import { DrawnArrow } from '@/canvas/drawn-arrow';
+import { DrawnArrow, EndInHand } from '@/canvas/drawn-arrow';
 import { DrawnShape } from '@/canvas/drawn-shape';
-import { EndGrips, EndPoints } from '@/canvas/end-grips';
+import { EndGrips } from '@/canvas/end-grips';
 import type { Along, Hand, Held } from '@/canvas/hand.ts';
 import { withMoved } from '@/canvas/hand.ts';
 import { HeldPlace } from '@/canvas/held-place';
@@ -56,7 +56,7 @@ import {
 } from '@/canvas/place.ts';
 import { ELSEWHERE, idAt, KEYS_OF } from '@/canvas/press.ts';
 import type { Press } from '@/canvas/press.ts';
-import { SaidNote } from '@/canvas/said-note.tsx';
+import { EmptyNote, SaidNote } from '@/canvas/said-note.tsx';
 import {
   NO_PANEL,
   NOT_SAVED,
@@ -70,7 +70,7 @@ import {
   STOPS,
   titleOf,
 } from '@/canvas/says.ts';
-import { CURSORS, SizeHandles } from '@/canvas/size-handles';
+import { cursorOf, SizeHandles } from '@/canvas/size-handles';
 import { TypedPart } from '@/canvas/typed-part';
 import { useByTab } from '@/canvas/use-by-tab.ts';
 import { useCopies } from '@/canvas/use-copies.ts';
@@ -84,6 +84,7 @@ import { useHold } from '@/canvas/use-hold.ts';
 import { useNote } from '@/canvas/use-note.ts';
 import { useOpen } from '@/canvas/use-open.ts';
 import { useNewArrow, usePartLine } from '@/canvas/use-part-line.ts';
+import type { NewPart } from '@/canvas/use-part-line.ts';
 import { usePress } from '@/canvas/use-press.ts';
 import { useRemove } from '@/canvas/use-remove.ts';
 import { useSeveral } from '@/canvas/use-several.ts';
@@ -172,8 +173,7 @@ export const Drawing = (props: DrawingProps) => {
   const [ note, setNote ] = useNote();
   const [ severalIds, setSeveralIds ] = useState<readonly string[]>([]);
 
-  /** what a tool made and the page picked by itself, till he picks anything */
-  const newRef = useRef<string>(undefined);
+  const newRef = useRef<NewPart>(undefined);
   /** `isInHand`: he put it there himself, so his zoom stays */
   const pick = (id: string | undefined, isInHand = false) => {
     // its number may still be another one's
@@ -202,7 +202,10 @@ export const Drawing = (props: DrawingProps) => {
     pick,
     picked: lit === selected && isPlaced(file.get(lit ?? '')) ? lit : undefined,
     selected,
-    setIds: setSeveralIds,
+    setIds: (ids) => {
+      newRef.current = undefined;
+      setSeveralIds(ids);
+    },
   });
   const toDesk = () => deskRef.current?.focus({ preventScroll: true });
   const sizeNow = (): Size => ({
@@ -571,6 +574,7 @@ export const Drawing = (props: DrawingProps) => {
   const hasPanel =
     worn.length > 0 && (several.ids.length > 0 ? !isBusy : isAtHand);
   const wear = (set: Wear) => {
+    newRef.current = undefined;
     if (several.ids.length > 0) return several.wear(set);
     if (selected === undefined) return;
     const grown = grownBy(file, drawn, selected, set);
@@ -604,10 +608,11 @@ export const Drawing = (props: DrawingProps) => {
     isBusy:    [ awake, held, ends.held, props.onPoint, tool ].some(Boolean),
     name,
     newArrow,
+    newRef,
     onEmptied: (id, was) => removePart(id, was),
     onMade:    (id) => {
       pickMade([ id ]);
-      newRef.current = id;
+      newRef.current = { on: id };
     },
     open,
     openIds,
@@ -616,8 +621,10 @@ export const Drawing = (props: DrawingProps) => {
     writing,
   });
   const select = () => {
-    const isNew = selected !== undefined && newRef.current === selected;
-    if (partLine.forgetNew() || isNew) pick(undefined, true);
+    const isNew = newRef.current && newRef.current.on === selected;
+    newRef.current = undefined;
+    // a comment he has open is no part, and stays
+    if (isNew && talk?.openComment === undefined) pick(undefined, true);
     props.onTool?.(undefined);
   };
   useImperativeHandle(props.ref, () => ({ select }));
@@ -1015,15 +1022,7 @@ export const Drawing = (props: DrawingProps) => {
       // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex
       tabIndex = { 0 }
       style = {
-        held
-          ? ({
-              '--in-hand': held.resize
-                ? CURSORS[ held.resize.side ]
-                : held.isCopy
-                  ? 'copy'
-                  : 'default',
-            } as CSSProperties)
-          : undefined
+        held ? ({ '--in-hand': cursorOf(held) } as CSSProperties) : undefined
       }
       onBlur = { (event) => {
         if (event.target === event.currentTarget) ends.goTo(undefined);
@@ -1139,15 +1138,7 @@ export const Drawing = (props: DrawingProps) => {
               onSet = { wear }
             />
           ) : null }
-          { ends.held ? (
-            <>
-              <DrawnArrow
-                arrow = {{ ends: ends.held.taken ? [ ends.held.taken ] : [] }}
-                drawn = { drawn }
-              />
-              <EndPoints points = { ends.held.points } />
-            </>
-          ) : null }
+          { ends.held ? <EndInHand drawn = { drawn } held = { ends.held } /> : null }
           { awake ? (
             <AwakeSheet
               key = { awake.id }
@@ -1184,16 +1175,7 @@ export const Drawing = (props: DrawingProps) => {
           ) }
         </ReactFlow>
       ) : null }
-      { isEmpty && !shape && !writing.draft ? (
-        <p className = 'pointer-events-none absolute inset-0 grid place-items-center p-6 text-sm text-desk-ink'>
-          <span>
-            nothing is drawn here yet
-            <span className = 'pointer-coarse:hidden'>
-              : take a tool below, and drag
-            </span>
-          </span>
-        </p>
-      ) : null }
+      { isEmpty && !shape && !writing.draft ? <EmptyNote /> : null }
       { says === undefined ? null : <SaidNote note = { note } says = { says } /> }
       <p aria-live = 'polite' className = 'sr-only'>
         { awake

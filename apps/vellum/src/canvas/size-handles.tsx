@@ -2,6 +2,7 @@ import { useViewportStore, ViewportPortal } from '@xyflow/react';
 
 import { SIDES } from '../../wire/index.ts';
 import type { Side } from '../../wire/index.ts';
+import type { Held } from '@/canvas/hand.ts';
 import type { Rect } from '@/geometry';
 
 /** what he takes the picked part by to make it larger or smaller: as large on screen at every zoom, and none for a finger, which moves the drawing */
@@ -42,7 +43,11 @@ export const SizeHandles = (props: { rect: Rect }) => {
 const signOf = (side: Side, before: string, after: string) =>
   side.includes(before) ? -1 : side.includes(after) ? 1 : 0;
 
-export const CURSORS = {
+/** the mouse while he holds a part: `v` is the plain arrow, by a handle it says which way */
+export const cursorOf = ({ isCopy, resize }: Held) =>
+  resize ? CURSORS[ resize.side ] : isCopy ? 'copy' : 'default';
+
+const CURSORS = {
   e:  'ew-resize',
   n:  'ns-resize',
   ne: 'nesw-resize',

@@ -123,8 +123,9 @@ const Desk = (props: DeskProps) => {
   };
   const drawingRef = useRef<DrawingDoor>(null);
   const pressTool = (next: Mode | undefined) => {
-    if (next) pickTool(next);
-    else drawingRef.current?.select();
+    // with the drawing broken the tool goes all the same
+    if (next || !drawingRef.current) pickTool(next);
+    else drawingRef.current.select();
   };
   const about = aboutIn(parts, props.selected);
   const writingNow = spot && lineName(home.name, 'open', spot.id);

@@ -719,10 +719,13 @@ try {
   key('c');
   await until(look, (seen) => seen.pointing);
   const cursorOver = (at) =>
-    js(
-      ([ x, y ]) => getComputedStyle(document.elementFromPoint(x, y)).cursor,
-      at,
-    );
+    js(([ x, y ]) => {
+      const on = document.elementFromPoint(x, y);
+      // the library lays one over the bare desk, with a cursor of its own
+      const over = on.matches('.react-flow__pane') ? '::before' : undefined;
+
+      return getComputedStyle(on, over).cursor;
+    }, at);
   const tips = [];
 
   for (const [ step, times ] of [

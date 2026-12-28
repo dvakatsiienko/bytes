@@ -24,3 +24,14 @@ export const SaidNote = (props: { note: Note | undefined; says: string }) => {
     </output>
   );
 };
+
+export const EmptyNote = () => (
+  <p className = 'pointer-events-none absolute inset-0 grid place-items-center p-6 text-sm text-desk-ink'>
+    <span>
+      nothing is drawn here yet
+      <span className = 'pointer-coarse:hidden'>
+        : take a tool below, and drag
+      </span>
+    </span>
+  </p>
+);

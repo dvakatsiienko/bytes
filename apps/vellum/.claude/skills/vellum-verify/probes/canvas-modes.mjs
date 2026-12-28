@@ -37,10 +37,13 @@ const isOn = () =>
       .join(),
   );
 const cursorAt = (at) =>
-  hand.js(
-    ([ x, y ]) => getComputedStyle(document.elementFromPoint(x, y)).cursor,
-    at,
-  );
+  hand.js(([ x, y ]) => {
+    const on = document.elementFromPoint(x, y);
+    // the library lays one over the bare desk, with a cursor of its own
+    const over = on.matches('.react-flow__pane') ? '::before' : undefined;
+
+    return getComputedStyle(on, over).cursor;
+  }, at);
 /** a place on the line of the first arrow, off its words */
 const onArrow = () =>
   hand.js(() => {
@@ -106,7 +109,14 @@ const hands = async () => {
         'the store',
       ].map((words) => [ words, middle(now.parts[ id(words) ]) ]),
     ),
-    'an arrow': await onArrow(),
+    'an arrow':          await onArrow(),
+    'words on an arrow': await hand.js(() => {
+      const { height, width, x, y } = document
+        .querySelector('.react-flow__edgelabel-renderer [data-words]')
+        .getBoundingClientRect();
+
+      return [ x + width / 2, y + height / 2 ];
+    }),
   };
   const cursors = async () => {
     const all = [];
@@ -119,6 +129,7 @@ const hands = async () => {
   // the mouse stands still from here on: the key alone changes it
   await hand.mouse('mouseMoved', spots[ 'where you are now' ]);
   const opened = await cursors();
+  const rimInHand = await cursorAt(holdOf.edge(now.parts[ shop ]));
   await tap('v');
   const plain = await cursors();
   const rim = await cursorAt(holdOf.edge(now.parts[ shop ]));
@@ -127,18 +138,20 @@ const hands = async () => {
   await pressTool('select');
   const plainAgain = await cursors();
   check(
-    'h is an open hand over the desk and every kind of part, v the plain arrow, by the key and by the button; the rim of a section keeps its own',
+    'h is an open hand over the desk and every kind of part, v the plain arrow, by the key and by the button; the rim of a section keeps its own with v',
     allAre(opened, 'grab') &&
       allAre(plain, 'default') &&
       allAre(byButton, 'grab') &&
       allAre(plainAgain, 'default') &&
-      rim === 'move',
+      rim === 'move' &&
+      rimInHand === 'grab',
     Object.keys(spots),
     opened,
     plain,
     byButton,
     plainAgain,
     rim,
+    rimInHand,
   );
   await tap('h');
   const misses = [];

@@ -414,6 +414,22 @@ const down = async () => {
         .click();
     });
   const bare = [ 1000, 600 ];
+  /** the server's answers come so many ms later */
+  const late = async (latency) => {
+    await hand.send('Network.enable');
+    await hand.send('Network.emulateNetworkConditions', {
+      downloadThroughput: -1,
+      latency,
+      offline:            false,
+      uploadThroughput:   -1,
+    });
+  };
+  const drawBox = async () => {
+    await tap('r');
+    await hand.down(bare);
+    await hand.go([ bare[ 0 ] + 160, bare[ 1 ] + 90 ]);
+    await hand.up();
+  };
 
   for (const [ name, letter ] of [ ...TOOLS, [ 'arrow', 'a' ], [ 'line', 'l' ]]) {
     const misses = [];
@@ -433,6 +449,7 @@ const down = async () => {
               return [ x + w / 2, y + h / 2 ];
             })
           : [ bare, [ bare[ 0 ] + 160, bare[ 1 ] + 90 ]];
+      if (!isSaved) await late(700);
       await tap(letter);
       await hand.down(from);
       await hand.go(to);
@@ -442,11 +459,16 @@ const down = async () => {
         await tap('Escape');
       }
       if (isSaved) await settled();
+      // it is picked, or its number is still on the way
+      const isReady = isSaved
+        ? (await picked()).path !== ''
+        : (await look()).unsent > 0;
       await putDown();
       const seen = [ await picked() ];
+      if (!isSaved) await late(0);
       const after = await settled();
       // its number comes from the server a moment later
-      await rest(400);
+      await rest(isSaved ? 100 : 900);
       seen.push(await picked());
       const is = await filed();
       const [ made, ...more ] = newIn(was, is);
@@ -463,6 +485,7 @@ const down = async () => {
       await settled();
       const isBack = newIn(was, await filed()).length === 0;
       if (
+        !isReady ||
         !seen.every(isNone) ||
         more.length > 0 ||
         !made ||
@@ -474,7 +497,16 @@ const down = async () => {
       )
         misses.push([
           how,
-          { isBack, isKept, isPicked, made, more, on: await isOn(), seen },
+          {
+            isBack,
+            isKept,
+            isPicked,
+            isReady,
+            made,
+            more,
+            on: await isOn(),
+            seen,
+          },
         ]);
     }
     check(
@@ -492,10 +524,7 @@ const down = async () => {
   await tap('v');
   const byHand = await picked();
   await tap('Escape');
-  await tap('r');
-  await hand.down(bare);
-  await hand.go([ bare[ 0 ] + 160, bare[ 1 ] + 90 ]);
-  await hand.up();
+  await drawBox();
   const { path } = await settled();
   await tap('Escape');
   const byEsc = await picked();
@@ -513,6 +542,44 @@ const down = async () => {
       pressed.path === path &&
       pressed.bars > 0,
     { byEsc, byHand, path, pressed },
+  );
+
+  const kept = [];
+
+  for (const words of [
+    [ 'where you are now' ],
+    [ 'where you are now', 'it goes well' ],
+  ]) {
+    await open();
+    await late(1500);
+    await drawBox();
+    await tap('Escape');
+
+    for (const it of words) {
+      const [ left, top, wide, high ] = parts[ id(it) ];
+      const at = [ left + wide / 2, top + high / 2 ];
+      const modifiers = words.length > 1 ? 8 : 0;
+      await hand.mouse('mousePressed', at, { modifiers });
+      await hand.mouse('mouseReleased', at, { modifiers });
+      await hand.frame();
+    }
+    const isPending = (await look()).unsent > 0;
+    await tap('v');
+    const lits = [ (await picked()).lit ];
+    await late(0);
+    await settled();
+    await rest(1700);
+    lits.push((await picked()).lit);
+    kept.push({
+      isPending,
+      isRight: lits.every((lit) => lit === words.length),
+      lits,
+    });
+  }
+  check(
+    'one or two parts picked by hand while the new shape is on its way stay picked with v, and once it is there',
+    kept.every(({ isPending, isRight }) => isPending && isRight),
+    kept,
   );
 };
 
