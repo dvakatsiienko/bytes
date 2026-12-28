@@ -623,6 +623,14 @@ describe('what «?» says, against the keys the page answers', () => {
       inOrder(answered([ ASKS, { ...ASKS, pointer: { isOn: true } }])),
     );
   });
+
+  it('on the two lists', () => {
+    expect(inOrder(listed('list'))).toEqual(
+      inOrder(
+        answered([{ keys: { isOpen: false } }, { keys: { isOpen: true } }]),
+      ),
+    );
+  });
 });
 
 const ASKS: Now = {
@@ -729,7 +737,7 @@ describe('a key is changed in its row alone', () => {
       (row) => [ row.act, row ] as const,
     ),
   )('%s', (act, row) => {
-    const pages = [ 'asks', 'blueprint', 'comments' ] as const;
+    const pages = [ 'asks', 'blueprint', 'comments', 'list' ] as const;
     const was = row.press;
     const caps = was.split(' ');
     const next = [ ...caps.slice(0, -1), '§' ].join(' ');

@@ -209,7 +209,7 @@
   - when dima makes the window smaller, down to 390 px, or larger
   - then the question and its spot are both in the window, and the line with its tick is whole; on a phone of 390 by 844 four choices stand above it, or three and a half once the list has its line for settled asks
   - and an answered ask is one line: the question keeps at least half of it, at 390 px too, and a long answer beside it is the one cut, whole in its hint and read aloud whole; with nothing open the lamp sits on the first one that waits for him
-  - and every key stands behind `?`, in groups with a title, a row a line and its keys in one column; a check holds it against the keys the page answers, and another changes each key in turn: the list and the button's own hint change with it; its key, its button, `esc` or a press anywhere else puts it away, on a drawing too
+  - and every key stands behind `?`, in groups with a title, a row a line and its keys in one column; a check holds it against the keys the page answers, and another changes each key in turn: the list and the button's own hint change with it; its key, its button, `esc` or a press anywhere else puts it away, on a drawing too; on the two lists of designs and blueprints it says what answers there, `?` and `esc`
 - ✅ the panel put away
   - given the panel beside the screens
   - when dima presses `p`, or its button
@@ -255,7 +255,13 @@
   - and each shows its screen that waits for him, small and drawn for real, what waits there («5 asks, 3 comments») and when it last changed
   - and the ones that wait come first, the newest first, and they alone carry the lamp
   - and a design's bare link, `/<design>`, opens the first ask that waits, else the first comment that waits for his answer, else the overview; inside the design the same path is the overview
-  - decision: the server holds every design, so no design is picked at its start; the logo leads here, the design's title to its overview
+  - decision: the server holds every design, so no design is picked at its start
+- ⬜ one head in the same corner of every page
+  - given a design, a drawing, or the list of either
+  - then at the top left stands the sign of the mode he is in, which leads to its list; the name of what is open, a design's to its overview; a design's round; «designs» and «blueprints» side by side, the one he is in marked; `?` and the gear
+  - and it stands there with the panel put away too; at 1,440 × 900 and at 390 × 844 no button lies under another, with the longest name, which is cut, and with «back to morning»; in a narrow window the two modes are their signs
+  - when he presses the other mode, then its list is there, and Back brings him to what was open, as it was
+  - and with the comment pointer on, a press on the head is the head's and starts no comment
 - ✅ he sets the theme, for every page at once
   - makes: his choice, kept in this browser
   - given any page of vellum, with a gear in its head
@@ -659,7 +665,7 @@
   - then it keeps its picture, shape, place, arrows and comments, says «gone since 23 Dec», the day vellum first missed it, over a restart too, and once picked says why; it comes back by itself within 5 s
   - given a comment on a screen
   - then it holds to the whole part, and «open in the lens» under it leads to that screen there, where its elements take comments; neither a repo nor the design's folder gets a file by it
-  - and the lens says at its top how he gets back, «back to morning», and «1 comment there» when something is open on that screen in the drawing; a click leads to the screen there; it never stands under «comment», at 390 either
+  - and the lens says under its head how he gets back, «back to morning», and «1 comment there» when something is open on that screen in the drawing; a click leads to the screen there; at 390 «comment» stands at the lower right, as on a drawing
   - decision: locked in as every screen is, with an address that lives for one wake (clio, 2026-12-23)
 - ✅ no edit is lost, and none lands twice
   - given 20 edits at once and the server killed among them
@@ -676,7 +682,7 @@
   - when an agent runs `undo`, or `give-back` with a name that `kept` lists
   - then a deleted part is back with its insides, its arrows and their old ids, or it is refused with the reason and nothing is; and any of the last 20 drawings that git or a hand replaced can be given back
 - ✅ all blueprints
-  - given `/blueprint`, one press from the designs and back
+  - given `/blueprint`, one press in the head from any page
   - then every blueprint of both repos is there by its name, with a line that says what it is: its title, the text over the whole drawing, or else the names of what it shows; one with no words in it, or with a broken file, has no such line; a name both repos have is said and opens nowhere
 - ✅ he makes a new blueprint
   - makes: an empty drawing's file, `<repo>/vellum/<name>.blueprint.json`, for him or an agent to commit

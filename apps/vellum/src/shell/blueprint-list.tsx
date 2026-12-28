@@ -3,7 +3,7 @@ import { useEffect } from 'react';
 import { blueprintPath } from '../../wire/index.ts';
 import { useBlueprints } from '@/blueprint';
 import { handleLinkClick } from '@/nav';
-import { ListHead } from '@/shell/list-head';
+import { Head } from '@/shell/head';
 import { NewBlueprint } from '@/shell/new-blueprint';
 import { useReadError } from '@/shell/new-build';
 import { setTab } from '@/shell/tab.ts';
@@ -47,9 +47,9 @@ export const BlueprintList = (props: { missing?: string }) => {
   return (
     <main
       aria-busy = { blueprints.isPending }
-      className = 'lens-desk flex min-h-dvh flex-col items-center px-6 py-[12vh] max-md:py-8'>
+      className = 'lens-desk flex min-h-dvh flex-col items-center px-6 pt-[max(5.5rem,12vh)] pb-[12vh] max-md:pt-22 max-md:pb-8'>
+      <Head keys = 'list' mode = 'blueprints' />
       <div className = 'flex w-full max-w-4xl flex-col gap-6'>
-        <ListHead shows = 'blueprints' />
         { props.missing === undefined ? null : (
           <p
             className = 'slab self-start rounded-2xl px-4 py-3 text-sm'

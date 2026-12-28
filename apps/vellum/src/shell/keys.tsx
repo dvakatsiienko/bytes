@@ -2,12 +2,12 @@ import { useEffect, useRef, useState } from 'react';
 import { Button } from '@ui/kit/components/button';
 import { cn } from 'cn';
 
-import type { KeyGroup } from '@/keys';
+import type { KeyGroup, KeyPage } from '@/keys';
 import { Caps, hintOf, KeyCaps, listOf, useKeys } from '@/keys';
 import { dropFocus } from '@/nav';
 
 /** every key of the page, on demand: `?` or its button shows them, either, Esc or a press elsewhere puts them away */
-export const Keys = (props: { shows: 'asks' | 'blueprint' | 'comments' }) => {
+export const Keys = (props: { shows: KeyPage }) => {
   const [ isOpen, setIsOpen ] = useState(false);
   useKeys('keys', {
     does: {
@@ -37,13 +37,8 @@ export const Keys = (props: { shows: 'asks' | 'blueprint' | 'comments' }) => {
   }, [ isOpen ]);
 
   return (
-    // on a drawing the list hangs from the whole head, which can be shorter than it
-    <div
-      ref = { ref }
-      className = { cn(
-        'ml-auto shrink-0',
-        props.shows === 'blueprint' || 'relative',
-      ) }>
+    // the list hangs from the whole head, which can be shorter than it
+    <div ref = { ref } className = 'ml-auto shrink-0'>
       <Button
         aria-expanded = { isOpen }
         aria-label = 'keys'
@@ -61,10 +56,8 @@ export const Keys = (props: { shows: 'asks' | 'blueprint' | 'comments' }) => {
         <div
           data-keys
           className = { cn(
-            'tile arrive absolute z-10 rounded-2xl px-5 py-4 text-sm',
-            props.shows === 'blueprint'
-              ? 'top-14 left-0 max-h-[calc(100dvh-5.5rem)] w-84 overflow-y-auto @3xl:w-172 @5xl:w-248 max-md:max-h-[calc(44dvh-5.5rem)]'
-              : 'top-9 -right-19 max-h-[calc(100dvh-6rem)] w-84 overflow-y-auto max-md:max-h-[calc(72dvh-5rem)]',
+            'tile arrive absolute top-14 left-0 z-10 max-h-[calc(100dvh-5.5rem)] w-84 max-w-[calc(100vw-1.5rem)] overflow-y-auto rounded-2xl px-5 py-4 text-sm',
+            props.shows === 'blueprint' && '@3xl:w-172 @5xl:w-248',
           ) }>
           <div
             className = { cn(

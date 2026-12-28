@@ -218,15 +218,21 @@ export const TABLE = [
   },
   { act: 'pointAtPicked', press: '⏎' },
   {
+    act:         'keys',
+    on:          { list: [ 'keys', 'this list' ] },
+    outOfScreen: true,
+    press:       '?',
+  },
+  {
     act: 'back',
     on:  {
       asks:      [ 'look around', 'back to panning' ],
       blueprint: [ 'pick', 'come back out' ],
       comments:  [ 'look around', 'back to panning' ],
+      list:      [ 'keys', 'close it' ],
     },
     press: 'esc',
   },
-  { act: 'keys', outOfScreen: true, press: '?' },
   { act: 'save', press: '⏎' },
   { act: 'newLine', press: '⇧ ⏎' },
 ] as const satisfies readonly KeyRow[];
@@ -342,7 +348,7 @@ const KEYS_OF: Record<string, readonly string[]> = {
 
 export type Way = 'ArrowDown' | 'ArrowLeft' | 'ArrowRight' | 'ArrowUp';
 export type KeyAct = (typeof TABLE)[ number ][ 'act' ];
-export type KeyPage = 'asks' | 'blueprint' | 'comments';
+export type KeyPage = 'asks' | 'blueprint' | 'comments' | 'list';
 export interface KeyGroup {
   rows:  readonly (readonly [press: string, does: string])[];
   title: string;

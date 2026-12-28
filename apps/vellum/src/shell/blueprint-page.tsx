@@ -6,7 +6,6 @@ import type { BlueprintView, Near } from '../../wire/index.ts';
 import {
   blueprintHome,
   blueprintPath,
-  blueprintsPath,
   nearTo,
   pictureIn,
   spokenPlace,
@@ -26,7 +25,7 @@ import {
 } from '@/comments';
 import { isMissing, isUnreachable } from '@/http';
 import type { Mode } from '@/keys';
-import { forgetDrawing, handleLinkClick, leadOn } from '@/nav';
+import { forgetDrawing, leadOn } from '@/nav';
 import type { Press } from '@/outbox';
 import {
   isRefusedWords,
@@ -44,11 +43,9 @@ import { BlueprintList } from '@/shell/blueprint-list';
 import { BlueprintPanel } from '@/shell/blueprint-panel';
 import { CommentPointer, useCommentPointer } from '@/shell/comment-pointer';
 import { UnfoldButton, useFold } from '@/shell/fold';
-import { Keys } from '@/shell/keys';
-import { LensMark } from '@/shell/lens-mark';
+import { Head } from '@/shell/head';
 import { useReadError } from '@/shell/new-build';
 import { errorText, Section } from '@/shell/section';
-import { Settings } from '@/shell/settings';
 import { setTab, tabTitle } from '@/shell/tab.ts';
 import { FoldedToolbar, Toolbar } from '@/shell/toolbar';
 
@@ -188,38 +185,11 @@ const Desk = (props: DeskProps) => {
   return (
     <main className = 'lens-desk relative flex h-dvh min-h-0 overflow-clip max-md:flex-col'>
       <div className = '@container relative min-w-0 flex-1 max-md:min-h-0'>
-        <header className = 'slab absolute top-3 left-3 z-20 flex h-12 max-w-[calc(100%-1.5rem)] items-center gap-2.5 rounded-2xl pr-2 pl-3.5'>
-          <a
-            aria-label = 'vellum, all designs'
-            className = 'rounded-md transition-colors hover:text-muted-foreground'
-            href = '/'
-            title = 'all designs'
-            onClick = { handleLinkClick }>
-            <LensMark />
-          </a>
-          <h1 className = 'min-w-0 text-base font-semibold tracking-[-0.01em]'>
-            <a
-              className = 'block truncate rounded-sm px-1 outline-none hover:text-muted-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset'
-              href = { blueprintPath(props.name) }
-              title = { props.name }
-              onClick = { handleLinkClick }>
-              { props.name }
-            </a>
-          </h1>
-          { view ? (
-            <span className = 'shrink-0 text-sm text-muted-foreground'>
-              in { view.repo }
-            </span>
-          ) : null }
-          <a
-            className = 'shrink-0 rounded-sm text-sm text-muted-foreground underline-offset-4 hover:text-foreground hover:underline'
-            href = { blueprintsPath }
-            onClick = { handleLinkClick }>
-            all blueprints
-          </a>
-          <Keys shows = 'blueprint' />
-          <Settings />
-        </header>
+        <Head
+          keys = 'blueprint'
+          mode = 'blueprints'
+          open = {{ name: props.name, path: blueprintPath(props.name) }}
+        />
         <CommentPointer
           className = '@max-2xl:top-auto @max-2xl:bottom-6 @max-2xl:z-20 @max-2xl:max-w-[45%] @max-2xl:flex-col @max-2xl:items-end'
           classOfButton = '@2xl:hidden'

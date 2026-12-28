@@ -259,6 +259,10 @@ _Avoid_: grip (that is an arrow's), knob, resizer
 One of the two round marks at the ends of the picked arrow, by which he puts that end elsewhere.
 _Avoid_: handle (that is a part's), dot
 
+**Head**:
+The bar at the top left of every page: the mode, the name of what is open, the two modes side by side, `?` and the gear.
+_Avoid_: header, title bar, logo
+
 **Panel**:
 What stands at the side of a page: the asks or the comments, put away and back with `p`. **A part's panel** is the small one beside the picked part, with its colour, its letters and its look, or an arrow's kind.
 _Avoid_: sidebar, inspector, popup

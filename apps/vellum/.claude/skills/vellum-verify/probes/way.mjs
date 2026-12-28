@@ -415,7 +415,7 @@ const throughComments = async () => {
   );
 
   // the overview is still there, inside the design
-  js(() => document.querySelector('aside h1 a').click());
+  js(() => document.querySelector('header h1 a').click());
   await rest(500);
   check(
     'the design’s title still leads to the overview',

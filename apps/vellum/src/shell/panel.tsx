@@ -13,9 +13,6 @@ import { handleLinkClick, openInPlace } from '@/nav';
 import type { DesignInForce } from '@/outbox';
 import { UnsavedPresses } from '@/outbox';
 import { FoldButton } from '@/shell/fold';
-import { Keys } from '@/shell/keys';
-import { LensMark } from '@/shell/lens-mark';
-import { Settings } from '@/shell/settings';
 import { UndoLines } from '@/undo';
 
 /** the panel's frame: the design's name, the way between asks and comments, the round's bar and the keys */
@@ -26,65 +23,38 @@ export const Panel = (props: PanelProps) => {
 
   return (
     <div className = 'flex h-full min-h-0 flex-col'>
-      <header className = 'relative z-10 flex items-center gap-2.5 pt-3.5 pr-3.5 pb-3 pl-5.5'>
-        <a
-          className = 'flex items-center gap-2 rounded-md text-base font-semibold tracking-[-0.01em] transition-colors hover:text-muted-foreground'
-          href = '/'
-          onClick = { handleLinkClick }>
-          <LensMark />
-          vellum
-        </a>
-        <span
-          className = '-ml-1 shrink-0 text-sm text-muted-foreground'
-          title = 'the mode: questions and comments on a design’s screens'>
-          lens
-        </span>
-        <h1
-          className = 'min-w-0 truncate text-sm font-normal text-muted-foreground'
-          title = { props.design.title }>
-          <a
-            className = 'block truncate rounded-sm outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset'
-            href = { designPath(props.design.name) }
-            onClick = { handleLinkClick }>
-            { props.design.title }
-          </a>
-        </h1>
-        <span className = 'shrink-0 text-xs text-muted-foreground tabular-nums'>
-          round { props.design.round }
-        </span>
-        <Keys shows = { props.shows } />
-        <Settings />
+      <header className = 'flex items-center gap-2 px-3.5 pt-3.5'>
+        <nav
+          aria-label = 'asks and comments'
+          className = 'well flex flex-1 gap-1 rounded-xl p-1'>
+          <Tab
+            count = { openCountOf(props.design.asks) }
+            isCurrent = { props.shows === 'asks' }
+            isPlace = { ask !== undefined }
+            href = {
+              ask
+                ? askPath(props.design.name, ask)
+                : designPath(props.design.name)
+            }>
+            asks
+          </Tab>
+          <Tab
+            isCurrent = { props.shows === 'comments' }
+            isPlace = { comment !== undefined }
+            news = { props.design.comments.filter(({ isNew }) => isNew).length }
+            count = {
+              needsYou(props.design.comments) + looseCommentsOf(props.design)
+            }
+            href = {
+              comment === undefined
+                ? commentsPath(props.design.name)
+                : commentPath(props.design.name, comment)
+            }>
+            comments
+          </Tab>
+        </nav>
         <FoldButton onFold = { props.onFold } />
       </header>
-      <nav
-        aria-label = 'asks and comments'
-        className = 'well mx-3.5 flex gap-1 rounded-xl p-1'>
-        <Tab
-          count = { openCountOf(props.design.asks) }
-          isCurrent = { props.shows === 'asks' }
-          isPlace = { ask !== undefined }
-          href = {
-            ask
-              ? askPath(props.design.name, ask)
-              : designPath(props.design.name)
-          }>
-          asks
-        </Tab>
-        <Tab
-          isCurrent = { props.shows === 'comments' }
-          isPlace = { comment !== undefined }
-          news = { props.design.comments.filter(({ isNew }) => isNew).length }
-          count = {
-            needsYou(props.design.comments) + looseCommentsOf(props.design)
-          }
-          href = {
-            comment === undefined
-              ? commentsPath(props.design.name)
-              : commentPath(props.design.name, comment)
-          }>
-          comments
-        </Tab>
-      </nav>
       { props.design.brokenReplies.length > 0 ? (
         <p className = 'px-5.5 pt-3 text-sm text-destructive' role = 'alert'>
           a line of what was said cannot be read:{ ' ' }
