@@ -212,6 +212,16 @@ export const drive = (port, job, session) => {
 
     return { code: status, err: stderr, out: stdout, said: stdout + stderr };
   };
+  /** the same where it has to work: a refusal ends the check */
+  const vellumOrThrow = (args, input) => {
+    const ran = vellum(args, input);
+    if (ran.code !== 0)
+      throw new Error(
+        `vellum ${ args.join(' ') }: exit ${ ran.code }, ${ ran.said }`,
+      );
+
+    return ran;
+  };
   /** `vellum wait` beside the checks, and all it printed; each print goes to `onPrint` too */
   const startWait = (onPrint) => {
     const child = spawn('node', [ 'cli/vellum.ts', 'wait', job ], forCommand());
@@ -252,6 +262,7 @@ export const drive = (port, job, session) => {
     type,
     until,
     vellum,
+    vellumOrThrow,
     startWait,
     view,
     write,

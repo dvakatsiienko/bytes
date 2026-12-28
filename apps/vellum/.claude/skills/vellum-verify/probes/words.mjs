@@ -25,7 +25,7 @@ const {
   type,
   until,
   view,
-  vellum,
+  vellumOrThrow: vellum,
 } = drive(port, job, session);
 const url = `http://localhost:${ port }`;
 

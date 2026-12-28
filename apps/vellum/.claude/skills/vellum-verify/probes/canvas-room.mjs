@@ -89,10 +89,11 @@ export const openRoom = async ({
       return gone;
     }
     // one that a command started is no child of this script: its health says its pid, and its jobs that it is this room's
-    const { pid } = await fetch(`${ url }/api/health`).then(
-      (answer) => answer.json(),
-      () => ({}),
-    );
+    const { pid } = await fetch(`${ url }/api/health`, {
+      signal: AbortSignal.timeout(5000),
+    })
+      .then((answer) => answer.json())
+      .catch(() => ({}));
     if (!pid || !isOf(pid, root)) return;
     process.kill(pid, 'SIGKILL');
     await driven.until(() => isFree(port), Boolean);
@@ -112,14 +113,17 @@ export const openRoom = async ({
         })
       ).json(),
     close: async () => {
-      await kill();
-      rmSync(root, { force: true, recursive: true });
-      try {
-        driven.ab('close');
-      } catch (error) {
-        // what the check itself says is not to be covered by this
-        console.error(`the browser stays open: ${ error.message }`);
-      }
+      // what the check itself says is not to be covered by any of these
+      for (const [ what, end ] of [
+        [ 'the server', kill ],
+        [ 'its folder', () => rmSync(root, { force: true, recursive: true }) ],
+        [ 'the browser', () => driven.ab('close') ],
+      ])
+        try {
+          await end();
+        } catch (error) {
+          console.error(`${ what } stays: ${ error.message }`);
+        }
     },
     env,
     fileOf: (canvas, repo = 'frame') =>

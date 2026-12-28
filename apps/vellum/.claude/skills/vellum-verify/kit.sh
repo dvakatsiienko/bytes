@@ -25,7 +25,7 @@ if [ -n "${live}" ] && [ "${1:-}" != red-anchors ] && lsof -a -p "${live}" -d cw
 fi
 # a hundred ports no other run has: the claim is a link that names this run, and goes with it; the one of `start` names its job and goes
 # with `stop`, or once it is older than the server may be: `typed` has that server away for a while
-claims="${TMPDIR:-/tmp}/vellum-kit-ports"
+claims="${HOME}/.local/state/vellum/kit-ports"
 claim() {
   local base
   mkdir -p "${claims}"
@@ -33,6 +33,8 @@ claim() {
   for base in $(seq 20000 100 44900); do
     ln -sn $$ "${claims}/${base}" 2>/dev/null || continue
     if lsof -nP -iTCP:"${base}-$((base + 99))" -sTCP:LISTEN >/dev/null; then rm "${claims}/${base}"; continue; fi
+    # another run may have swept an old claim a moment after this one took its place
+    [ "$(readlink "${claims}/${base}")" = $$ ] || continue
     trap 'rm "'"${claims}/${base}"'"' EXIT
     claimed=${base}
     return
@@ -149,9 +151,10 @@ case "${1:-}" in
     sleep 0.6
     moved=$(js framed)
     anew=$(agent-browser get text aside | grep -o 'marks it anew' | wc -l | tr -d ' ')
-    [ "${anew}" = 2 ] && [ "${moved}" = 'whole admin-900 no-ring' ] \
+    spot=$(agent-browser get text aside | grep -o 'its spot is gone' | wc -l | tr -d ' ')
+    [ "${anew}" = 2 ] && [ "${spot}" = 2 ] && [ "${moved}" = 'whole admin-900 no-ring' ] \
       && pass 'a moved target says so, on its row and open: «the designer marks it anew», the whole board framed, no ring' \
-      || fail 'a moved target says so' "${anew} times, ${moved}"
+      || fail 'a moved target says so' "${anew} and ${spot} times, ${moved}"
 
     # 🧭 picking and ticking — Enter takes the recommendation and ticks it, 2 picks option 2, Enter ticks that
     go '/speak/ask/1'
@@ -169,7 +172,7 @@ case "${1:-}" in
     key Enter
     sleep 1
     picks="$(api '[.asks[0,1].answer.pick] | tojson') rev $(jq -r 'select(.kind == "answer").rev | length' "${job}/replies/round-1.jsonl" | sort -u | tr '\n' ' ')"
-    [ "${sent}" = 'sent from the ask-2 link' ] && [ "${early}" = '[]' ] && [ "${picks}" = '[0,1] rev 8 ' ] && [ "${open}" = open ] && [ "$(agent-browser get text aside | grep -cE 'sent, not read yet|the designer has it')" -ge 2 ] \
+    [ "${sent}" = 'sent from the ask-2 link' ] && [ "${early}" = '[]' ] && [ "${picks}" = '[0,1] rev 8 ' ] && [ "${open}" = open ] && [ "$(agent-browser get text aside | grep -c 'sent, not read yet')" -ge 2 ] && ! agent-browser get text aside | grep -q 'the designer has it' \
       && pass 'answering an ask: Enter → option 1, 2 → option 2 and still open until Enter ticks it, each with a board revision; Enter on a link answers nothing' \
       || fail 'answering an ask' "Enter on a link: «${sent}» → ${early}, answers ${picks}, before the tick «${open}»"
 

@@ -25,7 +25,7 @@ const {
   type,
   until,
   isUp,
-  vellum,
+  vellumOrThrow: vellum,
 } = drive(port, job, session);
 process.kill(pid);
 await rest(500);

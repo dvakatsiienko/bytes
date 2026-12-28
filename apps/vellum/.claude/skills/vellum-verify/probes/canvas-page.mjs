@@ -803,7 +803,10 @@ try {
   const errors = ab('errors');
   check('no error in the page', errors === '', errors);
 } finally {
-  if (part === 'look') two.ab('close');
-  await close();
+  try {
+    if (part === 'look') two.ab('close');
+  } finally {
+    await close();
+  }
 }
 one.tally(`canvas-page ${ part }`);

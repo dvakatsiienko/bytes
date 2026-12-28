@@ -461,11 +461,13 @@ try {
   );
   check('at 390 no word of the map is cut', cut.length === 0, cut);
   // a board far taller than the window, with words about it
-  const canvas = (...args) =>
-    vellum(
+  const canvas = async (...args) => {
+    const { code, said } = await vellum(
       [ 'canvas', ...args ],
       args.at(-1) === '-' ? 'box a: a\nbox b: b' : '',
     );
+    if (code !== 0) throw new Error(`canvas ${ args.join(' ') }: ${ said }`);
+  };
   await canvas('tall', 'draw', 'frame', '-');
   await canvas('tall', 'add', 'board', '--board', 'own/a.dc.html', 'a page');
   const about = 'what this page shows him, and where each answer goes';
