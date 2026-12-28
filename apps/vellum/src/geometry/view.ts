@@ -23,11 +23,7 @@ export const frameRect = (
   viewport: Size,
   pad = FRAME_PAD,
 ): View => {
-  // a surface narrower than its own pad (a phone-wide window) still gets a positive zoom, never a mirror
-  const fit = Math.min(
-    Math.max(1, viewport.w - 2 * pad) / rect.w,
-    Math.max(1, viewport.h - 2 * pad) / rect.h,
-  );
+  const fit = fitOf(rect, viewport, { x: pad, y: pad });
   const scale = Math.min(MAX_SCALE, Math.max(MIN_SCALE, fit));
 
   return {
@@ -102,26 +98,13 @@ export const revealRect = (
   viewport: Size,
   pad = FRAME_PAD,
 ): View | null => {
-  const left = view.x + rect.x * view.scale;
-  const top = view.y + rect.y * view.scale;
-  const right = left + rect.w * view.scale;
-  const bottom = top + rect.h * view.scale;
   const fits =
     rect.w * view.scale <= viewport.w - 2 * pad &&
     rect.h * view.scale <= viewport.h - 2 * pad;
-  if (!fits) return frameRect(rect, viewport, pad);
-  const shift = (start: number, end: number, size: number) => {
-    if (start < pad) return pad - start;
-    if (end > size - pad) return size - pad - end;
 
-    return 0;
-  };
-  const dx = shift(left, right, viewport.w);
-  const dy = shift(top, bottom, viewport.h);
-
-  return dx === 0 && dy === 0
-    ? null
-    : { scale: view.scale, x: view.x + dx, y: view.y + dy };
+  return fits
+    ? panTo(rect, view, viewport, { x: pad, y: pad })
+    : frameRect(rect, viewport, pad);
 };
 
 /**
@@ -156,29 +139,8 @@ export const frameElement = (
     if (isInside && !(cover && isOn(seen, cover, 0))) return null;
   }
   const scale = isReadable && view.scale <= fit ? view.scale : fit;
-  // the element in the middle, but no more desk than the pad while the board has more to show
-  const place = (
-    start: number,
-    size: number,
-    from: number,
-    all: number,
-    room: number,
-  ) => {
-    if (all * scale <= room - 2 * pad)
-      return room / 2 - (from + all / 2) * scale;
-    const middle = room / 2 - (start + size / 2) * scale;
 
-    return Math.min(
-      pad - from * scale,
-      Math.max(room - pad - (from + all) * scale, middle),
-    );
-  };
-
-  return {
-    scale,
-    x: place(element.x, element.w, board.x, board.w, viewport.w),
-    y: place(element.y, element.h, board.y, board.h, viewport.h),
-  };
+  return middleOf(element, viewport, scale, board, { x: pad, y: pad }, false);
 };
 /** the desk a framed element's board may leave at an edge, in screen px: more than the minimap is high */
 const EDGE = 160;
@@ -226,7 +188,18 @@ export const showPart = (
       // a comment may stand on the empty desk beside the drawing
       boundsOf([ all, part ]),
     );
-  const pad = padOf(viewport);
+
+  return panTo(part, view, viewport, padOf(viewport), isPieceEnough);
+};
+
+/** the smallest pan that brings a rect in at this zoom; null when it is in already */
+const panTo = (
+  rect: Rect,
+  view: View,
+  viewport: Size,
+  pad: Pad,
+  isPieceEnough = false,
+): View | null => {
   const shift = (start: number, size: number, room: number, edge: number) => {
     if (size > room - 2 * edge)
       return isPieceEnough && start < room - edge && start + size > edge
@@ -237,14 +210,14 @@ export const showPart = (
     return Math.min(0, room - edge - (start + size));
   };
   const dx = shift(
-    view.x + part.x * view.scale,
-    part.w * view.scale,
+    view.x + rect.x * view.scale,
+    rect.w * view.scale,
     viewport.w,
     pad.x,
   );
   const dy = shift(
-    view.y + part.y * view.scale,
-    part.h * view.scale,
+    view.y + rect.y * view.scale,
+    rect.h * view.scale,
     viewport.h,
     pad.y,
   );
@@ -257,15 +230,16 @@ export const showPart = (
 /**
  * In the middle, but with no empty desk beside it while the drawing has more to
  * show. What is larger than the window starts at its left top edge, so its first
- * words are the ones he sees.
+ * words are the ones he sees; an element of a board stays in the middle.
  */
 const middleOf = (
   rect: Rect,
   viewport: Size,
   scale: number,
   all: Rect = rect,
+  pad: Pad = padOf(viewport),
+  isFromItsTop = true,
 ): View => {
-  const pad = padOf(viewport);
   const place = (
     [ start, size ]: readonly [number, number],
     [ from, whole ]: readonly [number, number],
@@ -274,7 +248,8 @@ const middleOf = (
   ) => {
     if (whole * scale <= room - 2 * edge)
       return room / 2 - (from + whole / 2) * scale;
-    if (size * scale > room - 2 * edge) return edge - start * scale;
+    if (isFromItsTop && size * scale > room - 2 * edge)
+      return edge - start * scale;
 
     return Math.min(
       edge - from * scale,
@@ -291,16 +266,14 @@ const middleOf = (
     y: place([ rect.y, rect.h ], [ all.y, all.h ], viewport.h, pad.y),
   };
 };
-export const fitOf = (rect: Rect, viewport: Size) => {
-  const pad = padOf(viewport);
-
-  return Math.min(
+/** a window narrower than its own pad (a phone's) still gets a positive zoom, never a mirror */
+export const fitOf = (rect: Rect, viewport: Size, pad: Pad = padOf(viewport)) =>
+  Math.min(
     Math.max(1, viewport.w - 2 * pad.x) / rect.w,
     Math.max(1, viewport.h - 2 * pad.y) / rect.h,
   );
-};
 /** room for the page's own bars above and below; a phone gives its sides to the drawing */
-const padOf = ({ w }: Size) => ({ x: Math.min(48, w / 24), y: 76 });
+const padOf = ({ w }: Size): Pad => ({ x: Math.min(48, w / 24), y: 76 });
 
 /**
  * Where round marks of one size go so that none covers another: each keeps its
@@ -336,6 +309,12 @@ export const spreadPoints = (
 const ROW = 6;
 
 export interface Point {
+  x: number;
+  y: number;
+}
+
+/** air at the sides, and above and below */
+interface Pad {
   x: number;
   y: number;
 }
