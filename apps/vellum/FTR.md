@@ -756,7 +756,7 @@
   - given 20 open comments
   - when an agent runs `vellum comments <design> claim --as <name>`, then `answer` with a line each
   - then all 20 are its own for ten minutes, each printed with its element, its screen and all that was said; the answers show on the page without a reload
-  - and the same answers again add nothing; one it cannot answer is named, exit 1, and the others land; a line that starts with a comment's number, `#5`, and no verb stops the call, and any other line, one that begins with a bare «5» or with a space too, stays in the answer above it; under a `pick`, which is one line, it stops the call too
+  - and the same answers again add nothing; one it cannot answer is named, exit 1, and the others land; a line that starts with a comment's number, `#5`, and no verb stops the call, and so does a bare «5» with a verb, `5 resolve`; any other line, «5 of them» or one that begins with a space too, stays in the answer above it; under a `pick`, which is one line, it stops the call too
   - and `vellum comments <design> --as <name>` lists all that is open every time; one dima took back or resolved since is told once more
   - and `open` leaves a comment of its own on the element it names, once however often it runs, anew after dima resolved it or once the element has other words; words that fit several elements list them, twenty at most; its help says to begin with the question, and one that asks only further down is opened all the same, with a hint
   - and `--ask`, or `--pick` with what it would take, lets dima tick it; a list prints «open», «ticked», «answered» (a tick with words of his) or «replay» and what to do next, and a `pick` line under a `reply` is the next round's own; a tick resolves nothing, the agent does once it is done
