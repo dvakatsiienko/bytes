@@ -206,7 +206,7 @@ test('a trophy filter stays with its game, through a refresh too', async () => {
 });
 
 test.each([
-  [ 'bought and never started', {}, 'not started' ],
+  [ 'bought and never started', {}, 'no trophies yet' ],
   [ 'bought and played', { playSeconds: 60 }, '0/0 trophies' ],
   [ 'bought, its hours not read', { isPlaytimeMissing: true }, '0/0 trophies' ],
   [
@@ -241,7 +241,7 @@ test.each([
   await expect
     .poll(() => document.querySelector('main > section')?.textContent)
     .toContain(says);
-  if (says === 'not started')
+  if (says === 'no trophies yet')
     expect(document.querySelector('main > section')?.textContent).not.toContain(
       '0/0',
     );

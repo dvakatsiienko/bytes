@@ -102,7 +102,7 @@ export const GamePanel = (props: GamePanelProps) => {
             ) }
             <span>
               { isNeverStarted
-                ? 'not started'
+                ? 'no trophies yet'
                 : `${ countTotal(props.game.earned) }/${ countTotal(props.game.defined) } trophies` }
             </span>
           </p>
