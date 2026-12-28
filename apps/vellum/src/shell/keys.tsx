@@ -73,7 +73,7 @@ export const Keys = (props: { shows: 'asks' | 'canvas' | 'comments' }) => {
             'tile arrive absolute z-10 rounded-2xl px-5 py-4 text-sm',
             props.shows === 'canvas'
               ? 'top-14 left-0 max-h-[calc(100dvh-5.5rem)] w-84 overflow-y-auto @3xl:w-172 @5xl:w-248 max-md:max-h-[calc(44dvh-5.5rem)]'
-              : 'top-9 -right-19 w-84',
+              : 'top-9 -right-19 max-h-[calc(100dvh-6rem)] w-84 overflow-y-auto max-md:max-h-[calc(72dvh-5rem)]',
           ) }>
           <div
             className = { cn(

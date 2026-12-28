@@ -612,6 +612,16 @@ describe('what «?» says, against the keys the page answers', () => {
       inOrder(answered(LOUPE)),
     );
   });
+
+  // `use-ask-keys.test.ts` holds the rest of that list
+  it('on the asks of a job, what the page itself answers there', () => {
+    const own = listed('asks').filter((key) =>
+      [ 'c', 'Escape', 'j', 'k', 'p' ].includes(key),
+    );
+    expect(inOrder([ ...own, '?' ])).toEqual(
+      inOrder(answered(LOUPE.filter(({ comments }) => !comments?.open))),
+    );
+  });
 });
 
 type Row = Record<Key, string>;

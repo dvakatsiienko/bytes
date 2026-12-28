@@ -409,6 +409,8 @@
 }
 /* a level has one colour, open or closed */
 .part-open[data-colour] {
+  /* seen in an open level of the same colour too */
+  --edge-dark: color-mix(in srgb, var(--tone-line) 45%, transparent);
   background: var(--tone);
 }
 /* what stands in one is read on that colour, by the light theme's ink as it is */
