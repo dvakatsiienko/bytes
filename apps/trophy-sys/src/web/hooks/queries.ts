@@ -10,6 +10,7 @@ import {
 
 import {
   type Game,
+  GAME_UNKNOWN,
   type GameDetail,
   NPSSO_INVALID,
   type NpssoStatus,
@@ -41,9 +42,12 @@ export const queryClientCreate = () => {
     defaultOptions: {
       queries: {
         refetchOnWindowFocus: true,
-        // A dead token is not a blip: retrying it only spends a second PSN call.
+        // Neither a dead token nor a game nobody has is a blip: asked again, they
+        // only spend a second PSN call.
         retry:                (failures, error) =>
-          failures < 1 && error.message !== NPSSO_INVALID,
+          failures < 1 &&
+          error.message !== NPSSO_INVALID &&
+          !isGameUnknown(error),
         staleTime: 10_000,
       },
     },
@@ -96,6 +100,9 @@ const VISIBLE_POLL_MS = 5 * 60_000;
 
 /** The queries whose answer comes from PSN itself. */
 const PSN_KEYS = new Set([ 'game', 'games', 'profile' ]);
+
+export const isGameUnknown = (error: Error | null) =>
+  error?.message === GAME_UNKNOWN;
 
 const isNpssoDead = (query: { state: { error: Error | null } }) =>
   query.state.error?.message === NPSSO_INVALID;
@@ -178,7 +185,10 @@ const gameOptions = (gameId: string | null) =>
     enabled: Boolean(gameId),
     queryFn: () =>
       apiGet<GameDetail>(`/games/${ encodeURIComponent(gameId ?? '') }`),
-    queryKey: [ 'game', gameId ],
+    queryKey:             [ 'game', gameId ],
+    // «Not found» is an answer, so only a new visit asks for it again.
+    refetchOnReconnect:   (query) => !isGameUnknown(query.state.error),
+    refetchOnWindowFocus: (query) => !isGameUnknown(query.state.error),
   });
 
 export const useGame = (gameId: string | null) => useQuery(gameOptions(gameId));

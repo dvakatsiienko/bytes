@@ -10,21 +10,28 @@ import { render } from 'vitest-browser-react';
 import { router } from './router.tsx';
 import './theme.css';
 
-/** What each api path answers. A path with no entry fails like a bad minute. */
+/** What each api path answers, a `Response` for a status of its own. A path with no entry fails like a bad minute. */
 export type Answers = Record<string, () => unknown>;
 
-/** The whole app on one route, over a fake api: no server, no retry, no poll. */
-export const appRender = (path: string, answers: Answers) => {
+const quietClient = () =>
+  new QueryClient({
+    defaultOptions: { queries: { refetchInterval: false, retry: false } },
+  });
+
+/** The whole app on one route, over a fake api: no server, and with no client given no retry and no poll. */
+export const appRender = (
+  path: string,
+  answers: Answers,
+  client = quietClient(),
+) => {
   vi.stubGlobal('fetch', async (url: string, init?: RequestInit) => {
     const key = `${ init?.method ?? 'GET' } ${ url.replace('/api', '') }`;
     const answer = answers[ key ];
     if (!answer) return Response.json({ error: 'psn is out' }, { status: 500 });
 
-    return Response.json(await answer());
-  });
+    const body = await answer();
 
-  const client = new QueryClient({
-    defaultOptions: { queries: { refetchInterval: false, retry: false } },
+    return body instanceof Response ? body : Response.json(body);
   });
 
   const history = createMemoryHistory({ initialEntries: [ path ] });

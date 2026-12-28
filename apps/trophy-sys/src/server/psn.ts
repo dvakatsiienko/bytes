@@ -205,15 +205,16 @@ const libraryRead = async () => {
       `${ trophyTitles.length } of ${ totalItemCount } titles sent`,
     );
 
-  return {
-    games,
-    isWhole: isListWhole && isPlaytimeRead && purchased.isWhole,
-  };
+  const hasEveryGame = isListWhole && purchased.isWhole;
+
+  return { games, hasEveryGame, isWhole: hasEveryGame && isPlaytimeRead };
 };
 
 export interface Library extends StoredLibrary {
+  /** PSN gave both lists whole just now, so an id in neither is no game of his. */
+  hasEveryGame: boolean;
   /** PSN did not answer: this is the last whole list it gave, from `readAt`. */
-  isStale: boolean;
+  isStale:      boolean;
 }
 
 /**
@@ -244,13 +245,13 @@ export const libraryFetch = (): Promise<Library> =>
     const readAt = new Date().toISOString();
 
     try {
-      const { games, isWhole } = await libraryRead();
+      const { games, hasEveryGame, isWhole } = await libraryRead();
       if (isWhole && isAutoWriteSafe)
         await libraryKeep({ games, readAt }).catch((cause: unknown) =>
           errorLog('library not stored', cause),
         );
 
-      return { games, isStale: false, readAt };
+      return { games, hasEveryGame, isStale: false, readAt };
     } catch (cause) {
       errorLog('library unavailable', cause);
       // A store that fails here too must not put its error in place of PSN's.
@@ -261,14 +262,20 @@ export const libraryFetch = (): Promise<Library> =>
       });
       if (!last) throw cause;
 
-      return { ...last, isStale: true };
+      return { ...last, hasEveryGame: false, isStale: true };
     }
   });
 
+/** Only of a library read whole: of a partial one, a missing id proves nothing. */
+export class GameUnknownError extends Error {}
+
 export const gameDetailFetch = async (gameId: string): Promise<GameDetail> => {
-  const { games } = await libraryFetch();
+  const { games, hasEveryGame } = await libraryFetch();
   const game = games.find((candidate) => candidate.id === gameId);
-  if (!game) throw new Error(`unknown game ${ gameId }`);
+  if (!game) {
+    const Unknown = hasEveryGame ? GameUnknownError : Error;
+    throw new Unknown(`unknown game ${ gameId }`);
+  }
 
   // Its id is a `titleId`, and every trophy endpoint below takes an
   // `npCommunicationId` — asking would answer 404 for a title that is fine.

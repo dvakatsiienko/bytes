@@ -256,6 +256,9 @@ export interface TrophyArchive {
  */
 export const NPSSO_INVALID = 'NPSSO_INVALID';
 
+/** The 404 of a game link, in the words the page shows. */
+export const GAME_UNKNOWN = 'game not found';
+
 /** Where a fresh NPSSO code is minted, while signed in to PSN. */
 export const NPSSO_URL = 'https://ca.account.sony.com/api/v1/ssocookie';
 

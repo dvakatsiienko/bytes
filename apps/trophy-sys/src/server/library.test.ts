@@ -11,6 +11,7 @@ import type * as state from './state.ts';
 
 const sony = vi.hoisted(() => ({
   isDown:         false,
+  isOwnedDown:    false,
   isPlaytimeDown: false,
   isOwnedEmpty:   false,
   /** Full pages of owned games before Sony fails, or null for one short page. */
@@ -43,6 +44,7 @@ const title = vi.hoisted(() => (name: string, id: string) => ({
 
 vi.mock('psn-api', () => ({
   getPurchasedGames: async (_auth: unknown, page: { start: number }) => {
+    if (sony.isOwnedDown) throw new Error('html, not json');
     if (sony.ownedPages !== null && page.start >= sony.ownedPages * 100)
       throw new Error('html, not json');
 
@@ -149,6 +151,7 @@ const { routeResolve } = await import('./routes.ts');
 beforeEach(() => {
   cacheClear();
   sony.isDown = false;
+  sony.isOwnedDown = false;
   sony.isPlaytimeDown = false;
   sony.isOwnedEmpty = false;
   sony.ownedPages = null;
@@ -232,7 +235,8 @@ test('with Sony down the last whole library is served, with its date', async () 
   sony.isDown = true;
   await expect(libraryFetch()).resolves.toStrictEqual({
     ...whole,
-    isStale: true,
+    hasEveryGame: false,
+    isStale:      true,
   });
 });
 
@@ -353,4 +357,34 @@ test('with no library to name the games, the archive goes by the stored ids', as
   expect(
     (body as TrophyArchive).trophies.map((row) => row.gameId),
   ).toStrictEqual([ 'NPWR1_00' ]);
+});
+
+test('a link to a game nobody has is a 404, one of his opens', async () => {
+  expect((await ask('/api/games/NPWR1_00')).status).toBe(200);
+
+  for (const id of [ 'NPWR9_00', '%20', 'a%2Fb', 'NPWR1_00/x' ])
+    expect(await ask(`/api/games/${ id }`), id).toMatchObject({
+      body:   { error: 'game not found' },
+      status: 404,
+    });
+});
+
+test.each([
+  [ 'the owned games fail', { isOwnedDown: true }],
+  [ 'the owned games come empty', { isOwnedEmpty: true }],
+  [ 'a page of the owned games fails', { ownedPages: 1 }],
+  [ 'the trophy list comes short', { sent: 1 }],
+  [ 'Sony is down, with a library stored', { isDown: true }],
+])('no game is called missing while %s', async (_case, answer) => {
+  await libraryFetch();
+  cacheClear();
+  Object.assign(sony, answer);
+
+  await expect(ask('/api/games/NPWR9_00')).rejects.toThrow('unknown game');
+});
+
+test("with Sony down and nothing stored, a game link answers Sony's failure", async () => {
+  sony.isDown = true;
+
+  await expect(ask('/api/games/NPWR9_00')).rejects.toThrow('html, not json');
 });

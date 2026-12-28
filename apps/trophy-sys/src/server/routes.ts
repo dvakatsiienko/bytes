@@ -1,4 +1,4 @@
-import type { Settings } from '../shared/types.ts';
+import { GAME_UNKNOWN, type Settings } from '../shared/types.ts';
 import {
   ADMIN_COOKIE,
   adminConfig,
@@ -13,7 +13,12 @@ import {
 } from './admin.ts';
 import { cacheClear, cached } from './cache.ts';
 import { newsFetch, newsScan, newsVisible } from './news.ts';
-import { gameDetailFetch, LIBRARY_SIZE, profileFetch } from './psn.ts';
+import {
+  gameDetailFetch,
+  GameUnknownError,
+  LIBRARY_SIZE,
+  profileFetch,
+} from './psn.ts';
 import {
   failureCounterMemory,
   hiddenLoad,
@@ -294,9 +299,18 @@ export const routeResolve = async (
     return ok(await newsFetch({ commit: true }));
   }
 
-  const gameId = path.match(GAME_PATH)?.groups?.id;
-  if (gameId)
-    return ok(await cached(`game:${ gameId }`, () => gameDetailFetch(gameId)));
+  if (path.startsWith('/api/games/')) {
+    const unknown = { body: { error: GAME_UNKNOWN }, status: 404 };
+    const gameId = path.match(GAME_PATH)?.groups?.id;
+    if (!gameId) return unknown;
+
+    try {
+      return ok(await cached(`game:${ gameId }`, () => gameDetailFetch(gameId)));
+    } catch (cause) {
+      if (cause instanceof GameUnknownError) return unknown;
+      throw cause;
+    }
+  }
 
   return { body: { error: 'not found' }, status: 404 };
 };

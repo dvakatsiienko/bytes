@@ -5,6 +5,7 @@ import { page, userEvent } from 'vitest/browser';
 import type { Trophy } from '../shared/types.ts';
 import { type Answers, appRender } from './app.fixture.tsx';
 import { archiveFixture, gamesFixture } from './campaign.fixture.ts';
+import { queryClientCreate } from './hooks/queries.ts';
 
 /**
  * What a page claims while its data is missing, failed or old. Each case here
@@ -13,6 +14,7 @@ import { archiveFixture, gamesFixture } from './campaign.fixture.ts';
 
 afterEach(() => {
   cleanup();
+  vi.useRealTimers();
   vi.unstubAllGlobals();
 });
 
@@ -84,6 +86,35 @@ test.each([
   await expect.poll(bodyText).toContain('could not refresh');
   expect(bodyText()).toContain(content);
   expect(bodyText()).not.toContain('could not read');
+});
+
+test('a link to no game says so, and is asked for once', async () => {
+  let asked = 0;
+  vi.useFakeTimers({ shouldAdvanceTime: true });
+  appRender(
+    '/library/NPWR99999_00',
+    {
+      ...healthy(),
+      'GET /games/NPWR99999_00': () => {
+        asked += 1;
+
+        return Response.json({ error: 'game not found' }, { status: 404 });
+      },
+    },
+    queryClientCreate(),
+  );
+
+  await expect.element(page.getByText('game not found')).toBeVisible();
+  expect(bodyText()).not.toContain('try again');
+  // The list beside it is the way back.
+  expect(bodyText()).toContain(first.name);
+
+  await vi.advanceTimersByTimeAsync(11 * 60_000);
+  document.dispatchEvent(new Event('visibilitychange'));
+  window.dispatchEvent(new Event('visibilitychange'));
+  await vi.advanceTimersByTimeAsync(5000);
+  expect(asked).toBe(1);
+  expect(bodyText()).toContain('game not found');
 });
 
 const trophyOf = (id: number, name: string): Trophy => ({
