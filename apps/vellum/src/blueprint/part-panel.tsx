@@ -27,7 +27,7 @@ export const PartPanel = (props: PartPanelProps) => {
   const [ x, y, zoom ] = useViewportStore(({ transform }) => transform);
   const w = useViewportStore(({ width }) => width);
   const h = useViewportStore(({ height }) => height);
-  const { ids, isCovered, isGroup, marks, parts, rects, route } = props;
+  const { ids, isCovered, isGroup, marks, parts, rects, route, routes } = props;
   // a pan moves all of it together
   const on = useMemo(() => {
     const inWindow = (one: Rect): Rect => ({
@@ -39,8 +39,13 @@ export const PartPanel = (props: PartPanelProps) => {
     const own = roundAll(rects, ids);
 
     return {
-      grips:  route ? gripsAt(route.corners, zoom).map(inWindow) : [],
-      line:   route ? piecesOf(route.corners).map(inWindow) : [],
+      grips: route ? gripsAt(route.corners, zoom).map(inWindow) : [],
+      line:  route ? piecesOf(route.corners).map(inWindow) : [],
+      lines: [ ...routes ].flatMap(([ one, { corners, words }]) =>
+        ids.includes(one)
+          ? []
+          : [ ...piecesOf(corners), ...(words ? [ words ] : []) ].map(inWindow),
+      ),
       marks:  marks ? marksAt(marks, zoom).map(markRect) : [],
       others: [ ...rects ].flatMap(([ one, rect ]) =>
         // round several it may stand between them, if there is no other room
@@ -49,7 +54,7 @@ export const PartPanel = (props: PartPanelProps) => {
       own:   own && (isGroup ? inWindow(own) : withHandles(inWindow(own))),
       words: route?.words && inWindow(route.words),
     };
-  }, [ ids, isGroup, marks, rects, route, zoom ]);
+  }, [ ids, isGroup, marks, rects, route, routes, zoom ]);
   const moved = (one: Rect): Rect => ({ ...one, x: one.x + x, y: one.y + y });
   const isNarrow = w < NARROW;
   const isCardBelow = isCovered && w < CARD_BELOW;
@@ -82,6 +87,7 @@ export const PartPanel = (props: PartPanelProps) => {
   const around = {
     anchor: isNarrow ? { h: 0, w, x: 0, y: free.y + free.h } : anchor,
     free,
+    lines:  on.lines.map(moved).filter((one) => within(one, free)),
     never:  [ ...its, ...over ],
     others: on.others.map(moved).filter((one) => within(one, free)),
   };
@@ -443,4 +449,5 @@ interface PartPanelProps {
   rects:     ReadonlyMap<string, Rect>;
   /** of an arrow alone */
   route:     Route | undefined;
+  routes:    ReadonlyMap<string, Route>;
 }

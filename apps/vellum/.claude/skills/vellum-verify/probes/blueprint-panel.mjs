@@ -82,6 +82,17 @@ const panel = () =>
           return [ one.ariaLabel, [ x + w / 2, y + h / 2 ]];
         }),
       ),
+      // how many points of an arrow lie under it
+      arrows: [ ...document.querySelectorAll('.react-flow__edge path.arrow') ]
+        .flatMap((path) => {
+          const matrix = path.getScreenCTM();
+          const long = path.getTotalLength();
+
+          return Array.from({ length: 200 }, (_, index) =>
+            path.getPointAtLength((long * index) / 199).matrixTransform(matrix),
+          );
+        })
+        .filter(({ x, y }) => isOver({ h: 0, w: 0, x, y })).length,
       cut: all.filter((one) => {
         const { w, x } = rect(one);
 
@@ -339,6 +350,35 @@ const around = async () => {
     '`.` on a part that fills the window says why no panel comes',
     filling === undefined && /in sight, with room/u.test(answer),
     { answer, filling },
+  );
+  // a level with an arrow out of its foot, where the panel stands first
+  await edit({
+    does: 'add',
+    kind: 'section',
+    part: {
+      at:    [ 7000, 0 ],
+      level: true,
+      size:  [ 200, 60 ],
+      text:  'a level over an arrow',
+    },
+  });
+  await edit({
+    does: 'add',
+    kind: 'box',
+    part: { at: [ 7000, 500 ], size: [ 200, 60 ], text: 'under the level' },
+  });
+  const levelled = Object.entries(await filed());
+  const [ level, foot ] = [ 'a level over an arrow', 'under the level' ].map(
+    (words) => levelled.find(([ , { text }]) => text === words)[ 0 ],
+  );
+  await edit({ does: 'add', kind: 'arrow', part: { from: level, to: foot } });
+  await pick(level);
+  await settled();
+  const overArrow = await panel();
+  check(
+    'beside a level it lies on no arrow where there is free room',
+    overArrow?.arrows === 0 && overArrow.isOver.length === 0,
+    overArrow,
   );
 };
 

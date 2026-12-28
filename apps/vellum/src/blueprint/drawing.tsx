@@ -1138,6 +1138,7 @@ export const Drawing = (props: DrawingProps) => {
               parts = { worn.flatMap((id) => file.get(id) ?? []) }
               rects = { rects }
               route = { route }
+              routes = { routesNow }
               onLeave = { toDesk }
               onSet = { wear }
             />

@@ -3,11 +3,11 @@ import type { Rect, Size } from '@/geometry';
 
 /**
  * Where the panel of the picked part stands: beside it, as near as there is room, all in window px. It covers nothing of that part and no
- * mark as long as any spot in the window allows it, and other parts only where the room beside them is too small.
+ * mark as long as any spot in the window allows it, and other parts and arrows only where the room beside them is too small.
  */
 export const panelSpot = (
   size: Size,
-  { anchor, free, never, others }: Around,
+  { anchor, free, lines = [], never, others }: Around,
 ): Point & { isClear: boolean } => {
   let best: { cost: number; spot: Point } | undefined;
   const [ least, most ] = [
@@ -45,7 +45,11 @@ export const panelSpot = (
         (sum, one) => sum + (overlap(rect, one, AIR) > 0 ? NEVER : 0),
         0,
       ) +
-      others.reduce((sum, one) => sum + overlap(rect, one, 0) / AREA, 0);
+      others.reduce((sum, one) => sum + overlap(rect, one, 0) / AREA, 0) +
+      lines.reduce(
+        (sum, one) => sum + (overlap(rect, one, AIR) > 0 ? LINE : 0),
+        0,
+      );
     if (!best || cost < best.cost) best = { cost, spot: at };
   }
 
@@ -90,6 +94,8 @@ const AIR = 6;
 const NEVER = 100_000;
 /** so many square px of another part under it weigh as much as one px further off */
 const AREA = 20;
+/** a line has no area to speak of, so each one under it weighs as much as this many px further off */
+const LINE = 200;
 const ALONG = Array.from({ length: 2 * REACH + 1 }, (_, one) => one - REACH);
 /** the nearest first, so the search ends early */
 const STEPS = ALONG.flatMap((x, _, all) =>
@@ -101,6 +107,8 @@ interface Around {
   anchor: Rect;
   /** the room of the window it may take */
   free:   Rect;
+  /** the arrows: stood on only where no room near it is free of them */
+  lines?: readonly Rect[];
   /** nothing of these is covered */
   never:  readonly Rect[];
   others: readonly Rect[];
