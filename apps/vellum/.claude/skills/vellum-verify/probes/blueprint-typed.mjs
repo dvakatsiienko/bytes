@@ -367,7 +367,7 @@ const lost = async () => {
     const lock = await navigator.locks.query();
 
     return lock.held.filter(({ name }) => name.endsWith(of)).length;
-  }, `blueprint/map/part/${ box }`);
+  }, `/map/part/${ box }`);
   check('the line is held for this window alone', says === 1, says);
   await tap('Escape');
   await settled();

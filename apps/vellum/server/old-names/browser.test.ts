@@ -91,6 +91,22 @@ it('has what a tab of each build typed in one line', () => {
   expect(page.get(line)?.text).toBe('of the new one');
 });
 
+it('takes no line of a part that a tab of the build before writes in', async () => {
+  const request = (
+    name: string,
+    _how: object,
+    turn: (lock: object | null) => unknown,
+  ) =>
+    Promise.resolve(
+      turn(name === 'vellum-line/canvas/map/part/b4' ? null : {}),
+    );
+  vi.stubGlobal('navigator', { locks: { request } });
+  const { holdPartDraft } = await import('@/blueprint/part-drafts.ts');
+  expect(await holdPartDraft('blueprint/map/part/b4')).toBe(false);
+  expect(await holdPartDraft('blueprint/map/part/b5')).toBe(true);
+  vi.stubGlobal('navigator', undefined);
+});
+
 it('has the presses that were not sent, and knows what landed', async () => {
   const local = new Kept(browser.local);
   // an edit of the drawing landed there after the one that waits

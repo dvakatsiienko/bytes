@@ -1,3 +1,4 @@
+import { nameInOld } from '../../wire/index.ts';
 import { createDrafts } from '@/drafts';
 import { isPressed } from '@/outbox';
 import type { To } from '@/outbox';
@@ -14,7 +15,7 @@ export const keepPartDraft = drafts.set;
 const held = new Map<string, () => void>();
 /** those he writes in, while others are still asked for */
 const claimed = new Set<string>();
-/** a line is one window's at a time, and free again once that one is gone; false when another writes in it */
+/** a line is one window's at a time, a tab's of the build before too, and free again once that one is gone; false when another writes in it */
 export const holdPartDraft = (name: string, signal?: AbortSignal) =>
   new Promise<boolean>((resolve) => {
     if (!signal) claimed.add(name);
@@ -25,7 +26,7 @@ export const holdPartDraft = (name: string, signal?: AbortSignal) =>
     }
     navigator.locks
       .request(
-        `vellum-line/${ name }`,
+        `vellum-line/${ nameInOld(name) }`,
         signal ? { signal } : { ifAvailable: true },
         (lock) => {
           resolve(lock !== null);
