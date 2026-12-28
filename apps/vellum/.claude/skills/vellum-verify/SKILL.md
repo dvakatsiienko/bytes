@@ -132,8 +132,8 @@ them needs a fresh `start`.
     `src/canvas/use-ends.ts` `if (grip.isHeld) setHand(handOf(grip));` taken out → `🐞 ⇧ shows five points`;
     `src/canvas/use-press.ts` `if (!isRewording && !isSecond && (!isWords || isArrowTool(tool)))` → `if (true)` → `🐞 a double press on it with the box on`;
     `src/canvas/use-flow.ts` `handles:  HANDLES,` taken out → `🐞 every arrow is drawn`
-- `$K links 5295` — **one link per round**, and a new build under an open page, 6 checks, about 80 s: with words in a line of two tabs, in sight and hidden, with an undo on the page, and a page too old to read its server
-  - red: `src/shell/new-build.tsx` `(!hasWords || document.hidden) &&` → `!hasWords &&` → `🐞 words in a line of two tabs`; `isOld && !isTold(error)` → `false` → `🐞 a page that can’t read`; `, [data-undo] > *` taken out → `🐞 a hidden tab waits`
+- `$K links 5295` — **one link per round**, and a new build under an open page, 7 checks, about 100 s: with words in a line of two tabs, in sight and hidden, with an undo or a picture in that page alone, and a page too old to read its server
+  - red: `src/shell/new-build.tsx` `(!hasWords || document.hidden) &&` → `!hasWords &&` → `🐞 words in a line of two tabs`; `isOld && !isTold(error)` → `false` → `🐞 a page that can’t read`; `, [data-undo] > *` taken out → `🐞 a hidden tab waits`; `!pictures.some(isInHand) &&` taken out → `🐞 and so it does`
 - `$K presses 5297` — **a press is never lost**, 9 checks, about 45 s: a dead server and a closed page, two tabs, a server killed five times
   while thirty presses go out, a lost reply, a browser with no room, a frozen server, a frozen tab, a job that changed meanwhile. It starts and
   stops two servers of its own, on the port and the one above.

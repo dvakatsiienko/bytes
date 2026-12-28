@@ -172,7 +172,7 @@ export const Refusals = (props: { name: string }) => {
   if (refusals.length === 0) return null;
 
   return (
-    <ul className = 'px-1.5 text-sm text-destructive' role = 'alert'>
+    <ul data-refused className = 'px-1.5 text-sm text-destructive' role = 'alert'>
       { refusals.map((refusal, index) => {
         return (
           // two files may have one name

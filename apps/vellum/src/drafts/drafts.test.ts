@@ -190,6 +190,15 @@ it('brings back no words that were ticked beside others', () => {
   here.drop('five');
   expect(here.get('five')).toMatchObject(line('call'));
 
+  // typed on from the other, a blank before it or not
+  room.left = 0;
+  here.set('seven', line(' two'));
+  room.left = Infinity;
+  there.set('seven', line(' two words'));
+  here.set('two', line('and yet some more'));
+  expect(here.get('seven')?.key).toBe(' two words');
+  expect(here.get('seven')).not.toHaveProperty('beside');
+
   // saved, while the other tab typed on from it
   room.left = 0;
   here.set('six', line('abc'));

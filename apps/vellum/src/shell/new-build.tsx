@@ -8,6 +8,7 @@ import { usePartsKept } from '@/canvas';
 import { useLineDrafts, useLinesKept } from '@/comments';
 import { api, isTold } from '@/http';
 import { useOutbox } from '@/outbox';
+import { isInHand } from '@/pictures';
 import { errorText } from '@/shell/section';
 
 /**
@@ -24,6 +25,9 @@ export const NewBuild = () => {
   ];
   const hasWords = drafts.some(({ text }) => text.trim() !== '');
 
+  const pictures = drafts.flatMap((draft) =>
+    'pictures' in draft ? (draft.pictures ?? []) : [],
+  );
   const areWordsKept = [ useNotesKept(), useLinesKept(), usePartsKept() ].every(
     Boolean,
   );
@@ -38,13 +42,15 @@ export const NewBuild = () => {
     const isQuiet = () =>
       (!hasWords || document.hidden) &&
       areWordsKept &&
+      !pictures.some(isInHand) &&
       isKept &&
       !isEditing &&
       !document.activeElement?.matches('textarea, input') &&
       // his hands in a live board are never heard out here, what he draws or points at is in no line yet, and how the rest
-      // stands aside for a part he put beside an open level is in no file; words he can still undo to are in this page alone
+      // stands aside for a part he put beside an open level is in no file; what he can still undo to, and why a picture was
+      // not added, are in this page alone
       !document.querySelector(
-        '.loupe-board-live, .loupe-pointing, [data-awake], [data-in-hand], [data-tool], [data-pointing], [data-typed], [data-stands-aside], [data-undo] > *',
+        '.loupe-board-live, .loupe-pointing, [data-awake], [data-in-hand], [data-tool], [data-pointing], [data-typed], [data-stands-aside], [data-undo] > *, [data-refused]',
       ) &&
       Date.now() - quietSince() >= QUIET_MS;
     // once a build: a page that comes back old would load for ever

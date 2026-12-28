@@ -313,7 +313,7 @@ const nested = <Stored extends Kept<Words>>([
 };
 /** what he typed on from the other, and not a text that only happens to be in it */
 const hasAll = (whole: Words, other: Words) =>
-  whole.text.startsWith(other.text.trim()) &&
+  whole.text.trim().startsWith(other.text.trim()) &&
   (other.pictures ?? []).every((one) => whole.pictures?.includes(one));
 
 const withKey = <Stored extends Words>(

@@ -11,11 +11,20 @@ if (!(part && port && job && pid && session)) {
   console.error('links: all <port> <job> <pid> <session>');
   process.exit(2);
 }
-const { ab, check, js, key, page, rest, tally, type, until, view } = drive(
-  port,
-  job,
-  session,
-);
+const {
+  ab,
+  check,
+  js,
+  key,
+  page,
+  panel,
+  paste,
+  rest,
+  tally,
+  type,
+  until,
+  view,
+} = drive(port, job, session);
 const vellum = (input, ...args) => {
   const { status, stderr, stdout } = spawnSync(
     'node',
@@ -279,6 +288,46 @@ check(
   raw.includes('last good version') && !raw.includes(OLD) && old.includes(OLD),
   raw.slice(0, 400),
   old.slice(0, 400),
+);
+
+// the disk has not said yet that it has the picture
+// its words wait for his tick; a plain comment's go once he leaves the line
+const [ , asking ] = vellum(
+  '',
+  'comments',
+  job,
+  'open',
+  '--as',
+  'clio',
+  '--ask',
+  'Main',
+  'ask-1',
+  'shall it be blue?',
+).out.match(/#(\d+)/u);
+ab('open', `${ page }/comment/${ asking }`);
+ab('wait', '[data-line]');
+await rest(500);
+js(() => {
+  sessionStorage.clear();
+  IDBFactory.prototype.open = () => new EventTarget();
+});
+pretend();
+ab('focus', '[data-line]');
+type('look at this');
+paste('', 'shot.png');
+await rest(300);
+js(() => document.activeElement?.blur());
+hide(true);
+await until(isTold, Boolean);
+await rest(10_000);
+const hasPicture = isOld() && isTold();
+check(
+  'and so it does while a picture he added is in that page alone',
+  hasPicture,
+  isOld(),
+  isTold(),
+  js(() => localStorage.getItem('unsaved-comments')),
+  panel().slice(-500),
 );
 ab('close');
 tally('links');
