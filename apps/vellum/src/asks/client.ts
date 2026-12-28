@@ -1,9 +1,4 @@
-import {
-  queryOptions,
-  useQueries,
-  useQuery,
-  useQueryClient,
-} from '@tanstack/react-query';
+import { queryOptions, useQueries, useQuery } from '@tanstack/react-query';
 
 import type { AskView, JobView } from '../../wire/index.ts';
 import { jobApi } from '../../wire/index.ts';
@@ -14,17 +9,17 @@ import {
   homeKey,
   isMissing,
   isUnreachable,
+  numbered,
+  queryClient,
   useFollow,
 } from '@/http';
 import {
   addPress,
   jobInForce,
-  landedIn,
   outboxNow,
   pressSend,
   unsavedOf,
   useOutbox,
-  useSending,
 } from '@/outbox';
 
 const jobOptions = (job: string) =>
@@ -32,7 +27,7 @@ const jobOptions = (job: string) =>
     enabled:     job !== '',
     // the server is this mac: a dropped wifi changes nothing
     networkMode: 'always',
-    queryFn:     () => api<JobView>(jobApi(job)),
+    queryFn:     () => numbered(() => api<JobView>(jobApi(job))),
     queryKey:    homeKey(job),
     // once more for a half-written file, then say it: the next write to the job asks again anyway
     retry:       (count, error) =>
@@ -42,7 +37,6 @@ const jobOptions = (job: string) =>
 
 /** the job, fetched again whenever the server sees one of its files change */
 export const useJob = (job: string) => {
-  const queryClient = useQueryClient();
   const isHidden = useFollow(
     job === '' ? undefined : jobApi(job, 'events'),
     () => queryClient.invalidateQueries({ queryKey: homeKey(job) }),
@@ -87,27 +81,11 @@ const jobsOptions = queryOptions({
   queryKey:    [ 'jobs' ],
 });
 
-/** every page sends what is still unsaved; the job shows a press before the outbox lets go of it */
-export const useSendPresses = () => {
-  const queryClient = useQueryClient();
-  useSending((press) => {
-    // the server can go away before the job is read again, and the next press must still know this one
-    queryClient.setQueryData(
-      jobOptions(press.job).queryKey,
-      (view) => view && landedIn(view, press),
-    );
-
-    return queryClient.invalidateQueries({ queryKey: homeKey(press.job) });
-  });
-};
-
 /**
  * The asks as they stand this very moment, every press on its way included. A key can
  * land before the page has drawn the one before it, so a press never reads what is drawn.
  */
 export const useReadAsks = (job: string) => {
-  const queryClient = useQueryClient();
-
   return () => {
     const view = queryClient.getQueryData(jobOptions(job).queryKey);
 

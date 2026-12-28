@@ -1,9 +1,11 @@
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { QueryClientProvider } from '@tanstack/react-query';
 import { createRoot } from 'react-dom/client';
 import { ErrorBoundary } from 'react-error-boundary';
 
+import { queryClient } from '@/http';
 import { listenForKeys } from '@/keys';
 import { guardAnswers } from '@/nav';
+import { startSending } from '@/outbox';
 import { guardDrops, sweepPictures } from '@/pictures';
 import { devCrash } from '@/shell/dev-crash.ts';
 import { NewBuild } from '@/shell/new-build';
@@ -17,6 +19,7 @@ sweepPictures().catch(() => {});
 guardDrops(window);
 guardAnswers();
 listenForKeys();
+startSending();
 copyWholeLinks();
 
 const RootCrash = () => {
@@ -38,7 +41,7 @@ if (rootNode) {
       ),
   }).render(
     <ErrorBoundary FallbackComponent = { RootFallback }>
-      <QueryClientProvider client = { new QueryClient() }>
+      <QueryClientProvider client = { queryClient }>
         <RootCrash />
         <Page />
         <NewBuild />

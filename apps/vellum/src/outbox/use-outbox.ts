@@ -1,13 +1,14 @@
-import { useEffect, useEffectEvent, useSyncExternalStore } from 'react';
+import { useSyncExternalStore } from 'react';
 
 import { isStopped } from '@/outbox/in-force.ts';
 import { createOutbox } from '@/outbox/outbox.ts';
-import type { Press } from '@/outbox/outbox.ts';
 
 /** this page's one outbox */
 export const outbox = createOutbox();
 
 export const addPress = outbox.add;
+/** every page sends what any page left, for as long as it is open */
+export const startSending = outbox.start;
 /** what a send is called on a drawing, wherever it can be pressed */
 export const WAKE = 'wake an agent';
 /** hands over all he said there until now */
@@ -33,9 +34,3 @@ export const isPressed = (id: string) =>
   outbox.read().presses.some((press) => press.id === id);
 export const useOutbox = () =>
   useSyncExternalStore(outbox.subscribe, outbox.read);
-
-/** the page sends for as long as it is open; `onLanded` ends once the job shows the press */
-export const useSending = (onLanded: (press: Press) => Promise<unknown>) => {
-  const handleLanded = useEffectEvent(onLanded);
-  useEffect(() => outbox.start((press) => handleLanded(press)), []);
-};

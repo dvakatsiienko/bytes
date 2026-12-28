@@ -12,6 +12,7 @@ import {
   withSent,
   withWrite,
 } from '../../wire/index.ts';
+import type { Numbered } from '@/http';
 import type { Outbox, Press } from '@/outbox/outbox.ts';
 import { drawnWithEdits } from '@/outbox/parts-in-force.ts';
 
@@ -26,22 +27,28 @@ export const isStopped = ({
 }: Pick<Press, 'behind' | 'refused'>) =>
   behind !== undefined || refused !== undefined;
 
-/** the presses that count: landed and not read back yet, then on their way; one that is stopped changed nothing */
+/** the presses that count: gone and not in the read with that number yet, then on their way; one that is stopped changed nothing */
 export const inForce = (
-  { landed, presses }: Pick<Outbox, 'landed' | 'presses'>,
+  { gone, presses }: Presses,
   job: string,
-) =>
-  [ ...landed, ...presses ].filter(
-    (press) => press.job === job && !isStopped(press),
-  );
+  asked = 0,
+): Press[] => [
+  ...gone.flatMap(({ at, press }) =>
+    press.job === job && at > asked ? [ press ] : [],
+  ),
+  ...presses.filter((press) => press.job === job && !isStopped(press)),
+];
 
 /** the job as it stands with all he pressed */
-export const jobInForce = (view: JobView, outbox: Presses): JobInForce => {
+export const jobInForce = (
+  { asked, ...told }: Numbered<JobView>,
+  outbox: Presses,
+): JobInForce => {
   const {
     count,
     isSending,
     view: job,
-  } = layAll(view, view.unsentComments, outbox);
+  } = layAll(told, asked, told.unsentComments, outbox);
 
   return {
     ...withRefusedNotes(job, outbox.presses),
@@ -52,84 +59,61 @@ export const jobInForce = (view: JobView, outbox: Presses): JobInForce => {
 
 /** the comments of a canvas, and how many wait for a send */
 export const commentsInForce = (
-  comments: readonly CommentView[],
-  unsent: number,
+  { asked, comments, sends, unsent }: Numbered<CanvasView>,
   outbox: Presses,
   home: string,
 ) => {
-  const { count, isSending, view } = layAll(
-    { comments: [ ...comments ], name: home },
+  const { count, isSent, view } = layAll(
+    { comments: [ ...comments ], name: home, sends },
+    asked,
     unsent,
     outbox,
   );
 
-  return { comments: view.comments, count, isSending };
+  return { comments: view.comments, count, isSent };
 };
 
 /** a canvas with every edit of his in it */
-export const drawnInForce = (
-  view: CanvasView,
+export const drawnInForce = <View extends Numbered<CanvasView>>(
+  view: View,
   outbox: Presses,
   home: string,
-): CanvasView => drawnWithEdits(view, inForce(outbox, home));
+): View => drawnWithEdits(view, inForce(outbox, home, view.asked));
 
 /** his words on their way are shown apart, as not saved yet */
 const layAll = <View extends Laid & { name: string }>(
   view: View,
+  asked: number,
   unsent: number,
   outbox: Presses,
 ) => {
-  // what the server had of these is in the view, a send too, and nothing says which it knew of
   const landed = lay(
     view,
-    inForce({ ...outbox, presses: [] }, view.name),
-    false,
-  ).view;
-  const now = lay(landed, inForce({ ...outbox, landed: [] }, view.name), true);
+    inForce({ ...outbox, presses: [] }, view.name, asked),
+  );
+  const now = lay(landed.view, inForce({ ...outbox, gone: [] }, view.name));
   const comments = now.view.comments.flatMap((comment, index) => {
-    const before = landed.comments[ index ];
+    const before = landed.view.comments[ index ];
     if (comment.state === 'taken back') return [];
 
     return comment === before || !before
       ? [ comment ]
       : [{ ...comment, words: before.words }];
   });
+  const isSent = landed.isSent || now.isSent;
 
   return {
-    count:     countAfter(view, unsent, now),
+    // one he took back before is counted by the server and listed nowhere; a send takes it along
+    count:
+      (isSent ? 0 : unsent - view.comments.filter(waitsForSend).length) +
+      now.view.comments.filter(waitsForSend).length +
+      (now.isSent ? 0 : landed.opened) +
+      now.opened,
+    /** a send of his is among them, and the server has not said yet that it took it */
     isSending: now.isSent,
+    /** or it has, and the view is from before that */
+    isSent,
     view:      { ...now.view, comments },
-  };
-};
-
-/** one he took back before is counted by the server and listed nowhere; a send takes it along */
-const countAfter = (
-  before: Laid,
-  unsent: number,
-  { isSent, opened, view }: Lay<Laid>,
-) =>
-  (isSent ? 0 : unsent - before.comments.filter(waitsForSend).length) +
-  view.comments.filter(waitsForSend).length +
-  opened;
-
-/** what a press that landed leaves in what the page keeps, until the server is read again */
-export const landedIn = <View extends Kept>(view: View, press: Press): View => {
-  const now = lay<View>(view, [ press ], true);
-  const comments = now.view.comments.filter(
-    ({ state }) => state !== 'taken back',
-  );
-
-  return {
-    ...now.view,
-    ...('parts' in view
-      ? drawnWithEdits({ comments, parts: view.parts }, [ press ])
-      : { comments }),
-    ...('unsentComments' in view
-      ? { unsentComments: countAfter(view, view.unsentComments, now) }
-      : {
-          unsent: countAfter(view, view.unsent as number, now),
-          ...(now.isSent && { unsentDrawn: 0 }),
-        }),
   };
 };
 
@@ -137,7 +121,6 @@ export const landedIn = <View extends Kept>(view: View, press: Press): View => {
 const lay = <View extends Laid>(
   view: View,
   presses: readonly Press[],
-  hasSends: boolean,
 ): Lay<View> => {
   // a new comment whose answer was lost may be in the view already
   const known = new Set(view.comments.flatMap(({ fold }) => fold?.said ?? []));
@@ -160,18 +143,18 @@ const lay = <View extends Laid>(
       opened: now.opened + opened,
       view:   withAnswerOf({ ...before, comments }, press),
     };
-    if (hasSends && isSend(before, now.view, press))
+    if (isSend(before, now.view, press))
       now = { isSent: true, opened: 0, view: withSend(now.view, press.at) };
   }
 
   return now;
 };
 
-/** an answer the server told of is in the view already, and so is each one he gave to that question before it */
+/** an answer the server told of is in the view already, and so is each one he gave to that question before it; a send, once anything he did after it is */
 const isNewTo =
   (view: Laid) => (press: Press, at: number, all: readonly Press[]) => {
+    if (press.call === 'send') return !all.slice(at).some(isToldIn(view));
     if (press.call !== 'answer' && press.call !== 'reopen') return true;
-    const said = view.asks?.find(({ id }) => id === press.body.id)?.said ?? [];
 
     return !all
       .slice(at)
@@ -179,8 +162,36 @@ const isNewTo =
         (one) =>
           (one.call === 'answer' || one.call === 'reopen') &&
           one.body.id === press.body.id &&
-          said.includes(one.id),
+          isToldIn(view)(one),
       );
+  };
+
+/** the server names it. A design's sends stand with its answers, and its comments are read apart from them */
+const isToldIn =
+  ({ asks, comments, sends }: Laid) =>
+  (press: Press) => {
+    switch (press.call) {
+      case 'send':
+        return sends?.includes(press.id) === true;
+      case 'answer':
+      case 'reopen':
+        return (
+          asks
+            ?.find(({ id }) => id === press.body.id)
+            ?.said?.includes(press.id) === true
+        );
+      case 'comments':
+        return (
+          !asks &&
+          press.body.writes.some(({ id }) =>
+            comments.some(({ fold }) => fold?.said.includes(id)),
+          )
+        );
+      case 'edit':
+        return false;
+      default:
+        return press satisfies never;
+    }
   };
 
 /** the same rule as the server's `handOverIfLast` */
@@ -311,18 +322,14 @@ const withRefusedNotes = (job: JobView, presses: readonly Press[]): JobView => {
 /** a job with his presses in it; `isSending`: a send of his is among them, and the server has not said that it took it */
 export type JobInForce = JobView & { isSending: boolean };
 
-type Presses = Pick<Outbox, 'landed' | 'presses'>;
-type Kept = Pick<JobView, 'comments'> &
-  (
-    | Pick<JobView, 'asks' | 'boards' | 'unsent' | 'unsentComments'>
-    | Pick<CanvasView, 'parts' | 'unsent'>
-  );
+type Presses = Pick<Outbox, 'gone' | 'presses'>;
 
 /** a job, or a canvas, which has no questions */
 interface Laid {
   asks?:             AskView[];
   boards?:           JobView[ 'boards' ];
   comments:          CommentView[];
+  sends?:            readonly string[] | undefined;
   unsent?:           number | string[];
   /** answers of an earlier round that the next send takes too */
   unsentFromBefore?: number;

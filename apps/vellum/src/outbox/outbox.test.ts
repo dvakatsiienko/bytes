@@ -1,4 +1,4 @@
-import { beforeEach, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { NewPress, Press } from '@/outbox/outbox.ts';
 import { createOutbox } from '@/outbox/outbox.ts';
@@ -51,7 +51,7 @@ it('keeps an edit of which the server can’t say yet whether it landed', async 
   answers.push({ is: 'unknown', why: 'its file is broken' });
   const outbox = createOutbox(undefined, locks);
   outbox.add(press('e1', 'move', 'b1'));
-  const stop = outbox.start(async () => {});
+  const stop = outbox.start();
   await vi.waitFor(() =>
     expect(outbox.read().held.get('canvas/map')).toBe('its file is broken'),
   );
@@ -65,7 +65,7 @@ it('sends no step back behind a refused edit, and goes on with the next edit', a
   outbox.add(press('e1', 'move', 'b2'));
   outbox.add(press('e2', 'undo'));
   outbox.add(press('e3', 'move', 'b1'));
-  const stop = outbox.start(async () => {});
+  const stop = outbox.start();
   await vi.waitFor(() => expect(outbox.read().presses).toHaveLength(2));
   const [ edit, step ] = outbox.read().presses;
   expect(edit).toMatchObject({ id: 'e1', refused: 'there is no b2' });
@@ -95,7 +95,7 @@ it('stops no step behind one that found nothing to go to', async () => {
   outbox.add(press('e1', 'move', 'b1'));
   outbox.add(press('e2', 'redo'));
   outbox.add(press('e3', 'undo'));
-  const stop = outbox.start(async () => {});
+  const stop = outbox.start();
   await vi.waitFor(() =>
     expect(outbox.read().presses.map(({ id }) => id)).toEqual([ 'e2' ]),
   );
@@ -108,7 +108,7 @@ it('brings an edit back with its steps behind it, once a later one on the same p
   outbox.add(press('e2', 'undo'));
   outbox.add(press('e3', 'move', 'b1'));
   const undo = outbox.throwAway(outbox.read().presses[ 0 ] as Press);
-  const stop = outbox.start(async () => {});
+  const stop = outbox.start();
   await vi.waitFor(() => expect(outbox.read().presses).toEqual([]));
   undo();
   const [ edit, step ] = outbox.read().presses;
@@ -122,7 +122,7 @@ it('sends no step back again over an edit that was saved since he threw it away'
   outbox.add(press('e1', 'undo'));
   outbox.add(press('e2', 'move', 'b1'));
   const undo = outbox.throwAway(outbox.read().presses[ 0 ] as Press);
-  const stop = outbox.start(async () => {});
+  const stop = outbox.start();
   await vi.waitFor(() => expect(outbox.read().presses).toEqual([]));
   undo();
   expect(outbox.read().presses).toMatchObject([
@@ -137,7 +137,7 @@ it('brings a step back stopped once an edit after it was saved, and as it was af
   outbox.add(press('e2', 'move', 'b2'));
   outbox.add(press('e3', 'undo'));
   const undo = outbox.throwAway(outbox.read().presses[ 0 ] as Press);
-  const stop = outbox.start(async () => {});
+  const stop = outbox.start();
   await vi.waitFor(() => expect(outbox.read().presses).toEqual([]));
   stop();
   undo();
@@ -155,7 +155,7 @@ it('brings a step back stopped once an edit after it was saved, and as it was af
     body: { by: 'dima', writes: [{ comment: 7, id: 'f1', kind: 'reply' }] },
     call: 'comments',
   } as unknown as NewPress);
-  const end = outbox.start(async () => {});
+  const end = outbox.start();
   await vi.waitFor(() => expect(outbox.read().presses).toEqual([]));
   end();
   again();
@@ -168,7 +168,7 @@ it('presses a refused edit again without the step behind it, once a later one wa
   outbox.add(press('e1', 'move', 'b1'));
   outbox.add(press('e2', 'move', 'b2'));
   outbox.add(press('e3', 'undo'));
-  const stop = outbox.start(async () => {});
+  const stop = outbox.start();
   await vi.waitFor(() => expect(outbox.read().presses).toHaveLength(2));
   outbox.pressAgain(outbox.read().presses[ 0 ] as Press);
   await vi.waitFor(() => expect(outbox.read().presses).toHaveLength(1));
@@ -179,24 +179,84 @@ it('presses a refused edit again without the step behind it, once a later one wa
   stop();
 });
 
-it('keeps a press another tab sent in force till the job is read again, and one thrown away there not', async () => {
-  const sender = createOutbox(undefined, locks);
-  const waiting = { request: () => new Promise(() => {}) };
-  const other = createOutbox(undefined, waiting as unknown as LockManager);
-  const end = other.start(() => new Promise(() => {}));
-  const landed = () => {
-    other.lookAgain();
+describe('a press that leaves the browser', () => {
+  /** a page that sends nothing itself, and the number of the read it shows */
+  const shownPage = () => {
+    const shown = { asked: 0 };
+    const again = vi.fn(async () => {});
+    const page = createOutbox(
+      undefined,
+      { request: () => new Promise(() => {}) } as unknown as LockManager,
+      { again, last: () => shown.asked },
+    );
+    const gone = () => {
+      page.lookAgain();
 
-    return other.read().landed.map(({ id }) => id);
+      return page.read().gone.map(({ press: { id } }) => id);
+    };
+
+    return { again, end: page.start(), gone, page, shown };
   };
-  sender.add(press('e1', 'move', 'b1'));
-  sender.add(press('e2', 'move', 'b2'));
-  expect(landed()).toEqual([]);
-  sender.throwAway(sender.read().presses[ 1 ] as Press);
-  expect(landed()).toEqual([]);
-  const stop = sender.start(async () => {});
-  await vi.waitFor(() => expect(sender.read().presses).toEqual([]));
-  expect(landed()).toEqual([ 'e1' ]);
-  end();
-  stop();
+  const letGo = (id: string) => {
+    for (const key of Object.keys(localStorage))
+      if (key.startsWith('unsent-press/') && key.endsWith(id))
+        localStorage.removeItem(key);
+  };
+
+  it('stays in force till a read that was asked for later, with no word from the tab that sent it', () => {
+    const { again, end, gone, page, shown } = shownPage();
+    page.add(press('e1', 'move', 'b1'));
+    page.add(press('e2', 'move', 'b2'));
+    expect(gone()).toEqual([]);
+    letGo('e1');
+    expect(gone()).toEqual([ 'e1' ]);
+    expect(again).toHaveBeenCalledExactlyOnceWith('canvas/map');
+    const left = page.read().gone[ 0 ]?.at ?? 0;
+    // asked for before it left, and heard after
+    shown.asked = left - 1;
+    expect(gone()).toEqual([ 'e1' ]);
+    letGo('e2');
+    shown.asked = left + 0.5;
+    expect(gone()).toEqual([ 'e2' ]);
+    end();
+  });
+
+  it('never landed when he threw it away, here or in another tab, and is back with his undo', async () => {
+    const one = shownPage();
+    const other = shownPage();
+    one.page.add(press('e1', 'move', 'b1'));
+    expect(other.gone()).toEqual([]);
+    const undo = one.page.throwAway(one.page.read().presses[ 0 ] as Press);
+    expect(one.gone()).toEqual([]);
+    await vi.waitFor(() => expect(other.gone()).toEqual([]));
+    undo();
+    await vi.waitFor(() => {
+      expect(other.gone()).toEqual([]);
+      expect(other.page.read().presses).toHaveLength(1);
+    });
+    // his undo counts there too
+    await new Promise((resolve) => {
+      setTimeout(resolve, 20);
+    });
+    letGo('e1');
+    expect(other.gone()).toEqual([ 'e1' ]);
+    one.end();
+    other.end();
+  });
+
+  it('is not in force once it is refused, whichever tab heard that', async () => {
+    answers.push({ is: 'refused', why: 'there is no b2' });
+    const { end, gone, page } = shownPage();
+    const sender = createOutbox(undefined, locks);
+    page.add(press('e1', 'move', 'b2'));
+    const stop = sender.start();
+    await vi.waitFor(() =>
+      expect(sender.read().presses[ 0 ]).toHaveProperty('refused'),
+    );
+    expect(gone()).toEqual([]);
+    sender.throwAway(sender.read().presses[ 0 ] as Press);
+    expect(gone()).toEqual([]);
+    end();
+    stop();
+  });
 });

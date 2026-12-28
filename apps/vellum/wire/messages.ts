@@ -171,6 +171,8 @@ export interface JobView {
   movedAt:        string;
   name:           string;
   round:          number;
+  /** his last sends, by the id of the press: one the server has is not laid over the job again */
+  sends?:         readonly string[] | undefined;
   /** every handover so far, oldest first */
   sent: {
     at:         string;

@@ -1,4 +1,4 @@
-import { queryOptions, useQuery, useQueryClient } from '@tanstack/react-query';
+import { queryOptions, useQuery } from '@tanstack/react-query';
 
 import type {
   AwakeBoard,
@@ -23,7 +23,9 @@ import {
   homeKey,
   isMissing,
   isUnreachable,
+  numbered,
   post,
+  queryClient,
   useFollow,
 } from '@/http';
 import { addPress, commentsInForce, drawnInForce, useOutbox } from '@/outbox';
@@ -32,7 +34,7 @@ const canvasOptions = (name: string) =>
   queryOptions({
     // the server is this mac: a dropped wifi changes nothing
     networkMode:                 'always',
-    queryFn:                     () => api<CanvasView>(canvasApi(name)),
+    queryFn:                     () => numbered(() => api<CanvasView>(canvasApi(name))),
     queryKey:                    homeKey(canvasHome(name)),
     refetchIntervalInBackground: true,
     retry:                       (count, error) =>
@@ -41,7 +43,6 @@ const canvasOptions = (name: string) =>
 
 /** a canvas, read again whenever its file changes, comes or goes; the last good one stays while it cannot be read */
 export const useCanvas = (name: string) => {
-  const queryClient = useQueryClient();
   const { queryKey } = canvasOptions(name);
   const isHidden = useFollow(canvasApi(name, 'events'), () =>
     queryClient.invalidateQueries({ queryKey }),
@@ -53,22 +54,22 @@ export const useCanvas = (name: string) => {
     ...canvasOptions(name),
     select: (told) => {
       const view = drawnInForce(told, outbox, canvasHome(name));
-      const { comments, count, isSending } = commentsInForce(
-        view.comments,
-        view.unsent,
+      const { comments, count, isSent } = commentsInForce(
+        view,
         outbox,
         canvasHome(name),
       );
+      const { asked: _asked, ...shown } = view;
 
       return {
-        ...view,
+        ...shown,
         comments,
         /** what he drew and the server has not told of: its number may still be another one's */
         coming: Object.keys(view.parts ?? {}).filter(
           (id) => !(id in (told.parts ?? {})),
         ),
         unsent:      count,
-        unsentDrawn: isSending ? 0 : view.unsentDrawn,
+        unsentDrawn: isSent ? 0 : view.unsentDrawn,
       };
     },
     refetchInterval: ({ state }) =>

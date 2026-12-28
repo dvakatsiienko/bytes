@@ -55,6 +55,8 @@ export const drawnWithEdits = <View extends Drawn>(
       }
       continue;
     }
+    // pressed in a tab with a newer page, in a way this one does not know
+    if (!('canvas' in next)) continue;
     ({ canvas } = next);
 
     for (const change of next.changes) {
@@ -99,7 +101,6 @@ const isToldIn = (told: Canvas, { edits }: SeveralEdit) =>
   });
 
 interface Drawn {
-  /** none for what the page keeps: a new part shows there once the server is read again, for its number is the server's to give */
   added?:   CanvasView[ 'added' ];
   comments: readonly CommentView[] | CommentView[];
   copied?:  CanvasView[ 'copied' ];

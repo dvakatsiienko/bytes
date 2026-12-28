@@ -89,12 +89,12 @@ export const useCopies = (given: Given) => {
   /** what a copy is made of now, and where that one stands */
   const taken = (): Pick<Last, 'spot' | 'what'> | undefined => {
     const last = lastRef.current;
-    const { landed, presses } = outboxNow();
+    const { gone, presses } = outboxNow();
     // one that was refused, or thrown away since, is none
     const isOn =
       last?.of === picked &&
       (last.isTold ||
-        [ ...landed, ...presses ].some(
+        [ ...gone.map(({ press }) => press), ...presses ].some(
           ({ id, refused }) => id === last.edit && refused === undefined,
         ));
     if (isOn) return last;

@@ -91,6 +91,7 @@ export {
   readCommentsBody,
   waitsForSend,
   wordsOfMark,
+  SENDS_TOLD,
 } from './comments.ts';
 export type {
   AskedWrite,

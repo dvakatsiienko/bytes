@@ -4,11 +4,11 @@ export {
   lookAgain,
   outboxNow,
   pressSend,
+  startSending,
   WAKE,
   throwAway,
   throwAwayStopped,
   useOutbox,
-  useSending,
 } from './use-outbox.ts';
 export { noteAsComment } from './note-as-comment.ts';
 export {
@@ -17,7 +17,6 @@ export {
   inForce,
   isStopped,
   jobInForce,
-  landedIn,
   drawnInForce,
 } from './in-force.ts';
 export type { JobInForce } from './in-force.ts';

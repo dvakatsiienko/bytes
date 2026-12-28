@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { expect, it } from 'vitest';
 
-import { jobInForce, landedIn } from '../../src/outbox/in-force.ts';
+import { jobInForce } from '../../src/outbox/in-force.ts';
 import type { Press } from '../../src/outbox/outbox.ts';
 import { foldComments, viewOf, withWrite } from '../../wire/index.ts';
 import type {
@@ -209,27 +209,30 @@ const sayOnPage = async (
   for (const step of steps.slice(mine)) await play(early, step, presses);
   const read = async () => ({
     ...(await readJob(early.dir)),
+    asked:      1,
     boardFiles: '',
     name:       'job',
   });
-  let kept = await read();
-  const waiting = jobInForce(kept, { landed: [], presses });
+  const kept = await read();
+  const waiting = jobInForce(kept, { gone: [], presses });
+  const gone = presses.map((press) => ({ at: 2, press }));
   expect(says(waiting)).toBe(should);
 
   // landed one by one, and the job not read back
-  for (const press of presses) {
+  for (const [ index, press ] of presses.entries()) {
     await land(early.dir, press);
-    kept = landedIn(kept, press);
-    // its answer was lost, the job was read, and it lands once more
-    const known = await read();
-    expect(says(landedIn(known, press))).toBe(says(known));
+    const on = {
+      gone:    gone.slice(0, index + 1),
+      presses: presses.slice(index + 1),
+    };
+    expect(says(jobInForce(kept, on))).toBe(should);
+    // read back before the page saw it leave: said once, and what comes behind it stays as it is
+    expect(says(jobInForce(await read(), on))).toBe(should);
   }
-  expect(says(kept)).toBe(should);
 
-  // read back while the outbox still holds them: said once
   const both = await read();
   expect(notesOf(waiting)).toEqual(notesOf(both));
-  const again = jobInForce(both, { landed: presses, presses: [] });
+  const again = jobInForce(both, { gone, presses: [] });
   expect(says(again)).toBe(should);
   expect(notesOf(again)).toEqual(notesOf(both));
 };
@@ -311,10 +314,15 @@ it('sends nothing by a pick that brings back what the designer has', async () =>
 
   for (const step of [ 'pick', 'tick', 'send', 'other' ]) await play(at, step);
   await writeAnswer(at.dir, { id: 'ask-2', isReady: true, note: '', pick: 0 });
-  const view = { ...(await readJob(at.dir)), boardFiles: '', name: 'job' };
+  const view = {
+    ...(await readJob(at.dir)),
+    asked:      1,
+    boardFiles: '',
+    name:       'job',
+  };
   const presses: Press[] = [];
   await play(at, 'pick', presses);
-  expect(jobInForce(view, { landed: [], presses })).toMatchObject({
+  expect(jobInForce(view, { gone: [], presses })).toMatchObject({
     isSending: false,
     unsent:    [ 'ask-2' ],
   });

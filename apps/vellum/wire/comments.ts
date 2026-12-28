@@ -281,12 +281,17 @@ export type CanvasArrival =
   | { at: string; is: 'called' | 'read' }
   | { comments: number; drawn?: number; is: 'new' };
 
+/** how many of his last sends a read names: more than leave the page between two of them */
+export const SENDS_TOLD = 50;
+
 /** the comments of a canvas, as its page shows them */
 export interface CanvasComments {
   /** lines of their file that nobody can read */
   brokenComments: string[];
   arrival?:       CanvasArrival | undefined;
   comments:       CommentView[];
+  /** his last sends, by the id of the press: one the server has is not laid over the drawing again */
+  sends?:         readonly string[] | undefined;
   /** how many hold words of his that he has not sent */
   unsent:         number;
   /** how many parts he drew or changed since he last sent; none from a server that does not tell */

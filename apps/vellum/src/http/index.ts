@@ -1,9 +1,14 @@
 /** what the page asks of its server, and how it says that nobody answered */
 
 export { HIDDEN_MS, useFollow } from './follow.ts';
-
-/** a job in react-query's store, or a canvas by its home; every write asks for it again */
-export const homeKey = (home: string) => [ 'home', home ] as const;
+export {
+  homeKey,
+  homeReads,
+  nextStep,
+  numbered,
+  queryClient,
+} from './home-reads.ts';
+export type { Numbered } from './home-reads.ts';
 
 export const api = async <T>(path: string): Promise<T> => {
   const response = await reach(path);

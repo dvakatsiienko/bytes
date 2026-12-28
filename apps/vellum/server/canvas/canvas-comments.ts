@@ -9,6 +9,7 @@ import {
   nearTo,
   oneLine,
   sayPlace,
+  SENDS_TOLD,
   spokenPlace,
   spotBy,
   spotMoved,
@@ -178,8 +179,11 @@ export const openCanvasComments = (
         ),
         brokenComments: [ ...broken ],
         comments:       withPlaces(shown, now, await goneFrom(shown, now)),
-        unsent:         unsentOf(comments).length,
-        unsentDrawn:    parts,
+        sends:          messages
+          .flatMap((line) => (line.kind === 'sent' ? [ line.handover ] : []))
+          .slice(-SENDS_TOLD),
+        unsent:      unsentOf(comments).length,
+        unsentDrawn: parts,
       };
     },
     write: (

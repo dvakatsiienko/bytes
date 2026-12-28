@@ -16,7 +16,14 @@ import {
   partsNamedIn,
   PICTURE_GONE,
 } from '../../wire/index.ts';
-import { isUnreachable, post, put, UnreachableError } from '@/http';
+import {
+  homeReads,
+  isUnreachable,
+  nextStep,
+  post,
+  put,
+  UnreachableError,
+} from '@/http';
 import { isStopped } from '@/outbox/in-force.ts';
 import { placeAfter } from '@/outbox/place.ts';
 import { isStep, stepsBehind } from '@/outbox/steps-behind.ts';
@@ -35,14 +42,23 @@ import {
  * has it: a closed page, a dead server or a reload loses none. All tabs share
  * it. One tab at a time sends, always the oldest press first, so an old press
  * never lands on top of a newer one; a press heard twice is told by its id.
+ *
+ * The page that shows a press owns it: one that left the browser stays laid over what the server said last, till the page
+ * has a read it asked for after that. No tab has to say that it sent one, so no tab of any build brings his old pick back.
  */
-export const createOutbox = (send = sendPress, locks = navigator.locks) => {
+export const createOutbox = (
+  send = sendPress,
+  locks = navigator.locks,
+  reads = homeReads,
+) => {
   let isStarted = false;
-  let onLanded: OnLanded = async () => {};
   /** no room in the browser, or it is blocked: these live as long as this page does */
   const unkept = new Map<string, Press>();
-  /** the server has them, and the page has not read the job again yet */
-  const landed: Press[] = [];
+  /** out of the browser, in the order they left it, and the page has no later read yet */
+  let gone: readonly Gone[] = [];
+  /** let go of by him or by a refusal, here or in another tab: these never land */
+  const dropped = new Set<string>();
+  let channel: BroadcastChannel | undefined;
   /** the words are in the browser twice until a press is kept, or done with */
   const settles = new Map<string, () => void>();
   const held = new Map<string, string>();
@@ -59,38 +75,27 @@ export const createOutbox = (send = sendPress, locks = navigator.locks) => {
     const presses = read();
 
     return {
+      gone,
       held: new Map(held),
       isKept:
         unkept.size === 0 &&
         !presses.some((press) => picturesOf(press).some(isInHand)),
-      landed: [ ...landed ],
       presses,
     };
   };
   let now = look();
-  /** laid over what the page has till it has read the job again */
-  const land = (press: Press) => {
-    landed.push(press);
-    onLanded(press).finally(() => {
-      landed.splice(landed.indexOf(press), 1);
-      tell();
-    });
-  };
-  /** what another tab sent is gone here before the server's news comes: his old pick would be back till then */
-  const landElsewhere = () => {
-    const left = new Set(read().map(({ place }) => place));
-
-    for (const press of now.presses)
-      if (
-        !left.has(press.place) &&
-        !landed.some(({ place }) => place === press.place) &&
-        landedLately(press.job).includes(press.place) &&
-        !isStopped(notOverLater(press))
-      )
-        land(press);
-  };
   const tell = () => {
-    landElsewhere();
+    const left = new Set(read().map(({ place }) => place));
+    const leaving = now.presses.filter(
+      (press) =>
+        !left.has(press.place) &&
+        !dropped.has(press.place) &&
+        !isStopped(press),
+    );
+    gone = [
+      ...gone.filter(({ at, press }) => at > reads.last(press.job)),
+      ...leaving.map((press) => ({ at: nextStep(), press })),
+    ];
 
     // nothing is left there that anybody could hold up: another tab sent it, or he threw it away
     for (const job of held.keys()) if (!nextOf(job)) held.delete(job);
@@ -98,6 +103,9 @@ export const createOutbox = (send = sendPress, locks = navigator.locks) => {
     now = look();
 
     for (const listener of listeners) listener();
+
+    for (const job of new Set(leaving.map((press) => press.job)))
+      reads.again(job).catch(() => {});
   };
 
   const settle = (place: string) => {
@@ -105,6 +113,8 @@ export const createOutbox = (send = sendPress, locks = navigator.locks) => {
     settles.delete(place);
   };
   const keep = (press: Press) => {
+    if (dropped.delete(press.place))
+      channel?.postMessage({ isBack: true, place: press.place });
     try {
       localStorage.setItem(PREFIX + press.place, JSON.stringify(press));
       unkept.delete(press.place);
@@ -121,6 +131,18 @@ export const createOutbox = (send = sendPress, locks = navigator.locks) => {
     } catch {
       // blocked: it was never in there
     }
+  };
+  const drop = (press: Press) => {
+    dropped.add(press.place);
+    channel?.postMessage({ isBack: false, place: press.place });
+    forget(press);
+  };
+  /** the news of a drop and the browser's own come in any order */
+  const hearDrop = ({ data }: MessageEvent<Dropped>) => {
+    if (data.isBack) dropped.delete(data.place);
+    else dropped.add(data.place);
+    gone = gone.filter(({ press }) => !dropped.has(press.place));
+    tell();
   };
 
   const nextOf = (job: string) =>
@@ -160,11 +182,11 @@ export const createOutbox = (send = sendPress, locks = navigator.locks) => {
       // thrown away while it was on its way
       if (!read().some(({ place }) => place === press.place)) return true;
       if (refused && !press.isQuiet) stop(refused);
-      else forget(press);
-      if (!refused) {
+      else if (refused) drop(press);
+      else {
+        forget(press);
         // a sweep takes what stays behind
         letGoOf(picturesOf(press)).catch(() => {});
-        land(press);
       }
 
       return true;
@@ -241,7 +263,7 @@ export const createOutbox = (send = sendPress, locks = navigator.locks) => {
               ? again
               : notOverLater(again, isStep(again) ? press.place : again.place),
           );
-        else forget(one);
+        else drop(one);
       }
       tell();
       wake();
@@ -250,9 +272,12 @@ export const createOutbox = (send = sendPress, locks = navigator.locks) => {
     lookAgain: tell,
     read:      () => now,
     /** every page sends what any page left; returns the way to end it */
-    start:     (landing: OnLanded) => {
-      onLanded = landing;
+    start:     () => {
       isStarted = true;
+      if ('BroadcastChannel' in globalThis) {
+        channel = new BroadcastChannel(DROPS);
+        channel.addEventListener('message', hearDrop);
+      }
       const handleStorage = ({ key, newValue }: StorageEvent) => {
         if (key !== null && !key.startsWith(PREFIX)) return;
         // another tab is done with it, so what this one holds of it goes too
@@ -270,6 +295,8 @@ export const createOutbox = (send = sendPress, locks = navigator.locks) => {
 
       return () => {
         isStarted = false;
+        channel?.close();
+        channel = undefined;
         window.removeEventListener('storage', handleStorage);
       };
     },
@@ -288,7 +315,7 @@ export const createOutbox = (send = sendPress, locks = navigator.locks) => {
         const { behind: _behind, ...rest } = one;
         if (one.place === press.place || one.call === 'send') {
           thrown.push(one);
-          forget(one);
+          drop(one);
         } else keep(notOverLater(rest));
       }
       tell();
@@ -303,7 +330,7 @@ export const createOutbox = (send = sendPress, locks = navigator.locks) => {
     throwAway: (press: Press) => {
       const thrown = goesWith(read(), press);
 
-      for (const one of thrown) forget(one);
+      for (const one of thrown) drop(one);
       tell();
       wake();
 
@@ -324,6 +351,7 @@ export const createOutbox = (send = sendPress, locks = navigator.locks) => {
 };
 
 const PREFIX = 'unsent-press/';
+const DROPS = 'vellum/dropped-presses';
 const RETRY_MS = 2000;
 /** longer than a call waits for its answer; many large pictures may take more, and the same one sent twice is one */
 const TURN_MS = 15_000;
@@ -347,29 +375,12 @@ const noteLanded = (press: Press) => {
 
   try {
     localStorage.setItem(LANDED + press.job, JSON.stringify(places));
-    localStorage.setItem(
-      LATELY + press.job,
-      JSON.stringify(
-        [ ...landedLately(press.job), press.place ].slice(-LATELY_MOST),
-      ),
-    );
   } catch {
     // full or blocked: an undo is then as sure as the browser lets it be
   }
 };
 const LANDED = 'landed-press/';
 
-/** the last presses that landed, from any tab; written before each is let go of, so one that is gone and not in here was thrown away */
-const landedLately = (job: string): string[] => {
-  try {
-    return JSON.parse(localStorage.getItem(LATELY + job) ?? '[]');
-  } catch {
-    return [];
-  }
-};
-const LATELY = 'landed-lately/';
-/** more than one tab sends before the others look */
-const LATELY_MOST = 50;
 /** no part has such an id */
 const ANY_EDIT = 'any edit';
 
@@ -573,8 +584,6 @@ const withoutSaw = (press: Press): Press => {
   }
 };
 
-type OnLanded = (press: Press) => Promise<unknown>;
-
 type Call =
   | { body: AnswerInput; call: 'answer' }
   | {
@@ -613,6 +622,18 @@ export type Press = NewPress & {
   refused?: string;
 };
 
+/** what one tab tells the others of a press it let go of, or has again */
+interface Dropped {
+  isBack: boolean;
+  place:  string;
+}
+
+/** a press that left the browser, and the page's step it left at */
+interface Gone {
+  at:    number;
+  press: Press;
+}
+
 interface Refusal {
   /** a step that meant no edit, so none behind it did */
   isEmpty?: true | undefined;
@@ -621,10 +642,10 @@ interface Refusal {
 }
 
 export interface Outbox {
+  gone:    readonly Gone[];
   /** why nothing goes out, by job */
   held:    ReadonlyMap<string, string>;
   /** a closed page loses none of them */
   isKept:  boolean;
-  landed:  readonly Press[];
   presses: readonly Press[];
 }

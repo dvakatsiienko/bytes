@@ -2,7 +2,7 @@ import { readdir, stat } from 'node:fs/promises';
 import { basename, join } from 'node:path';
 
 import type { Answer, AskView, JobView } from '../../wire/index.ts';
-import { boardNameOf } from '../../wire/index.ts';
+import { boardNameOf, SENDS_TOLD } from '../../wire/index.ts';
 import { inJobs } from '../inside.ts';
 import { changesOf } from '../numbers/index.ts';
 import { askStateOf, movedOf, threadsOfAsks } from './ask-state.ts';
@@ -124,6 +124,7 @@ export const readJob = async (
     ]),
     name:  basename(jobDir),
     round: asks.round,
+    sends: log.handovers.map(({ handover }) => handover).slice(-SENDS_TOLD),
     sent:  log.handovers.map(({ at, by, id, round, versions }) => ({
       at,
       by,
