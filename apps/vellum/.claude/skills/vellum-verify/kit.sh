@@ -833,6 +833,7 @@ size stops
 tools first
 tools spot
 tools row
+tools down
 tools strays
 tools held
 tools over

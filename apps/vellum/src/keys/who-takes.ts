@@ -167,7 +167,7 @@ const tool: Taker = ({ isAgain, key }, { tools }) => {
 /** each tool by its letter */
 const letters: Taker = ({ hasShift, isAgain, key }, { tools }) => {
   if (!tools || isAgain || hasShift) return undefined;
-  if (key === 'v') return [ 'tools', 'drop' ];
+  if (key === 'v') return [ 'tools', 'select' ];
   if (key === 'h') return [ 'tools', 'pick', 'hand' ];
   const [ tool ] = TOOLS.find(([ , letter ]) => letter === key) ?? [];
 
@@ -472,12 +472,14 @@ export interface KeyParts {
   };
   tools: {
     does: {
-      /** back to picking parts */
+      /** back to picking parts, and what he made last stays picked */
       drop:      () => void;
       dropShape: () => void;
       pick:      (mode: Mode) => void;
       /** a shape in the middle of what he sees; an arrow from the part he picked, then to one */
       place:     () => void;
+      /** back to picking parts: what the tool made and he did not press is picked no more */
+      select:    () => void;
     };
     is: {
       /** his hand draws a shape right now */

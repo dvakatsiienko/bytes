@@ -404,7 +404,7 @@ const Line = memo((props: EdgeProps<ArrowEdge>) => {
             data-words
             data-id = { id }
             className = { cn(
-              'pointer-events-auto absolute cursor-pointer rounded-sm text-xs/4 font-medium wrap-anywhere whitespace-pre-line text-desk-ink',
+              'pointer-events-auto absolute rounded-sm text-xs/4 font-medium wrap-anywhere whitespace-pre-line text-desk-ink',
               isLit && 'text-foreground',
               TO_SELECT,
               isSelected && 'outline-2 outline-primary',

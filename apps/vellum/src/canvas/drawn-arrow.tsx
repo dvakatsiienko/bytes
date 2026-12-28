@@ -3,7 +3,8 @@ import { cn } from 'cn';
 
 import { isLevel, kindOf } from '../../wire/index.ts';
 import type { Kind } from '../../wire/index.ts';
-import { EndPoint } from '@/canvas/end-grips';
+import type { HeldEnd } from '@/canvas/arrow-ends.ts';
+import { EndPoint, EndPoints } from '@/canvas/end-grips';
 import { pathOf } from '@/canvas/parts';
 import type { DrawnArrow as Arrow } from '@/canvas/use-draw-arrow.ts';
 import type { Drawn } from '@/canvas/view.ts';
@@ -57,6 +58,18 @@ export const DrawnArrow = (props: { arrow: Arrow; drawn: Drawn }) => {
         </svg>
       ) : null }
     </ViewportPortal>
+  );
+};
+
+/** the part it would take has a ring, and a dot stands on the very point */
+export const EndInHand = (props: { drawn: Drawn; held: HeldEnd }) => {
+  const { points, taken } = props.held;
+
+  return (
+    <>
+      <DrawnArrow arrow = {{ ends: taken ? [ taken ] : [] }} drawn = { props.drawn } />
+      <EndPoints points = { points } />
+    </>
   );
 };
 const SHAPES = {

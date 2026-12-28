@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import type { ReactNode, Ref } from 'react';
 
 import type {
   CanvasPart,
@@ -17,6 +17,11 @@ export interface Pointed {
   /** how far from the corner of what it is on he pressed: that may be moved while he writes */
   off:  Point;
   spot: CanvasSpot;
+}
+
+export interface DrawingDoor {
+  /** as `v` does */
+  select: () => void;
 }
 
 export interface DrawingProps {
@@ -41,6 +46,8 @@ export interface DrawingProps {
   parts:      Readonly<Record<string, CanvasPart>>;
   /** where a picture needs it: nothing but the drawing then, and it says when it is all there */
   picture?:   PictureView | undefined;
+  /** what the page's own buttons do to it */
+  ref?:       Ref<DrawingDoor> | undefined;
   /** the part the path names, which may be gone */
   selected?:  string | undefined;
   /** whether he can take his last edit back, and do one again */

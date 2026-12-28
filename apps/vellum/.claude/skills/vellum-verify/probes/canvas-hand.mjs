@@ -83,7 +83,7 @@ try {
       check(
         `${ name }: under the mouse all the way, there in the file once he lets go, one edit, picked, and nothing else is elsewhere`,
         mid.isHeld &&
-          mid.cursor === 'grabbing' &&
+          mid.cursor === 'default' &&
           near(
             mid.parts[ one ].slice(0, 2),
             [ before.parts[ one ][ 0 ] + by[ 0 ], before.parts[ one ][ 1 ] + by[ 1 ] ],

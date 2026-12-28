@@ -1,4 +1,5 @@
-import { useEffect, useEffectEvent, useMemo, useRef, useState } from 'react';
+import { useEffect, useEffectEvent, useMemo, useState } from 'react';
+import type { RefObject } from 'react';
 
 import {
   applyEdit,
@@ -57,14 +58,14 @@ export const usePartLine = (given: Given) => {
   const rect =
     now ?? (draft && last?.line === writing.line ? last?.rect : undefined);
 
-  /** what he made last by keys, until the server told its number: then it is picked, but for something he picked meanwhile */
-  const newRef = useRef<{ edit: string; was: string | undefined }>(undefined);
+  const { newRef } = given;
+  // once the server told its number it is picked, but for something he picked meanwhile
   const pickNew = useEffectEvent(() => {
-    const { edit, was } = newRef.current ?? {};
+    const { edit, on } = newRef.current ?? {};
     const part = edit === undefined ? undefined : given.added?.[ edit ];
     if (part === undefined) return;
     newRef.current = undefined;
-    if (selected === was && file.has(part)) given.onMade(part);
+    if (selected === on && file.has(part)) given.onMade(part);
   });
   useEffect(() => pickNew(), [ given.added ]);
 
@@ -127,7 +128,7 @@ export const usePartLine = (given: Given) => {
       },
       { id: key, onKept: writing.kept(key) },
     );
-    if (shouldPick) newRef.current = { edit, was: selected };
+    if (shouldPick) newRef.current = { edit, on: selected };
   };
   const saveArrow = (
     { from, fromAt, line, to, toAt }: NewArrow,
@@ -148,7 +149,7 @@ export const usePartLine = (given: Given) => {
       { does: 'add', kind: 'arrow', part },
       { id: key, onKept: writing.kept(key) },
     );
-    if (shouldPick) newRef.current = { edit: key, was: selected };
+    if (shouldPick) newRef.current = { edit: key, on: selected };
   };
   const saveOld = (id: string, part: CanvasPart, text: string, key: string) => {
     // nobody would find a text with no words again
@@ -501,6 +502,14 @@ interface Made {
   text:   string;
 }
 
+/** what he made last with a tool, till he picks anything himself */
+export interface NewPart {
+  /** until the server told its number */
+  edit?: string;
+  /** what was picked as he made it, then itself */
+  on:    string | undefined;
+}
+
 interface Given {
   added:     CanvasView[ 'added' ] | undefined;
   drawn:     Drawn;
@@ -512,6 +521,7 @@ interface Given {
   isBusy:    boolean;
   name:      string;
   newArrow:  ReturnType<typeof useNewArrow>;
+  newRef:    RefObject<NewPart | undefined>;
   /** he took the last word out of a text */
   onEmptied: (id: string, was: string) => void;
   /** the shape he made last is in the file */

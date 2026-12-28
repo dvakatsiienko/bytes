@@ -71,7 +71,7 @@ const BARE: Row = {
   l:            'tools.pick(line)',
   '.':          '·',
   '⌥Enter':     '·',
-  v:            'tools.drop()',
+  v:            'tools.select()',
   h:            'tools.pick(hand)',
   '⇧a':         '·',
   '⇧r':         '·',

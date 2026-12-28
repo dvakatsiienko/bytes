@@ -37,10 +37,34 @@ const isOn = () =>
       .join(),
   );
 const cursorAt = (at) =>
-  hand.js(
-    ([ x, y ]) => getComputedStyle(document.elementFromPoint(x, y)).cursor,
-    at,
-  );
+  hand.js(([ x, y ]) => {
+    const on = document.elementFromPoint(x, y);
+    // the library lays one over the bare desk, with a cursor of its own
+    const over = on.matches('.react-flow__pane') ? '::before' : undefined;
+
+    return getComputedStyle(on, over).cursor;
+  }, at);
+/** a place on the line of the first arrow, off its words */
+const onArrow = () =>
+  hand.js(() => {
+    const path = document.querySelector('.react-flow__edge path.arrow');
+    const { x, y } = path
+      .getPointAtLength(path.getTotalLength() / 5)
+      .matrixTransform(path.getScreenCTM());
+
+    return [ x, y ];
+  });
+const low = ([ , y, , h ]) => y + h - 14;
+const pressTool = (name) =>
+  hand.js((one) => {
+    [ ...document.querySelectorAll('[role=toolbar] button') ]
+      .find(
+        (button) =>
+          button.offsetParent !== null &&
+          button.getAttribute('aria-label') === one,
+      )
+      .click();
+  }, name);
 const gone = (was, is) => [ 0, 1 ].map((axis) => is[ axis ] - was[ axis ]);
 const finger = async (from, by) => {
   const touch = (type, at) =>
@@ -71,6 +95,65 @@ const hands = async () => {
   const count = hisEdits();
   await tap('h');
   check('h turns on the hand', (await isOn()) === 'hand', await isOn());
+  const spots = {
+    'the bare desk':          [ 1300, 700 ],
+    'the room of a section':  [ now.parts[ shop ][ 0 ] + 14, low(now.parts[ shop ]) ],
+    'the title of a section': holdOf.title(now.parts[ shop ]),
+    ...Object.fromEntries(
+      [
+        'where you are now',
+        'it goes well',
+        'some words to be selected',
+        'page',
+        'the list',
+        'the store',
+      ].map((words) => [ words, middle(now.parts[ id(words) ]) ]),
+    ),
+    'an arrow':          await onArrow(),
+    'words on an arrow': await hand.js(() => {
+      const { height, width, x, y } = document
+        .querySelector('.react-flow__edgelabel-renderer [data-words]')
+        .getBoundingClientRect();
+
+      return [ x + width / 2, y + height / 2 ];
+    }),
+  };
+  const cursors = async () => {
+    const all = [];
+
+    for (const at of Object.values(spots)) all.push(await cursorAt(at));
+
+    return all;
+  };
+  const allAre = (all, cursor) => all.every((one) => one === cursor);
+  // the mouse stands still from here on: the key alone changes it
+  await hand.mouse('mouseMoved', spots[ 'where you are now' ]);
+  const opened = await cursors();
+  const rimInHand = await cursorAt(holdOf.edge(now.parts[ shop ]));
+  await tap('v');
+  const plain = await cursors();
+  const rim = await cursorAt(holdOf.edge(now.parts[ shop ]));
+  await pressTool('hand');
+  const byButton = await cursors();
+  await pressTool('select');
+  const plainAgain = await cursors();
+  check(
+    'h is an open hand over the desk and every kind of part, v the plain arrow, by the key and by the button; the rim of a section keeps its own with v',
+    allAre(opened, 'grab') &&
+      allAre(plain, 'default') &&
+      allAre(byButton, 'grab') &&
+      allAre(plainAgain, 'default') &&
+      rim === 'move' &&
+      rimInHand === 'grab',
+    Object.keys(spots),
+    opened,
+    plain,
+    byButton,
+    plainAgain,
+    rim,
+    rimInHand,
+  );
+  await tap('h');
   const misses = [];
 
   for (const [ name, from ] of [
@@ -85,23 +168,27 @@ const hands = async () => {
     now = await settled();
     const cursor = await cursorAt(from);
     await hand.down(from);
+    const pressed = await cursorAt(from);
     await hand.go([ from[ 0 ] + 40, from[ 1 ] + 25 ]);
     const during = await cursorAt([ from[ 0 ] + 40, from[ 1 ] + 25 ]);
     await hand.up();
+    const then = await cursorAt([ from[ 0 ] + 40, from[ 1 ] + 25 ]);
     const after = await settled();
     const by = gone(now.parts[ box ], after.parts[ box ]);
     // the library begins to pan after a px or so
     if (
       cursor !== 'grab' ||
+      pressed !== 'grabbing' ||
       during !== 'grabbing' ||
+      then !== 'grab' ||
       !near(by, [ 40, 25 ], 8) ||
       after.path !== now.path
     )
-      misses.push([ name, cursor, during, by, after.path ]);
+      misses.push([ name, cursor, pressed, during, then, by, after.path ]);
     await hand.drag([ 1300, 700 ], [ 1260, 675 ]);
   }
   check(
-    'a drag moves the view and no part, wherever it begins, with a hand for a cursor',
+    'a drag moves the view and no part, wherever it begins, with a hand for a cursor, closed from the press to the release',
     misses.length === 0 &&
       hisEdits() === count &&
       same(was, await filed(), []).length === 0,

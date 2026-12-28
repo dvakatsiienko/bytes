@@ -420,14 +420,18 @@
 /* a press picks a part, and the library lets none through to one that it does not select itself */
 .drawing .react-flow__node {
   pointer-events: all !important;
-  cursor: move;
 }
-/* over empty room, in a section too, a drag draws a frame that picks */
-.drawing .react-flow__pane,
-.drawing .react-flow__node-section:has(> .part-section) {
+/* `v` is the plain arrow, over a part too; `h` alone is a hand */
+.drawing :is(.react-flow__pane, .react-flow__node, .react-flow__edge) {
   cursor: default;
 }
-.part-section > :is([data-words], [data-edge]) {
+/* the library lays one over the pane, with an open hand of its own */
+.drawing .react-flow__pane.react-flow__pane::before {
+  cursor: inherit;
+}
+.drawing:not([data-tool], [data-hand], [data-pointing])
+  .part-section
+  > [data-edge] {
   cursor: move;
 }
 .part-section > button {
@@ -435,16 +439,29 @@
 }
 /* a tool is in his hand: the press draws, whatever lies there */
 .drawing[data-tool]
-  :is(.react-flow__pane, .react-flow__node, .react-flow__edge, [data-id], span),
-.drawing[data-tool] .react-flow__pane::before {
+  :is(
+    .react-flow__pane,
+    .react-flow__node,
+    .react-flow__edge,
+    [data-id],
+    span
+  ) {
   cursor: crosshair;
 }
 .drawing[data-hand]
-  :is(.react-flow__pane, .react-flow__node, .react-flow__edge, [data-id], span),
-.drawing[data-hand] .react-flow__pane::before {
+  :is(
+    .react-flow__pane,
+    .react-flow__node,
+    .react-flow__edge,
+    [data-id],
+    span
+  ) {
   cursor: grab;
 }
-.drawing[data-hand]:has(.react-flow__pane.dragging) * {
+/* closed from the press on; and a board that runs lets the view be dragged with no hand taken */
+.drawing[data-hand] .react-flow__pane:active,
+.drawing[data-hand] .react-flow__pane:active *,
+.drawing:has(.react-flow__pane.dragging) * {
   cursor: grabbing;
 }
 .drawing[data-in-hand],
@@ -453,7 +470,6 @@
 }
 .drawing .react-flow__edge {
   pointer-events: visibleStroke;
-  cursor: pointer;
 }
 .drawing .react-flow__attribution {
   padding: 4px 8px;
