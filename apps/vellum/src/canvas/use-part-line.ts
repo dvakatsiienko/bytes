@@ -67,6 +67,13 @@ export const usePartLine = (given: Given) => {
     if (selected === was && file.has(part)) given.onMade(part);
   });
   useEffect(() => pickNew(), [ given.added ]);
+  /** what he made last is not to be picked, though its number comes yet; whether it would have been */
+  const forgetNew = () => {
+    const { current } = newRef;
+    newRef.current = undefined;
+
+    return current !== undefined && current.was === selected;
+  };
 
   const saveNew = (
     { at: drawnAt, in: into, key, kind, size, round, text }: Made,
@@ -234,6 +241,7 @@ export const usePartLine = (given: Given) => {
 
       return writing.begin({ text: was, to: { is: 'old', part: id, was } });
     },
+    forgetNew,
     /** the part whose words stand in the line, and not in it */
     hidden:
       draft?.to.is === 'old' &&

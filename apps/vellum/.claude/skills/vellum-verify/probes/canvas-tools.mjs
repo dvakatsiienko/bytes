@@ -1,6 +1,6 @@
 /**
- * What he draws with the tools: `node canvas-tools.mjs <port> first|spot|row|strays|held|over|looks [folder for pictures]`. `first`: an empty drawing, each shape by mouse and
- * by keys, one edit each, and one ⌘Z each. `spot`: a shape begins under his mouse and ends there, at three zooms, small ones too, and an agent's part does not jump in his hand. `row`: several in a row with one tool, and words by a double press. `strays`: what comes while a tool is on, and makes no part; `held`: a key held down as a line opens, and a hand that shakes as a level closes; `over`: on a comment's mark, on a board that runs, under a pinch. `looks`: the toolbar at four
+ * What he draws with the tools: `node canvas-tools.mjs <port> first|spot|row|down|strays|held|over|looks [folder for pictures]`. `first`: an empty drawing, each shape by mouse and
+ * by keys, one edit each, and one ⌘Z each. `spot`: a shape begins under his mouse and ends there, at three zooms, small ones too, and an agent's part does not jump in his hand. `row`: several in a row with one tool, and words by a double press. `down`: `v` or its button right after a shape, and nothing is picked. `strays`: what comes while a tool is on, and makes no part; `held`: a key held down as a line opens, and a hand that shakes as a level closes; `over`: on a comment's mark, on a board that runs, under a pinch. `looks`: the toolbar at four
  * widths, light and dark. In its own temp folder. Exit 1 on a miss.
  */
 import { near, openHandRoom } from './hand-room.mjs';
@@ -9,9 +9,13 @@ const port = Number(process.argv[ 2 ]);
 const [ , , , part, shots ] = process.argv;
 if (
   !port ||
-  ![ 'first', 'held', 'looks', 'over', 'row', 'spot', 'strays' ].includes(part)
+  ![ 'down', 'first', 'held', 'looks', 'over', 'row', 'spot', 'strays' ].includes(
+    part,
+  )
 ) {
-  console.error('canvas-tools: <port> first|spot|row|strays|held|over|looks');
+  console.error(
+    'canvas-tools: <port> first|spot|row|down|strays|held|over|looks',
+  );
   process.exit(2);
 }
 const room = await openHandRoom(
@@ -379,6 +383,136 @@ const row = async () => {
     'the text tool pressed on a box writes in that box',
     now[ one[ 0 ] ].text === 'by the text tool' && newIn(was, now).length === 1,
     now[ one[ 0 ] ],
+  );
+};
+
+/** `v` right after he drew: the tool goes, and what he drew is picked no more */
+const down = async () => {
+  const picked = () =>
+    hand.js(() => ({
+      bars: document.querySelectorAll('[data-panel], [data-handle], [data-end]')
+        .length,
+      lit: document.querySelectorAll('.react-flow__node [data-selected]')
+        .length,
+      path: location.pathname.replace('/canvas/map', ''),
+    }));
+  const isNone = ({ bars, lit, path }) =>
+    bars === 0 && lit === 0 && path === '';
+  const press = async (at) => {
+    await hand.down(at);
+    await hand.up();
+    await hand.frame();
+  };
+  const select = () =>
+    hand.js(() => {
+      [ ...document.querySelectorAll('[role=toolbar] button') ]
+        .find(
+          (one) =>
+            one.offsetParent !== null &&
+            one.getAttribute('aria-label') === 'select',
+        )
+        .click();
+    });
+  const bare = [ 1000, 600 ];
+
+  for (const [ name, letter ] of [ ...TOOLS, [ 'arrow', 'a' ], [ 'line', 'l' ]]) {
+    const misses = [];
+
+    for (const [ how, isSaved, putDown ] of [
+      [ 'v at once', false, () => tap('v') ],
+      [ 'v once it is saved', true, () => tap('v') ],
+      [ 'the button', true, select ],
+    ]) {
+      const { parts, view } = await open();
+      const was = await filed();
+      const [ from, to ] =
+        name === 'arrow' || name === 'line'
+          ? [ 'it goes well', 'some words to be selected' ].map((words) => {
+              const [ x, y, w, h ] = parts[ id(words) ];
+
+              return [ x + w / 2, y + h / 2 ];
+            })
+          : [ bare, [ bare[ 0 ] + 160, bare[ 1 ] + 90 ]];
+      await tap(letter);
+      await hand.down(from);
+      await hand.go(to);
+      await hand.up();
+      if (name === 'text') {
+        await hand.type('verve');
+        await tap('Escape');
+      }
+      if (isSaved) await settled();
+      await putDown();
+      const seen = [ await picked() ];
+      const after = await settled();
+      // its number comes from the server a moment later
+      await rest(400);
+      seen.push(await picked());
+      const is = await filed();
+      const [ made, ...more ] = newIn(was, is);
+      const isKept = name !== 'text' || is[ made ]?.text === 'verve';
+      let isPicked = true;
+      if (name !== 'arrow' && name !== 'line') {
+        await press([ bare[ 0 ] + 40, bare[ 1 ] + 12 ]);
+        await settled();
+        const { bars, path } = await picked();
+        isPicked = path === `/${ made }` && bars > 0;
+        await tap('Escape');
+      }
+      await tap('z', COMMAND);
+      await settled();
+      const isBack = newIn(was, await filed()).length === 0;
+      if (
+        !seen.every(isNone) ||
+        more.length > 0 ||
+        !made ||
+        !isKept ||
+        !isPicked ||
+        !isBack ||
+        after.view !== view ||
+        (await isOn()) !== 'select'
+      )
+        misses.push([
+          how,
+          { isBack, isKept, isPicked, made, more, on: await isOn(), seen },
+        ]);
+    }
+    check(
+      `${ name }: v right after it, at once or once it is saved, or the button, puts the tool down and picks nothing; the next press picks it, and ⌘Z takes it back`,
+      misses.length === 0,
+      misses,
+    );
+  }
+
+  const { parts } = await open();
+  const [ x, y, w, h ] = parts[ id('where you are now') ];
+  const you = [ x + w / 2, y + h / 2 ];
+  await press(you);
+  await settled();
+  await tap('v');
+  const byHand = await picked();
+  await tap('Escape');
+  await tap('r');
+  await hand.down(bare);
+  await hand.go([ bare[ 0 ] + 160, bare[ 1 ] + 90 ]);
+  await hand.up();
+  const { path } = await settled();
+  await tap('Escape');
+  const byEsc = await picked();
+  await press([ bare[ 0 ] + 80, bare[ 1 ] + 45 ]);
+  await settled();
+  await tap('v');
+  const pressed = await picked();
+  check(
+    'a part he picked by hand stays picked with v, the new one too once he pressed it; esc alone keeps the new one picked',
+    byHand.path === `/${ id('where you are now') }` &&
+      byHand.bars > 0 &&
+      path !== '' &&
+      byEsc.path === path &&
+      byEsc.bars > 0 &&
+      pressed.path === path &&
+      pressed.bars > 0,
+    { byEsc, byHand, path, pressed },
   );
 };
 
@@ -1101,7 +1235,7 @@ const spot = async () => {
 };
 
 try {
-  await { first, held, looks, over, row, spot, strays }[ part ]();
+  await { down, first, held, looks, over, row, spot, strays }[ part ]();
 } finally {
   await room.close();
 }

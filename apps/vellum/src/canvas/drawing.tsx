@@ -1,6 +1,7 @@
 import {
   useEffect,
   useEffectEvent,
+  useImperativeHandle,
   useLayoutEffect,
   useMemo,
   useRef,
@@ -171,6 +172,8 @@ export const Drawing = (props: DrawingProps) => {
   const [ note, setNote ] = useNote();
   const [ severalIds, setSeveralIds ] = useState<readonly string[]>([]);
 
+  /** what a tool made and the page picked by itself, till he picks anything */
+  const newRef = useRef<string>(undefined);
   /** `isInHand`: he put it there himself, so his zoom stays */
   const pick = (id: string | undefined, isInHand = false) => {
     // its number may still be another one's
@@ -178,6 +181,7 @@ export const Drawing = (props: DrawingProps) => {
     // said of what he was on; what comes to his hand by itself says its own
     if (!isInHand) setNote(undefined);
     if (severalIds.length > 0) setSeveralIds([]);
+    newRef.current = undefined;
     // a comment that is open is let go of like a part
     if (id !== selected || talk?.openComment !== undefined)
       leadOn(canvasPath(name, id), isInHand);
@@ -601,13 +605,22 @@ export const Drawing = (props: DrawingProps) => {
     name,
     newArrow,
     onEmptied: (id, was) => removePart(id, was),
-    onMade:    (id) => pickMade([ id ]),
+    onMade:    (id) => {
+      pickMade([ id ]);
+      newRef.current = id;
+    },
     open,
     openIds,
     selected,
     toDesk,
     writing,
   });
+  const select = () => {
+    const isNew = selected !== undefined && newRef.current === selected;
+    if (partLine.forgetNew() || isNew) pick(undefined, true);
+    props.onTool?.(undefined);
+  };
+  useImperativeHandle(props.ref, () => ({ select }));
   const handleDrawn = (shape: NewShape) => {
     // the section's own number may change yet
     if (isComing(shape.in)) return setNote({ says: NOT_SAVED });
@@ -830,6 +843,7 @@ export const Drawing = (props: DrawingProps) => {
       },
       pick:  (next) => props.onTool?.(next),
       place: placeShape,
+      select,
     },
     is: {
       isDrawing: pen.isDrawing || frame.rect !== undefined,

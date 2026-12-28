@@ -2,4 +2,4 @@
 export { makeCanvas, useCanvas, useCanvases } from './client.ts';
 export { Drawing } from './drawing';
 export { usePartsKept } from './part-drafts.ts';
-export type { Pointed } from './drawing-props.ts';
+export type { DrawingDoor, Pointed } from './drawing-props.ts';

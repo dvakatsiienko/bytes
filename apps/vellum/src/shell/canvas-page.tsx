@@ -1,4 +1,4 @@
-import { useEffect, useEffectEvent, useMemo, useState } from 'react';
+import { useEffect, useEffectEvent, useMemo, useRef, useState } from 'react';
 import { Button } from '@ui/kit/components/button';
 import { cn } from 'cn';
 
@@ -12,7 +12,7 @@ import {
   spokenPlace,
   spotNow,
 } from '../../wire/index.ts';
-import type { Pointed } from '@/canvas';
+import type { DrawingDoor, Pointed } from '@/canvas';
 import { Drawing, useCanvas } from '@/canvas';
 import type { CommentHome } from '@/comments';
 import {
@@ -121,6 +121,11 @@ const Desk = (props: DeskProps) => {
     pointer.end();
     setTool(next);
   };
+  const drawingRef = useRef<DrawingDoor>(null);
+  const pressTool = (next: Mode | undefined) => {
+    if (next) pickTool(next);
+    else drawingRef.current?.select();
+  };
   const about = aboutIn(parts, props.selected);
   const writingNow = spot && lineName(home.name, 'open', spot.id);
   const [ withResolved, setWithResolved ] = useState(false);
@@ -218,7 +223,7 @@ const Desk = (props: DeskProps) => {
           classOfButton = '@2xl:hidden'
           pointer = { pointer }>
           { parts ? (
-            <FoldedToolbar pointer = { pointer } tool = { tool } onTool = { pickTool } />
+            <FoldedToolbar pointer = { pointer } tool = { tool } onTool = { pressTool } />
           ) : null }
           { isFolded ? (
             <UnfoldButton count = { needsYou(home.comments) } onUnfold = { toggle }>
@@ -227,11 +232,12 @@ const Desk = (props: DeskProps) => {
           ) : null }
         </CommentPointer>
         { parts ? (
-          <Toolbar pointer = { pointer } tool = { tool } onTool = { pickTool } />
+          <Toolbar pointer = { pointer } tool = { tool } onTool = { pressTool } />
         ) : null }
         { parts ? (
           <Section name = 'drawing'>
             <Drawing
+              ref = { drawingRef }
               added = { view.added }
               coming = { coming }
               copied = { view.copied }
