@@ -6,7 +6,7 @@ import {
   kindOf,
   readPlace,
 } from '../wire/index.ts';
-import type { Arrow, CanvasPart } from '../wire/index.ts';
+import type { Arrow, BlueprintPart } from '../wire/index.ts';
 import {
   depthAt,
   EDGE_WAYS,
@@ -177,7 +177,7 @@ export const routesAfter = (
   );
   if (changed.size === 0 && parts.size === was.parts.size) return was.routes;
   if (!isInHand) return routesOf(parts, rects);
-  const few = new Map<string, CanvasPart>();
+  const few = new Map<string, BlueprintPart>();
   const ends = new Map<string, Rect>();
 
   for (const [ id, part ] of parts) {
@@ -207,7 +207,7 @@ export const routesAfter = (
 /** all of a part that a way depends on */
 const signOf = (
   id: string,
-  part: CanvasPart | undefined,
+  part: BlueprintPart | undefined,
   rect: Rect | undefined,
 ) => {
   if (!part) return '';
@@ -1116,7 +1116,7 @@ const LIE = 2000;
 const WORDS_LINE = 16;
 const BESIDE = 5;
 
-type Parts = ReadonlyMap<string, CanvasPart>;
+type Parts = ReadonlyMap<string, BlueprintPart>;
 
 /** a drawing with its arrows worked out */
 interface Laid {

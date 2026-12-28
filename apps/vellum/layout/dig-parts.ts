@@ -1,5 +1,5 @@
 import { isArrow, isLevel, isPlaced, kindOf } from '../wire/index.ts';
-import type { Arrow, CanvasPart, Placed } from '../wire/index.ts';
+import type { Arrow, BlueprintPart, Placed } from '../wire/index.ts';
 import { inBestGaps } from './best-gaps.ts';
 import { isByPlace, sayFault } from './check.ts';
 import type { Fault } from './check.ts';
@@ -22,13 +22,13 @@ import { spotOf, tidyParts } from './tidy.ts';
  * id, its link and its comments; it moves only to make room, and one that is pinned never does. What the file leaves out stays; only `gone` takes a part away.
  */
 export const digParts = (
-  canvas: Parts,
+  blueprint: Parts,
   level: string,
   text: string,
   highest: Highest,
   shapes: Shapes = new Map(),
 ): Dug => {
-  const around = canvas.get(level);
+  const around = blueprint.get(level);
   if (!around) return { refused: `there is no ${ level }` };
   if (!isLevel(around))
     return {
@@ -36,24 +36,24 @@ export const digParts = (
     };
   const file = readPartsFile(text, true);
   if ('refused' in file) return file;
-  const own = new Set(insideOf(canvas, level));
+  const own = new Set(insideOf(blueprint, level));
   const made = numbered(
     file,
     highest,
     shapes,
     level,
-    new Map([ ...canvas ].filter(([ id ]) => own.has(id))),
+    new Map([ ...blueprint ].filter(([ id ]) => own.has(id))),
   );
   if (made.refused !== undefined) return { refused: made.refused };
   const { arrows, called, group, ids, items, partsAt } = made;
   const gone = new Set(
-    file.gone.flatMap(({ name }) => [ name, ...insideOf(canvas, name) ]),
+    file.gone.flatMap(({ name }) => [ name, ...insideOf(blueprint, name) ]),
   );
   const isEnd = (name: string) =>
-    ids.has(name) || (isPlaced(canvas.get(name)) && !gone.has(name));
+    ids.has(name) || (isPlaced(blueprint.get(name)) && !gone.has(name));
   // one that ends on a part of the level is named in the answer, so it can be taken away here too
   const arrowsHere = new Set(
-    [ ...canvas ].flatMap(([ id, part ]) =>
+    [ ...blueprint ].flatMap(([ id, part ]) =>
       isArrow(part) && (own.has(part.from) || own.has(part.to)) ? [ id ] : [],
     ),
   );
@@ -61,7 +61,7 @@ export const digParts = (
     ...items.map((item) =>
       gone.has(item.name)
         ? `line ${ item.index + 1 }: ${ item.name } goes by this same file`
-        : slipOf(canvas, own, level, item),
+        : slipOf(blueprint, own, level, item),
     ),
     ...file.gone.map(({ index, name }) =>
       own.has(name) || arrowsHere.has(name)
@@ -83,16 +83,16 @@ export const digParts = (
   ].find((one) => one !== undefined);
   if (wrong !== undefined) return { refused: wrong };
 
-  const next = new Map(canvas);
+  const next = new Map(blueprint);
 
-  for (const [ id, part ] of canvas)
+  for (const [ id, part ] of blueprint)
     if (
       gone.has(id) ||
       (isArrow(part) && (gone.has(part.from) || gone.has(part.to)))
     )
       next.delete(id);
 
-  let isLaid = [ ...gone ].some((id) => isPlaced(canvas.get(id)));
+  let isLaid = [ ...gone ].some((id) => isPlaced(blueprint.get(id)));
   const sizeWith = ({ id, kind }: Numbered, size: Pair): Pair => {
     const sized = sizesIn(group).get(id);
     if (!sized) return size;
@@ -144,7 +144,7 @@ export const digParts = (
   }
 
   // one that ran that way is said anew, and a second one of the file is a second one
-  const said = sameArrows(arrows, next, canvas);
+  const said = sameArrows(arrows, next, blueprint);
 
   for (const [ id, arrow ] of arrows) {
     const old = said.get(id);
@@ -166,10 +166,10 @@ export const digParts = (
   const fresh = without(group, own);
   const isNew = items.some(({ id }) => !own.has(id));
   const isEmpty = [ ...own ].every((id) => gone.has(id));
-  const before = new Set(faultsSeen(canvas).map((one) => sayFault(one)));
+  const before = new Set(faultsSeen(blueprint).map((one) => sayFault(one)));
   const isSaid = (id: string) =>
-    textIn(next, id) !== textIn(canvas, id) ||
-    facesIn(next.get(id)) !== facesIn(canvas.get(id));
+    textIn(next, id) !== textIn(blueprint, id) ||
+    facesIn(next.get(id)) !== facesIn(blueprint.get(id));
   // words that are too long are this dig's when it said them
   const isOld = (one: Fault) =>
     isByPlace(next, one) ||
@@ -202,14 +202,14 @@ export const digParts = (
   const bad = isNew || isLaid ? [] : oursIn(next);
   if (isNew && isEmpty) {
     const best = inBestGaps(
-      (gap) => ({ canvas: withNew(gap, [ MARGIN, TITLE ]) }),
+      (gap) => ({ blueprint: withNew(gap, [ MARGIN, TITLE ]) }),
       { isOurs },
     );
     if ('faults' in best)
       return {
         refused: `${ level } can't be laid out well: ${ best.faults.map((one) => sayFault(one, called)).join('; ') }`,
       };
-    laid = best.laid.canvas;
+    laid = best.laid.blueprint;
   } else if (isNew || isLaid || bad.length > 0) {
     const under = Math.max(
       TITLE,
@@ -231,7 +231,7 @@ export const digParts = (
         ...fieldsOf(item, abouts.get(item.name)),
         at: [ MARGIN, TITLE ],
         size,
-      } as CanvasPart);
+      } as BlueprintPart);
     }
     const tidied = tidyParts(rough, level, shapes, {
       added: rowsIn(level, group, own),
@@ -244,20 +244,20 @@ export const digParts = (
       bad.length > 0 && bad.every((one) => isByPlace(next, one));
     if (!isPlaceAlone) {
       if ('refused' in tidied) return tidied;
-      laid = tidied.canvas;
+      laid = tidied.blueprint;
     } else if (
-      'canvas' in tidied &&
-      oursIn(tidied.canvas).length < bad.length &&
-      orderIn(tidied.canvas, level) === orderIn(next, level)
+      'blueprint' in tidied &&
+      oursIn(tidied.blueprint).length < bad.length &&
+      orderIn(tidied.blueprint, level) === orderIn(next, level)
     )
-      laid = tidied.canvas;
+      laid = tidied.blueprint;
   }
-  const full = sayFull(laid, called, canvas);
+  const full = sayFull(laid, called, blueprint);
   if (full !== undefined) return { refused: full };
 
   return {
-    canvas: laid,
-    left:   [
+    blueprint: laid,
+    left:      [
       ...[ ...own ].filter(
         (id) => !gone.has(id) && !items.some((item) => item.id === id),
       ),
@@ -268,14 +268,14 @@ export const digParts = (
 };
 
 const slipOf = (
-  canvas: Parts,
+  blueprint: Parts,
   own: ReadonlySet<string>,
   level: string,
   { in: section, index, isLevel: isDug, kind, name }: Numbered,
 ) => {
   const line = `line ${ index + 1 }`;
   if (own.has(name)) {
-    const part = canvas.get(name);
+    const part = blueprint.get(name);
     if (kindOf(name) !== kind || isLevel(part) !== (isDug === true))
       return `${ line }: ${ name } is a ${ isLevel(part) ? 'level' : kindOf(name) }, and a part never changes its kind`;
 
@@ -285,7 +285,7 @@ const slipOf = (
       : `${ line }: ${ name } does not sit in that section, and a dig moves nothing: move ${ name } --in puts it there`;
   }
 
-  return isId(name) && canvas.has(name)
+  return isId(name) && blueprint.has(name)
     ? `${ line }: ${ name } does not sit in ${ level }`
     : undefined;
 };
@@ -367,15 +367,15 @@ const sizesIn = ({ rows }: Group): ReadonlyMap<string, Pair> =>
       ]),
   );
 
-type Parts = ReadonlyMap<string, CanvasPart>;
+type Parts = ReadonlyMap<string, BlueprintPart>;
 
 export type Dug =
   | {
-      canvas: Parts;
+      blueprint: Parts;
       /** what the level held and the file does not name: it stays */
-      left:   readonly string[];
+      left:      readonly string[];
       /** each new name of the file with the id it got, in the order of its lines */
-      made:   readonly { id: string; name: string }[];
+      made:      readonly { id: string; name: string }[];
     }
   | { refused: string };
 
@@ -385,13 +385,13 @@ export type Dug =
  */
 const sameArrows = (
   arrows: readonly Named[],
-  canvas: Parts,
+  blueprint: Parts,
   /** with those the same file takes away */
   before: Parts,
 ): ReadonlyMap<string, Named> => {
   const endsOf = ({ from, to }: Arrow) => `${ from } ${ to }`;
   const ran = Map.groupBy(
-    [ ...canvas ].flatMap(([ id, part ]) =>
+    [ ...blueprint ].flatMap(([ id, part ]) =>
       isArrow(part) ? [ [ id, part ] as const ] : [],
     ),
     ([ , arrow ]) => endsOf(arrow),

@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 
-import type { CanvasPart } from '../wire/index.ts';
+import type { BlueprintPart } from '../wire/index.ts';
 import {
   faultsOf,
   groundsIn,
@@ -15,8 +15,8 @@ const at = (
   w: number,
   h: number,
   more: object = {},
-): CanvasPart => ({ at: [ x, y ], size: [ w, h ], text: '', ...more });
-const PAGE = new Map<string, CanvasPart>([
+): BlueprintPart => ({ at: [ x, y ], size: [ w, h ], text: '', ...more });
+const PAGE = new Map<string, BlueprintPart>([
   [ 'b1', at(40, 80, 200, 300) ],
   [ 'b2', at(0, 0, 640, 440, { text: 'page' }) ],
   [ 'b3', at(360, 80, 240, 300) ],

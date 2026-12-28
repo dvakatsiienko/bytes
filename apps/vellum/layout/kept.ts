@@ -1,5 +1,5 @@
 import { isPlaced, isWithin } from '../wire/index.ts';
-import type { CanvasPart, Placed } from '../wire/index.ts';
+import type { BlueprintPart, Placed } from '../wire/index.ts';
 
 /** what a hand put in its place stays there: which parts that holds, for a tidy, a level that stops being one and what a refusal says */
 
@@ -60,5 +60,5 @@ export const insides = (parts: Parts) => {
 };
 
 export type Named = readonly [id: string, part: Placed];
-type Parts = ReadonlyMap<string, CanvasPart>;
+type Parts = ReadonlyMap<string, BlueprintPart>;
 type Inside = Map<string | undefined, Named[]>;

@@ -61,11 +61,11 @@ export {
   screenFiles,
   screenNameOf,
   screenPath,
-  CANVAS,
-  canvasApi,
-  canvasesPath,
-  canvasPath,
-  canvasHome,
+  BLUEPRINT,
+  blueprintApi,
+  blueprintsPath,
+  blueprintPath,
+  blueprintHome,
   homeApi,
   pictureIn,
   picturePath,
@@ -80,7 +80,7 @@ export {
   addressBody,
   answeredIn,
   claimBody,
-  canvasCommentsBody,
+  blueprintCommentsBody,
   commentsBody,
   handoversBody,
   printedBody,
@@ -136,7 +136,7 @@ export type {
 export { nearTo, spotBy, spotNow } from './near.ts';
 export { oneLine } from './one-line.ts';
 export { jsonOf, letterOf, numberOf, slipOf } from './part-text.ts';
-export type { Canvas } from './part-text.ts';
+export type { Blueprint } from './part-text.ts';
 export {
   kindOfPicture,
   kindOfType,
@@ -150,24 +150,24 @@ export { IN_SCREEN } from './screen-talk.ts';
 export type { ElementBox, FromScreen, ToScreen } from './screen-talk.ts';
 export type { Address, Found } from './address.ts';
 export type {
-  CanvasComments,
-  CanvasArrival,
-  CanvasHandovers,
-  CanvasSpot,
-  CanvasWrite,
+  BlueprintComments,
+  BlueprintArrival,
+  BlueprintHandovers,
+  BlueprintSpot,
+  BlueprintWrite,
   Near,
 } from './comments.ts';
 export type { PictureView } from './links.ts';
 export {
-  canvasEdit,
+  blueprintEdit,
   partsNamedIn,
   MARK_LETTERS,
   readMarked,
-  canvasName,
+  blueprintName,
   endsHold,
   holdBody,
   SIDES,
-  canvasPart,
+  blueprintPart,
   DRAWN_IN_SCREEN,
   dug,
   ESC_FROM_SCREEN,
@@ -181,7 +181,7 @@ export {
   LETTER_SIZES,
   MOST_SCREEN,
   MOST_LETTERS,
-  newCanvasBody,
+  newBlueprintBody,
   partId,
   partShapes,
   isWithin,
@@ -192,25 +192,25 @@ export {
   inViewBody,
   themeName,
   wakeBody,
-} from './canvas.ts';
+} from './blueprint.ts';
 export type {
   Arrow,
   AwakeScreen,
-  ScreenOnCanvas,
+  ScreenOnBlueprint,
   Theme,
-  CanvasEdit,
+  BlueprintEdit,
   CopyEdit,
   SeveralEdit,
   HoldBody,
   Side,
-  CanvasEntry,
-  CanvasView,
+  BlueprintEntry,
+  BlueprintView,
   Dug,
   KeptDrawing,
   Colour,
   Kind,
   LetterSize,
   Landed,
-  Part as CanvasPart,
+  Part as BlueprintPart,
   Placed,
-} from './canvas.ts';
+} from './blueprint.ts';

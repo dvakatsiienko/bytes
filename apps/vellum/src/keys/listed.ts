@@ -26,7 +26,7 @@ export const LISTED = {
       ],
     },
   ],
-  canvas: [
+  blueprint: [
     {
       title: 'pick',
       rows:  [

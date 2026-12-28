@@ -1,5 +1,5 @@
 import { isPlaced, kindOf, tilesIn } from '../wire/index.ts';
-import type { CanvasPart } from '../wire/index.ts';
+import type { BlueprintPart } from '../wire/index.ts';
 import type { Rect } from './arrows.ts';
 
 /**
@@ -7,7 +7,7 @@ import type { Rect } from './arrows.ts';
  * a form over it. Such a one is no thing in an arrow's way but the ground it runs on, as a section is.
  */
 export const groundsIn = (
-  parts: ReadonlyMap<string, CanvasPart>,
+  parts: ReadonlyMap<string, BlueprintPart>,
   rects: ReadonlyMap<string, Rect>,
 ): ReadonlySet<string> => {
   const all = [ ...rects ]
@@ -45,7 +45,7 @@ export const isStandingOn = (one: Rect, ground: Rect) =>
 
 /** how high each section and each ground lies, the one that holds all others lowest */
 export const layersIn = (
-  parts: ReadonlyMap<string, CanvasPart>,
+  parts: ReadonlyMap<string, BlueprintPart>,
   rects: ReadonlyMap<string, Rect>,
   grounds: ReadonlySet<string>,
 ): ReadonlyMap<string, number> => {
@@ -77,7 +77,7 @@ export const layersIn = (
 
 /** what arrows run on: a section that shows what it holds, and a ground */
 export const floorsIn = (
-  parts: ReadonlyMap<string, CanvasPart>,
+  parts: ReadonlyMap<string, BlueprintPart>,
   rects: ReadonlyMap<string, Rect>,
 ) => {
   const [ tiles, grounds ] = [ tilesIn(parts), groundsIn(parts, rects) ];

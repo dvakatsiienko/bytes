@@ -3,7 +3,7 @@ import { basename } from 'node:path';
 import { InputError } from '../server/store/index.ts';
 import {
   askPath,
-  CANVAS,
+  BLUEPRINT,
   commentPath,
   commentsPath,
   NUMBER,
@@ -15,9 +15,9 @@ import { describePinless } from './words.ts';
 
 /** checks the round, announces it, and prints the one line with its link, for the chat with dima */
 export const round = async (designDir: string) => {
-  if (basename(designDir) === CANVAS)
+  if (basename(designDir) === BLUEPRINT)
     throw new InputError(
-      `a design cannot be named ${ CANVAS }: its links are the drawings'. rename the folder`,
+      `a design cannot be named ${ BLUEPRINT }: its links are the drawings'. rename the folder`,
     );
   // read first: a broken file fails here, before anything is stamped
   const design = await readFromServer(designDir);

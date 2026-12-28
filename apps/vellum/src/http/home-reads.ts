@@ -3,7 +3,7 @@ import { QueryClient } from '@tanstack/react-query';
 /** what the server said last, of every design and drawing. Only a read writes here, never a press */
 export const queryClient = new QueryClient();
 
-/** a design, or a canvas by its home */
+/** a design, or a blueprint by its home */
 export const homeKey = (home: string) => [ 'home', home ] as const;
 
 /**

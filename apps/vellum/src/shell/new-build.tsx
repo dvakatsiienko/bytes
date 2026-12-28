@@ -4,7 +4,7 @@ import { Button } from '@ui/kit/components/button';
 
 import type { Health } from '../../wire/index.ts';
 import { useNoteDrafts, useNotesKept } from '@/asks';
-import { usePartsKept } from '@/canvas';
+import { usePartsKept } from '@/blueprint';
 import { useLineDrafts, useLinesKept } from '@/comments';
 import { api, isTold } from '@/http';
 import { useOutbox } from '@/outbox';

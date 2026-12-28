@@ -9,7 +9,7 @@
 #   agents, asking, bar, comment-pictures, comments, edit, first-pick, full, line, links, locked, long, pins, presses, server,
 #   settled, still, told, two-hands, undo, way, words, sitting [old app] [design]
 #                               on servers of their own
-#   canvas, hand, theme         the drawings, in throwaway repos
+#   blueprint, hand, theme         the drawings, in throwaway repos
 #   red-anchors                 is each line a `red:` names still in the code; no server
 # A verb with no <port> takes a hundred ports no other run has; one with it wants the port `start` printed.
 # The checks print `✅` or `🐞` and exit 1 on any 🐞. Run from anywhere inside a checkout. Nothing here writes the studio design or fixtures/speak itself.
@@ -68,7 +68,7 @@ side_by_side() {
   local count=0 run
   while read -ra run; do
     while [ "$(jobs -rp | wc -l)" -ge "$1" ]; do sleep 0.2; done
-    timeout 170 node "${kit}/probes/canvas-${run[0]}.mjs" $((port + count)) ${run[@]+"${run[@]:1}"} </dev/null & runs+=($!)
+    timeout 170 node "${kit}/probes/blueprint-${run[0]}.mjs" $((port + count)) ${run[@]+"${run[@]:1}"} </dev/null & runs+=($!)
     count=$((count + 1))
   done
 }
@@ -732,17 +732,17 @@ case "${1:-}" in
       "$0" stop "${again:-${pid}}" "${design}" >/dev/null
       return "${code}"
     }
-    case "${probe}" in asking) parts=(design canvas) ;; comments) parts=(talk screens) ;; comment-pictures) parts=(line lost late) ;; presses) parts=(gone hung) ;; way) parts=(asks comments) ;; locked) parts=(tells takes leaves rings) ;; sitting) parts=(sitting); [ -z "${3:-}" ] || parts+=(build) ;; two-hands) parts=(tick tabs lines others later) ;; told) parts=(heard away hands tabs back) ;; edit) parts=(given late) ;; full) parts=(room old) ;; *) parts=(all) ;; esac
+    case "${probe}" in asking) parts=(design blueprint) ;; comments) parts=(talk screens) ;; comment-pictures) parts=(line lost late) ;; presses) parts=(gone hung) ;; way) parts=(asks comments) ;; locked) parts=(tells takes leaves rings) ;; sitting) parts=(sitting); [ -z "${3:-}" ] || parts+=(build) ;; two-hands) parts=(tick tabs lines others later) ;; told) parts=(heard away hands tabs back) ;; edit) parts=(given late) ;; full) parts=(room old) ;; *) parts=(all) ;; esac
     runs=()
     for index in "${!parts[@]}"; do part "${parts[${index}]}" $((port + index)) & runs+=($!); done
     for run in "${runs[@]}"; do wait "${run}" || fails=1; done
     exit "${fails}"
     ;;
 
-  canvas)
+  blueprint)
     port=${2:?port}
     page
-    timeout 170 node "${kit}/probes/canvas-kills.mjs" 10 & runs=($!)
+    timeout 170 node "${kit}/probes/blueprint-kills.mjs" 10 & runs=($!)
     # `screens` takes the port above its own too, so it is the last
     side_by_side 17 <<'PARTS'
 cli
@@ -764,7 +764,7 @@ screens
 PARTS
     all_ended
     # it times each picture, and fourteen browsers beside it are not what he has
-    timeout 170 node "${kit}/probes/canvas-draw.mjs" "${port}" || fails=1
+    timeout 170 node "${kit}/probes/blueprint-draw.mjs" "${port}" || fails=1
     exit "${fails}"
     ;;
 

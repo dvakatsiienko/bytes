@@ -1,7 +1,7 @@
 import { readFile } from 'node:fs/promises';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 
-import type { CanvasPart, ScreenOnCanvas } from '../../wire/index.ts';
+import type { BlueprintPart, ScreenOnBlueprint } from '../../wire/index.ts';
 import {
   findScreen,
   goneSince,
@@ -17,10 +17,10 @@ import { send, sendFile } from './respond.ts';
 
 /** each screen part of a drawing: the screen it means, or why there is none */
 export const screensOn = async (
-  parts: ReadonlyMap<string, CanvasPart>,
+  parts: ReadonlyMap<string, BlueprintPart>,
   designs: Designs,
   picturesDir: string,
-): Promise<Record<string, ScreenOnCanvas>> =>
+): Promise<Record<string, ScreenOnBlueprint>> =>
   Object.fromEntries(
     await Promise.all(
       [ ...parts ].flatMap(([ id, part ]) =>
@@ -86,7 +86,9 @@ export const sendAwake = async (
   }
   // in a tab of its own nothing would stop it from leading that tab away; in a frame the page round it does
   if (dest === 'document')
-    return send(res, 403, { error: 'a screen on a canvas opens only there' });
+    return send(res, 403, {
+      error: 'a screen on a blueprint opens only there',
+    });
   const file = awake.fileOf(key, decoded(path.join('/')));
   if (file !== undefined) {
     if (dest === 'iframe' && file.endsWith('.html')) {

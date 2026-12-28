@@ -63,7 +63,7 @@ const deskOf = (designDir: string): CommentDesk => {
   return desk;
 };
 
-/** what an agent does with the comments of a design or of a canvas alike */
+/** what an agent does with the comments of a design or of a blueprint alike */
 export const runComments = (
   desk: CommentDesk,
   by: string,

@@ -1,5 +1,5 @@
 import { isLevel, isPlaced, kindOf } from '../wire/index.ts';
-import type { CanvasPart, Placed, Side } from '../wire/index.ts';
+import type { BlueprintPart, Placed, Side } from '../wire/index.ts';
 import { closedSize, heightFor, screenHigh, titleSize } from './part-size.ts';
 import type { Shapes, Titled } from './part-size.ts';
 import { GRID, MARGIN, onGrid, TITLE } from './place-parts.ts';
@@ -9,7 +9,7 @@ import type { Pair } from './place-parts.ts';
 export const sizeWithWords = (
   parts: Parts,
   id: string,
-  part: CanvasPart,
+  part: BlueprintPart,
   words: Titled,
 ): Pair | undefined => {
   if (!isPlaced(part) || 'screen' in part) return undefined;
@@ -290,7 +290,7 @@ const LEAST = 40;
 /** the longest word is far shorter */
 const FARTHEST = 2 ** 17;
 
-type Parts = ReadonlyMap<string, CanvasPart>;
+type Parts = ReadonlyMap<string, BlueprintPart>;
 
 interface Wanted {
   /** to the px, and as small as he drew it; else on the grid */

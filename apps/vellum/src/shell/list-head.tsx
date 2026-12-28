@@ -1,12 +1,14 @@
-import { canvasesPath } from '../../wire/index.ts';
+import { blueprintsPath } from '../../wire/index.ts';
 import { handleLinkClick } from '@/nav';
 import { LensMark } from '@/shell/lens-mark';
 import { Settings } from '@/shell/settings';
 
 /** the head of the two lists, each with the way to the other */
-export const ListHead = (props: { shows: 'canvases' | 'designs' }) => {
+export const ListHead = (props: { shows: 'blueprints' | 'designs' }) => {
   const [ other, href ] =
-    props.shows === 'designs' ? [ 'canvases', canvasesPath ] : [ 'designs', '/' ];
+    props.shows === 'designs'
+      ? [ 'blueprints', blueprintsPath ]
+      : [ 'designs', '/' ];
 
   return (
     <header className = 'flex items-center gap-3'>

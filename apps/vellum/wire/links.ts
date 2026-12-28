@@ -1,20 +1,20 @@
 /**
  * The path is the place: `/speak/ask/2` opens an ask, `/speak/screen/Main`
  * frames a screen, `/speak/comments` lists the comments and `/speak/comment/5` opens one, anything else is the overview.
- * `/canvas` lists the canvases, `/canvas/map` is one and `/canvas/map/b4` a part of it, so no design can be named canvas; its comments have
- * the same two places as a design's, `/canvas/map/comments` and `/canvas/map/comment/5`. The page and
+ * `/blueprint` lists the blueprints, `/blueprint/map` is one and `/blueprint/map/b4` a part of it, so no design can be named blueprint; its comments have
+ * the same two places as a design's, `/blueprint/map/comments` and `/blueprint/map/comment/5`. The page and
  * the command both write these links.
  */
 export const parseRoute = (path: string): Route => {
   const [ , name = '', kind, rest = '', number = '' ] = path.split('/');
-  if (name === CANVAS) {
-    if (!kind) return { kind: 'canvases' };
-    const canvas = textOf(kind);
-    if (rest === 'comments') return { canvas, kind: 'canvas comments' };
+  if (name === BLUEPRINT) {
+    if (!kind) return { kind: 'blueprints' };
+    const blueprint = textOf(kind);
+    if (rest === 'comments') return { blueprint, kind: 'blueprint comments' };
     if (rest === 'comment' && ONLY_DIGITS.test(number))
-      return { canvas, comment: Number(number), kind: 'canvas comments' };
+      return { blueprint, comment: Number(number), kind: 'blueprint comments' };
 
-    return { canvas, kind: 'canvas', part: rest || undefined };
+    return { blueprint, kind: 'blueprint', part: rest || undefined };
   }
   const design = textOf(name);
   if (kind === 'ask' && ONLY_DIGITS.test(rest))
@@ -49,21 +49,23 @@ export const screenPath = (design: string, screen: string) =>
   `${ designPath(design) }/screen/${ encodeURIComponent(screen) }`;
 
 /**
- * Where comments are said: a design by its name, a canvas as `canvas/<name>`, which
+ * Where comments are said: a design by its name, a blueprint as `blueprint/<name>`, which
  * no folder can be called. What is typed and not saved goes by it too.
  */
-export const canvasHome = (name: string) => `${ CANVAS }/${ name }`;
-const canvasIn = (home: string) =>
-  home.startsWith(`${ CANVAS }/`) ? home.slice(CANVAS.length + 1) : undefined;
+export const blueprintHome = (name: string) => `${ BLUEPRINT }/${ name }`;
+const blueprintIn = (home: string) =>
+  home.startsWith(`${ BLUEPRINT }/`)
+    ? home.slice(BLUEPRINT.length + 1)
+    : undefined;
 
 /** the list of comments, and one of them open on its element */
 export const commentsPath = (home: string) => `${ homePath(home) }/comments`;
 export const commentPath = (home: string, comment: number) =>
   `${ homePath(home) }/comment/${ comment }`;
 const homePath = (home: string) => {
-  const canvas = canvasIn(home);
+  const blueprint = blueprintIn(home);
 
-  return canvas === undefined ? designPath(home) : canvasPath(canvas);
+  return blueprint === undefined ? designPath(home) : blueprintPath(blueprint);
 };
 
 export const askIdOf = (route: Route) =>
@@ -72,14 +74,14 @@ export const askIdOf = (route: Route) =>
 const ONLY_DIGITS = /^\d+$/u;
 const ASK_PREFIX = /^ask-/u;
 
-/** the first part of a canvas's path, and so no design's name */
-export const CANVAS = 'canvas';
+/** the first part of a blueprint's path, and so no design's name */
+export const BLUEPRINT = 'blueprint';
 
 export type Route =
-  | { canvas: string; kind: 'canvas'; part: string | undefined }
+  | { blueprint: string; kind: 'blueprint'; part: string | undefined }
   /** the list of them, or one open on its part */
-  | { canvas: string; comment?: number; kind: 'canvas comments' }
-  | { kind: 'canvases' }
+  | { blueprint: string; comment?: number; kind: 'blueprint comments' }
+  | { kind: 'blueprints' }
   | DesignRoute;
 
 export type DesignRoute =
@@ -93,11 +95,13 @@ export type DesignRoute =
 export const designApi = (design: string, call = '') =>
   `/api/designs/${ encodeURIComponent(design) }${ call && `/${ call }` }`;
 
-/** the api of the design or the canvas a comment is said on */
+/** the api of the design or the blueprint a comment is said on */
 export const homeApi = (home: string, call: string) => {
-  const canvas = canvasIn(home);
+  const blueprint = blueprintIn(home);
 
-  return canvas === undefined ? designApi(home, call) : canvasApi(canvas, call);
+  return blueprint === undefined
+    ? designApi(home, call)
+    : blueprintApi(blueprint, call);
 };
 
 /** a picture dima added to his words there: the page puts it there and shows it from there */
@@ -108,22 +112,22 @@ export const addedPicture = (home: string, name: string) =>
 export const screenFiles = (design: string, seal: string) =>
   `/screens/${ encodeURIComponent(design) }/${ seal }/`;
 
-/** a file of a screen that is awake on a canvas, under the key of that wake */
+/** a file of a screen that is awake on a blueprint, under the key of that wake */
 export const awakePath = (key: string, file: string) =>
   `/awake/${ key }/${ encodeURIComponent(file) }`;
 
-/** the api of one canvas; `''` is the canvas itself */
-export const canvasApi = (name: string, call = '') =>
-  `/api/canvases/${ encodeURIComponent(name) }${ call && `/${ call }` }`;
+/** the api of one blueprint; `''` is the blueprint itself */
+export const blueprintApi = (name: string, call = '') =>
+  `/api/blueprints/${ encodeURIComponent(name) }${ call && `/${ call }` }`;
 
-export const canvasesPath = `/${ CANVAS }`;
-/** a canvas, or one part of it */
-export const canvasPath = (name: string, part?: string) =>
-  `${ canvasesPath }/${ encodeURIComponent(name) }${ part === undefined ? '' : `/${ part }` }`;
+export const blueprintsPath = `/${ BLUEPRINT }`;
+/** a blueprint, or one part of it */
+export const blueprintPath = (name: string, part?: string) =>
+  `${ blueprintsPath }/${ encodeURIComponent(name) }${ part === undefined ? '' : `/${ part }` }`;
 
-/** a canvas with nothing over it, put where a picture of it needs it: `?picture=<x>,<y>,<scale>`, and `&open=s1,s2` */
+/** a blueprint with nothing over it, put where a picture of it needs it: `?picture=<x>,<y>,<scale>`, and `&open=s1,s2` */
 export const picturePath = (name: string, { open, scale, x, y }: PictureView) =>
-  `${ canvasPath(name) }?picture=${ [ x, y, scale ].join() }${ open.length > 0 ? `&open=${ open.join() }` : '' }`;
+  `${ blueprintPath(name) }?picture=${ [ x, y, scale ].join() }${ open.length > 0 ? `&open=${ open.join() }` : '' }`;
 export const pictureIn = (search: string): PictureView | undefined => {
   const asked = new URLSearchParams(search);
   const [ x, y, scale ] = (asked.get('picture') ?? '').split(',').map(Number);

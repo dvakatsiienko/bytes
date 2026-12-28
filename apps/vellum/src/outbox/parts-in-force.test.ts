@@ -1,11 +1,11 @@
 import { expect, it } from 'vitest';
 
-import type { CanvasView, CommentView } from '../../wire/index.ts';
+import type { BlueprintView, CommentView } from '../../wire/index.ts';
 import type { Press } from '@/outbox/outbox.ts';
 import { drawnWithEdits } from '@/outbox/parts-in-force.ts';
 
 it('takes what is said beside a part along with an edit of his that is not saved yet', () => {
-  const parts: CanvasView[ 'parts' ] = {
+  const parts: BlueprintView[ 'parts' ] = {
     b1: { at: [ 0, 0 ], size: [ 200, 80 ], text: '' },
     b2: { at: [ 600, 0 ], size: [ 200, 80 ], text: '' },
   };

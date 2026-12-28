@@ -1,6 +1,6 @@
 import type {
   AskView,
-  CanvasView,
+  BlueprintView,
   CommentView,
   DesignView,
 } from '../../wire/index.ts';
@@ -57,9 +57,9 @@ export const designInForce = (
   };
 };
 
-/** the comments of a canvas, and how many wait for a send */
+/** the comments of a blueprint, and how many wait for a send */
 export const commentsInForce = (
-  { asked, comments, sends, unsent }: Numbered<CanvasView>,
+  { asked, comments, sends, unsent }: Numbered<BlueprintView>,
   outbox: Presses,
   home: string,
 ) => {
@@ -73,8 +73,8 @@ export const commentsInForce = (
   return { comments: view.comments, count, isSent };
 };
 
-/** a canvas with every edit of his in it */
-export const drawnInForce = <View extends Numbered<CanvasView>>(
+/** a blueprint with every edit of his in it */
+export const drawnInForce = <View extends Numbered<BlueprintView>>(
   view: View,
   outbox: Presses,
   home: string,
@@ -329,7 +329,7 @@ export type DesignInForce = DesignView & { isSending: boolean };
 
 type Presses = Pick<Outbox, 'gone' | 'presses'>;
 
-/** a design, or a canvas, which has no questions */
+/** a design, or a blueprint, which has no questions */
 interface Laid {
   asks?:             AskView[];
   screens?:          DesignView[ 'screens' ];

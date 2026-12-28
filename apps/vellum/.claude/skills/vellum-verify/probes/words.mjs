@@ -81,10 +81,16 @@ const near = opened(
     `See [near](${ url }/none/near) now`,
   ]).out,
 );
-vellum([ 'canvas', 'map', 'draw', 'repo', 'layout/samples/two-sections.parts' ]);
+vellum([
+  'blueprint',
+  'map',
+  'draw',
+  'repo',
+  'layout/samples/two-sections.parts',
+]);
 const drawn = opened(
   vellum([
-    'canvas',
+    'blueprint',
     'map',
     'comments',
     'open',
@@ -521,7 +527,7 @@ check(
   why,
   picks,
 );
-ab('open', `${ url }/canvas/map/comment/${ drawn }`);
+ab('open', `${ url }/blueprint/map/comment/${ drawn }`);
 const [ there ] = await shown(`[data-comment="${ drawn }"]`);
 press(there.at);
 const fromDrawing = await newTab();

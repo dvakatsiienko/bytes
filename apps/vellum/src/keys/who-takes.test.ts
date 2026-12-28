@@ -605,7 +605,7 @@ describe('what «?» says, against the keys the page answers', () => {
 
   it('on a drawing', () => {
     const states = Object.values(STATES).map(([ now ]) => now);
-    expect(inOrder([ ...listed('canvas'), ...UNLISTED ])).toEqual(
+    expect(inOrder([ ...listed('blueprint'), ...UNLISTED ])).toEqual(
       inOrder(answered([ ...states, BY_TAB ])),
     );
   });

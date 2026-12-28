@@ -1,5 +1,5 @@
 import { isArrow, isPlaced, kindOf, letterOf } from '../wire/index.ts';
-import type { CanvasPart, CopyEdit, Kind } from '../wire/index.ts';
+import type { BlueprintPart, CopyEdit, Kind } from '../wire/index.ts';
 
 /** the copies with numbers of their own: the roots first, in their order, then what stands in them, then the arrows between them */
 export const namedAnew = (
@@ -56,23 +56,23 @@ const NOT_WHOLE = {
 
 /** what a copy of these takes along: all that stands in them, and the arrows between any two of all that */
 export const copyOf = (
-  canvas: ReadonlyMap<string, CanvasPart>,
+  blueprint: ReadonlyMap<string, BlueprintPart>,
   roots: readonly string[],
-): Record<string, CanvasPart> => {
-  const all = new Map<string, CanvasPart>();
-  const inEach = Map.groupBy(canvas, ([ , part ]) =>
+): Record<string, BlueprintPart> => {
+  const all = new Map<string, BlueprintPart>();
+  const inEach = Map.groupBy(blueprint, ([ , part ]) =>
     isPlaced(part) ? part.in : undefined,
   );
 
   for (const id of roots) {
-    const part = canvas.get(id);
+    const part = blueprint.get(id);
     if (isPlaced(part)) all.set(id, part);
   }
 
   for (const [ id ] of all)
     for (const [ one, part ] of inEach.get(id) ?? []) all.set(one, part);
 
-  for (const [ id, part ] of canvas)
+  for (const [ id, part ] of blueprint)
     if (isArrow(part) && all.has(part.from) && all.has(part.to))
       all.set(id, part);
 

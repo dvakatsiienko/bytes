@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest';
 
 import { isPlaced } from '../wire/index.ts';
-import type { CanvasPart, Placed, Side } from '../wire/index.ts';
+import type { BlueprintPart, Placed, Side } from '../wire/index.ts';
 import { drawParts } from './draw-parts.ts';
 import { applyEdit } from './edit.ts';
 import type { NewWork } from './edit.ts';
@@ -24,8 +24,9 @@ box seven
 box eight
 section nine: ninth`);
   if ('refused' in made) throw new Error(made.refused);
-  const parts = new Map(made.canvas);
-  const put = (id: string, part: object) => parts.set(id, part as CanvasPart);
+  const parts = new Map(made.blueprint);
+  const put = (id: string, part: object) =>
+    parts.set(id, part as BlueprintPart);
   put('s4', { ...parts.get('s4'), size: [ 420, 200 ] });
   put('s9', {
     at:    [ 20, 60 ],
@@ -54,7 +55,7 @@ section nine: ninth`);
   return parts;
 };
 const WAYS = [[ 's1' ], [ 's3' ], [ 's9' ], [ 's1', 's3' ], [ 's1', 's2', 's3', 's9' ]];
-const placedIn = (parts: ReadonlyMap<string, CanvasPart>) =>
+const placedIn = (parts: ReadonlyMap<string, BlueprintPart>) =>
   [ ...parts ].flatMap(([ id, part ]) => (isPlaced(part) ? [{ id, part }] : []));
 const isBeside = (axis: 0 | 1, one: Box, then: Box) =>
   one.at[ axis ] + one.size[ axis ] <= then.at[ axis ];
@@ -142,7 +143,7 @@ it.each(WAYS)(
         section !== part.in &&
         way.some((one) => one === id || insideOf(parts, id).includes(one));
       // a level it leaves, or comes into, is as large as what it holds then
-      const stood = (one?: CanvasPart) =>
+      const stood = (one?: BlueprintPart) =>
         section === part.in ? one : (one as Placed).at;
       if (!isRoomGone)
         expect(
@@ -157,7 +158,10 @@ it.each(WAYS)(
         landingOf(moved, open, { at: is.at, id, section, size: is.size }, now)
           .at,
       ).toEqual(landed.at);
-      const lost = (box: Box, drawn: ReadonlyMap<string, CanvasPart> = parts) =>
+      const lost = (
+        box: Box,
+        drawn: ReadonlyMap<string, BlueprintPart> = parts,
+      ) =>
         beside.filter(
           (one) =>
             !sharesOne(
@@ -193,7 +197,7 @@ it.each(WAYS)(
 
 it('lands the only level where he lets go of it, out of its section', () => {
   const part = (at: number[], more = {}) =>
-    ({ at, size: [ 120, 52 ], text: 'a', ...more }) as CanvasPart;
+    ({ at, size: [ 120, 52 ], text: 'a', ...more }) as BlueprintPart;
   const parts = new Map([
     [ 's1', part([ 0, 0 ], { size: [ 300, 200 ] }) ],
     [ 's2', part([ 20, 60 ], { in: 's1', level: true, size: [ 160, 72 ] }) ],
@@ -209,12 +213,12 @@ it('lands the only level where he lets go of it, out of its section', () => {
 });
 
 const part = (at: number[], more = {}) =>
-  ({ at, size: [ 120, 52 ], text: 'a', ...more }) as CanvasPart;
+  ({ at, size: [ 120, 52 ], text: 'a', ...more }) as BlueprintPart;
 const level = { level: true, size: [ 160, 72 ] };
 
 /** his edits one after another, each as the page makes it: he lets go, and all is held from there */
 const hisHand = (
-  file: ReadonlyMap<string, CanvasPart>,
+  file: ReadonlyMap<string, BlueprintPart>,
   ...levels: string[]
 ) => {
   const open = new Set(levels);
@@ -224,8 +228,8 @@ const hisHand = (
   const put = (edit: NewWork, held: Seen[ 'hold' ] | undefined) => {
     const made = applyEdit(now, edit, {});
     if ('refused' in made) throw new Error(made.refused);
-    hold = (held ?? seen().after(made.canvas).hold)();
-    now = made.canvas;
+    hold = (held ?? seen().after(made.blueprint).hold)();
+    now = made.blueprint;
     steps.push(now);
   };
   const his = { by: 'dima', id: 'x' } as const;
@@ -260,7 +264,7 @@ const hisHand = (
     steps,
   };
 };
-const inOf = (file: ReadonlyMap<string, CanvasPart>, id: string) =>
+const inOf = (file: ReadonlyMap<string, BlueprintPart>, id: string) =>
   (file.get(id) as Placed).in;
 
 const LEVEL_IN_VIEW = new Map([
@@ -300,8 +304,8 @@ it.each([
   },
 );
 
-/** what he sees where, each from the corner of the canvas */
-const spotsOf = (seen: ReadonlyMap<string, CanvasPart>) => {
+/** what he sees where, each from the corner of the blueprint */
+const spotsOf = (seen: ReadonlyMap<string, BlueprintPart>) => {
   const spotOf = (id: string): [number, number] => {
     const { at, in: section } = seen.get(id) as Placed;
     const [ x, y ] = section === undefined ? [ 0, 0 ] : spotOf(section);
@@ -418,7 +422,7 @@ it('brings back a section he threw away as it was held', () => {
 });
 
 it.each<
-  [string, string, CanvasPart, (hand: ReturnType<typeof hisHand>) => void]
+  [string, string, BlueprintPart, (hand: ReturnType<typeof hisHand>) => void]
 >([
   [
     'gives his section a longer title',
@@ -472,7 +476,7 @@ it.each<
 
 it('takes a new part and a new size at the size he sees', () => {
   const plain = new Map([
-    [ 'b1', { at: [ 0, 0 ], size: [ 120, 52 ], text: 'a' } as CanvasPart ],
+    [ 'b1', { at: [ 0, 0 ], size: [ 120, 52 ], text: 'a' } as BlueprintPart ],
   ]);
   expect(
     landingOf(plain, new Set(), { at: [ 0, 0 ], id: 'b1', size: [ 300, 120 ] })

@@ -1,17 +1,17 @@
 import { expect, it } from 'vitest';
 
-import type { CanvasPart } from '../wire/index.ts';
+import type { BlueprintPart } from '../wire/index.ts';
 import { faultsOf, routesOf } from './index.ts';
 import type { Route } from './index.ts';
 
-const at = (x: number, y: number, more = {}): CanvasPart => ({
+const at = (x: number, y: number, more = {}): BlueprintPart => ({
   at:   [ x, y ],
   size: [ 120, 52 ],
   text: 'words',
   ...more,
 });
 /** a drawing with nothing wrong in it, for one fault to be planted in */
-const sound: Record<string, CanvasPart> = {
+const sound: Record<string, BlueprintPart> = {
   a1: { from: 'b1', text: 'tells', to: 'b2' },
   a2: { from: 'b2', to: 'b3' },
   a3: { from: 's1', to: 'b1' },
@@ -20,12 +20,12 @@ const sound: Record<string, CanvasPart> = {
   b3: at(700, 80),
   s1: at(0, 0, { size: [ 480, 200 ], text: 'a section' }),
 };
-const faults = (more: Record<string, CanvasPart>) =>
+const faults = (more: Record<string, BlueprintPart>) =>
   faultsOf(new Map(Object.entries({ ...sound, ...more }))).map(
     ({ is, parts }) => [ is, ...parts ],
   );
 
-it.each<[string, Record<string, CanvasPart>, string[]]>([
+it.each<[string, Record<string, BlueprintPart>, string[]]>([
   [ 'nothing', {}, []],
   [
     'two parts on each other',

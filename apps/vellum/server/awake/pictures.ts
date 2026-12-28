@@ -12,7 +12,7 @@ import type { Asked, openAwake } from './awake.ts';
 import type { FoundScreen } from './find-screen.ts';
 
 /**
- * The pictures of screens of designs, light and dark apart, kept beside a canvas's
+ * The pictures of screens of designs, light and dark apart, kept beside a blueprint's
  * edits and never in a repo. One is taken only while its screen is in view: the
  * first at once, a new one when a file the screen asked for was saved and all of
  * them have been still for a while. A picture stays until the new one is whole.
@@ -249,7 +249,7 @@ interface Taken {
 
 interface Seen {
   screen: FoundScreen;
-  /** the canvas's pages are told */
+  /** the blueprint's pages are told */
   onNew:  () => void;
   /** this server, as the browser reaches it */
   origin: string;

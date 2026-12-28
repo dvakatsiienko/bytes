@@ -1,12 +1,12 @@
-import type { Part } from './canvas.ts';
-import { isPlaced } from './canvas.ts';
-import type { CanvasSpot, Near } from './comments.ts';
+import type { Part } from './blueprint.ts';
+import { isPlaced } from './blueprint.ts';
+import type { BlueprintSpot, Near } from './comments.ts';
 
 /** an empty spot has nothing of its own to hold to, so it holds to the part that stands nearest to it */
 
-type EmptySpot = Extract<CanvasSpot, { at: unknown }>;
+type EmptySpot = Extract<BlueprintSpot, { at: unknown }>;
 
-/** the part nearest to it in the same section, or on the canvas itself, and how far it is from the edges it is closest to; none where nothing else stands */
+/** the part nearest to it in the same section, or on the blueprint itself, and how far it is from the edges it is closest to; none where nothing else stands */
 export const nearTo = (
   parts: ReadonlyMap<string, Part>,
   { at: [ x, y ], in: section }: EmptySpot,
@@ -49,9 +49,9 @@ export const spotBy = (
 /** the same spot in the drawing as it is now; as it was, once that part is gone */
 export const spotNow = (
   parts: ReadonlyMap<string, Part>,
-  spot: CanvasSpot,
+  spot: BlueprintSpot,
   near: Near | undefined,
-): CanvasSpot => {
+): BlueprintSpot => {
   const part = near && parts.get(near.part);
 
   return isPlaced(part) && near ? spotBy(part, near) : spot;

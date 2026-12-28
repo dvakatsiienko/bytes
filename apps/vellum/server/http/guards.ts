@@ -13,7 +13,7 @@ export const tabHostOf = (host: string) =>
 const TAB = 'screens.';
 
 const ADDED_PICTURE =
-  /^\/api\/(?:designs|canvases)\/[^/?]+\/pictures\/[^/?]+$/u;
+  /^\/api\/(?:designs|blueprints)\/[^/?]+\/pictures\/[^/?]+$/u;
 
 /**
  * Any web page can send a request to localhost. A browser always sends Origin

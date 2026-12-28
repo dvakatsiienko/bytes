@@ -1,7 +1,7 @@
 import { existsSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 
-import type { ScreenOnCanvas } from '../../wire/index.ts';
+import type { ScreenOnBlueprint } from '../../wire/index.ts';
 import { isInside, realOf } from '../inside.ts';
 import {
   askAgain,
@@ -11,7 +11,7 @@ import {
 } from '../store/index.ts';
 
 /**
- * Which screen of a design a part of a canvas means, `<design>/<file>`, or why there is
+ * Which screen of a design a part of a blueprint means, `<design>/<file>`, or why there is
  * none. The words come with a branch, so they name a design and a screen of its
  * list and are never a path. Looking writes nothing: not in the design either.
  */
@@ -52,7 +52,7 @@ export const findScreen = async (
 type DesignDir = (design: string) => Promise<string | undefined>;
 
 export type FoundScreen = Omit<
-  Extract<ScreenOnCanvas, { file: string }>,
+  Extract<ScreenOnBlueprint, { file: string }>,
   'pictures'
 > & {
   /** the folder it lies in: all its files, and nothing beside them, are its own */

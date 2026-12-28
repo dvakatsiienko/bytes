@@ -30,10 +30,10 @@ import { watchDesign } from './watch-design.ts';
 
 const root = mkdtempSync(join(tmpdir(), 'vellum-designs-'));
 const vellum = createVellum({
-  canvases: { data: undefined, repos: [] },
-  dist:     join(root, 'dist'),
-  health:   { app: 'vellum', code: '', designs: root, pid: 0, started: '' },
-  runtime:  '',
+  blueprints: { data: undefined, repos: [] },
+  dist:       join(root, 'dist'),
+  health:     { app: 'vellum', code: '', designs: root, pid: 0, started: '' },
+  runtime:    '',
 });
 const server = createServer(vellum.handle);
 let origin = '';
@@ -347,12 +347,12 @@ it('follows every link of a design, whatever its name, and opens nothing outside
       hop:     join(outside, 'made'),
       replies: `${ './'.repeat(490) }hop`,
     },
-    'out-slash':  { hop: join(outside, 'made'), replies: 'hop/' },
-    'out-asks':   { 'asks.json': secret },
-    'out-screen': { 'screens/b.html': secret },
-    'out-canvas': { 'screens/canvas.json': join(outside, 'canvas.json') },
+    'out-slash':     { hop: join(outside, 'made'), replies: 'hop/' },
+    'out-asks':      { 'asks.json': secret },
+    'out-screen':    { 'screens/b.html': secret },
+    'out-blueprint': { 'screens/canvas.json': join(outside, 'canvas.json') },
     // two steps, and nothing at the end: a write would make it
-    'out-dead':   { hop: join(outside, 'made'), replies: 'hop' },
+    'out-dead':      { hop: join(outside, 'made'), replies: 'hop' },
   };
 
   for (const [ name, links ] of Object.entries(designs)) {

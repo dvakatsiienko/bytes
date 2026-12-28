@@ -25,11 +25,11 @@ export default defineConfig({
   server: {
     port,
     proxy: {
-      '/api/canvases': toServer,
-      '/api/health':   toServer,
-      '/api/designs':  toServer,
-      '/awake':        toServer,
-      '/screens':      toServer,
+      '/api/blueprints': toServer,
+      '/api/health':     toServer,
+      '/api/designs':    toServer,
+      '/awake':          toServer,
+      '/screens':        toServer,
     },
     strictPort: true,
     watch:      { ignored: [ '**/fixtures/**', '**/.runtime/**', '**/dist/**' ] },

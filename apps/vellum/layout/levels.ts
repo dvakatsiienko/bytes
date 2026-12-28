@@ -6,7 +6,7 @@ import {
   kindOf,
   sectionsAround,
 } from '../wire/index.ts';
-import type { Arrow, CanvasPart, Placed } from '../wire/index.ts';
+import type { Arrow, BlueprintPart, Placed } from '../wire/index.ts';
 import { faultsOf, sayFault } from './check.ts';
 import type { Fault } from './check.ts';
 import { insides, pinsOf, wayOut } from './kept.ts';
@@ -779,7 +779,7 @@ const heldBy = (parts: Parts) =>
     ([ , part ]: readonly [string, Placed]) => part.in,
   );
 
-type Parts = ReadonlyMap<string, CanvasPart>;
+type Parts = ReadonlyMap<string, BlueprintPart>;
 /** a part as it stands and as it would */
 type Shift = readonly [id: string, before: Placed, after: Placed];
 
@@ -850,7 +850,7 @@ export interface Seen {
   bundles: ReadonlyMap<string, readonly string[]>;
   /** the part that stands for this one: itself, the arrow it is drawn as, or the closed level it is in */
   drawnAs: (id: string) => string;
-  /** a spot from the corner of a section, or of the canvas: where it is in the file, and where it is seen */
+  /** a spot from the corner of a section, or of the blueprint: where it is in the file, and where it is seen */
   fileAt:  (section: string | undefined, at: Pair) => Pair;
   /** all goes on to stand aside as it does now, and as it did after each edit before */
   hold:    () => Hold;

@@ -10,7 +10,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
-import { openCanvases as openDrawings } from '../canvas/index.ts';
+import { openBlueprints as openDrawings } from '../blueprint/index.ts';
 import { readAsks } from '../store/index.ts';
 
 /**

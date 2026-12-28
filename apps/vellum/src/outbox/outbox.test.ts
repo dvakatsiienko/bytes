@@ -40,7 +40,7 @@ const press = (id: string, does: string, part?: string) =>
     body:   { by: 'dima', does, id, ...(part ? { at: [ 0, 0 ], part } : {}) },
     call:   'edit',
     id,
-    design: 'canvas/map',
+    design: 'blueprint/map',
     says:   does,
   }) as unknown as NewPress;
 const locks = {
@@ -53,7 +53,7 @@ it('keeps an edit of which the server can’t say yet whether it landed', async 
   outbox.add(press('e1', 'move', 'b1'));
   const stop = outbox.start();
   await vi.waitFor(() =>
-    expect(outbox.read().held.get('canvas/map')).toBe('its file is broken'),
+    expect(outbox.read().held.get('blueprint/map')).toBe('its file is broken'),
   );
   expect(outbox.read().presses.map(({ id }) => id)).toEqual([ 'e1' ]);
   stop();
@@ -210,7 +210,7 @@ describe('a press that leaves the browser', () => {
     expect(gone()).toEqual([]);
     letGo('e1');
     expect(gone()).toEqual([ 'e1' ]);
-    expect(again).toHaveBeenCalledExactlyOnceWith('canvas/map');
+    expect(again).toHaveBeenCalledExactlyOnceWith('blueprint/map');
     const left = page.read().gone[ 0 ]?.at ?? 0;
     // asked for before it left, and heard after
     shown.asked = left - 1;

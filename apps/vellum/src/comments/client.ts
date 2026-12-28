@@ -1,5 +1,5 @@
 import type {
-  CanvasWrite,
+  BlueprintWrite,
   CommentView,
   CommentWrite,
 } from '../../wire/index.ts';
@@ -40,7 +40,7 @@ export const useWriteComment = (design: string) => {
   const outbox = useOutbox();
   const write = (
     says: string,
-    writes: (CanvasWrite | CommentWrite)[],
+    writes: (BlueprintWrite | CommentWrite)[],
     isQuiet = false,
     onKept?: () => void,
   ) => {
@@ -215,7 +215,7 @@ export const sawOf = ({ words }: CommentView) =>
 const writeOf = (
   { key, kind, pictures, text: typed, to }: Draft,
   { mark, saw }: Ending,
-): CanvasWrite | CommentWrite => {
+): BlueprintWrite | CommentWrite => {
   // an older build reads a comment with no words as a broken line
   const text = typed.trim() === '' && pictures?.length ? PICTURE_ALONE : typed;
   const said = { ...(pictures ? { pictures: [ ...pictures ] } : {}), text };

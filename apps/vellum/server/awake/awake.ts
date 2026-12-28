@@ -7,7 +7,7 @@ import { isInside } from '../inside.ts';
 import type { FoundScreen } from './find-screen.ts';
 
 /**
- * A screen that runs on a canvas. Its script is somebody's, and the drawing that
+ * A screen that runs on a blueprint. Its script is somebody's, and the drawing that
  * names it comes with a branch, so it never runs as vellum: it is served under
  * a key made for one wake, and each answer says that it has no origin of its
  * own and what little it may load. A key dies with its wake.
@@ -120,7 +120,7 @@ const scriptsOf = (runtime: string) => {
 
 const fromCdn = /https:\/\/cdn\.jsdelivr\.net\/npm\/[\w@./-]+\.js/gu;
 
-/** a screen as a frame on a canvas gets it */
+/** a screen as a frame on a blueprint gets it */
 export const withOurLine = (html: string, host: string) =>
   withScript(
     html,

@@ -31,7 +31,7 @@ if (!existsSync(designs)) stop(`no designs folder at ${ designs }`);
 const repos = reposOf();
 if (new Set(repos.map((repo) => basename(repo))).size < repos.length)
   stop(
-    'two repos of VELLUM_REPOS have one name, and a canvas says its repo by it',
+    'two repos of VELLUM_REPOS have one name, and a blueprint says its repo by it',
   );
 
 // before anything is read or written there
@@ -55,9 +55,9 @@ if (held && 'heldBy' in held)
   );
 
 const vellum = createVellum({
-  canvases: { data, repos },
-  dist:     join(appDir, 'dist'),
-  health:   {
+  blueprints: { data, repos },
+  dist:       join(appDir, 'dist'),
+  health:     {
     app:     'vellum',
     code:    serverCode(),
     designs,

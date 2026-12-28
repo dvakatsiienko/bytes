@@ -2,8 +2,8 @@ import { describe, expect, it } from 'vitest';
 
 import {
   askPath,
-  canvasHome,
-  canvasPath,
+  blueprintHome,
+  blueprintPath,
   commentPath,
   commentsPath,
   parseRoute,
@@ -35,23 +35,23 @@ describe('parseRoute', () => {
   });
 });
 
-describe('the canvases', () => {
+describe('the blueprints', () => {
   it('have a place of their own beside the designs', () => {
     expect(
       [
-        '/canvas',
-        canvasPath('map'),
-        canvasPath('map', 'b4'),
-        commentsPath(canvasHome('map')),
-        commentPath(canvasHome('map'), 5),
+        '/blueprint',
+        blueprintPath('map'),
+        blueprintPath('map', 'b4'),
+        commentsPath(blueprintHome('map')),
+        commentPath(blueprintHome('map'), 5),
         '/speak',
       ].map(parseRoute),
     ).toEqual([
-      { kind: 'canvases' },
-      { canvas: 'map', kind: 'canvas', part: undefined },
-      { canvas: 'map', kind: 'canvas', part: 'b4' },
-      { canvas: 'map', kind: 'canvas comments' },
-      { canvas: 'map', comment: 5, kind: 'canvas comments' },
+      { kind: 'blueprints' },
+      { blueprint: 'map', kind: 'blueprint', part: undefined },
+      { blueprint: 'map', kind: 'blueprint', part: 'b4' },
+      { blueprint: 'map', kind: 'blueprint comments' },
+      { blueprint: 'map', comment: 5, kind: 'blueprint comments' },
       { design: 'speak', kind: 'overview' },
     ]);
   });

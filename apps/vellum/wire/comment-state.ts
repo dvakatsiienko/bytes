@@ -320,7 +320,7 @@ const change = (
       comment.behind = comment.behind.filter((one) => one !== line.author);
       if (line.stale) comment.behind.push(line.author);
       else comment.readAt = line.at;
-      // told already, by an earlier handover or a list: nothing is left to send. a canvas has no
+      // told already, by an earlier handover or a list: nothing is left to send. a blueprint has no
       // designer, so there it is all who had read it
       if (
         comment.state === 'taken back' &&
@@ -488,7 +488,7 @@ const askedBy = (comment: Pick<Comment, 'words'>) => {
     : undefined;
 };
 
-/** a look tells of his tick only the one that asked; the designer hears by a send. On a canvas nobody sends, and any agent may act on it */
+/** a look tells of his tick only the one that asked; the designer hears by a send. On a blueprint nobody sends, and any agent may act on it */
 const isTold = (comment: Comment, reader: string) =>
   comment.spot !== undefined || reader === askedBy(comment);
 
@@ -757,7 +757,7 @@ export interface Comment {
   isReopened:    boolean;
   screen:        string;
   claim:         { at: string; by: string } | undefined;
-  /** which of the drawings that had the canvas's name it was said on */
+  /** which of the drawings that had the blueprint's name it was said on */
   drawing:       number;
   /** another agent answered or resolved it, and the designer has not been told */
   isDoneNews:    boolean;

@@ -277,7 +277,7 @@
   - and `c`, `j` and `k` work on a Ukrainian layout and with Caps Lock too
   - and what he picked stays framed until he is done with the words, also with an ask open
   - and its bubble sits on the element, also after a reload; the pointer stays on for the next one until Esc, `c` or its button
-  - and while it is on, the cursor is a comment mark, on a canvas too: what lies under its tip gets the comment, at every zoom
+  - and while it is on, the cursor is a comment mark, on a blueprint too: what lies under its tip gets the comment, at every zoom
   - and many bubbles stand side by side, each opened by one click with the view unmoved; a screen zoomed far out shows their count
   - and words typed when the server is down go by themselves once it is back; words in a line whose page went away are kept, said beside the asks too, and saved by one press; none is saved twice
   - and with one comment open in two tabs, the words are the tab's he types them in: the other saves none of them when it goes elsewhere or is closed, and they stand under «typed and not saved» once that tab is gone
@@ -292,7 +292,7 @@
   - and after Enter on an answer to one that waited for him, or a resolve, the next one that waits for him opens by itself
   - and one an agent resolved stays until he opened it and left it, or pressed «seen all»; the resolved ones show again on demand
   - and one with a word of his says where that is, in a word or two: not sent; sent, not read yet, or on a drawing not read yet; the designer has it; read by clio; clio is on it; waiting for clio; and not saved yet, while the server has not got it. On one that asks «ticked» or «replay» stands before it, or «not ticked» with words of his alone
-  - and a comment begins with its topic, the words that opened it, in the largest letters of the list, three lines of them until it is open; its number stands in its mark, drawn as on the screen, and on a canvas it is the same
+  - and a comment begins with its topic, the words that opened it, in the largest letters of the list, three lines of them until it is open; its number stands in its mark, drawn as on the screen, and on a blueprint it is the same
   - and what it is on stands last, small, as the link to it: the element as he would name it, «reset button in footer», or «your answer to ask-2» for words he wrote on an ask, its screen where the design has several, «moved» or «gone», and where his word is; a name too long loses its middle in the window, and is copied and read aloud whole
   - decision: the number in the mark and the mark in the first line, so nothing stands empty under it; no line of help under the answer, under the last open one neither; tick and replay side by side under the line, one look, the tick lit only when its tap sends the round (dima, 2026-12-23)
   - decision: the topic first and the element last, since the element's line hid the question (dima, 2026-12-23)
@@ -325,7 +325,7 @@
   - decision: only the agent says that it asks, never a «?» (dima's tick, 2026-12-23)
   - decision: a tick here is no part of the round, which still goes with its last ask; «resolve» stays, to close a question with no answer (codie, 2026-12-23)
 - ✅ his own pictures with his words
-  - makes: a file a picture, in `studio/jobs/<design>/replies/pictures/`, or beside a canvas's comments in `~/.local/share/vellum/canvases/<repo>/<name>/pictures/`; no clear takes one
+  - makes: a file a picture, in `studio/jobs/<design>/replies/pictures/`, or beside a blueprint's comments in `~/.local/share/vellum/blueprints/<repo>/<name>/pictures/`; no clear takes one
   - given a line for a comment, on a screen or a drawing: a new one, an answer, new words
   - when he drops pictures on it, or pastes them
   - then they stand small under his words, each with a ✕ that takes it out again and saves nothing; while he holds a file over the page every line says that it takes it, and a drop anywhere else does nothing
@@ -348,17 +348,17 @@
   - and one whose element stands there with other words says «it said ‹the old words› then, and says ‹the new ones› now»
   - decision: dima can reword a comment until an agent has read it, and take it back until one has answered it (clio, 2026-12-22)
 
-## /canvas — a drawing an agent makes
+## /blueprint — a drawing an agent makes
 
 > purpose: a picture of how something works, drawn by an agent with short commands and looked at by dima while it grows
-> pages: `/canvas` every drawing, and the line for a new one · `/canvas/<name>` a drawing · `/canvas/<name>/<part>` with a part picked · `/canvas/<name>/comments` the comments at the side · `/canvas/<name>/comment/<n>` one at its place
-> states of the list of canvases: every drawing by its name and its line, with no line for one whose file is broken, «nothing drawn yet» for an empty one · the line for a new one, open or shut · none yet: the new one alone · «there is no canvas …» over it, for a link to one that is not there · «the local server does not answer», with none
+> pages: `/blueprint` every drawing, and the line for a new one · `/blueprint/<name>` a drawing · `/blueprint/<name>/<part>` with a part picked · `/blueprint/<name>/comments` the comments at the side · `/blueprint/<name>/comment/<n>` one at its place
+> states of the list of blueprints: every drawing by its name and its line, with no line for one whose file is broken, «nothing drawn yet» for an empty one · the line for a new one, open or shut · none yet: the new one alone · «there is no blueprint …» over it, for a link to one that is not there · «the local server does not answer», with none
 > states of a drawing: a part of it picked, with its handles and its panel, or an arrow with its two grips · a card about the picked part · a part, an end or a new shape in his hand · words being typed in a part · a tool taken · a level open or closed · a design's screen as its picture, awake, or gone · the comments at the side or put away, none yet, one open, or being pointed or written · nothing drawn yet · «showing the last good drawing», once its file is gone or broken, or «nothing to show» with none before · «the local server does not answer» beside either of them · «no edit goes in», with the reason, over one of a newer vellum · «there is no b9 here» · changes not saved yet, or refused with the reason · an arrow with an end that is not there: named, not drawn, and nothing to press · a small link of the drawing library, «React Flow», in the corner
 
 - ✅ an agent draws with one short command a change
-  - makes: `<repo>/vellum/<name>.canvas.json` in frame or bytes, a part a line, for the agent to commit
-  - given a canvas of 12 parts
-  - when it adds, changes, moves, connects or deletes one with `vellum canvas <name> …`
+  - makes: `<repo>/vellum/<name>.blueprint.json` in frame or bytes, a part a line, for the agent to commit
+  - given a blueprint of 12 parts
+  - when it adds, changes, moves, connects or deletes one with `vellum blueprint <name> …`
   - then the command is 60 characters or fewer, the part's words aside, and the answer is one line with the part's id and the edit's
   - and an arrow nobody can follow is told of in the answer to any edit that touches it, and in the list: «runs behind b4», «lies on a2»
   - and a name taken in the other repo, an arrow to a part that is not there, an unknown kind, a part inside itself or a flag the verb has no use for is refused with the reason, and the file stays
@@ -426,23 +426,23 @@
   - and once he lets go his place stands: other words land, a move and a delete are refused by the part's name; past the 60 s it ends with nothing done, exit 4
   - and a tab closed in a drag lets go of it within 15 s, a server that starts anew in the middle still knows it, and a second window of his does not get the part and says why
 - ✅ an agent writes what is in it, and vellum lays it out
-  - makes: a new canvas from a parts file, a line a part, with no place and no size
+  - makes: a new blueprint from a parts file, a line a part, with no place and no size
   - given nine boxes in two sections with ten arrows, a chain, a hub with eight spokes, or a section in a section
-  - when it runs `vellum canvas <name> draw <repo> <file>`
+  - when it runs `vellum blueprint <name> draw <repo> <file>`
   - then the drawing reads in the order of the lines, no arrow runs behind a part or along another one, one between two parts almost level or almost under one another runs straight, each word stands by its own arrow, and at 1,440 by 900 the words are 11 px or more
   - and words alone over all the rest are its title: no wider than the drawing, 720 px at most in normal letters and less or more by their size, and a short one as wide as its words, on one line, and a tidy leaves it so; in a column it is as wide as the parts it stands with
   - and a line that can't be read, words too many for a part, a title of a section past 360 px in normal letters, less or more by their size, a word on an arrow past 160 px, or a name that exists is refused by its line or its part, with the limit, and nothing is saved; a path on an arrow goes on in the next line after a slash. a single edit that gives a section such a title, or an arrow such a word, is refused the same way
   - and an empty section, however it was made, has room for its first box, a new one or one moved in: one too small grows round it, and is small again once that is undone, unless something there counts on the room by then. one a hand made small stays so in a tidy
-  - decision: it draws once; from then on the canvas is the only truth and changes by single edits (clio, 2026-12-23)
+  - decision: it draws once; from then on the blueprint is the only truth and changes by single edits (clio, 2026-12-23)
 - ✅ what reads badly is named
-  - when an agent runs `vellum canvas <name> check`
+  - when an agent runs `vellum blueprint <name> check`
   - then each fault stands in a line with its parts, «a1 runs behind b4», «the words of b3 are cut», and a sound drawing says that nothing reads badly
   - and what comes of a place an end was given, two arrows on each other or one behind a part, is named too, and stops no tidy, no dig and no drawing; an arrow with a free end goes round one whose end was put there
   - and the answer to a single edit names what reads badly round the part, and what the edit made worse anywhere; the edit is saved all the same
 - ✅ a drawing begins with the whole, and goes deeper where he asks
   - makes: a section that is a level, `level` in a parts file or `--level yes`; the file holds it closed
   - given a map of nine tiles, two of them levels
-  - when an agent runs `vellum canvas <name> dig <level> <file>`
+  - when an agent runs `vellum blueprint <name> dig <level> <file>`
   - then the parts of the file stand in that level, in one edit and one `undo`, and the answer has their ids and the link that opens it; a name that is an id there means that part, which keeps its id, link and comments, and moves only to make room, never when it is pinned; what the file leaves out stays and is named, and `gone b4` takes one away
   - and a tenth part in the top view, a level or a section of such a drawing is refused by `draw` and `dig`, by name; a single edit into a level that is full is refused too, and in the top view or a section of its own it goes in and says so
   - and a dig is not taken back while a later part sits in it or a later arrow ends on it: the answer names that one
@@ -469,16 +469,16 @@
   - and with the list open the card stands over the list; in a narrow window it stands below the drawing, over the buttons, and the keys of a picked screen over it
 - ✅ a drawing changed by hand is tidied
   - given parts added, reworded and moved by single edits
-  - when an agent runs `vellum canvas <name> tidy`, for all of it or one section
+  - when an agent runs `vellum blueprint <name> tidy`, for all of it or one section
   - then it is laid out anew in the order it is read now, every id, word, arrow, link and comment stays, and a pinned part stays where it was put; of his the answer says «dima placed 6 parts, they stay»
   - and one `undo` gives every old place back, and words changed since stay, unless a part the tidy moved was moved or deleted since, or an agent asks and another hand put a part where it stands since, on the very spot or in a section that went; two pinned parts on each other are named and nothing changes, with the part that has the pin, «free b12 in s1», and that one free the same tidy is done; an arrow whose end is gone stops nothing, stays as it is and is named
   - decision: a place given by hand is never overruled, `free` takes the pin off, and so does a move that names only a section, since that place was for the old one (dima's `decided` in the ticket)
 - ✅ an agent sees what dima sees
   - makes: a png, its path the one thing printed
-  - when it runs `vellum canvas <name> picture`, for all of it or one part, light or dark
+  - when it runs `vellum blueprint <name> picture`, for all of it or one part, light or dark
   - then it is there within 5 s, and no window opens or comes to the front
 - ✅ the drawing is live
-  - given a canvas open in two windows
+  - given a blueprint open in two windows
   - when an agent changes it
   - then both show it within a second, and his place, his zoom and his selected part stay
   - and the part he writes on, else the one with an open comment, else the picked one stays where he sees it; one the edit moved, a section it put more into and one out of his sight hold nothing: then the nearest to the middle that he sees does
@@ -604,7 +604,7 @@
   - then it goes with all that is in it and the arrows on it, a line says «deleted» for 8 s with an undo to press, which brings back that part and no other edit, and a comment on it says «gone»; a part he can't see and a screen that runs stay (🐞 one he panned out of the window goes; one in a closed level stays); nothing else moves by it, but an open level takes the room it made along
   - and `⌘Z` takes back his last edit of this drawing, whichever tab he made it in, and once more the one before, until a line says nothing is left; what an agent said or did since stays; pressed after an edit that is then refused, it waits with that one and takes back no older edit; `⇧⌘Z` does each again; two buttons beside the zoom do the same, dim while there is nothing to do; in a line of words both keys are the line's own
 - ✅ a part, an arrow and a comment have their links
-  - given `/canvas/<name>/<part>`, an arrow's too, or `/canvas/<name>/comment/<n>`
+  - given `/blueprint/<name>/<part>`, an arrow's too, or `/blueprint/<name>/comment/<n>`
   - then the page opens with that part selected and in sight, or that comment open beside it; one that was deleted is said, and nothing is selected
 - ✅ he comments on the drawing itself
   - given a drawing with a part in it, and `c` or the comment tool pressed
@@ -622,7 +622,7 @@
   - and a comment on an empty spot holds to the part it stood nearest to in the same section: a move, a resize, a tidy or a dig takes it along at the same distance from that part's edge, and an agent reads which part that is; with that part deleted the mark stays where it was last, whatever size of its section git brought back before, and he and any agent read that the drawing changed since and what is gone, until it is back
   - and once the part says something else than when he pressed it, he and any agent read «it said ‹the old words› then» beside today's words; with the old words back it is gone
   - and words he typed on a part that an agent takes away before Enter land all the same: the comment says «gone», and the agent reads what the part was; only a number higher than any there was is refused, and that stops no other write; an agent who comments on a part that is gone is told «there is no b2 here»
-  - and a comment on an empty spot of the canvas belongs to the drawing he saw as he pressed it, however late his words land: with another drawn under the name it says «its drawing is gone», until git brings the first one back; one that came back with none of its first parts, or with no part at all, is taken for the newest
+  - and a comment on an empty spot of the blueprint belongs to the drawing he saw as he pressed it, however late his words land: with another drawn under the name it says «its drawing is gone», until git brings the first one back; one that came back with none of its first parts, or with no part at all, is taken for the newest
   - decision: a picture an agent takes shows no comments (codie, open for dima)
 - ✅ he tells an agent what he drew
   - given a drawing he changed since the last «wake an agent»
@@ -662,7 +662,7 @@
   - given 20 edits at once and the server killed among them
   - then each one the command called saved is in the file once, one it called not saved is not, and one cut off says «unknown» with its id: the same command with `--edit <id>` is safe to run again
 - ✅ git may change the file at any time
-  - given an open canvas
+  - given an open blueprint
   - when a checkout, a merge or a hand changes its file, breaks it or takes it away
   - then the page shows the new state within 2 s, or says what is wrong and where, over the last good drawing; the command says the same, and no edit writes the old state back or touches a broken file
   - and an arrow with an end that is not there is named and not drawn, and stays in the file through every later edit
@@ -672,13 +672,13 @@
 - ✅ what went comes back
   - when an agent runs `undo`, or `give-back` with a name that `kept` lists
   - then a deleted part is back with its insides, its arrows and their old ids, or it is refused with the reason and nothing is; and any of the last 20 drawings that git or a hand replaced can be given back
-- ✅ all canvases
-  - given `/canvas`, one press from the designs and back
-  - then every canvas of both repos is there by its name, with a line that says what it is: its title, the text over the whole drawing, or else the names of what it shows; one with no words in it, or with a broken file, has no such line; a name both repos have is said and opens nowhere
-- ✅ he makes a new canvas
-  - makes: an empty drawing's file, `<repo>/vellum/<name>.canvas.json`, for him or an agent to commit
-  - given the list of canvases
-  - when he presses «new canvas», types a name, picks the repo and presses `⏎` or «make it»
+- ✅ all blueprints
+  - given `/blueprint`, one press from the designs and back
+  - then every blueprint of both repos is there by its name, with a line that says what it is: its title, the text over the whole drawing, or else the names of what it shows; one with no words in it, or with a broken file, has no such line; a name both repos have is said and opens nowhere
+- ✅ he makes a new blueprint
+  - makes: an empty drawing's file, `<repo>/vellum/<name>.blueprint.json`, for him or an agent to commit
+  - given the list of blueprints
+  - when he presses «new blueprint», types a name, picks the repo and presses `⏎` or «make it»
   - then the empty drawing opens, and says how to start
   - and a name that either repo has, or that is none, is told beside the line as he types; one that git brought in meanwhile is told as he presses. nothing is made then, and nothing is written over
 

@@ -108,7 +108,7 @@ const run = async () => {
   ab('set', 'media', 'light');
   // the script of the page never comes: what is painted first is painted by the head alone
   ab('network', 'route', '**/assets/*.js', '--abort');
-  ab('open', `${ url }/canvas/map`);
+  ab('open', `${ url }/blueprint/map`);
   const bare = [ 'dark', 'light', '' ].map((theme) => {
     inTab((text) => localStorage.setItem('vellum:theme', text), theme);
     ab('reload');
@@ -170,7 +170,7 @@ const run = async () => {
 
   for (const [ name, path ] of [
     [ 'designs', '/' ],
-    [ 'canvases', '/canvas' ],
+    [ 'blueprints', '/blueprint' ],
     [ 'lens', '/own' ],
   ])
     for (const width of [ 1440, 390 ]) {
@@ -197,7 +197,7 @@ const run = async () => {
   );
   const blocked = [];
 
-  for (const path of [ '/', '/canvas' ]) {
+  for (const path of [ '/', '/blueprint' ]) {
     await hand.send('Page.navigate', { url: `${ url }${ path }` });
     const now = await until(
       () =>
@@ -236,7 +236,7 @@ const run = async () => {
 
   // two tabs: one is told, the other follows
   await open();
-  ab('tab', 'new', `${ url }/canvas`);
+  ab('tab', 'new', `${ url }/blueprint`);
   const there = await until(
     () => inTab(looks),
     ({ isDark }) => isDark,

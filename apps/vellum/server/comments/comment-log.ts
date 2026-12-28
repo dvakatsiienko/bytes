@@ -1,5 +1,5 @@
 import type {
-  CanvasArrival,
+  BlueprintArrival,
   Comment,
   CommentLine,
   CommentWrite,
@@ -168,7 +168,7 @@ const isUnread = (comment: Comment) => {
 export const arrivalOf = (
   comments: readonly Comment[],
   calledAt: string | undefined,
-): CanvasArrival | undefined => {
+): BlueprintArrival | undefined => {
   const unread = comments.filter(isUnread);
   const fresh = unread.filter(({ isUnsent }) => isUnsent).length;
   if (fresh > 0) return { comments: fresh, is: 'new' };

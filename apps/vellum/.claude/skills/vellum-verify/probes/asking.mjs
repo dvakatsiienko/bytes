@@ -1,4 +1,4 @@
-// asking.mjs design|canvas <port> <design> <pid> <session> — a comment that asks him: tick, replay, a next round, one `✅` or `🐞` line
+// asking.mjs design|blueprint <port> <design> <pid> <session> — a comment that asks him: tick, replay, a next round, one `✅` or `🐞` line
 // a check, on a design's screens or on a drawing. It stops <pid> and starts servers of its own, and ends them.
 import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -6,7 +6,7 @@ import { basename, join } from 'node:path';
 
 import { drive, fromKit } from './drive.mjs';
 
-const { design, part, pid, port, session } = fromKit('design', 'canvas');
+const { design, part, pid, port, session } = fromKit('design', 'blueprint');
 const root = mkdtempSync(join(tmpdir(), 'vellum-asking-'));
 mkdirSync(join(root, 'repo'));
 process.env.VELLUM_REPOS = join(root, 'repo');
@@ -42,16 +42,18 @@ process.on('exit', () => {
 const url = `http://localhost:${ port }`;
 await until(isUp, Boolean);
 
-const isCanvas = part === 'canvas';
+const isBlueprint = part === 'blueprint';
 /** where he draws, the letter alone is a tool's */
-const ANEW = isCanvas ? '⇧a' : 'a';
-const home = isCanvas ? 'canvas/map' : basename(design);
-const api = `${ url }/api/${ isCanvas ? 'canvases/map' : `designs/${ home }` }`;
-const agent = isCanvas ? 'clio' : 'designer';
-const desk = isCanvas ? [ 'canvas', 'map', 'comments' ] : [ 'comments', design ];
-if (isCanvas)
+const ANEW = isBlueprint ? '⇧a' : 'a';
+const home = isBlueprint ? 'blueprint/map' : basename(design);
+const api = `${ url }/api/${ isBlueprint ? 'blueprints/map' : `designs/${ home }` }`;
+const agent = isBlueprint ? 'clio' : 'designer';
+const desk = isBlueprint
+  ? [ 'blueprint', 'map', 'comments' ]
+  : [ 'comments', design ];
+if (isBlueprint)
   vellum([
-    'canvas',
+    'blueprint',
     'map',
     'draw',
     'repo',
@@ -62,7 +64,7 @@ let spot = 0;
 const ask = (words, ...flags) => askAs(agent, words, ...flags);
 const askAs = (author, words, ...flags) => {
   spot += 40;
-  const where = isCanvas ? [ `${ spot },40` ] : [ 'Main', 'Jessica' ];
+  const where = isBlueprint ? [ `${ spot },40` ] : [ 'Main', 'Jessica' ];
   const said = vellum([
     ...desk,
     'open',
@@ -128,7 +130,7 @@ const command = (name) =>
   }, name);
 const inLine = () =>
   js(() => document.querySelector('[data-line*="/reply/"]').focus());
-const SEND = isCanvas ? 'wake an agent' : 'send …';
+const SEND = isBlueprint ? 'wake an agent' : 'send …';
 const handedOver = async () =>
   (await (await fetch(api)).json()).unsent === 0 ||
   (await (await fetch(api)).json()).unsentComments === 0;
@@ -163,7 +165,7 @@ await open(first);
 const back = row(first);
 check(
   'his tick and his words are there after a reload',
-  back.tick?.startsWith(isCanvas ? 'ticked' : 'ready') &&
+  back.tick?.startsWith(isBlueprint ? 'ticked' : 'ready') &&
     back.line === '' &&
     (await of(first)).words.filter(({ by }) => by === 'dima').length === 1,
   back,
@@ -254,7 +256,7 @@ const goTo = async (path) => {
 };
 const barsNow = async () => {
   const bars = [ barNow() ];
-  if (isCanvas) return bars;
+  if (isBlueprint) return bars;
   const path = js(() => location.pathname);
   await goTo(`/${ home }`);
   bars.push(barNow());
@@ -265,7 +267,7 @@ const barsNow = async () => {
 const barsLeft = await barsNow();
 check(
   'the bar names the comment whose words he left with no tick, under the asks too',
-  barsLeft.length === (isCanvas ? 1 : 2) &&
+  barsLeft.length === (isBlueprint ? 1 : 2) &&
     barsLeft.every((bar) =>
       bar.includes(`not ticked: your words on #${ second }`),
     ) &&
@@ -740,7 +742,7 @@ press(tickAt(told2));
 await rest(400);
 const taken = row(told2);
 await walkTo(ended);
-key(isCanvas ? '⇧r' : 'r');
+key(isBlueprint ? '⇧r' : 'r');
 await rest(500);
 await walkTo(ended);
 key('Enter');
@@ -768,7 +770,7 @@ check(
 );
 
 // a design with no open question opens by itself on its first comment
-if (!isCanvas) {
+if (!isBlueprint) {
   const file = join(design, 'asks.json');
   writeFileSync(
     file,

@@ -1,7 +1,7 @@
 import { XIcon } from 'lucide-react';
 
-import type { CanvasPart } from '../../wire/index.ts';
-import { canvasPath, isPlaced } from '../../wire/index.ts';
+import type { BlueprintPart } from '../../wire/index.ts';
+import { blueprintPath, isPlaced } from '../../wire/index.ts';
 import { isPlain, leadOn } from '@/nav';
 import { LinkedWords } from '@/words';
 
@@ -21,13 +21,13 @@ export const AboutPart = (props: AboutPartProps) => {
         <a
           aria-label = 'let go of this part'
           className = '-mt-1.5 -mr-2.5 grid size-8 shrink-0 place-items-center rounded-lg text-muted-foreground hover:bg-card/60 hover:text-foreground max-md:-mt-2.5 max-md:-mr-4 max-md:size-11'
-          href = { canvasPath(name, part.in) }
+          href = { blueprintPath(name, part.in) }
           title = 'let go of this part (esc)'
           // one step out, as Esc goes: Back leads to where he came from
           onClick = { (event) => {
             if (!isPlain(event)) return;
             event.preventDefault();
-            leadOn(canvasPath(name, part.in));
+            leadOn(blueprintPath(name, part.in));
             // the cross is gone with the card, and a key pressed next is for the drawing
             document
               .querySelector<HTMLElement>('[data-drawing]')
@@ -45,7 +45,7 @@ export const AboutPart = (props: AboutPartProps) => {
 
 /** the picked part, if there is more to say of it */
 export const aboutIn = (
-  parts: Readonly<Record<string, CanvasPart>> | undefined,
+  parts: Readonly<Record<string, BlueprintPart>> | undefined,
   id: string | undefined,
 ) => {
   const part = id === undefined ? undefined : parts?.[ id ];

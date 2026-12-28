@@ -3,7 +3,7 @@ import { plainWords } from '@/words';
 
 /** an element as he would call it: «stop button in header», never «header › svg» */
 export const spokenName = ({ kind, label, path, spoken, text }: Address) => {
-  // a part of a canvas has no tag, and the server says it whole
+  // a part of a blueprint has no tag, and the server says it whole
   if (kind === '' && spoken) return plainWords(spoken);
   // a part with much in it has no name in its words: its place says more
   const isGlued = label === '' && !READS.has(kind) && text.length > GLUED;
@@ -39,15 +39,15 @@ const READS = new Set(
 );
 
 const WORD: Readonly<Record<string, string>> = {
-  a:        'link',
-  button:   'button',
-  canvas:   'picture',
-  img:      'picture',
-  input:    'field',
-  path:     'icon',
-  select:   'list',
-  svg:      'icon',
-  textarea: 'field',
+  a:         'link',
+  button:    'button',
+  blueprint: 'picture',
+  img:       'picture',
+  input:     'field',
+  path:      'icon',
+  select:    'list',
+  svg:       'icon',
+  textarea:  'field',
 };
 
 /** a part with no name of its own is called by its tag, and nobody says «aside» */

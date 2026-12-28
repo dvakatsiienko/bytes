@@ -5,7 +5,7 @@
  */
 
 /** which words the code says in their new form by now */
-const isSwapped = { board: true, canvas: false, job: true };
+const isSwapped = { board: true, canvas: true, job: true };
 
 const words = {
   board:  { now: 'screen', old: 'board' },

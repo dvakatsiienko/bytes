@@ -28,10 +28,10 @@ export const drawingBefore = (design: string): CameFrom | undefined => {
     if (from?.design !== design) return undefined;
 
     return {
-      canvas:   String(from.canvas),
-      comments: Number(from.comments) || 0,
+      blueprint: String(from.blueprint),
+      comments:  Number(from.comments) || 0,
       design,
-      part:     String(from.part),
+      part:      String(from.part),
     };
   } catch {
     return undefined;
@@ -41,9 +41,9 @@ export const drawingBefore = (design: string): CameFrom | undefined => {
 const KEY = 'came-from';
 
 export interface CameFrom {
-  canvas:   string;
+  blueprint: string;
   /** what was open on that part then */
-  comments: number;
-  design:   string;
-  part:     string;
+  comments:  number;
+  design:    string;
+  part:      string;
 }

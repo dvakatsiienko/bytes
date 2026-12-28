@@ -13,7 +13,7 @@ import {
 import type { CommentView, CommentWord } from '../../wire/index.ts';
 import {
   askPath,
-  canvasHome,
+  blueprintHome,
   commentPath,
   commentsPath,
   isSaidOn,
@@ -521,7 +521,7 @@ const Answer = (
   };
 
   // there the letters alone are the tools'
-  const isOnDrawing = design.startsWith(canvasHome(''));
+  const isOnDrawing = design.startsWith(blueprintHome(''));
 
   return (
     <div className = 'flex flex-col gap-2'>

@@ -1,8 +1,8 @@
 import type {
   AnswerInput,
   AskedWrite,
-  CanvasEdit,
-  CanvasWrite,
+  BlueprintEdit,
+  BlueprintWrite,
   DIMA,
   Landed,
   ReopenInput,
@@ -609,7 +609,7 @@ const withoutSaw = (press: Press): Press => {
 type Call =
   | { body: AnswerInput; call: 'answer' }
   | {
-      body: { by: 'dima'; writes: (AskedWrite | CanvasWrite)[] };
+      body: { by: 'dima'; writes: (AskedWrite | BlueprintWrite)[] };
       call: 'comments';
     }
   | { body: HisEdit; call: 'edit' }
@@ -617,7 +617,7 @@ type Call =
   | { body: SendInput; call: 'send' };
 
 /** he goes over what he sees, so it says no mark */
-type HisEdit = CanvasEdit & { by: typeof DIMA };
+type HisEdit = BlueprintEdit & { by: typeof DIMA };
 
 export type NewPress = Call & {
   /** where the ask of an answer stands, so its note can still land there with the question gone */
@@ -625,7 +625,7 @@ export type NewPress = Call & {
   id:       string;
   /** nothing he pressed himself, so it is neither counted nor asked about */
   isQuiet?: true;
-  /** the design, or the home of a canvas */
+  /** the design, or the home of a blueprint */
   design:   string;
   /** what he pressed, in words */
   says:     string;

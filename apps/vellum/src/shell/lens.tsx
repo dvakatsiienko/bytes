@@ -6,7 +6,7 @@ import type { CommentView, DesignRoute, DesignView } from '../../wire/index.ts';
 import {
   askIdOf,
   askPath,
-  canvasPath,
+  blueprintPath,
   commentPath,
   waitsForSend,
 } from '../../wire/index.ts';
@@ -210,11 +210,11 @@ const Design = (props: DesignProps) => {
             <a
               // in a narrow window it stands under «comment», which has the same corner
               className = 'slab flex h-11 max-w-full items-center gap-2 rounded-2xl px-4 text-sm font-medium outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring @max-3xl:mt-13'
-              href = { canvasPath(before.canvas, before.part) }
-              title = { `back to ${ before.canvas }` }
+              href = { blueprintPath(before.blueprint, before.part) }
+              title = { `back to ${ before.blueprint }` }
               onClick = { handleLinkClick }>
               <ArrowLeftIcon aria-hidden className = 'size-4 shrink-0' />
-              <span className = 'truncate'>back to { before.canvas }</span>
+              <span className = 'truncate'>back to { before.blueprint }</span>
               { before.comments > 0 ? (
                 <span className = 'shrink-0 font-normal text-muted-foreground'>
                   { before.comments }{ ' ' }

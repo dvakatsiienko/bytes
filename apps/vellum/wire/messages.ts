@@ -197,17 +197,17 @@ export interface DesignView {
 
 /** `GET /api/health`: which server this is, and which code it runs */
 export interface Health {
-  app:      'vellum';
+  app:        'vellum';
   /** the repos whose drawings it writes, and where it keeps their edits */
-  canvases: { data?: string | undefined; repos: readonly string[] };
+  blueprints: { data?: string | undefined; repos: readonly string[] };
   /** the build of the page it hands out now; an open page of another one is old */
-  page?:    string;
+  page?:      string;
   /** a hash of the server's source as it was at the start; another one on disk means a restart is due */
-  code:     string;
+  code:       string;
   /** the folder that holds the designs */
-  designs:  string;
-  pid:      number;
-  started:  string;
+  designs:    string;
+  pid:        number;
+  started:    string;
 }
 
 /** the page's own answer says so when another page led the tab there */

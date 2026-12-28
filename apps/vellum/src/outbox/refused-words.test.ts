@@ -7,7 +7,7 @@ const press = (place: number, body: object, more: object = {}) =>
   ({
     body,
     call:    'edit',
-    design:  'canvas/map',
+    design:  'blueprint/map',
     place:   String(place),
     refused: 'no',
     ...more,
@@ -19,7 +19,7 @@ const reword = (text: string | null, was: string, part = 'b4') => ({
   was,
 });
 const of = (...presses: Press[]) => {
-  const found = refusedWords(presses, 'canvas/map');
+  const found = refusedWords(presses, 'blueprint/map');
 
   return (
     found && {
@@ -47,7 +47,7 @@ it('gives his last words back over what he saw first, once all he wrote there is
   expect(of(one, apart)).toMatchObject({ gone: '1', words: { text: 'B' } });
   // and what he wrote over a refused one takes that one along, once he is done with it
   const goneBy = (was: string) =>
-    refusedBefore([ one, two, apart ], 'canvas/map', { part: 'b4', was })
+    refusedBefore([ one, two, apart ], 'blueprint/map', { part: 'b4', was })
       .map(({ place }) => place)
       .join(' ');
   expect([ 'C', 'B', 'X', 'Y' ].map(goneBy)).toEqual([ '2 1', '1', '', '2' ]);
@@ -60,7 +60,7 @@ it('gives his last words back over what he saw first, once all he wrote there is
   expect(
     of(press(1, reword('x', '', 'b5'), { refused: undefined }), one)?.gone,
   ).toBe('1');
-  expect(of(press(1, reword('B', 'A'), { design: 'canvas/other' }))).toBe(
+  expect(of(press(1, reword('B', 'A'), { design: 'blueprint/other' }))).toBe(
     undefined,
   );
 });

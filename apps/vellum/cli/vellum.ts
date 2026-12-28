@@ -2,7 +2,7 @@ import { existsSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 
 import { InputError } from '../server/store/index.ts';
-import { canvas, CANVAS, canvasUsage } from './canvas.ts';
+import { blueprint, BLUEPRINT, blueprintUsage } from './blueprint.ts';
 import { clear } from './clear.ts';
 import { comments } from './comments.ts';
 import { origin, sayPlace } from './ensure-server.ts';
@@ -59,7 +59,7 @@ const usage = `vellum <verb> <design dir> — the agents' side of vellum
                                    says what you would take, and a tick is a yes to that. a list prints where
                                    it stands: open, ticked, answered or replay. resolve one once you did what he ticked
 
-${ canvasUsage }
+${ blueprintUsage }
 
   the page and every write go through vellum's server at ${ origin }, started when it is down.
   VELLUM_URL names another server, VELLUM_DESIGNS another folder of designs,
@@ -106,9 +106,9 @@ const runVerb = async (name: string) => {
 };
 
 try {
-  if (name === CANVAS) {
+  if (name === BLUEPRINT) {
     await sayPlace();
-    await canvas(process.argv.slice(3));
+    await blueprint(process.argv.slice(3));
   } else await runVerb(name);
 } catch (error) {
   // no exit by hand: a reader at a pipe would get the first 64 kB of a long list and no word of the rest

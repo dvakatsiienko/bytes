@@ -68,6 +68,7 @@ export const format = {
     '**/next-env.d.ts',
     // vellum writes a part a line, so a change of one is a diff of one
     '**/*.canvas.json',
+    '**/*.blueprint.json',
   ],
   sortImports: {
     customGroups:    importGroups,

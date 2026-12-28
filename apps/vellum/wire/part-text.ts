@@ -1,5 +1,5 @@
-import { kindOf, KINDS, partShapes } from './canvas.ts';
-import type { Kind, Part } from './canvas.ts';
+import { kindOf, KINDS, partShapes } from './blueprint.ts';
+import type { Kind, Part } from './blueprint.ts';
 
 /** a part as text: its line in the file, its id, and what is wrong with one, in words */
 
@@ -26,7 +26,7 @@ export const slipOf = ({ issues }: Slip) => {
   return `${ field ? `${ field }: ` : '' }${ issue?.message ?? 'is no part' }`;
 };
 
-export type Canvas = ReadonlyMap<string, Part>;
+export type Blueprint = ReadonlyMap<string, Part>;
 
 interface Slip {
   issues: readonly { message: string; path: readonly PropertyKey[] }[];

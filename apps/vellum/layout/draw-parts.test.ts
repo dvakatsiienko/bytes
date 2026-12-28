@@ -3,7 +3,7 @@ import { join } from 'node:path';
 import { expect, it } from 'vitest';
 
 import { isPlaced } from '../wire/index.ts';
-import type { CanvasPart } from '../wire/index.ts';
+import type { BlueprintPart } from '../wire/index.ts';
 import { drawParts, rectsOf, routesOf, tidyParts } from './index.ts';
 import { placeParts } from './place-parts.ts';
 import type { Group, Pair, Part } from './place-parts.ts';
@@ -18,10 +18,13 @@ const drawn = (text: string) => {
 };
 
 /** the parts of one section, or of none, that stand on each other or nearer than the least gap */
-const crowded = (canvas: ReadonlyMap<string, CanvasPart>, gap: number) => {
-  const rects = [ ...rectsOf(canvas) ];
+const crowded = (
+  blueprint: ReadonlyMap<string, BlueprintPart>,
+  gap: number,
+) => {
+  const rects = [ ...rectsOf(blueprint) ];
   const inside = (id: string) => {
-    const part = canvas.get(id);
+    const part = blueprint.get(id);
 
     return isPlaced(part) ? part.in : undefined;
   };
@@ -45,15 +48,15 @@ it.each(readdirSync(samples))(
   'lays out %s on the grid, twice the same',
   (name) => {
     const text = readFileSync(join(samples, name), 'utf8');
-    const { canvas } = drawn(text);
-    expect([ ...drawn(text).canvas ]).toEqual([ ...canvas ]);
-    const placed = [ ...canvas.values() ].filter(isPlaced);
+    const { blueprint } = drawn(text);
+    expect([ ...drawn(text).blueprint ]).toEqual([ ...blueprint ]);
+    const placed = [ ...blueprint.values() ].filter(isPlaced);
     expect(
       placed
         .flatMap(({ at, size }) => [ ...at, ...size ])
         .filter((one) => one % 4 !== 0),
     ).toEqual([]);
-    expect(crowded(canvas, 60)).toEqual([]);
+    expect(crowded(blueprint, 60)).toEqual([]);
 
     // what is typed beside the parts' own words stays short
     for (const line of text.split('\n'))
@@ -63,13 +66,15 @@ it.each(readdirSync(samples))(
 
 it('goes on in the next row past 1,400, and turns round with one word', () => {
   const boxes = Array.from({ length: 9 }, (_, index) => `box n${ index }`);
-  const across = rectsOf(drawn(boxes.join('\n')).canvas);
+  const across = rectsOf(drawn(boxes.join('\n')).blueprint);
   expect(new Set([ ...across.values() ].map(({ y }) => y)).size).toBe(2);
   expect(
     Math.max(...[ ...across.values() ].map(({ w, x }) => x + w)),
   ).toBeLessThanOrEqual(1400);
 
-  const down = rectsOf(drawn([ 'down', ...boxes.slice(0, 5) ].join('\n')).canvas);
+  const down = rectsOf(
+    drawn([ 'down', ...boxes.slice(0, 5) ].join('\n')).blueprint,
+  );
   expect(new Set([ ...down.values() ].map(({ x }) => x)).size).toBe(1);
 });
 
@@ -106,12 +111,12 @@ it.each([
 it('holds the words of a full card in small letters too', () => {
   const words =
     'same things is long of until read and gets follow is word the then the of types however more line to kept it them it every reaches and in full he agent some same things is long of until read and gets follow is word the then the of types however more line to kept it';
-  expect(drawParts(`card a: ${ words }`)).toHaveProperty('canvas');
-  expect(drawParts(`card a small: ${ words }`)).toHaveProperty('canvas');
+  expect(drawParts(`card a: ${ words }`)).toHaveProperty('blueprint');
+  expect(drawParts(`card a small: ${ words }`)).toHaveProperty('blueprint');
 });
 
 it('takes a colour and letters behind a name, in any order', () => {
-  const { canvas } = drawn(
+  const { blueprint } = drawn(
     [
       'section s down red small: the shop',
       '  pill green: a part that is called green',
@@ -119,23 +124,26 @@ it('takes a colour and letters behind a name, in any order', () => {
       'green -> t blue: go',
     ].join('\n'),
   );
-  expect(canvas.get('s1')).toMatchObject({ colour: 'red', letters: 'small' });
-  expect(canvas.get('b1')).not.toHaveProperty('colour');
-  expect(canvas.get('t1')).toMatchObject({
+  expect(blueprint.get('s1')).toMatchObject({
+    colour:  'red',
+    letters: 'small',
+  });
+  expect(blueprint.get('b1')).not.toHaveProperty('colour');
+  expect(blueprint.get('t1')).toMatchObject({
     colour:  'yellow',
     letters: 'large',
   });
-  expect(canvas.get('a1')).toMatchObject({ colour: 'blue', text: 'go' });
+  expect(blueprint.get('a1')).toMatchObject({ colour: 'blue', text: 'go' });
 });
 
 it('gives the parts of a row one height, and an arrow room for its words', () => {
-  const { canvas } = drawn(
+  const { blueprint } = drawn(
     'box a: the page\nbox b: the server\\nand its log\na -> b: when all of them are ticked',
   );
-  const [ a, b ] = [ ...rectsOf(canvas).values() ];
+  const [ a, b ] = [ ...rectsOf(blueprint).values() ];
   expect(a?.h).toBe(b?.h);
   // straight, and not round the part it goes to
-  expect(routesOf(canvas).get('a1')?.corners).toHaveLength(2);
+  expect(routesOf(blueprint).get('a1')?.corners).toHaveLength(2);
 });
 
 it('gives a design’s screen its page’s own shape, whatever stands beside it, and keeps it once the page is gone', () => {
@@ -150,17 +158,17 @@ it('gives a design’s screen its page’s own shape, whatever stands beside it,
     shapes,
   );
   if ('refused' in made) throw new Error(made.refused);
-  const sizes = (canvas: ReadonlyMap<string, CanvasPart>) =>
-    [ ...canvas.values() ].map((part) => ('size' in part ? part.size : []));
+  const sizes = (blueprint: ReadonlyMap<string, BlueprintPart>) =>
+    [ ...blueprint.values() ].map((part) => ('size' in part ? part.size : []));
   const own = [
     [ 320, 240 ],
     [ 320, 468 ],
     [ 320, 136 ],
     [ 120, 52 ],
   ];
-  expect(sizes(made.canvas)).toEqual(own);
-  const tidied = tidyParts(made.canvas);
-  expect('canvas' in tidied && sizes(tidied.canvas)).toEqual(own);
+  expect(sizes(made.blueprint)).toEqual(own);
+  const tidied = tidyParts(made.blueprint);
+  expect('blueprint' in tidied && sizes(tidied.blueprint)).toEqual(own);
 });
 
 it('goes round what stands where a hand put it', () => {
@@ -190,12 +198,12 @@ it('goes round what stands where a hand put it', () => {
     });
     const all = group(0);
     const places = placeParts(all, [ 64, 64 ]);
-    const canvas = new Map<string, CanvasPart>();
+    const blueprint = new Map<string, BlueprintPart>();
     const put = ({ pinned, rows }: Group, section?: string) => {
       for (const one of [ ...pinned, ...rows.flat() ]) {
         const place = places.get(one.id);
         if (!place) throw new Error(`${ one.id } has no place`);
-        canvas.set(one.id, {
+        blueprint.set(one.id, {
           ...place,
           text: '',
           ...(section ? { in: section } : {}),
@@ -206,15 +214,15 @@ it('goes round what stands where a hand put it', () => {
       for (const { at, id } of pinned) expect(places.get(id)?.at).toEqual(at);
     };
     put(all);
-    expect([ run, crowded(canvas, 0) ]).toEqual([ run, []]);
+    expect([ run, crowded(blueprint, 0) ]).toEqual([ run, []]);
   }
 });
 
 it('makes the words over a drawing as wide as it is, and a tidy leaves them so', () => {
   const sizeOf = (text: string) => {
-    const { canvas } = drawn(text);
-    expect(tidyParts(canvas)).toEqual({ canvas });
-    const title = canvas.get('t1');
+    const { blueprint } = drawn(text);
+    expect(tidyParts(blueprint)).toEqual({ blueprint });
+    const title = blueprint.get('t1');
 
     return isPlaced(title) ? title.size : [];
   };

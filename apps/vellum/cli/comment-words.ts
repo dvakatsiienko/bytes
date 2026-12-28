@@ -238,7 +238,7 @@ const rangesOf = (numbers: readonly number[]) => {
     .join(', ');
 };
 
-/** the rest of an element's words stands in its screen or canvas */
+/** the rest of an element's words stands in its screen or blueprint */
 const MOST_NAME = 300;
 const SCREEN_SUFFIX = /\.dc\.html$/u;
 

@@ -1,6 +1,6 @@
 import type {
   Address,
-  CanvasSpot,
+  BlueprintSpot,
   CommentView,
   CommentWord,
   DesignView,
@@ -184,7 +184,7 @@ export const calledIn = (to: Draft[ 'to' ]) => {
   return 'spot' in to ? plainWords(to.called) : spokenName(to.address);
 };
 
-/** where comments are said, a design or a canvas: a canvas has no asks and no screens, and its name is its home */
+/** where comments are said, a design or a blueprint: a blueprint has no asks and no screens, and its name is its home */
 export type CommentHome = Pick<
   DesignView,
   'asks' | 'screens' | 'brokenComments' | 'comments' | 'name' | 'round'
@@ -200,11 +200,11 @@ export type NewPlace =
       near?:   Near | undefined;
       /** the words of the part as he pressed it */
       said?:   string | undefined;
-      spot:    CanvasSpot;
+      spot:    BlueprintSpot;
     };
 
 export interface Draft {
-  /** the design, or the home of a canvas */
+  /** the design, or the home of a blueprint */
   design:    string;
   /** the id the written line will carry */
   key:       string;

@@ -6,7 +6,7 @@ import {
   kindOf,
   placeOf,
 } from '../wire/index.ts';
-import type { CanvasPart, Placed } from '../wire/index.ts';
+import type { BlueprintPart, Placed } from '../wire/index.ts';
 import { applyEdit } from './edit.ts';
 import { seenWith, stretched } from './levels.ts';
 import type { Axis, Beside, Hold, Seen, Span } from './levels.ts';
@@ -179,7 +179,7 @@ export const landingRound = (
     ...landing,
     hold: seen
       .after(
-        made.canvas,
+        made.blueprint,
         { at, id },
         { round: { along: along.axis, down: down.axis, id, offs } },
       )
@@ -230,7 +230,7 @@ export const holdWithout = (
       { by: DIMA, does: 'delete', id: 'his', part: id },
       {},
     );
-    if (!('refused' in made)) left = made.canvas;
+    if (!('refused' in made)) left = made.blueprint;
   }
 
   return seen
@@ -379,10 +379,10 @@ const isOn = ({ axis, isBefore }: Side, rect: Rect, other: Rect) => {
 
 const isSame = (a: Pair, b: Pair) => a[ 0 ] === b[ 0 ] && a[ 1 ] === b[ 1 ];
 
-type Parts = ReadonlyMap<string, CanvasPart>;
+type Parts = ReadonlyMap<string, BlueprintPart>;
 type Held = NonNullable<ReturnType<Seen[ 'axesOf' ]>>;
 
-/** both from the corner of the section it stands in, or of the canvas */
+/** both from the corner of the section it stands in, or of the blueprint */
 interface Rect {
   at:   Pair;
   size: Pair;

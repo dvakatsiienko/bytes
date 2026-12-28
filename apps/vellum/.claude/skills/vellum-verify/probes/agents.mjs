@@ -7,7 +7,7 @@ import { createServer, request } from 'node:http';
 import { tmpdir } from 'node:os';
 import { basename, dirname, join } from 'node:path';
 
-import { serveCanvas } from './canvas-server.mjs';
+import { serveBlueprint } from './blueprint-server.mjs';
 import { app, drive, fromKit } from './drive.mjs';
 
 const { design, pid, port, session } = fromKit('all');
@@ -23,7 +23,7 @@ const env = {
 };
 process.kill(pid);
 await until(isUp, (is) => !is);
-const server = await serveCanvas(env);
+const server = await serveBlueprint(env);
 
 /** the server's door: it drops the first call of a name, as a server does that dies before it heard it */
 let dropped = '';
@@ -98,7 +98,13 @@ const post = async (path, body) =>
     })
   ).json();
 
-vellum([ 'canvas', 'map', 'draw', 'repo', 'layout/samples/two-sections.parts' ]);
+vellum([
+  'blueprint',
+  'map',
+  'draw',
+  'repo',
+  'layout/samples/two-sections.parts',
+]);
 const designAt = `designs/${ basename(design) }`;
 const sources = {
   'a drawing': {
@@ -110,10 +116,10 @@ const sources = {
         spot: { at: [ 0, 0 ] },
         text,
       };
-      await post('canvases/map/comments', { by: 'dima', writes: [ write ] });
-      await post('canvases/map/send', { key: randomUUID() });
+      await post('blueprints/map/comments', { by: 'dima', writes: [ write ] });
+      await post('blueprints/map/send', { key: randomUUID() });
     },
-    wait: [ 'canvas', 'map', 'wait', '--as', 'clio' ],
+    wait: [ 'blueprint', 'map', 'wait', '--as', 'clio' ],
   },
   'a design': {
     call: '/delivered',
