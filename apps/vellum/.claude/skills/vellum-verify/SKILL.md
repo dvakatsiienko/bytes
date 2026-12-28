@@ -81,8 +81,9 @@ them needs a fresh `start`.
   - red: `src/outbox/outbox.ts` `    landElsewhere();` taken out → both `🐞`, 19 of the 20
 - `$K line 5299` — **the line from the panel to the spot**, 3 checks, about 25 s: read after every paint of a pinch, a drag, two glides and a scroll, at
   three zooms: one piece, ends on the ring, or on an arrow at the edge the spot lies behind. red: draw it in `requestAnimationFrame` on a move
-- `$K full 5941` — **a browser with no room left**, 16 checks in two parts side by side, about 30 s: what the page says then, and words an older build left in its other store: alone, beside other words of that line, thrown away, with no room for them
-  - red: `src/drafts/index.ts` `if (taken.includes(called)) return [];` taken out → `🐞 ticked, they come back in no tab`; `const next = draft ? { ...draft, beside } : beside;` → `const next = draft;` → `🐞 the line is ticked`
+- `$K full 5941` — **a browser with no room left**, 18 checks in two parts side by side, about 30 s: what the page says then, and words an older build left in its other store: alone, beside other words of that line, thrown away, with no room for them
+  - red: `src/drafts/index.ts` `const whole = texts.find((one) => hasAll(one.draft, draft));` → `const whole = texts[ 0 ];` → `🐞 the line is ticked` and `🐞 two tabs with words of their own`;
+    `took: [ idOf(there) ]` → `took: []` → `🐞 ticked, they come back in no tab`
 - `$K locked 5961` — **a board can't act as vellum**, 10 checks, about 40 s: its own script tries to read and to write in the loupe, in the list of jobs and in a tab, tells false
   keys and places, leads its frame away, and four boards stand over a restart. A check looks into a board with `inBoard` (`probes/drive.mjs`), never from the page.
 - `$K two-hands 5991` — **his words between two hands**, 11 checks in four parts side by side, about 50 s: a double press on the last tick, a second tab on
