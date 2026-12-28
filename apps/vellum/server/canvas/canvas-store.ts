@@ -551,9 +551,8 @@ export const createCanvasStore = ({
         );
       }),
     /** no number up to these is given here */
-    keepAbove: (above: Highest) => inTurn(() => versions.keepAbove(above)),
     /** puts a kept drawing into the file; what stood there is kept, so this can be taken back too */
-    giveBack:  (name: string): Promise<GivenBack> =>
+    giveBack: (name: string): Promise<GivenBack> =>
       inTurn(async () => {
         const read = await look();
         if (read.is === 'newer' || read.is === 'link')

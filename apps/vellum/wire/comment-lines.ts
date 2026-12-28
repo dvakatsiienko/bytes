@@ -86,10 +86,8 @@ export const commentLine = z.discriminatedUnion('kind', [
   /** an agent's `wait` on a canvas printed that handover */
   z.object({
     ...by,
-    handover:    z.string(),
-    /** before its drawing was renamed: a `wait` that runs under the new name never knew of it */
-    isOfOldName: z.literal(true).optional(),
-    kind:        z.literal('printed'),
+    handover: z.string(),
+    kind:     z.literal('printed'),
   }),
   /** dima handed over all he had said on `comments`; `done` are the ones other agents resolved since the last handover */
   z.object({

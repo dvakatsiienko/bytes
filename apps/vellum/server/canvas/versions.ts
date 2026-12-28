@@ -61,12 +61,6 @@ export const createVersions = (dir: string) => {
     highest,
     keep,
     last,
-    /** no number up to these is given here */
-    keepAbove: async (above: Highest) => {
-      const all = [ await highest(), above ].flatMap(idsOf);
-      await mkdir(dir, { recursive: true });
-      await writeWhole(numbersPath, idsOf(highestOf(all)).join('\n'));
-    },
     /** newest first; `now` is what the file holds, which needs no giving back */
     list: async (now: string | undefined): Promise<Version[]> => {
       const kept = await Promise.all(

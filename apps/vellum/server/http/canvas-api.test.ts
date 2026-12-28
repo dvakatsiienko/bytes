@@ -788,3 +788,45 @@ it('runs a design board under a key of its own, with the files of its folder alo
   await call(canvasApi('boards', 'boards/sleep'), { key });
   expect((await get('a.dc.html')).status).toBe(404);
 });
+
+it('has what was said and done on a drawing under its new name, once its store and its file were moved', async () => {
+  await make('was', 'frame');
+  const edit = (name: string, id: string, asked: object) =>
+    call(canvasApi(name, 'edit'), { by: 'dima', id, ...asked });
+  const add = (at: number, text: string) => ({
+    does: 'add',
+    kind: 'box',
+    part: { at: [ at, 0 ], size: [ 240, 72 ], text },
+  });
+  await edit('was', 'm1', add(0, 'first'));
+  await edit('was', 'm2', add(400, 'second'));
+  await call(canvasApi('was', 'comments'), {
+    by:     'dima',
+    writes: [{ id: 'm-c', kind: 'open', spot: { part: 'b1' }, text: 'why' }],
+  });
+  await edit('was', 'm3', { does: 'delete', part: 'b2' });
+
+  const storeOf = (name: string) =>
+    join(root, 'data', 'canvases', 'frame', name);
+  renameSync(storeOf('was'), storeOf('is'));
+  renameSync(fileOf('was'), fileOf('is'));
+
+  expect((await call(canvasApi('is'))).said).toMatchObject({
+    comments: [
+      { place: { is: 'here' }, spot: { part: 'b1' }, words: [{ text: 'why' }] },
+    ],
+  });
+  // a number once given is given to nobody else, and his last edit can be taken back
+  expect((await edit('is', 'm4', add(800, 'third'))).said.part).toBe('b3');
+  await edit('is', 'm5', { does: 'undo' });
+  await edit('is', 'm6', { does: 'undo' });
+  expect(readFileSync(fileOf('is'), 'utf8')).toContain('second');
+
+  // the old name is free, and holds nothing of it
+  expect((await call(canvasApi('was'))).status).toBe(404);
+  await make('was', 'frame');
+  expect((await call(canvasApi('was'))).said).toMatchObject({
+    comments: [],
+    parts:    {},
+  });
+});

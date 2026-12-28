@@ -1,5 +1,4 @@
-import { existsSync } from 'node:fs';
-import { mkdir, readFile } from 'node:fs/promises';
+import { mkdir } from 'node:fs/promises';
 import { dirname } from 'node:path';
 
 import {
@@ -45,10 +44,7 @@ import {
   unsentOf,
   writeComments,
 } from '../comments/index.ts';
-import type { CommentPictures } from '../comments/index.ts';
-import { BrokenFileError } from '../errors.ts';
 import { createTurns } from '../turns.ts';
-import { writeWhole } from '../write-whole.ts';
 import type { Once } from './canvas-store.ts';
 import type { Between, Drawn as HisDrawing } from './drawn-by-him.ts';
 import type { Corners } from './touched.ts';
@@ -65,26 +61,10 @@ export const openCanvasComments = (
   /** what dima drew after one edit of his, up to another */
   drawnByHim: (between: Between) => Promise<HisDrawing>,
 ) => {
-  const turns = createTurns();
-  let isLetGo = false;
-  const inTurn = <T>(work: () => Promise<T>): Promise<T> =>
-    turns(() => {
-      // said into a folder that is on its way elsewhere, nobody would find it again
-      if (isLetGo)
-        throw new BrokenFileError(
-          'the drawing is getting another place this moment: send it again',
-        );
-
-      return work();
-    });
-  const kept = openCommentPictures((name) =>
+  const inTurn = createTurns();
+  const pictures = openCommentPictures((name) =>
     commentPictureIn(dirname(path), name),
   );
-  // one on its way as the store goes elsewhere would make the old folder again
-  const pictures: CommentPictures = {
-    ...kept,
-    save: (name, bytes) => inTurn(() => kept.save(name, bytes)),
-  };
   /** what the empty spots of these held to, and is gone */
   const goneFrom = (
     comments: readonly { near?: Near | undefined }[],
@@ -158,11 +138,6 @@ export const openCanvasComments = (
 
       return { all, fresh: handovers };
     },
-    /** what is on its way lands, and from then on nothing is said here any more */
-    letGo: async () => {
-      isLetGo = true;
-      await turns(() => Promise.resolve());
-    },
     pictures,
     printed: (author: string, handover: string) =>
       inTurn(() => markPrinted(path, author, handover)),
@@ -187,26 +162,12 @@ export const openCanvasComments = (
           );
         }
       }),
-    /** all its lines anew, by what they are; false when there is nothing to make of them */
-    tellAnew: (make: (had: string) => string | undefined) =>
-      inTurn(async () => {
-        const text = make(existsSync(path) ? await readFile(path, 'utf8') : '');
-        if (text === undefined) return false;
-        await mkdir(dirname(path), { recursive: true });
-        await writeWhole(path, text);
-
-        return true;
-      }),
-    view: async (
-      now: Drawn,
-      /** one he took back too: he may give it back */
-      withTakenBack = false,
-    ): Promise<CanvasComments> => {
-      const { broken, comments, messages } = await turns(() => readLog(path));
+    view: async (now: Drawn): Promise<CanvasComments> => {
+      const { broken, comments, messages } = await inTurn(() => readLog(path));
       const last = messages.findLast((line) => line.kind === 'sent');
       const { parts } = await drawnByHim({ from: toldEdits(messages) });
       const shown = [ ...comments.values() ].filter(
-        ({ state }) => withTakenBack || state !== 'taken back',
+        ({ state }) => state !== 'taken back',
       );
 
       return {
@@ -402,7 +363,7 @@ const withPlaces = (
  * An empty spot of a section stands still while the section's corner goes away from it. The log has it as from the corner
  * the section had before any resize, so whatever drawing git brings back, it is where it was in that one.
  */
-export const spotFrom = (
+const spotFrom = (
   spot: CanvasSpot,
   corners: Corners,
   way: -1 | 1,

@@ -30,7 +30,6 @@ import type {
   Health,
   KeptDrawing,
   Landed,
-  LostDrawing,
 } from '../wire/index.ts';
 import { canvasComments, waitOnCanvas } from './canvas-comments.ts';
 import { call, callUntil, NotNowError } from './client.ts';
@@ -114,7 +113,6 @@ export const canvasUsage = `  ${ CANVAS }                           the drawings
   ${ CANVAS } <name> wait --as <name>   a block each time dima calls an agent, until stopped; run it under Monitor
   ${ CANVAS } <name> kept               the drawings a checkout or a hand replaced, and what gives one back
   ${ CANVAS } <name> give-back <n>      that one again
-  ${ CANVAS } <name> join <old name>    <name> is that drawing, its file renamed: what was said there is here again
                                    an edit prints one line with the part's id and the edit's own. what reads
                                    badly now stands behind it, like «a1 runs behind b4»: move a part. «unknown» means the
                                    server went away under it: the same command with --edit <id> is safe to run again.
@@ -142,8 +140,6 @@ export const canvas = async (args: string[]) => {
 
   switch (verb) {
     case undefined:
-      await sayLost(name);
-
       return show(name);
     case 'new': {
       const { repo } = await call<{ repo: string }>('/api/canvases', {
@@ -177,8 +173,6 @@ export const canvas = async (args: string[]) => {
     case 'dig':
       return dig(name, rest, writer(), flags.edit);
     case 'comments':
-      if (rest.length === 0) await sayLost(name);
-
       return canvasComments(name, by(), {
         asks:    asksOf({ ask: flags.ask !== undefined, pick: flags.pick }),
         section: flags.in,
@@ -190,17 +184,6 @@ export const canvas = async (args: string[]) => {
       return picture(name, rest);
     case 'kept':
       return kept(name);
-    case 'join': {
-      const { comments, name: was } = await call<LostDrawing>(
-        canvasApi(name, 'join'),
-        { was: rest[ 0 ] ?? '' },
-      );
-      console.log(
-        `${ name } is ${ was } now, with ${ countOfComments(comments) }: ${ linkTo(name) }`,
-      );
-
-      return;
-    }
     case 'give-back': {
       const { parts } = await call<{ parts: number }>(
         canvasApi(name, 'give-back'),
@@ -251,21 +234,6 @@ const list = async () => {
       .join('\n') || 'no canvas yet',
   );
 };
-
-/** git leaves what was said on a drawing behind when its file is renamed */
-const sayLost = async (name: string) => {
-  // what is asked for comes all the same, and says what is wrong
-  const lost = await call<LostDrawing[]>(canvasApi(name, 'lost')).catch(
-    () => [],
-  );
-
-  for (const { comments, isTooLate, name: was, repo } of lost)
-    console.log(
-      `${ was } in ${ repo } has ${ countOfComments(comments) } and no file any more. ${ isTooLate ? `it can't be joined to ${ name }, on which something was said already` : `if ${ name } is that drawing, renamed or moved: ${ CANVAS } ${ name } join ${ lost.filter((one) => one.name === was).length > 1 ? `${ repo }/${ was }` : was }` }`,
-    );
-};
-const countOfComments = (count: number) =>
-  `${ count } ${ count === 1 ? 'comment' : 'comments' }`;
 
 const show = async (name: string) => {
   const {
@@ -865,7 +833,6 @@ const TAKEN: Record<
   draw:        { flags: [], words: 2 },
   free:        { flags: [ 'as', 'edit' ], words: 1 },
   'give-back': { flags: [], words: 1 },
-  join:        { flags: [], words: 1 },
   kept:        { flags: [], words: 0 },
   picture:     { flags: [], words: 2 },
   move:        { flags: [ 'as', 'edit', 'in' ], words: 2 },

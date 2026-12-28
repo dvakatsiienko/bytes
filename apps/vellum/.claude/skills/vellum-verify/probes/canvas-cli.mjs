@@ -345,20 +345,17 @@ try {
     ]),
   ];
   mkdirSync(join(root, 'bytes/vellum'), { recursive: true });
+  mkdirSync(join(root, 'data/canvases/bytes'), { recursive: true });
+  renameSync(
+    join(root, 'data/canvases/frame/before'),
+    join(root, 'data/canvases/bytes/after'),
+  );
   renameSync(drawing, join(root, 'bytes/vellum/after.canvas.json'));
-  const seen = await vellum([ 'canvas', 'after' ]);
-  const [ , call = '' ] =
-    /renamed or moved: .*?canvas (?<call>.+)/u.exec(seen.out) ?? [];
-  const joined = await vellum([ 'canvas', ...call.split(' ') ]);
   const after = await vellum([ 'canvas', 'after', 'comments', '--as', 'clio' ]);
   check(
-    'a drawing renamed by git: the command says which one has its comments and no file, and the call it prints brings them',
-    seen.out.includes('before in frame has 1 comment and no file any more') &&
-      call === 'after join before' &&
-      joined.code === 0 &&
-      after.out.includes('#1 on b1') &&
-      !after.out.includes('no file any more'),
-    { drawn, joined, seen, after },
+    'a drawing renamed by two moves, its store and its file: what was said on it is under the new name',
+    after.code === 0 && after.out.includes('#1 on b1'),
+    { after, drawn },
   );
 
   // with no server up each command starts one: the port lets one in, and the others touch nothing

@@ -10,7 +10,6 @@ import {
   handoversBody,
   holdBody,
   inViewBody,
-  joinBody,
   newCanvasBody,
   printedBody,
   readCommentsBody,
@@ -191,17 +190,6 @@ export const routeCanvas = async (
           }),
         ),
       );
-    case 'GET lost':
-      return send(res, 200, await canvases.lostFor(canvas));
-    case 'POST join': {
-      const joined = await canvases.joinTo(
-        canvas,
-        asked(joinBody, await readBody(req)).was,
-      );
-      if ('why' in joined) throw new InputError(joined.why);
-
-      return send(res, 200, told(joined));
-    }
     case 'POST give-back': {
       const back = await store.giveBack(
         asked(giveBackBody, await readBody(req)).name,

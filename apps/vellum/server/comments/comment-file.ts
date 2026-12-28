@@ -240,9 +240,7 @@ export const handoversOf = (
   const done = new Set(
     messages
       .flatMap((line) =>
-        line.kind === 'printed' && (!known || line.isOfOldName)
-          ? [ line.handover ]
-          : [],
+        line.kind === 'printed' && !known ? [ line.handover ] : [],
       )
       .concat(known ?? []),
   );

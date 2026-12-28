@@ -289,8 +289,6 @@ export const newCanvasBody = z.object({
   name: canvasName,
   repo: z.string(),
 });
-/** the name a renamed drawing had */
-export const joinBody = z.object({ was: z.string() });
 export const giveBackBody = z.object({ name: z.string() });
 
 export type Kind = (typeof KINDS)[ keyof typeof KINDS ];
@@ -450,15 +448,6 @@ export interface CanvasEntry {
   says?: string | undefined;
   /** its name is taken twice, so it opens nowhere */
   why?:  string | undefined;
-}
-
-/** a drawing whose file is gone, with what was said on it */
-export interface LostDrawing {
-  comments:   number;
-  /** something was said under the new name already, so the two can't be joined */
-  isTooLate?: true;
-  name:       string;
-  repo:       string;
 }
 
 /** a drawing that was replaced from outside, and can be given back */
