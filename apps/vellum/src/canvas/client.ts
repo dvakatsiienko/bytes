@@ -169,7 +169,7 @@ const boardsOptions = (name: string) =>
     queryKey: [ ...homeKey(canvasHome(name)), 'boards' ],
   });
 
-/** the design boards of a drawing, by the id of the part */
+/** the boards of designs of a drawing, by the id of the part */
 export const useBoards = (name: string, hasAny: boolean) =>
   useQuery({
     ...boardsOptions(name),

@@ -100,7 +100,7 @@ export const canvasUsage = `  ${ CANVAS }                           the drawings
                                    part grows with them. change alone has --from and --to for an arrow, and takes a look,
                                    a line, a level, a colour, the letters or an about off with none
   ${ CANVAS } <name> move <id> [x,y] [--in s2|none]
-                                   with no x,y it stays where it is on the screen and only its section changes, its
+                                   with no x,y it stays where it is in the window and only its section changes, its
                                    pin goes; with one it is pinned there
   ${ CANVAS } <name> delete <id>        with all that sits in it, and every arrow on them
   ${ CANVAS } <name> undo [edit]        takes back your last edit, whatever it was, or the one of that edit id; again,

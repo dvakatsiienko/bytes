@@ -49,7 +49,7 @@ export const openHandRoom = async ({ draw: drawn = DRAW, parts } = {}) => {
   };
 
   const hand = {};
-  /** the whole picture, as it stands on the screen */
+  /** the whole picture, as it stands in the window */
   const look = () =>
     hand.js(() => {
       const rect = (node) => {

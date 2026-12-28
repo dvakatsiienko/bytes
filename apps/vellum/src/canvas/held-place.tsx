@@ -81,7 +81,7 @@ const Landing = (props: { held: Seen }) => {
     </ViewportPortal>
   );
 };
-/** nearer than this, in screen px, he sees what belongs together */
+/** nearer than this, in window px, he sees what belongs together */
 const FAR_PX = 60;
 /** and under the part in his hand */
 const OVER_PARTS = 3400;

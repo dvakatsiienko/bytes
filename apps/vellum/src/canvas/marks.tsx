@@ -14,7 +14,7 @@ import { spreadPoints } from '@/geometry';
 import { openInPlace } from '@/nav';
 import { plainWords } from '@/words';
 
-/** where each mark stands, in px of the screen from the canvas's own corner: on a part's corner, on an arrow, on an empty spot; a list is one mark for all of those */
+/** where each mark stands, in px of the window from the canvas's own corner: on a part's corner, on an arrow, on an empty spot; a list is one mark for all of those */
 export const marksAt = (props: MarksProps, zoom: number) => {
   const groups = new Map<string, CommentView[]>();
 
@@ -88,7 +88,7 @@ export const marksAt = (props: MarksProps, zoom: number) => {
     return { mark, x, y };
   });
 };
-/** what of the screen a mark covers: it stands on its spot */
+/** what of the window a mark covers: it stands on its spot */
 export const markRect = ({ x, y }: Point): Rect => ({
   h: BUBBLE_PX,
   w: BUBBLE_PX,
@@ -173,9 +173,9 @@ const crowdOf = (
     shown:  kept,
   };
 };
-/** from one mark to the next, in screen px */
+/** from one mark to the next, in window px */
 const STEP = BUBBLE_PX + 2;
-/** where a row of marks begins so that it hides no arrow's words, the nearest such spot; its own where none is near, all in screen px */
+/** where a row of marks begins so that it hides no arrow's words, the nearest such spot; its own where none is near, all in window px */
 const offWords = (
   at: Point,
   count: number,

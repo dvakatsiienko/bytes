@@ -257,7 +257,7 @@ try {
       );
     }
 
-    // beside an open level the screen has room the file has not
+    // beside an open level the window has room the file has not
     await open(`/${ ids.one }`);
     await hand.key('keyDown', 'f');
     now = await settled();

@@ -282,7 +282,7 @@ const STEPS: Record<Way, readonly [number, number]> = {
 /** in steps of the grid */
 const FARTHEST = 1024;
 const MOST_STEPS = 64;
-/** a mouse that moved less than this, in screen px, only shook */
+/** a mouse that moved less than this, in window px, only shook */
 export const SLOP = 4;
 const pointOf = (event: PointerEvent): Point => ({
   x: event.clientX,
@@ -317,7 +317,7 @@ interface Given {
   onPut:    (held: Held) => void;
   open:     ReadonlySet<string>;
   setHand:  (hand: Hand | undefined) => void;
-  /** how large the pages of its design boards are */
+  /** how large the pages of its boards of designs are */
   shapes:   Shapes;
   /** a place in the window, on the canvas */
   toCanvas: (at: Point) => Point | undefined;

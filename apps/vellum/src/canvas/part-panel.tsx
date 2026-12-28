@@ -30,7 +30,7 @@ export const PartPanel = (props: PartPanelProps) => {
   const { ids, isCovered, isGroup, marks, parts, rects, route } = props;
   // a pan moves all of it together
   const on = useMemo(() => {
-    const onScreen = (one: Rect): Rect => ({
+    const inWindow = (one: Rect): Rect => ({
       h: one.h * zoom,
       w: one.w * zoom,
       x: one.x * zoom,
@@ -39,15 +39,15 @@ export const PartPanel = (props: PartPanelProps) => {
     const own = roundAll(rects, ids);
 
     return {
-      grips:  route ? gripsAt(route.corners, zoom).map(onScreen) : [],
-      line:   route ? piecesOf(route.corners).map(onScreen) : [],
+      grips:  route ? gripsAt(route.corners, zoom).map(inWindow) : [],
+      line:   route ? piecesOf(route.corners).map(inWindow) : [],
       marks:  marks ? marksAt(marks, zoom).map(markRect) : [],
       others: [ ...rects ].flatMap(([ one, rect ]) =>
         // round several it may stand between them, if there is no other room
-        !isGroup && one === ids[ 0 ] ? [] : [ onScreen(rect) ],
+        !isGroup && one === ids[ 0 ] ? [] : [ inWindow(rect) ],
       ),
-      own:   own && (isGroup ? onScreen(own) : withHandles(onScreen(own))),
-      words: route?.words && onScreen(route.words),
+      own:   own && (isGroup ? inWindow(own) : withHandles(inWindow(own))),
+      words: route?.words && inWindow(route.words),
     };
   }, [ ids, isGroup, marks, rects, route, zoom ]);
   const moved = (one: Rect): Rect => ({ ...one, x: one.x + x, y: one.y + y });
@@ -391,7 +391,7 @@ const withHandles = ({ h, w, x, y }: Rect): Rect => {
 const HANDLES = 13;
 const TINY = 62;
 
-/** of the panel, and of what stands at the edges of the window, in screen px */
+/** of the panel, and of what stands at the edges of the window, in window px */
 const WIDE = 260;
 /** with one group in each row: five colours are the widest */
 const WIDE_OF_ONE = 204;

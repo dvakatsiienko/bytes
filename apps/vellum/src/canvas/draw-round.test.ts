@@ -103,7 +103,7 @@ describe('a section he draws round parts', () => {
     [ 'one part right of an open level', [ 's3', 's4' ], [ 'b5' ]],
     [ 'a plain section with all it holds', [ 's4' ], [ 's2' ]],
   ] as const)(
-    '%s: they are in it, and nothing on his screen moves',
+    '%s: they are in it, and nothing in his window moves',
     (_, levels, ids) => {
       const { drawn, landing, made, open, shape } = drawRound(levels, ids);
       expect(shape.takes).toEqual(expect.arrayContaining([ ...ids ]));

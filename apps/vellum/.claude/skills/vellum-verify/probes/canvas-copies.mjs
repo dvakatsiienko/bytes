@@ -180,7 +180,7 @@ const beside = async () => {
   made = newIn(first, await filed());
   const [ inner ] = Object.values(made);
   check(
-    'in an open level the copy stands in it, and nothing else moves on the screen',
+    'in an open level the copy stands in it, and nothing else moves in the window',
     Object.keys(made).length === 1 &&
       inner.in === store &&
       same(before.parts, after.parts, [ store ]).length === 0,
@@ -425,7 +425,7 @@ const paste = async () => {
   ({ made, seen } = await pasted(changed));
   [ [ copied, its ] = [] ] = Object.entries(made);
   check(
-    'into an open level, and nothing else moves on the screen',
+    'into an open level, and nothing else moves in the window',
     its?.in === store &&
       isUnder(seen.parts[ copied ], inStore) &&
       same(before.parts, seen.parts, [ store ]).length === 0,

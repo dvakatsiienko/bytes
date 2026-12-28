@@ -228,7 +228,7 @@ try {
   );
   two.ab('close');
 
-  // all of it in sight at 1,440 by 900: a part's words at least 11 px high on screen, an arrow's 10
+  // all of it in sight at 1,440 by 900: a part's words at least 11 px high in the window, an arrow's 10
   ab('set', 'viewport', '1440', '900');
   const small = [];
 

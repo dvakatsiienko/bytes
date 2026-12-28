@@ -1,9 +1,9 @@
 import { isOn } from '../../layout/index.ts';
 import type { Rect } from '../../layout/index.ts';
 
-/** air around a framed board, in screen px */
+/** air around a framed board, in window px */
 const FRAME_PAD = 48;
-/** how far past the viewport a board still counts as near and stays a live frame, in screen px */
+/** how far past the viewport a board still counts as near and stays a live frame, in window px */
 export const NEAR_MARGIN = 480;
 
 /** the box every board fits in, in canvas units; boards are placed relative to its corner */
@@ -88,7 +88,7 @@ export const wheelView = (view: View, wheel: Wheel): View => {
 };
 
 /**
- * A board reached by Tab must be on screen whole. Already whole → null, the
+ * A board reached by Tab must be in the window whole. Already whole → null, the
  * view stays. It fits at this zoom → the smallest pan that brings it in. It
  * cannot fit → it is framed.
  */
@@ -111,7 +111,7 @@ export const revealRect = (
  * The view that shows one element with the board around it, never closer than
  * life size. null when it is in sight and can be read: his own zoom stays. One
  * out of sight at a zoom he can read is brought to him at that zoom. `cover` is
- * what lies over the surface, in screen px: nothing under it is in sight.
+ * what lies over the surface, in window px: nothing under it is in sight.
  */
 export const frameElement = (
   element: Rect,
@@ -142,11 +142,11 @@ export const frameElement = (
 
   return middleOf(element, viewport, scale, board, { x: pad, y: pad }, false);
 };
-/** the desk a framed element's board may leave at an edge, in screen px: more than the minimap is high */
+/** the desk a framed element's board may leave at an edge, in window px: more than the minimap is high */
 const EDGE = 160;
 /** from this zoom on a board's words can be read */
 const READABLE = 0.5;
-/** nearer to the edge than this is not in sight, in screen px */
+/** nearer to the edge than this is not in sight, in window px */
 const SIGHT_PAD = 16;
 
 /** a rect in the middle, as large as the window has room for */

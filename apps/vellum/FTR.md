@@ -201,11 +201,11 @@
 - ✅ only nearby boards are live
   - given 20 boards
   - when dima pans
-  - then only the boards in view, and those less than 480 px of screen from it, are live frames; the rest are placeholders
+  - then only the boards in view, and those less than 480 px of window from it, are live frames; the rest are placeholders
 - ✅ what is open stays in sight
   - given an open ask, or none
   - when dima makes the window smaller, down to 390 px, or larger
-  - then the question and its spot are both on screen, and the line with its tick is whole; on a phone of 390 by 844 four choices stand above it, or three and a half once the list has its line for settled asks
+  - then the question and its spot are both in the window, and the line with its tick is whole; on a phone of 390 by 844 four choices stand above it, or three and a half once the list has its line for settled asks
   - and an answered ask is one line: the question keeps at least half of it, at 390 px too, and a long answer beside it is the one cut, whole in its hint and read aloud whole; with nothing open the lamp sits on the first one that waits for him
   - and every key stands behind `?`, in groups with a title, a row a line and its keys in one column; a check holds it against the keys the page answers; its key, its button, `esc` or a press anywhere else puts it away, on a drawing too
 - ✅ the panel put away
@@ -228,11 +228,11 @@
 - ✅ a board reached by Tab comes into view
   - given a board that sits half under the panel
   - when dima tabs onto it
-  - then the view pans until the whole board is on screen; focus is never hidden (dima, 2026-10-02)
+  - then the view pans until the whole board is in the window; focus is never hidden (dima, 2026-10-02)
 - ✅ a board's own links stay inside it
   - given a live board whose comp has a link (the speak logo points at «/»)
   - when dima clicks it
-  - then the board stays on screen as it was; vellum never opens inside a board
+  - then the board stays in the window as it was; vellum never opens inside a board
 - ✅ a board made interactive
   - when dima clicks a board
   - then it takes hover and play; Esc returns to panning
@@ -258,9 +258,9 @@
   - makes: his choice, kept in this browser
   - given any page of vellum, with a gear in its head
   - when he presses the gear and picks «light» or «dark», by mouse or by keys
-  - then every page and every open tab is so at once, the pictures of the design boards on a drawing too, and a reload shows nothing of the other one first
+  - then every page and every open tab is so at once, the pictures of the boards of designs on a drawing too, and a reload shows nothing of the other one first
   - and «by the Mac», as it is at the start, follows the Mac again; in a browser that lets no page keep anything his choice holds till a reload
-  - decision: a design board that runs keeps its own theme; the switch for settled asks stays by their list (dima, 2026-12-24)
+  - decision: a design's board that runs keeps its own theme; the switch for settled asks stays by their list (dima, 2026-12-24)
 - ✅ nothing outside the jobs folder is served or written
   - given a job with a link that leads out of the jobs folder, whatever the file is called and however many links it takes, a dead one too, or a job whose `asks.json` or comments name such a path
   - then what lies behind it is neither read nor written, by the server or by the command, and where the job is read the link is named; another job's boards are fine
@@ -271,7 +271,7 @@
   - then the page shows it by itself, with no reload; so it does for a job folder that went away and came back
 
 - ✅ a comment on any element
-  - given a board on screen
+  - given a board in the window
   - when dima presses `c` or «comment» and clicks an element
   - then the element is framed as he points, a line opens beside it, and Enter or leaving the line saves the words, which the line says under it; an empty line leaves nothing
   - and `c`, `j` and `k` work on a Ukrainian layout and with Caps Lock too
@@ -293,7 +293,7 @@
   - and one an agent resolved stays until he opened it and left it, or pressed «seen all»; the resolved ones show again on demand
   - and one with a word of his says where that is, in a word or two: not sent; sent, not read yet, or on a drawing not read yet; the designer has it; read by clio; clio is on it; waiting for clio; and not saved yet, while the server has not got it. On one that asks «ticked» or «replay» stands before it, or «not ticked» with words of his alone
   - and a comment begins with its topic, the words that opened it, in the largest letters of the list, three lines of them until it is open; its number stands in its mark, drawn as on the board, and on a canvas it is the same
-  - and what it is on stands last, small, as the link to it: the element as he would name it, «reset button in footer», or «your answer to ask-2» for words he wrote on an ask, its board where the job has several, «moved» or «gone», and where his word is; a name too long loses its middle on screen, and is copied and read aloud whole
+  - and what it is on stands last, small, as the link to it: the element as he would name it, «reset button in footer», or «your answer to ask-2» for words he wrote on an ask, its board where the job has several, «moved» or «gone», and where his word is; a name too long loses its middle in the window, and is copied and read aloud whole
   - decision: the number in the mark and the mark in the first line, so nothing stands empty under it; no line of help under the answer, under the last open one neither; tick and replay side by side under the line, one look, the tick lit only when its tap sends the round (dima, 2026-12-23)
   - decision: the topic first and the element last, since the element's line hid the question (dima, 2026-12-23)
   - and his own comment with no answer yet offers «add to it», «settle» and «take back», «reword» till an agent read it, and «copy link», nothing to answer; its key, `r`, `⇧R` on a drawing, stands in the hint
@@ -353,7 +353,7 @@
 > purpose: a picture of how something works, drawn by an agent with short commands and looked at by dima while it grows
 > pages: `/canvas` every drawing, and the line for a new one · `/canvas/<name>` a drawing · `/canvas/<name>/<part>` with a part picked · `/canvas/<name>/comments` the comments at the side · `/canvas/<name>/comment/<n>` one at its place
 > states of the list of canvases: every drawing by its name and its line, with no line for one whose file is broken, «nothing drawn yet» for an empty one · the line for a new one, open or shut · none yet: the new one alone · «there is no canvas …» over it, for a link to one that is not there · «the local server does not answer», with none
-> states of a drawing: a part of it picked, with its handles and its panel, or an arrow with its two grips · a card about the picked part · a part, an end or a new shape in his hand · words being typed in a part · a tool taken · a level open or closed · a design board as its picture, awake, or gone · the comments at the side or put away, none yet, one open, or being pointed or written · nothing drawn yet · «showing the last good drawing», once its file is gone or broken, or «nothing to show» with none before · «the local server does not answer» beside either of them · «no edit goes in», with the reason, over one of a newer vellum · «there is no b9 here» · changes not saved yet, or refused with the reason · an arrow with an end that is not there: named, not drawn, and nothing to press · a small link of the drawing library, «React Flow», in the corner
+> states of a drawing: a part of it picked, with its handles and its panel, or an arrow with its two grips · a card about the picked part · a part, an end or a new shape in his hand · words being typed in a part · a tool taken · a level open or closed · a design's board as its picture, awake, or gone · the comments at the side or put away, none yet, one open, or being pointed or written · nothing drawn yet · «showing the last good drawing», once its file is gone or broken, or «nothing to show» with none before · «the local server does not answer» beside either of them · «no edit goes in», with the reason, over one of a newer vellum · «there is no b9 here» · changes not saved yet, or refused with the reason · an arrow with an end that is not there: named, not drawn, and nothing to press · a small link of the drawing library, «React Flow», in the corner
 
 - ✅ an agent draws with one short command a change
   - makes: `<repo>/vellum/<name>.canvas.json` in frame or bytes, a part a line, for the agent to commit
@@ -405,10 +405,10 @@
   - then the command tries again for 10 s and lands once the file is mended; after that it says «not now», exit 4, nothing is saved, and the same edit sent later by its id lands once
 - ✅ he makes a part larger or smaller
   - makes: one edit by dima a drag, the part pinned with its new size in the drawing's file
-  - given a box, a circle, a text, a design board or a section picked, with a mouse
+  - given a box, a circle, a text, a design's board or a section picked, with a mouse
   - then it has a handle at each corner and in the middle of each side, 24 px to press at any zoom and in a narrow window; a level has none, for it is as large as its title when closed and as what it holds when open, and a finger gets none, for it moves the drawing
   - when he drags one
-  - then that side goes with the mouse to the px, from the first one, the other sides stay, and nothing else moves; with `⇧` it keeps its shape, a design board always does, its height in steps of 4 px, and the lines of a text follow its width
+  - then that side goes with the mouse to the px, from the first one, the other sides stay, and nothing else moves; with `⇧` it keeps its shape, a design's board always does, its height in steps of 4 px, and the lines of a text follow its width
   - and it stops at its words, a section at its title and at what it holds, a line says so, and no word is cut; pulled in it never gets wider, and it lands as large as it was in his hand
   - and by a section's left or top what stands in it stays where he sees it, what an agent moves or adds there meanwhile and what is said on an empty spot of it too, and one `⌘Z` takes back his size alone
   - and by keys `⌥⇧` with an arrow does it from the lower right corner by 4 px, a key that is held goes on and gets faster, as with `⌥` alone, and is one edit
@@ -496,15 +496,15 @@
   - and Tab leads into the drawing in one stop, to the part that is read first, or with a comment open to nothing, so that one stays, and the next Tab goes past all its parts; `esc` with nothing picked puts the comments beside it away, and in a half typed line the first `esc` only leaves the line, its words saved
   - and after a press by mouse on «+», «-» or «fit» the next `⏎` is for the picked part; «list» pressed by keyboard gives the focus to the button that hides it again
   - and at 1,440 px twelve parts fit with words of 11 px or more; at 390 one press brings a part's words to 12 or more, in light and dark
-  - and a drawing of 2,000 parts pans and zooms at the screen's own speed, with an edit a second too
+  - and a drawing of 2,000 parts pans and zooms at the display's own speed, with an edit a second too
 - ✅ he moves a part
   - makes: one edit by dima a drag, the part pinned at its new place in the drawing's file
   - given a drawing open, with a mouse
-  - when he drags a box, a circle, a text, a design board or a closed level by any spot, or an open section by its title or its edge
-  - then it stays right under the mouse, on no grid, with all that is in it and its own arrows, whatever an agent does meanwhile and however the view moves; where he lets go it stands, picked, and no other part moves, in the file or on the screen, nor beside an open level that gets larger by it
+  - when he drags a box, a circle, a text, a design's board or a closed level by any spot, or an open section by its title or its edge
+  - then it stays right under the mouse, on no grid, with all that is in it and its own arrows, whatever an agent does meanwhile and however the view moves; where he lets go it stands, picked, and no other part moves, in the file or in the window, nor beside an open level that gets larger by it
   - and beside an open level, where the drawing only seems to have room, an outline shows the place it will take, and its size there when that is another, with a line to it from more than 60 px away; let go outside of the window it comes into view, his zoom as it was; of a section larger than the window he keeps the piece he sees
   - and `esc`, a second button, a press the browser takes away, the drawing replaced or its section deleted under his hand put it back and write nothing; a window that loses the focus ends the drag where it stands
-  - and its arrows are drawn in every frame, run straight to it meanwhile and find their way round the rest once he lets go, so a drawing of 2,000 parts, or a part with 200 arrows, moves at the screen's own speed, with an edit of an agent a second too
+  - and its arrows are drawn in every frame, run straight to it meanwhile and find their way round the rest once he lets go, so a drawing of 2,000 parts, or a part with 200 arrows, moves at the display's own speed, with an edit of an agent a second too
   - and a press that shook by less than 4 px picks and moves nothing; a finger moves the drawing and no part
   - and let go of so that it covers other parts whole it stays there, and a line says which one it lies on, by its words or its kind, or how many; one that the page draws over it, a smaller one or a section that comes later, lies on it now, not inside it, and the line says that; what it covers only in part, or lay on before, is not said
   - and by keys `⌥` with an arrow moves the picked part by 4 px; held down it goes on and gets faster by the time he holds it, up to a speed he can stop at, near and far out alike, and the whole hold is one edit; `?` says «hold it»; beside an open level one press goes on to the next place that lasts
@@ -514,16 +514,16 @@
   - when he drags over empty room, on the desk, on an arrow or in the room of a section
   - then a frame follows the mouse, under an arrow cursor, the view stands still, and each part it touches is lit, and picked once he lets go; a section he sees into counts once the frame goes over its edge, `⇧` adds to what was picked, `esc` drops the frame, and one that touches nothing lets go of all
   - and `⇧` with a press adds a part or drops one, and opens no level; `⌘A` picks all parts of the level he is in, the one round what he picked, else the whole; a press alone picks that one, `esc` lets go of all; an arrow is never one of them, it goes with its ends
-  - and a drag from one of them, or `⌥` with an arrow key, moves them all, a section and a part inside it once; each goes into the section its middle comes to, the one he holds into the one under his mouse; one press in the panel beside them, colours alone, colours them all, design boards left out; `⌘D` copies them; `⌫` deletes them and says so, with the undo to press; one `⌘Z` gives all of it back
+  - and a drag from one of them, or `⌥` with an arrow key, moves them all, a section and a part inside it once; each goes into the section its middle comes to, the one he holds into the one under his mouse; one press in the panel beside them, colours alone, colours them all, boards of designs left out; `⌘D` copies them; `⌫` deletes them and says so, with the undo to press; one `⌘Z` gives all of it back
   - and when an agent changed or deleted one of them meanwhile none is changed, a line names that part, they stay picked and he can press again; an undo after an agent's later edit leaves what the agent said
-  - and a reload lets go of them, for the path names one part; beside a design board that runs a drag still moves the view
+  - and a reload lets go of them, for the path names one part; beside a design's board that runs a drag still moves the view
   - decision: a frame picks what it touches, as he is used to; the view moves by the wheel, the hand or a finger (dima, 2026-12-26)
 - ✅ he draws a box, a circle, a section or a text
   - makes: one edit by dima a shape, pinned where he drew it in the drawing's file
   - given a drawing open, an empty one too, with a mouse or by keys
   - when he takes a tool from the bar below, or by the letter under it, `r` box, `o` circle, `s` section, `t` text, and drags on the drawing
   - then the shape begins right where he pressed, at any zoom, its far corner goes with the mouse, however small it is, with `⇧`, pressed or let go of at any moment, both sides are equal, a square or a true circle, and it stands as he let go of it in the section he began in, picked, the view stands still, and the tool stays on for the next one, till `v` or `esc` puts it down; a press alone on the bare desk makes one of the usual size, `⏎` one in the section he is at while it has room, else in the middle of what he sees, on nothing else
-  - and no line opens by itself: a double press on a part writes in it, with a tool on too, which is put down then, and draws nothing; one press alone on a part, in the room of a section or on a design board draws nothing either, and a line says so; a press with the text tool in a section's room begins a text there
+  - and no line opens by itself: a double press on a part writes in it, with a tool on too, which is put down then, and draws nothing; one press alone on a part, in the room of a section or on a design's board draws nothing either, and a line says so; a press with the text tool in a section's room begins a text there
   - and `v` or its button right after it, before it is saved too, only puts the tool down: nothing is picked and no colours open, the next press picks what it lands on, the new shape too; so with an arrow and a text; `esc` puts the tool down and keeps it picked, and a part he pressed himself stays picked with `v` (dima, 2026-12-28)
   - and a text has its line at once, and the tool goes back to `v` select: once he leaves it, by `esc`, `⌘⏎` or a press elsewhere, the text and its words are one edit, and it is picked by a key; with no words it was never there; the `⏎` that opened it writes nothing into it, however long he holds it. pressed on a part that has words, the text tool writes in that one
   - and the words of a new shape or arrow half typed on an older page, where a line opened by itself, are in their line again
@@ -573,7 +573,7 @@
   - makes: one edit by dima a press, taken back by one `⌘Z`
   - given a part is picked: a box, a circle, a text, a section, a level or an arrow
   - then a small panel stands beside it, over nothing of it, no mark and no card, in a narrow window at the lower edge; where there is no such room, near a part that fills the window or in a low window with the card open, there is none until he zooms out or closes the card, and `.` says so
-  - and it holds only what fits the part: five colours, none, blue, green, yellow and red, each named to a screen reader alone; small, normal and large letters for all but an arrow; plain, card and pill for a box, a thin line between those and the letters, each group with its own name for a screen reader; its four kinds for an arrow; a design board has no panel
+  - and it holds only what fits the part: five colours, none, blue, green, yellow and red, each named to a screen reader alone; small, normal and large letters for all but an arrow; plain, card and pill for a box, a thin line between those and the letters, each group with its own name for a screen reader; its four kinds for an arrow; a design's board has no panel
   - when he presses one, or by keys goes in with `.`, walks with the arrow keys, picks with `⏎` and is back with `esc`
   - then it shows at once, beside whatever an agent changed meanwhile, and as not saved until it is
   - and a part too small for its new letters or look grows as far as its words need, and nothing else moves
@@ -590,7 +590,7 @@
   - makes: one edit by dima a line he leaves with other words, the part as large as they need
   - given a drawing open
   - when he double-clicks a box, a circle, a text, an arrow or a section, in its room too, or presses `⏎` on a picked box, circle, text or arrow, `⌥⏎` on a section or a level
-  - then a line with its words opens in its place and look, never smaller than 12 px on the screen: `⏎` is a new line, `esc`, `⌘⏎` and a press elsewhere keep the words, and nothing he did not change is written
+  - then a line with its words opens in its place and look, never smaller than 12 px in the window: `⏎` is a new line, `esc`, `⌘⏎` and a press elsewhere keep the words, and nothing he did not change is written
   - and the part grows with them where it stands, no word is cut, and one `⌘Z` brings the words and the size back; a text he empties goes, and a line says so
   - and the words are kept from the first key: after a reload or in the next window they are in the line again, a new text too; one window at a time writes in a part
   - and when an agent moves the part the line goes along; when it changed the words he sees them and says which stay; when the part is gone his words go into a new one, if he likes; when the section of a new shape is gone the shape lands on the desk where he sees it
@@ -629,7 +629,7 @@
   - when he presses it, with a comment or with none
   - then each agent that waits hears once of each part he drew, moved, reworded, sized, gave another colour or other letters, joined anew or threw away, with its id, its words and how it stands now, and never of one he drew and threw away again, nor of one he put back; what agents did meanwhile is not told as his
   - and with nothing new the button is dim, and the line beside it says when an agent was called last
-- 🐞 a design board stands in the drawing, and one press wakes it
+- 🐞 a design's board stands in the drawing, and one press wakes it
   - given a board part `<job>/<file>`
   - then vellum says which board it is, or why there is none: no such job, no such board, a job with no folder of its own for its boards, a name that is no `<job>/<file>`, a file that is a link out of its folder, a job nobody can read now; and it writes nothing in the job
   - given it is drawn, added with no size, given another board, or tidied

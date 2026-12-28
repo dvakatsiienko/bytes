@@ -331,7 +331,7 @@ const sameAside = (part: Placed, at: Pair, size: Pair): Placed => {
 };
 const aside = new WeakMap<Placed, Placed>();
 
-/** letters this high on his screen can be read */
+/** letters this high in his window can be read */
 export const LEAST_SEEN = 11;
 /** what a window of 1,440 by 900 leaves for a whole drawing, its pads and the bars over it taken off */
 const ROOM = [ 1340, 740 ] as const;

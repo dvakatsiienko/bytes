@@ -277,7 +277,7 @@ interface Last {
 interface Board extends Pick<Last, 'spot' | 'what'> {
   /** it is to be moved */
   isCut: boolean;
-  /** where his mouse was on the screen, as he copied it or pasted it last */
+  /** where his mouse was in the window, as he copied it or pasted it last */
   mouse: Point | undefined;
   sign:  string;
 }
@@ -295,7 +295,7 @@ interface Given {
   /** all that is picked */
   ids:       readonly string[];
   isComing:  (id: string | undefined) => boolean;
-  /** where his mouse is on the screen, if it is over the drawing */
+  /** where his mouse is in the window, if it is over the drawing */
   mouseNow:  () => Point | undefined;
   move:      ReturnType<typeof useSeveral>[ 'move' ];
   name:      string;

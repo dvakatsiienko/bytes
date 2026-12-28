@@ -50,7 +50,7 @@ const widthFor = (width: number, part: Titled) =>
 /** small ones are wider for their size, so words that filled the widest part still do in as many lines */
 const widestFor = (part: Titled) => Math.max(WIDEST, widthFor(WIDEST, part));
 
-/** a design board has its page's own shape under its title, the whole of it */
+/** a design's board has its page's own shape under its title, the whole of it */
 const aroundPage = (
   words: Lines,
   [ wide, high ]: readonly [number, number],
@@ -157,7 +157,7 @@ export const heightFor = (kind: Kind, part: Worded, w: number) => {
   };
 };
 
-/** how high a design board so wide is, with its page's own shape under its title; none where that has no room */
+/** how high a design's board so wide is, with its page's own shape under its title; none where that has no room */
 export const boardHigh = (
   part: Worded,
   w: number,
@@ -277,6 +277,6 @@ interface Worded extends Titled {
   level?: boolean | undefined;
   look?:  string | undefined;
 }
-/** how wide and how high the page of each design board is, by the words that name it; none for one that is not there */
+/** how wide and how high the page of each design's board is, by the words that name it; none for one that is not there */
 export type Shapes = ReadonlyMap<string, readonly [number, number]>;
 export type Sized = { lines: number } | { size: [number, number] };

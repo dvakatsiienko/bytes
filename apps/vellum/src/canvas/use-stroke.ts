@@ -61,7 +61,7 @@ export const useStroke = <Kind extends string = Tool>(
     begin: (
       event: PointerEvent,
       kind: Kind,
-      /** what it begins on; `px` is one of the screen, on the canvas */
+      /** what it begins on; `px` is one of the window, on the canvas */
       on: (
         at: Point,
         px: number,
@@ -127,7 +127,7 @@ export interface Stroke<Kind extends string = Tool> {
   kind:     Kind;
   /** the part an arrow begins on: it may go elsewhere under his pen */
   part?:    string | undefined;
-  /** a px of the screen, on the canvas */
+  /** a px of the window, on the canvas */
   px:       number;
   /** where his mouse is by now; none while it only shook */
   to?:      Point | undefined;

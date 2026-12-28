@@ -1,5 +1,5 @@
 /** the loupe itself: a lens and what it holds */
-export const Lens = (props: { className?: string }) => {
+export const LensMark = (props: { className?: string }) => {
   return (
     <svg
       aria-hidden

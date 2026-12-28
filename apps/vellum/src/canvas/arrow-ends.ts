@@ -148,7 +148,7 @@ export interface EndInHand {
   id:       string;
   /** ⇧ is down */
   isSticky: boolean;
-  /** a px of the screen, on the canvas */
+  /** a px of the window, on the canvas */
   px:       number;
 }
 

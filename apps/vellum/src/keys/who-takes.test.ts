@@ -221,7 +221,10 @@ const STATES: Record<
     picked('part'),
     { ...CHANGES, Enter: 'drawing.goIn()', '⌥Enter': 'drawing.reword()' },
   ],
-  'a design board':                     [ picked('board'), { ...CHANGES, Enter: 'drawing.wake()' }],
+  'a design’s board': [
+    picked('board'),
+    { ...CHANGES, Enter: 'drawing.wake()' },
+  ],
   'a level that covers what is picked': [
     picked('covered'),
     { Enter: 'drawing.openOver()' },

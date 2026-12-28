@@ -198,15 +198,15 @@ it('draws nothing where no place of its own was given', async () => {
   bare.close();
 });
 
-it('keeps what is said on a part, an arrow and two empty spots, gone and back, and gives it to an agent with no send', async () => {
-  await make('said', 'frame');
+/** a section with a box in it, a box, an arrow, and four words of dima's: on a part, the arrow and two empty spots */
+const withWords = async (name: string) => {
+  await make(name, 'frame');
   let made = 0;
   const edit = async (asked: object) => {
     made += 1;
 
-    return (
-      await call(canvasApi('said', 'edit'), { ...asked, id: `s-${ made }` })
-    ).said as { is: string };
+    return (await call(canvasApi(name, 'edit'), { ...asked, id: `s-${ made }` }))
+      .said as { is: string };
   };
   const add = (kind: string, part: object) => edit({ does: 'add', kind, part });
   await add('section', { text: 'home' });
@@ -214,37 +214,40 @@ it('keeps what is said on a part, an arrow and two empty spots, gone and back, a
   await add('box', { text: 'you' });
   await add('arrow', { from: 'b1', to: 'b2' });
   const says = async (by: string, ...writes: object[]) =>
-    (await call(canvasApi('said', 'comments'), { by, writes }))
-      .said as object[];
+    (await call(canvasApi(name, 'comments'), { by, writes })).said as object[];
   const spots = [
     { part: 'b1' },
     { part: 'a1' },
     { at: [ 40, 80 ], in: 's1' },
     { at: [ -300, 5 ] },
   ];
-  expect(
-    await says(
-      'dima',
-      ...spots.map((spot, index) => ({
-        id:   `c-${ index }`,
-        kind: 'open',
-        spot,
-        text: `word ${ index }`,
-      })),
-    ),
-  ).toHaveLength(4);
+  await says(
+    'dima',
+    ...spots.map((spot, index) => ({
+      id:   `c-${ index }`,
+      kind: 'open',
+      spot,
+      text: `word ${ index }`,
+    })),
+  );
   const list = async () =>
     (
-      (await call(canvasApi('said', 'comments/read'), { by: 'clio' })).said as {
+      (await call(canvasApi(name, 'comments/read'), { by: 'clio' })).said as {
         comments: { address: { name: string }; place: { why?: string } }[];
       }
     ).comments.map(({ address, place }) => [ address.name, place.why ]);
   const spokenLast = async () =>
     (
-      (await call(canvasApi('said'))).said as {
+      (await call(canvasApi(name))).said as {
         comments: { address: { spoken: string } }[];
       }
     ).comments.at(-1)?.address.spoken;
+
+  return { add, edit, list, says, spokenLast, spots };
+};
+
+it('keeps what is said on a part, an arrow and two empty spots, gone and back', async () => {
+  const { edit, list, spots } = await withWords('said');
   const before = [
     [ 'box: the log', undefined ],
     [ 'arrow from b1 to b2', undefined ],
@@ -279,10 +282,14 @@ it('keeps what is said on a part, an arrow and two empty spots, gone and back, a
   await reword('a1', '');
   await reword('s1', 'home');
   expect(await saidThen()).toEqual(spots.map(() => undefined));
+});
 
+it('gives an agent what he said on a drawing, with no send too', async () => {
+  const { list, says } = await withWords('told');
+  await list();
   await says('clio', { comment: 1, id: 'r-1', kind: 'resolve', text: 'done' });
   const handovers = async (known?: string[]) =>
-    (await call(canvasApi('said', 'handovers'), { by: 'clio', known }))
+    (await call(canvasApi('told', 'handovers'), { by: 'clio', known }))
       .said as {
       all:   string[];
       fresh: { comments: { number: number }[] }[];
@@ -290,11 +297,11 @@ it('keeps what is said on a part, an arrow and two empty spots, gone and back, a
   expect(await handovers()).toEqual({ all: [], fresh: [] });
 
   for (let press = 0; press < 2; press += 1)
-    await call(canvasApi('said', 'send'), { key: 'one-press' });
+    await call(canvasApi('told', 'send'), { key: 'one-press' });
   const { all, fresh } = await handovers([]);
   expect(all).toEqual([ 'one-press' ]);
   expect(fresh[ 0 ]?.comments.map(({ number }) => number)).toEqual([ 2, 3, 4 ]);
-  await call(canvasApi('said', 'printed'), {
+  await call(canvasApi('told', 'printed'), {
     by:       'clio',
     handover: 'one-press',
   });
@@ -302,17 +309,17 @@ it('keeps what is said on a part, an arrow and two empty spots, gone and back, a
 
   // two sends nobody waited for tell a comment once, with the newer; one that is gone, and known to be, is no news
   await says('dima', { comment: 2, id: 'r-2', kind: 'reply', text: 'and' });
-  await call(canvasApi('said', 'send'), { key: 'second' });
+  await call(canvasApi('told', 'send'), { key: 'second' });
   await says('dima', { comment: 2, id: 'r-3', kind: 'reply', text: 'also' });
   await says('dima', { comment: 3, id: 'r-4', kind: 'reply', text: 'this' });
-  await call(canvasApi('said', 'send'), { key: 'third' });
+  await call(canvasApi('told', 'send'), { key: 'third' });
   expect(
     (await handovers()).fresh.map(({ comments }) =>
       comments.map(({ number }) => number),
     ),
   ).toEqual([[], [ 2, 3 ]]);
   const view = async () =>
-    (await call(canvasApi('said'))).said as { arrival: object; unsent: number };
+    (await call(canvasApi('told'))).said as { arrival: object; unsent: number };
   const unsent = async () => (await view()).unsent;
   await says('dima', { comment: 2, id: 'r-5', kind: 'remove' });
   expect(await unsent()).toBe(1);
@@ -322,7 +329,7 @@ it('keeps what is said on a part, an arrow and two empty spots, gone and back, a
   // what he said arrived once an agent read it, by its list as well as by a `wait`
   await says('dima', { comment: 3, id: 'r-6', kind: 'reply', text: 'so?' });
   expect((await view()).arrival).toEqual({ comments: 1, is: 'new' });
-  await call(canvasApi('said', 'send'), { key: 'fourth' });
+  await call(canvasApi('told', 'send'), { key: 'fourth' });
   expect((await view()).arrival).toMatchObject({ is: 'called' });
   await list();
   expect((await view()).arrival).toMatchObject({ is: 'read' });
@@ -331,7 +338,7 @@ it('keeps what is said on a part, an arrow and two empty spots, gone and back, a
   expect(await view()).toMatchObject({ arrival: { is: 'read' }, unsent: 1 });
 
   // what he drew goes with a call too, to each agent that waits, and a call with nothing new is none
-  await call(canvasApi('said', 'edit'), {
+  await call(canvasApi('told', 'edit'), {
     at:   [ 80, 400 ],
     by:   'dima',
     does: 'move',
@@ -342,28 +349,29 @@ it('keeps what is said on a part, an arrow and two empty spots, gone and back, a
     arrival:     { drawn: 1, is: 'new' },
     unsentDrawn: 1,
   });
-  await call(canvasApi('said', 'send'), { key: 'drawn' });
+  await call(canvasApi('told', 'send'), { key: 'drawn' });
   // a merge stopped in the middle of the file: what he drew is not gone by that
-  const whole = readFileSync(fileOf('said'));
-  writeFileSync(fileOf('said'), `<<<<<<< HEAD\n${ whole }`);
+  const others = (await handovers()).all.filter((one) => one !== 'drawn');
+  const whole = readFileSync(fileOf('told'));
+  writeFileSync(fileOf('told'), `<<<<<<< HEAD\n${ whole }`);
   expect(
     (
-      await call(canvasApi('said', 'handovers'), {
+      await call(canvasApi('told', 'handovers'), {
         by:    'reader',
-        known: (await handovers()).all.filter((one) => one !== 'drawn'),
+        known: others,
       })
     ).said,
   ).toMatchObject({
     fresh: [{ drawn: [ expect.stringMatching(/^moved: b1~/u) ] }],
   });
-  writeFileSync(fileOf('said'), whole);
-  await call(canvasApi('said', 'send'), { key: 'nothing new' });
+  writeFileSync(fileOf('told'), whole);
+  await call(canvasApi('told', 'send'), { key: 'nothing new' });
   const known = (await handovers()).all.filter((one) => one !== 'drawn');
   expect(known).not.toContain('nothing new');
 
   for (const agent of [ 'clio', 'codie' ])
     expect(
-      (await call(canvasApi('said', 'handovers'), { by: agent, known })).said,
+      (await call(canvasApi('told', 'handovers'), { by: agent, known })).said,
     ).toMatchObject({
       fresh: [{ drawn: [ expect.stringMatching(/^moved: b1~/u) ] }],
     });
@@ -371,9 +379,12 @@ it('keeps what is said on a part, an arrow and two empty spots, gone and back, a
     arrival:     { is: 'called' },
     unsentDrawn: 0,
   });
-  await call(canvasApi('said', 'printed'), { by: 'clio', handover: 'drawn' });
+  await call(canvasApi('told', 'printed'), { by: 'clio', handover: 'drawn' });
   expect((await view()).arrival).toMatchObject({ is: 'read' });
+});
 
+it('keeps what he said late on a part that is gone, and tells an agent so', async () => {
+  const { edit, list, says, spokenLast } = await withWords('late');
   // he typed on a part an agent took away meanwhile: that is kept, and a number that never was stops nothing else
   await edit({ does: 'delete', part: 'b2' });
   expect(
@@ -415,13 +426,15 @@ it('keeps what is said on a part, an arrow and two empty spots, gone and back, a
   await edit({ does: 'undo' });
   expect(await spokenLast()).toBe('arrow from the log to you');
   expect((await list()).at(-3)).toEqual([ 'box: you', undefined ]);
+});
 
-  // called with nobody there, solved by another, called again: the one who comes then is shown both, whole
+it('shows whoever comes both his calls, the one another agent solved too', async () => {
+  const { says } = await withWords('twice');
   const asks = (id: string) =>
     says('dima', { id, kind: 'open', spot: { part: 'b1' }, text: id });
   const [ one ] = (await asks('c-5')) as { comment: number }[];
-  await call(canvasApi('said', 'send'), { key: 'fifth' });
-  await call(canvasApi('said', 'comments/read'), { by: 'kit' });
+  await call(canvasApi('twice', 'send'), { key: 'fifth' });
+  await call(canvasApi('twice', 'comments/read'), { by: 'kit' });
   await says('kit', {
     comment: one?.comment,
     id:      'r-8',
@@ -429,24 +442,24 @@ it('keeps what is said on a part, an arrow and two empty spots, gone and back, a
     text:    'done',
   });
   const [ two ] = (await asks('c-6')) as { comment: number }[];
-  await call(canvasApi('said', 'send'), { key: 'sixth' });
+  await call(canvasApi('twice', 'send'), { key: 'sixth' });
+  const { said } = await call(canvasApi('twice', 'handovers'), {
+    by:    'clio',
+    known: [],
+  });
   const shown = (
-    await handovers([ 'one-press', 'second', 'third', 'fourth' ])
+    said as { fresh: { comments: { number: number }[] }[] }
   ).fresh.flatMap(({ comments }) => comments.map(({ number }) => number));
   expect(shown).toContain(one?.comment);
   expect(shown).toContain(two?.comment);
-  await says('clio', {
-    comment: two?.comment,
-    id:      'r-9',
-    kind:    'resolve',
-    text:    'done',
-  });
+});
 
-  // another drawing under the old name: nothing said on the first one sits on it, nor the other way round once git brings that one back
-  const first = readFileSync(fileOf('said'), 'utf8');
+it('keeps what was said on a drawing off another one of its name, and has it again once git brings the first one back', async () => {
+  const { add, list, says } = await withWords('anew');
+  const first = readFileSync(fileOf('anew'), 'utf8');
   const whys = async () => (await list()).map(([ , why ]) => why);
-  unlinkSync(fileOf('said'));
-  await make('said', 'frame');
+  unlinkSync(fileOf('anew'));
+  await make('anew', 'frame');
   expect(await whys()).toContain('its drawing is gone');
   expect(await whys()).not.toContain(undefined);
   await add('box', { text: 'new' });
@@ -460,16 +473,15 @@ it('keeps what is said on a part, an arrow and two empty spots, gone and back, a
   const late = { kind: 'open', spot: { at: [ 7, 7 ] }, text: 'on the first' };
   await says('dima', { ...late, drawing: 0, id: 'c-late' });
   expect((await whys()).at(-1)).toBe('its drawing is gone');
-  const madeUp = await call(canvasApi('said', 'comments'), {
+  const madeUp = await call(canvasApi('anew', 'comments'), {
     by:     'dima',
     writes: [{ ...late, drawing: 2, id: 'c-made-up' }],
   });
   expect(madeUp.said).toEqual([
     { id: 'c-made-up', why: 'there never was such a drawing' },
   ]);
-  writeFileSync(fileOf('said'), first);
+  writeFileSync(fileOf('anew'), first);
   expect(await whys()).toEqual([
-    undefined,
     undefined,
     undefined,
     undefined,
@@ -720,7 +732,7 @@ it('keeps a spot in place when its section went wider, git brought the older dra
   expect(await place()).toEqual([[ true, 960, 720 ]]);
 });
 
-it('runs a design board under a key of its own, with the files of its folder alone', async () => {
+it('runs a design’s board under a key of its own, with the files of its folder alone', async () => {
   const asks = { asks: [], round: 1 };
   const list = { boards: { 'a.dc.html': { h: 9, w: 9, x: 0, y: 0 } } };
   const put = (path: string, said: unknown) =>

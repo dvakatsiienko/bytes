@@ -349,7 +349,7 @@ const row = async () => {
   }
   await settled();
   check(
-    'nor in the room of a section, nor on a design board',
+    'nor in the room of a section, nor on a design’s board',
     newIn(was, await filed()).length === 1 &&
       saidOf.every((said) => said.includes('drag to draw')) &&
       !saidOf[ 1 ].includes('write'),

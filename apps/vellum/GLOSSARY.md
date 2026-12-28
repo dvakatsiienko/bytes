@@ -188,11 +188,11 @@ A drawing an agent makes for dima, or he himself, one file in a repo: parts and 
 _Avoid_: board (that is a designer's artboard), diagram, map
 
 **Part**:
-Anything on a canvas: a box, a circle, a text, a section, a design board or an arrow. Its id, `b4`, says its kind and is its own for good.
+Anything on a canvas: a box, a circle, a text, a section, a design's board or an arrow. Its id, `b4`, says its kind and is its own for good.
 _Avoid_: node, element (that is on a board), shape
 
 **Awake**:
-A design board on a canvas that runs, the one dima woke: it has the pointer and the keys until he lets it go. Locked in, it reaches its own folder and nothing of vellum.
+A design's board on a canvas that runs, the one dima woke: it has the pointer and the keys until he lets it go. Locked in, it reaches its own folder and nothing of vellum.
 _Avoid_: live (that is a board in the loupe), active, open
 
 **Parts file**:

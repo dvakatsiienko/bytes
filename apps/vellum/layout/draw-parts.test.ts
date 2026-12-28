@@ -138,7 +138,7 @@ it('gives the parts of a row one height, and an arrow room for its words', () =>
   expect(routesOf(canvas).get('a1')?.corners).toHaveLength(2);
 });
 
-it('gives a design board its page’s own shape, whatever stands beside it, and keeps it once the page is gone', () => {
+it('gives a design’s board its page’s own shape, whatever stands beside it, and keeps it once the page is gone', () => {
   const shapes = new Map([
     [ 'app/wide', [ 1440, 900 ]],
     [ 'app/high', [ 900, 1200 ]],

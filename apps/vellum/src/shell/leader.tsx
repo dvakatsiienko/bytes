@@ -162,7 +162,7 @@ const rectsOf = (selector: string) =>
 
 /** the lamp's edge, its glow included */
 const LAMP_PX = 8;
-/** the ring's line and the gap it keeps, on screen */
+/** the ring's line and the gap it keeps, in the window */
 const RING_PX = 5;
 /** how far beside the panel the line runs down */
 const GAP_PX = 6;

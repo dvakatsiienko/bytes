@@ -117,14 +117,14 @@ describe('readJob', () => {
     ]).toEqual([[ true, false, true ], [ 'ask-1' ], []]);
     // named, and its file is not there
     const canvas = join(job, 'boards/canvas.json');
-    const { boards } = JSON.parse(readFileSync(canvas, 'utf8'));
-    const [ box ] = Object.values(boards);
+    const { boards: screens } = JSON.parse(readFileSync(canvas, 'utf8'));
+    const [ box ] = Object.values(screens);
     writeFileSync(
       canvas,
-      JSON.stringify({ boards: { ...boards, 'gone.dc.html': box } }),
+      JSON.stringify({ boards: { ...screens, 'gone.dc.html': box } }),
     );
     expect((await readJob(job)).boards.map(({ file }) => file)).toEqual(
-      Object.keys(boards),
+      Object.keys(screens),
     );
   });
 });

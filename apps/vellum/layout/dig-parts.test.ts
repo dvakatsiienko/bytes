@@ -85,7 +85,7 @@ it.each([
   [ 'narrow, with no page', undefined, [ 160, 140 ], 10 ],
   [ 'narrow, its title of six lines', [ 1200, 900 ], [ 160, 140 ], 7 ],
 ] as const)(
-  'keeps the width he gave a design board under a longer title, %s',
+  'keeps the width he gave a design’s board under a longer title, %s',
   (_what, shape, [ w, h ], times) => {
     const shapes = shape && new Map([[ 'j/a.dc.html', shape ]]);
     const canvas = new Map<string, CanvasPart>([

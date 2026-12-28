@@ -281,9 +281,9 @@ every ceramic part and the desk carry the same fine grain, a 180px tile drawn at
 ### Named Rules
 **The Matte Rule.** a fine grain, low keys, wells that are pressed in. no shine, and no gradient on the lit key. depth comes from tone and one soft shadow.
 
-**The Half Grain Rule.** on a 1x screen the grain is half as strong, since each grain is a whole pixel there.
+**The Half Grain Rule.** on a 1x display the grain is half as strong, since each grain is a whole pixel there.
 
-**The Zoom-Proof Line Rule.** any line vellum draws on the boards divides its width by the current zoom (`--zoom`), so it is as wide on screen at every zoom.
+**The Zoom-Proof Line Rule.** any line vellum draws on the boards divides its width by the current zoom (`--zoom`), so it is as wide in the window at every zoom.
 
 ## Shapes
 
@@ -300,7 +300,7 @@ motion is short and one-shot: a press 120ms, what opens rises 4px in 160ms, the 
 ### Named Rules
 **The Short Motion Rule.** motion takes at most 200ms. under reduced motion there is none but the tick's hold fill, because that fill shows time.
 
-**The Always Tied Rule.** the line from the panel always ends on its ring, in every frame of a drag, a glide or a zoom. it goes round a board that lies between, through the free gap; with no gap on screen it goes over it. over any board, its own too, it is thin and quiet, and takes the shortest side. a ring out of sight has a small arrow at the edge it lies behind.
+**The Always Tied Rule.** the line from the panel always ends on its ring, in every frame of a drag, a glide or a zoom. it goes round a board that lies between, through the free gap; with no gap in the window it goes over it. over any board, its own too, it is thin and quiet, and takes the shortest side. a ring out of sight has a small arrow at the edge it lies behind.
 
 ### The Lamp (signature)
 - an 8px purple dot with a 3px glow at 20%; for a comment, its number's mark instead. one in the panel at a time: on what is open, or on what is next. on the jobs page, one on each job that waits.
@@ -347,12 +347,12 @@ motion is short and one-shot: a press 120ms, what opens rises 4px in 160ms, the 
 - **Zoom keys:** out, the zoom in percent, in, the whole drawing. a drawing with levels has one more, «close all that is open», disabled while nothing is open.
 - **Keys list:** a tile under the head. in a window up to 720px high its rows stand 4px apart in place of 10px, and what still does not fit scrolls.
 - **Part:** a tile with its words in the middle. a box has 14px corners; a card starts at the top left with a semibold first line and muted ink under it; a pill and a circle are round. a text lies on the desk with no tile.
-- **Design board:** a tile with 8px corners, its title on top and the picture of its whole page under it, edge to edge, in the page's own shape and colours. with no picture yet it shows its name, and «design board» under it in muted ink unless the name says board; one that is gone keeps its picture and says «gone since 23 Dec» there. picked, it has a small slab under it with «wake it» and «open in the loupe». awake, the page itself fills the window in place of its picture, with a 2px line in primary round it, and the slab says that nothing is kept, and «let it go».
+- **A design's board:** a tile with 8px corners, its title on top and the picture of its whole page under it, edge to edge, in the page's own shape and colours. with no picture yet it shows its name, and «board of a design» under it in muted ink unless the name says board; one that is gone keeps its picture and says «gone since 23 Dec» there. picked, it has a small slab under it with «wake it» and «open in the loupe». awake, the page itself fills the window in place of its picture, with a 2px line in primary round it, and the slab says that nothing is kept, and «let it go».
 - **Section:** a tray with 22px corners, its name semibold at the top left. a section in a section lies over it in the same tone, told apart by its edge.
 - **Level:** a section that opens and closes in its place. closed, it is a tile with 14px corners: its name semibold, under it in 12px muted ink how much it holds, «9 parts, 1 comment» or «empty», and a chevron to the right at its end. open, it is the tray of a section, with a chevron down at the top right that closes it, 44px to press; what stands beside it moves aside. one that holds the comment he reads or writes does not close, and a small slab at the bottom says why for 5 seconds.
-- **Top view:** in a drawing with levels, the words of the parts that stand in no section grow as he zooms out, so they stay at least 11px on screen, as far as their part holds them whole.
-- **Arrow:** a 1.5px line in desk ink with 10px corners and a small notched head, as wide on screen at every zoom; dashed, plain or with two heads. it goes round every part it does not join. its words stand beside its longest free piece, 10px clear of other arrows, never on a line. an arrow into a closed level ends on its tile, and those that then run alike are drawn as one that says how many, «3 arrows».
-- **Selected:** a 2px line in primary, 4px off, the same on screen at every zoom; the arrows of a selected part turn to ink. never purple: a drawing waits for nobody, so it has no lamp.
+- **Top view:** in a drawing with levels, the words of the parts that stand in no section grow as he zooms out, so they stay at least 11px in the window, as far as their part holds them whole.
+- **Arrow:** a 1.5px line in desk ink with 10px corners and a small notched head, as wide in the window at every zoom; dashed, plain or with two heads. it goes round every part it does not join. its words stand beside its longest free piece, 10px clear of other arrows, never on a line. an arrow into a closed level ends on its tile, and those that then run alike are drawn as one that says how many, «3 arrows».
+- **Selected:** a 2px line in primary, 4px off, the same in the window at every zoom; the arrows of a selected part turn to ink. never purple: a drawing waits for nobody, so it has no lamp.
 - **About:** what the picked part is about, when an agent gave it words: its name at 16px semibold, the words under it at 14px on 24px, and a cross that lets go of the part. it is a slab over the drawing at the right, 320px wide, 12px off the edge and under the comment key, so nothing moves as he walks from part to part, and a part is framed beside it. under 768px it stands at the bottom over the keys, as wide as the window less 12px at each side and at most 32% of its height. with the list open it is no slab of its own: it stands over the list in the same slab, at most 45% of it, with a hairline under it. it is away while he points at a spot and writes a comment there.
 - **Comment:** the same bubble as on a board, at the corner of a part, beside an arrow or on the empty spot, the same size at every zoom. where it would hide the words of an arrow it takes the nearest spot that hides none; with none near it stays. one in a closed level has no bubble, its tile counts it. the list is the same slab on the right, away until a comment is opened.
 - a part never gets smaller than 24px, so it can be seen and pressed.

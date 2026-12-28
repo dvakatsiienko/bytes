@@ -155,7 +155,7 @@ it('keeps an arrow whose end is missing through every other edit', () => {
   expect(tidy.get('a1')).toEqual({ from: 'b1', to: 'b9' });
 });
 
-it('keeps a part where it is on the screen when it goes into another section', () => {
+it('keeps a part where it is in the window when it goes into another section', () => {
   const canvas = nested();
   const out = edit(canvas, { does: 'move', in: null, part: 'b1' }).canvas;
   expect(placeOf(out, 'b1')).toEqual(placeOf(canvas, 'b1'));

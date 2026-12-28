@@ -1,5 +1,5 @@
 /**
- * A design board that is woken on a canvas: `node canvas-awake.mjs <port>`. By a
+ * A design's board that is woken on a canvas: `node canvas-awake.mjs <port>`. By a
  * press and by Enter; words typed in it while the canvas is panned and zoomed
  * round it, an agent edits, deletes the part and a new picture comes; a board
  * that tries to move the canvas; Esc, a press beside it, another board. All in

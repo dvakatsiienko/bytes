@@ -1,4 +1,4 @@
-// locked.mjs tells|takes|leaves|rings <port> <job> <pid> <session> — a design board is a page with somebody's script in it, so this plays that script:
+// locked.mjs tells|takes|leaves|rings <port> <job> <pid> <session> — a design's board is a page with somebody's script in it, so this plays that script:
 // tells: it tells the page false places and keys; takes: it takes the focus out of his line, and puts a button under his hand; leaves: it leads its frame away, lives over a restart, and tries to read and to write in the
 // list of jobs and in a tab. rings: and with all of that shut, ring and bubble still sit on every ask and comment.
 import { execFileSync } from 'node:child_process';
@@ -832,7 +832,7 @@ if (part === 'rings') {
       port,
       String(scale),
     ]);
-  /** how far the ring lies off its element, and the bubble off the element's corner, in screen px */
+  /** how far the ring lies off its element, and the bubble off the element's corner, in window px */
   const offOf = ({ board, find, number }) => {
     const frame = `[data-board="${ board }"] iframe`;
     const inside = inBoard(

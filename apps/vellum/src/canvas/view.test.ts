@@ -438,7 +438,7 @@ it.each(PARTS)(
         expect(page.tell({ is: 'drawn' }).moves, says).toEqual([]);
       }
     }
-    // the others went elsewhere on his screen, so there was something to hold
+    // the others went elsewhere in his window, so there was something to hold
     expect(held).toBeGreaterThan(0);
   },
 );

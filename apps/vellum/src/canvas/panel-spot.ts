@@ -2,7 +2,7 @@ import type { Point } from '@/canvas/place.ts';
 import type { Rect, Size } from '@/geometry';
 
 /**
- * Where the panel of the picked part stands: beside it, as near as there is room, all in screen px. It covers nothing of that part and no
+ * Where the panel of the picked part stands: beside it, as near as there is room, all in window px. It covers nothing of that part and no
  * mark as long as any spot in the window allows it, and other parts only where the room beside them is too small.
  */
 export const panelSpot = (

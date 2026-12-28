@@ -295,7 +295,7 @@ case "${1:-}" in
     seen=$(js onscreen)
     agent-browser set viewport 1440 900 >/dev/null
     [ "${seen}" = 'whole admin-900' ] \
-      && pass "a board reached by Tab comes into view: admin · 900 whole on screen after ${tabs} Tabs at 1280" \
+      && pass "a board reached by Tab comes into view: admin · 900 whole in the window after ${tabs} Tabs at 1280" \
       || fail 'a board reached by Tab comes into view' "after ${tabs} Tabs: ${seen}"
 
     # 🧭 the designer wakes once per round — nothing on one answer, one block when the last open ask is answered

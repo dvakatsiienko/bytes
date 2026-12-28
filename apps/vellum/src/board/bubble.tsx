@@ -6,7 +6,7 @@ import { commentPath } from '../../wire/index.ts';
 import { dropFocus, openInPlace } from '@/nav';
 import { plainWords } from '@/words';
 
-/** one comment as a mark beside what it is about, the same size on screen at every zoom; what holds it says the zoom, as `--zoom` */
+/** one comment as a mark beside what it is about, the same size in the window at every zoom; what holds it says the zoom, as `--zoom` */
 export const Bubble = (props: BubbleProps) => {
   const { comment, isOpen } = props;
   const [ first ] = comment.words;

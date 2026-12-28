@@ -1,5 +1,5 @@
 /**
- * A design board that is gone from its job, and the way from a drawing to the
+ * A design's board that is gone from its job, and the way from a drawing to the
  * loupe: `node canvas-gone.mjs <port>`. A file taken away, a job taken away and a
  * server that never had the job, each over a restart; then all is back. A comment
  * on a board, and «open in the loupe». All in its own temp folder. Exit 1 on a miss.

@@ -805,7 +805,7 @@ interface Place {
   /** a link stands where the file or its folder should: nothing goes through one */
   isLink?:  (() => boolean) | undefined;
   onStep?:  ((step: Step) => Promise<void> | void) | undefined;
-  /** how large the page of a design board is; the store knows no job */
+  /** how large the page of a design's board is; the store knows no job */
   shapeOf?: ShapeOf;
 }
 

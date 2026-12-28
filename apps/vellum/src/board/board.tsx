@@ -145,7 +145,7 @@ export const Board = (props: BoardProps) => {
       }}>
       <KeepScale
         className = 'pointer-events-none absolute bottom-full left-0 pb-1.5'
-        // the title keeps its screen size but never runs wider than its board, so zoomed out they never overlap
+        // the title keeps its size in the window but never runs wider than its board, so zoomed out they never overlap
         style = {{
           transformOrigin: 'bottom left',
           width:           `calc(${ props.board.w }px * var(--zoom, 1) - ${ TITLE_GAP_PX }px)`,
@@ -251,7 +251,7 @@ export const Board = (props: BoardProps) => {
             }
             void pressAt(event);
           } }
-          // Tab onto a board half under the panel brings it on screen; a pointer press is not a reveal
+          // Tab onto a board half under the panel brings it into the window; a pointer press is not a reveal
           onFocus = { (event) => {
             if (event.currentTarget.matches(':focus-visible'))
               props.onReveal(props.board.name);
@@ -314,7 +314,7 @@ const Ring = (props: { box: ElementBox; isStill: boolean; name: string }) => {
       initial = {{ opacity: 0 }}
       transition = {{ duration: props.isStill ? 0 : 0.16 }}
       style = {{
-        // the ring ends 5 screen px off the pin, so its corner is the pin's corner plus that gap
+        // the ring ends 5 window px off the pin, so its corner is the pin's corner plus that gap
         borderRadius: `calc(${ box.radius }px + 5px / var(--zoom, 1))`,
         height:       box.h,
         left:         box.x,
@@ -328,17 +328,17 @@ const Ring = (props: { box: ElementBox; isStill: boolean; name: string }) => {
 /** the presses on all boards: the last one is the one he means */
 let pressCount = 0;
 
-/** between one name and the next, in screen px */
+/** between one name and the next, in window px */
 const TITLE_GAP_PX = 8;
 /** a letter of a name, about */
 const LETTER_PX = 7.5;
 /** room for a short word */
 const WORD_PX = 40;
 
-/** a board narrower than this on screen has room for a dot, not for the word */
+/** a board narrower than this in the window has room for a dot, not for the word */
 const CHIP_PX = 200;
 
-/** how far from the press the line may open, in screen px */
+/** how far from the press the line may open, in window px */
 const LINE_NEAR_PX = 48;
 
 interface BoardProps {
@@ -386,7 +386,7 @@ export interface Spot {
   /** the board's file */
   board:   string;
   box:     ElementBox;
-  /** which way the line opens, so it stays on the screen */
+  /** which way the line opens, so it stays in the window */
   isLeft:  boolean;
   isUp:    boolean;
 }

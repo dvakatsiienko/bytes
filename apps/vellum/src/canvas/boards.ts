@@ -41,7 +41,7 @@ export const idsInView = (
     })
     .map(([ id ]) => id);
 
-/** tells the server, while he looks, which design boards are in his window */
+/** tells the server, while he looks, which boards of designs are in his window */
 export const useInView = (
   name: string,
   boards: ReadonlyMap<string, Rect>,
@@ -71,7 +71,7 @@ export const useInView = (
 /** the server forgets it after fifteen seconds */
 const TELL_MS = 3000;
 
-/** how large the page of each design board is, by its name */
+/** how large the page of each design's board is, by its name */
 export const shapesOf = (
   boards: Readonly<Record<string, BoardOnCanvas>> | undefined,
   file: Parts,

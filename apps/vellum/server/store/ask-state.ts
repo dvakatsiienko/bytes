@@ -95,9 +95,12 @@ export const isRoundAnswered = (
  * no file for a moment, and `readBoard` waits that out.
  */
 export const movedOnDisk = async (jobDir: string, asks: Asks, log: JobLog) => {
-  const { boards } = await readCanvas(jobDir, boardsDirOf(jobDir, asks));
+  const { boards: screens } = await readCanvas(
+    jobDir,
+    boardsDirOf(jobDir, asks),
+  );
   const files = [ ...new Set(asks.asks.map((ask) => ask.board)) ].filter((file) =>
-    Object.hasOwn(boards, file),
+    Object.hasOwn(screens, file),
   );
   const entries = await Promise.all(
     files.map(async (file) => {

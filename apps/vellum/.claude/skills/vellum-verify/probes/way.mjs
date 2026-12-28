@@ -383,7 +383,7 @@ const throughComments = async () => {
     return [ words, document.querySelector('[data-title] [title]').title ];
   });
   check(
-    'a name cut on screen is copied whole, once',
+    'a name cut in the window is copied whole, once',
     copied[ 0 ] === copied[ 1 ] && copied[ 1 ].length > 16,
     copied,
   );

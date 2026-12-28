@@ -108,7 +108,7 @@ const sayWhole = (words: HTMLElement, text: string) => {
 };
 const TO_SELECT = 'select-text';
 
-/** the line around what is selected: as wide on screen at every zoom */
+/** the line around what is selected: as wide in the window at every zoom */
 const Selected = () => {
   const zoom = useViewportStore(({ transform }) => transform[ 2 ]);
 
@@ -297,7 +297,7 @@ const Section = memo((props: NodeProps<PartNode>) => {
     </Shape>
   );
 });
-/** the rim of a section, where he takes hold of it: as wide on screen at every zoom, and never over its title */
+/** the rim of a section, where he takes hold of it: as wide in the window at every zoom, and never over its title */
 const Edge = () => {
   const wide = useViewportStore(({ transform }) =>
     Math.min(12, Math.ceil(EDGE_PX / transform[ 2 ])),
@@ -319,7 +319,7 @@ const Edge = () => {
   ));
 };
 const EDGE_PX = 8;
-/** a design board: its title, and under it the picture of its whole page; its name alone until there is one, or where it is too low for both */
+/** a design's board: its title, and under it the picture of its whole page; its name alone until there is one, or where it is too low for both */
 const Board = memo((props: NodeProps<PartNode>) => {
   const { gone, image, isSelected, isTop, part } = props.data;
   const board = 'board' in part ? part.board : '';
@@ -367,7 +367,7 @@ const Board = memo((props: NodeProps<PartNode>) => {
       ) : null }
       { isBare ? null : (
         <span className = 'text-xs/5 text-muted-foreground'>
-          { gone ? `gone since ${ gone }` : 'design board' }
+          { gone ? `gone since ${ gone }` : 'board of a design' }
         </span>
       ) }
     </Shape>
@@ -493,9 +493,9 @@ export const nodeTypes = {
 export const edgeTypes = { arrow: Line };
 
 export type PartNode = Node<{
-  /** the day a design board was first missed */
+  /** the day a design's board was first missed */
   gone?:      string | undefined;
-  /** the picture of a design board, once there is one */
+  /** the picture of a design's board, once there is one */
   image?:     string | undefined;
   /** others stand on it: its words make room for them */
   isGround:   boolean;

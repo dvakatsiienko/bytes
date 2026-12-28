@@ -564,7 +564,7 @@ export const Drawing = (props: DrawingProps) => {
     !isComing(selected) &&
     !isBusy;
   const hasGrips = isAtHand && !isPanning && isArrow(chosen);
-  /** a design board has nothing to set */
+  /** a design's board has nothing to set */
   const worn = (several.ids.length > 0 ? several.ids : [ selected ?? '' ]).filter(
     (id) => file.has(id) && kindOf(id) !== 'board',
   );
@@ -716,7 +716,7 @@ export const Drawing = (props: DrawingProps) => {
   const stretch = (way: Way) => {
     if (canSize && selected !== undefined) hand.stretch(selected, way);
   };
-  /** where his mouse is on the screen; none beside the drawing or on what lies over it */
+  /** where his mouse is in the window; none beside the drawing or on what lies over it */
   const mouseRef = useRef<Point>(undefined);
   const copies = useCopies({
     copied:    props.copied,

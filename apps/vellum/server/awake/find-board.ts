@@ -11,7 +11,7 @@ import {
 } from '../store/index.ts';
 
 /**
- * The design board a part of a canvas means, `<job>/<file>`, or why there is
+ * Which board of a design a part of a canvas means, `<job>/<file>`, or why there is
  * none. The words come with a branch, so they name a job and a board of its
  * list and are never a path. Looking writes nothing: not in the job either.
  */
@@ -29,8 +29,8 @@ export const findBoard = async (
     // the job's own folder holds what he said in it, and a board can read all of the folder it lies in
     if (dirname(realOf(dir)) === realOf(dirname(jobDir)))
       return { why: `${ job } has no folder of its own for its boards` };
-    const { boards } = await readBoardList(jobDir, dir);
-    const box = Object.hasOwn(boards, file) ? boards[ file ] : undefined;
+    const { boards: screens } = await readBoardList(jobDir, dir);
+    const box = Object.hasOwn(screens, file) ? screens[ file ] : undefined;
     const path = join(dir, file);
     const isThere =
       box && (await askAgain(async () => existsSync(path) || undefined));

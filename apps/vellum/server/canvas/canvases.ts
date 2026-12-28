@@ -259,7 +259,7 @@ interface Repo {
 export interface Canvas {
   comments:    ReturnType<typeof openCanvasComments>;
   name:        string;
-  /** of its design boards */
+  /** of its boards of designs */
   picturesDir: string;
   repo:        string;
   store:       ReturnType<typeof createCanvasStore>;

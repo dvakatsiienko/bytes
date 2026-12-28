@@ -61,8 +61,11 @@ export const writeJobComments = (
       'board' in write && !landed.has(write.id) ? [ write.board ] : [],
     );
     if (opened.length > 0) {
-      const { boards } = await readCanvas(jobDir, await boardsOf(jobDir));
-      const stranger = opened.find((board) => !Object.hasOwn(boards, board));
+      const { boards: screens } = await readCanvas(
+        jobDir,
+        await boardsOf(jobDir),
+      );
+      const stranger = opened.find((board) => !Object.hasOwn(screens, board));
       if (stranger !== undefined)
         throw new InputError(`this job has no board ${ stranger }`);
     }

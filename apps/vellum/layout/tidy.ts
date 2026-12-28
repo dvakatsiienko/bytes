@@ -156,7 +156,7 @@ const tidyOnce = (
             : [ w, h ],
       };
     }
-    // a design board that is not there now keeps the shape its page had
+    // a design's board that is not there now keeps the shape its page had
     const isThere = 'board' in part && shapes.has(part.board);
     const isAway =
       'board' in part && !isThere && !isSizedByWords(part, part.size);

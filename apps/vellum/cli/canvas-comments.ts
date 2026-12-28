@@ -29,7 +29,7 @@ import { waitOn } from './wait-core.ts';
 import type { WaitSource } from './wait-core.ts';
 import { warnBroken } from './words.ts';
 
-/** the comments on a canvas, for any agent by its own name; the same words and turns as on a design job */
+/** the comments on a canvas, for any agent by its own name; the same words and turns as on a design */
 
 export const canvasComments = (
   name: string,

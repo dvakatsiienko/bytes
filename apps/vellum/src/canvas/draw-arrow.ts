@@ -62,7 +62,7 @@ export const endAt = (
 
   return isRoom ? undefined : floor?.id;
 };
-/** the place it takes there: only near an outline, or with ⇧, and none further inside, where the layout picks it; a part that is small on the screen has an inside too */
+/** the place it takes there: only near an outline, or with ⇧, and none further inside, where the layout picks it; a part that is small in the window has an inside too */
 export const placeAt = (
   { parts, rects }: Drawn,
   id: string,

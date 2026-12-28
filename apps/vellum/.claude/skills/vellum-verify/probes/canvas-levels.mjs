@@ -49,7 +49,7 @@ const nine = (word) =>
       : `box p${ index }: ${ word } ${ index }`,
   ).join('\n');
 
-/** what is on screen: each part with its place there, the open levels, what is picked, the view */
+/** what is in the window: each part with its place there, the open levels, what is picked, the view */
 const look = () =>
   js(() => ({
     note:  document.querySelector('output:not([data-notices])')?.innerText ?? '',
@@ -363,7 +363,7 @@ try {
   const wider = await settled();
   const [ was, is ] = [ near.parts[ middle ], wider.parts[ middle ] ];
   check(
-    'a dig into an open one brings the part in, and what is at the middle of his screen stays put',
+    'a dig into an open one brings the part in, and what is at the middle of his window stays put',
     Object.keys(wider.parts).length === Object.keys(near.parts).length + 1,
     middle,
     was,
@@ -526,7 +526,7 @@ try {
         .toSorted(([ , a ], [ , b ]) => far(a) - far(b))[ 0 ][ 0 ],
   );
   check(
-    'dug while it is empty and at the middle of his screen it stays put, and so does what is in it when all of it is laid out anew',
+    'dug while it is empty and at the middle of his window it stays put, and so does what is in it when all of it is laid out anew',
     empty[ 1 ] < 2 && empty[ 2 ] === 12 && anew[ 1 ] < 2 && anew[ 2 ] === 16,
     empty,
     anew,

@@ -554,7 +554,7 @@ const coverOf = (
   return { h: box.height, w: box.width, x: box.left - left, y: box.top - top };
 };
 
-/** a press that moved this far, in screen px, is still a click */
+/** a press that moved this far, in window px, is still a click */
 const CLICK_SLOP = 4;
 
 /** a press on the minimap: where the pointer was, and the spot of the canvas under it */

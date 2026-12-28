@@ -133,7 +133,7 @@ const wordsTo = (id: string, given: Given): Sized => {
     : sizeOf(wanted, [ w, Math.max(high, needs(w).high) ]);
 };
 
-/** a design board keeps the shape of its page, under its title */
+/** a design's board keeps the shape of its page, under its title */
 const boardTo = (
   given: Given,
   shape: readonly [number, number] | undefined,
@@ -157,7 +157,7 @@ const boardTo = (
 };
 
 /**
- * How wide a design board is that he pulls to this height. A narrower one can be higher, once its title takes a line more, so
+ * How wide a design's board is that he pulls to this height. A narrower one can be higher, once its title takes a line more, so
  * it is looked for from the wide side, and is never narrower than the lowest there is. Made lower it gets no wider.
  */
 const lowestFor = (

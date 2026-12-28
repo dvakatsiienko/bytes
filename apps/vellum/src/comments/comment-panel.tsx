@@ -314,7 +314,7 @@ const lookedOf = (comment: CommentView) => ({
 /** an answer in his name never comes while a board of a drawing runs; keys out of any other are the guard's, `src/nav` */
 const isFromPage = () => document.querySelector('[data-awake]') === null;
 
-/** the words of this job that are typed and not saved: no line open on screen holds them, and no open comment that asks: there only his tick gives them, and its row says so */
+/** the words of this job that are typed and not saved: no line open in the window holds them, and no open comment that asks: there only his tick gives them, and its row says so */
 export const useLeftLines = (
   { comments, name: job }: CommentHome,
   writingNow: readonly (string | undefined)[],

@@ -51,7 +51,7 @@ const box = (name, at, text, more = {}) =>
 const arrow = (name, from, to, more = {}) =>
   edit(name, { does: 'add', kind: 'arrow', part: { from, to, ...more } });
 
-/** what is on screen: each part with its place, its words' size in screen px, and the view */
+/** what is in the window: each part with its place, its words' size in window px, and the view */
 const look = (window = one) =>
   window.js(() => {
     const view = document.querySelector('.react-flow__viewport')?.style
@@ -193,7 +193,7 @@ const lookPart = async () => {
             .getBoundingClientRect().width,
       );
       check(
-        'at 390, a press on a section brings it to the width of the screen',
+        'at 390, a press on a section brings it to the width of the window',
         wideAs > 320 && wideAs <= 390,
         wideAs,
       );
@@ -281,7 +281,7 @@ const lookPart = async () => {
       at:    [ 0, 200 ],
       board: 'demo/a.dc.html',
       size:  [ 240, 96 ],
-      text:  'the design board',
+      text:  'the board of a design',
     },
   });
   await box('kinds', [ 400, 0 ], 'small', { size: [ 4, 4 ] });
@@ -307,10 +307,10 @@ const lookPart = async () => {
     };
   });
   check(
-    "a design board is a box with its name, and says what it is once, a tiny part is drawn as large as it is, the library's link is there",
+    "a design’s board is a box with its name, and says what it is once, a tiny part is drawn as large as it is, the library's link is there",
     kinds.boards[ 0 ].includes('demo/a.dc.html') &&
-      kinds.boards[ 0 ].includes('design board') &&
-      kinds.boards[ 1 ].trim() === 'the design board' &&
+      kinds.boards[ 0 ].includes('board of a design') &&
+      kinds.boards[ 1 ].trim() === 'the board of a design' &&
       kinds.frames === 0 &&
       kinds.small.every((side) => Math.abs(side - 4) < 0.5) &&
       kinds.link.includes('reactflow'),

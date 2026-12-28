@@ -126,7 +126,7 @@ const wordsOf = (file: Parts, id: string) => {
 };
 const NAMES = {
   arrow:   'arrow',
-  board:   'design board',
+  board:   'board of a design',
   box:     'box',
   circle:  'circle',
   section: 'section',

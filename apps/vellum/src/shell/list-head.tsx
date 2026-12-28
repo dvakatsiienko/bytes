@@ -1,6 +1,6 @@
 import { canvasesPath } from '../../wire/index.ts';
 import { handleLinkClick } from '@/nav';
-import { Lens } from '@/shell/lens';
+import { LensMark } from '@/shell/lens-mark';
 import { Settings } from '@/shell/settings';
 
 /** the head of the two lists, each with the way to the other */
@@ -15,7 +15,7 @@ export const ListHead = (props: { shows: 'canvases' | 'jobs' }) => {
         className = 'rounded-md transition-colors hover:text-muted-foreground'
         href = '/'
         onClick = { handleLinkClick }>
-        <Lens className = 'size-8' />
+        <LensMark className = 'size-8' />
       </a>
       <h1 className = 'text-3xl font-semibold tracking-[-0.03em]'>
         { props.shows }

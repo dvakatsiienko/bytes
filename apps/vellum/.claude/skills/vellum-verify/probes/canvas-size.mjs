@@ -259,7 +259,7 @@ try {
       }
       const high = sizes.map((size) => size[ 1 ]);
       check(
-        'by keys a tall design board gets lower with each press, and higher again',
+        'by keys a tall design’s board gets lower with each press, and higher again',
         high[ 1 ] < high[ 0 ] && high[ 2 ] < high[ 1 ] && high[ 3 ] > high[ 2 ],
         sizes,
       );
@@ -332,7 +332,7 @@ try {
         near(after.parts[ id ], mid.parts[ id ], 0.5),
       );
       check(
-        'he holds the corner of a section while an agent moves one part in it and adds another: both stand on the screen where the agent put them, before and after he lets go',
+        'he holds the corner of a section while an agent moves one part in it and adds another: both stand in the window where the agent put them, before and after he lets go',
         moved.is === 'saved' &&
           added.is === 'saved' &&
           refused.held === one &&

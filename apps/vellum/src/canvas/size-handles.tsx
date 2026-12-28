@@ -5,11 +5,11 @@ import type { Side } from '../../wire/index.ts';
 import type { Held } from '@/canvas/hand.ts';
 import type { Rect } from '@/geometry';
 
-/** what he takes the picked part by to make it larger or smaller: as large on screen at every zoom, and none for a finger, which moves the drawing */
+/** what he takes the picked part by to make it larger or smaller: as large in the window at every zoom, and none for a finger, which moves the drawing */
 export const SizeHandles = (props: { rect: Rect }) => {
   const { h, w, x, y } = props.rect;
   const zoom = useViewportStore(({ transform }) => transform[ 2 ]);
-  /** from the middle of the part, on the screen; on a tiny one they stand further apart, so each can be pressed */
+  /** from the middle of the part, in the window; on a tiny one they stand further apart, so each can be pressed */
   const far = (length: number) =>
     Math.max((length * zoom) / 2 + OUT, HANDLE_PX);
 
@@ -57,7 +57,7 @@ const CURSORS = {
   sw: 'nesw-resize',
   w:  'ew-resize',
 } as const satisfies Record<Side, string>;
-/** the side of one, in screen px */
+/** the side of one, in window px */
 const HANDLE_PX = 24;
 /** the middle of one is so far out of the part */
 const OUT = 6;

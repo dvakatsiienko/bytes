@@ -385,7 +385,7 @@ export const freeIn = ({ h, w }: Size, isCovered = false): Size => {
 
   return w < NARROW ? { h: h * 0.53, w } : { h, w: w - ABOUT_PX };
 };
-/** with its air, in screen px */
+/** with its air, in window px */
 const ABOUT_PX = 336;
 const NARROW = 768;
 
@@ -512,7 +512,7 @@ export const targetIn = (
   };
 };
 
-/** words of 14 px are 12 px on screen */
+/** words of 14 px are 12 px in the window */
 export const READABLE = 12 / 14;
 const ZOOM_STEP = 1.25;
 const PAN_PX = 120;

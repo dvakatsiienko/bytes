@@ -13,7 +13,7 @@ import type { Axis, Beside, Hold, Seen, Span } from './levels.ts';
 import type { Pair } from './place-parts.ts';
 
 /**
- * A rect he lets go of on the screen, as the file takes it. Beside an open level the screen has room the file has not, so not
+ * A rect he lets go of in the window, as the file takes it. Beside an open level the window has room the file has not, so not
  * every place there can last: this is the nearest one that does. It keeps every part he saw it beside on a side he
  * saw it on, in the file too, so nothing jumps past another once a level closes; where no place does, as many as can be.
  */

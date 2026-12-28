@@ -554,7 +554,7 @@ const onBoards = async () => {
     );
   const still = viewAt();
   const drawn = Object.entries(bubbles()).filter(
-    // the board runs past the screen's lower edge, and a mark stands over the top of its element
+    // the board runs past the window's lower edge, and a mark stands over the top of its element
     ([ number, { at }]) =>
       numbers.includes(Number(number)) && at[ 1 ] > 0 && at[ 1 ] < 885,
   );

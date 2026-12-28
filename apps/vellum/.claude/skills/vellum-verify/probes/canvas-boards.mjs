@@ -1,5 +1,5 @@
 /**
- * A design board on a canvas is locked in: `node canvas-boards.mjs <port>`. A board
+ * A design's board on a canvas is locked in: `node canvas-boards.mjs <port>`. A board
  * that tries to call vellum, read the page round it, another job and what he said,
  * reach the web, open a window and lead its page away; with a listener on the next
  * port that must hear nothing. Then boards that would stop the server or hold up

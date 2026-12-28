@@ -45,7 +45,7 @@ import { CanvasPanel } from '@/shell/canvas-panel';
 import { CommentPointer, useCommentPointer } from '@/shell/comment-pointer';
 import { UnfoldButton, useFold } from '@/shell/fold';
 import { Keys } from '@/shell/keys';
-import { Lens } from '@/shell/lens';
+import { LensMark } from '@/shell/lens-mark';
 import { useReadError } from '@/shell/new-build';
 import { errorText, Section } from '@/shell/section';
 import { Settings } from '@/shell/settings';
@@ -194,7 +194,7 @@ const Desk = (props: DeskProps) => {
             href = '/'
             title = 'all jobs'
             onClick = { handleLinkClick }>
-            <Lens />
+            <LensMark />
           </a>
           <h1 className = 'min-w-0 text-base font-semibold tracking-[-0.01em]'>
             <a

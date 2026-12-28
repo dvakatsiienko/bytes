@@ -22,7 +22,7 @@ import {
 } from '@/nav';
 
 /**
- * The one design board that runs, the one he woke. All of it is as it was then,
+ * The one board of a design that runs, the one he woke. All of it is as it was then,
  * its place too: an agent that edits the drawing takes nothing from under his hands.
  */
 export const useAwake = (name: string) => {
@@ -163,7 +163,7 @@ export const AwakeSheet = (props: AwakeSheetProps) => {
   );
 };
 
-/** below the handles that make a board larger, in screen px */
+/** below the handles that make a board larger, in window px */
 const UNDER_HANDLES = 20;
 
 /** what he can do with the board he selected, under it and never past the window's edge */

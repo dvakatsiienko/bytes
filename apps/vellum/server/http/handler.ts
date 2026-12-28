@@ -58,7 +58,7 @@ import { send, sendError, sendFile } from './respond.ts';
  *   POST /api/canvases/<name>/comments, comments/claim, comments/read, PUT and GET pictures/<id>.<kind>   as a job's
  *   POST /api/canvases/<name>/send           {key} — wakes the agent that waits
  *   POST /api/canvases/<name>/handovers, printed   a `wait` asks for what it has not printed, and says that it did
- *   GET  /api/canvases/<name>/boards         the design board each board part means, or why there is none
+ *   GET  /api/canvases/<name>/boards         the board of a design each board part means, or why there is none
  *   POST /api/canvases/<name>/boards/wake    {id} — that board runs, under a key of its own
  *   POST /api/canvases/<name>/boards/sleep   {key} — and the key is dead
  *   POST /api/canvases/<name>/boards/in-view {ids, theme} — he looks at them, so their pictures are kept new
@@ -95,7 +95,7 @@ export const createVellum = (options: VellumOptions) => {
     const [ , area = '', kind, name = '', ...rest ] = pathname.split('/');
     // the name a board has in a tab: vellum itself is not there
     if (area !== 'boards' && isTabHost(req.headers.host))
-      return send(res, 404, { error: 'only a design board is opened here' });
+      return send(res, 404, { error: 'only a design’s board is opened here' });
     if (area === 'api' && isAskedFromElsewhere(req))
       return send(res, 403, { error: 'only vellum’s own page asks for that' });
     if (area === 'api' && kind === 'health')

@@ -186,7 +186,7 @@
     0 calc(18px / var(--zoom, 1)) calc(36px / var(--zoom, 1))
       calc(-14px / var(--zoom, 1)) rgb(var(--cast) / var(--cast-slab));
 }
-/* a mark that keeps its size on screen. its tip stands on the element's corner, so it covers none of it */
+/* a mark that keeps its size in the window. its tip stands on the element's corner, so it covers none of it */
 .loupe-bubble {
   transform: scale(calc(1 / var(--zoom, 1))) translate(0, -100%);
   transform-origin: 0 0;

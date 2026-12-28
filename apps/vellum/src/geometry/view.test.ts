@@ -129,7 +129,7 @@ describe('wheelView', () => {
 describe('revealRect', () => {
   const viewport = { h: 800, w: 1000 };
 
-  it('leaves a board already on screen where it is', () => {
+  it('leaves a board already in the window where it is', () => {
     expect(
       revealRect(
         { h: 100, w: 100, x: 100, y: 100 },

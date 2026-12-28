@@ -26,7 +26,7 @@ const FAR = 1_000_000;
 const length = z.number().int().min(-FAR).max(FAR);
 const side = z.number().int().min(4).max(FAR);
 export const MOST_LETTERS = 4000;
-/** the letters of a design board's name, its job in front */
+/** the letters in the name of a design's board, its job in front */
 export const MOST_BOARD = 400;
 const words = z.string().max(MOST_LETTERS);
 
@@ -78,7 +78,7 @@ export const partShapes = {
   }),
   board: z.strictObject({
     ...placed,
-    /** the design board it shows, `<job>/<file>` */
+    /** the board of a design it shows, `<job>/<file>` */
     board: z.string().max(MOST_BOARD),
   }),
   box: z.strictObject({
@@ -163,7 +163,7 @@ const changing = z.object({
 });
 const moving = z.object({
   ...seen,
-  /** with none it stays where it is on the screen, whatever it sits in then */
+  /** with none it stays where it is in the window, whatever it sits in then */
   at:   placed.at.optional(),
   does: z.literal('move'),
   /** null takes it out of every section */
@@ -458,7 +458,7 @@ export interface KeptDrawing {
   parts: number | undefined;
 }
 
-/** the design board a part of a canvas means, or why there is none */
+/** which board of a design a part of a canvas means, or why there is none */
 export type BoardOnCanvas = (
   | { file: string; h: number; job: string; title: string; w: number }
   | {

@@ -85,7 +85,7 @@ const step = async (modifiers = COMMAND) => {
 };
 const arrowNow = async () => (await filed())[ arrow ];
 const far = ([ a, b ], [ x, y ]) => Math.hypot(a - x, b - y);
-/** the point of a part's outline at that side and share, on the screen, as the file says it */
+/** the point of a part's outline at that side and share, in the window, as the file says it */
 const onOutline = (kind, [ x, y, w, h ], place) => {
   const [ edge, share ] = place.split(' ');
   const along = Number(share) / 50 - 1;
@@ -153,7 +153,7 @@ const places = async () => {
       const wanted = place.split(' ');
       const said =
         is.toAt && onOutline(kind, (await settled()).parts[ one ], is.toAt);
-      // a small part on the screen has less than a px for each percent
+      // a small part in the window has less than a px for each percent
       if (
         is.to !== one ||
         edge !== wanted[ 0 ] ||
@@ -402,7 +402,7 @@ const drawn = async () => {
     sticky,
   );
 
-  // a px of the screen is another one by the end of the drag
+  // a px of the window is another one by the end of the drag
   for (let one = 0; one < 5; one += 1) {
     await hand.key('keyDown', '-');
     await hand.key('keyUp', '-');

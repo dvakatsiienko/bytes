@@ -132,7 +132,7 @@ const round = async (ids) => {
     const is = await filed();
     const [ made, ...more ] = newIn(was, is);
     check(
-      `${ isOpen ? 'beside an open level' : 'a section round two boxes' }: both are in it, the third is not, no line says so, one edit, and nothing on the screen moved`,
+      `${ isOpen ? 'beside an open level' : 'a section round two boxes' }: both are in it, the third is not, no line says so, one edit, and nothing in the window moved`,
       more.length === 0 &&
         inOf(is, made).join() === [ one, two ].toSorted().join() &&
         said === '' &&

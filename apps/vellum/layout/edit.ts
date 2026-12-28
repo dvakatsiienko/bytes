@@ -1004,7 +1004,7 @@ const sizeAsPlain = (
 };
 
 /**
- * With levels a part stands aside on the screen, and in the file it does not. So what a place of one's own lays on another,
+ * With levels a part stands aside in the window, and in the file it does not. So what a place of one's own lays on another,
  * closed or open, would show only later: that one is refused by name.
  */
 const unlessOnAnother = (

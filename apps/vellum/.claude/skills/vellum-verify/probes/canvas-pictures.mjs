@@ -1,5 +1,5 @@
 /**
- * The pictures of the design boards on a canvas: `node canvas-pictures.mjs <port>`.
+ * The pictures of the boards of designs on a canvas: `node canvas-pictures.mjs <port>`.
  * Nine boards, among them one that never rests, one with a broken script and one
  * 6,000 px high; a stylesheet two of them share, saved ten times; a file that was
  * missing; a server killed while a picture is taken. Then the page,

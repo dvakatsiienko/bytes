@@ -1,5 +1,5 @@
 // in-board.mjs ring|push|esc|link — what the kit asks of a board: it has no origin, so the page can't look in and the browser does.
-// ring: the ring's box against its pin's, both in screen px: `scale=<zoom> delta=<worst edge gap>`
+// ring: the ring's box against its pin's, both in window px: `scale=<zoom> delta=<worst edge gap>`
 // push: a block that grows to 60 px in a second on top of that board: `pushed <px the pin moved>`
 // esc:  one Esc inside the live board
 // link: a click on the live board's first link, and 1.5 s later whether each frame is still on its board, never loaded anew

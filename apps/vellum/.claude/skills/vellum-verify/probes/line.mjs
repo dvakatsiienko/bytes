@@ -315,7 +315,7 @@ check(
   isSaid,
 );
 
-// what one move of the view costs, all boards on screen
+// what one move of the view costs, all boards in the window
 ab('open', page);
 await rest(800);
 js(() => document.querySelector('[data-ask] a').click());

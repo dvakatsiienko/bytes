@@ -318,7 +318,7 @@ interface Worn {
 const tooMany = (words: string) =>
   `its words are ${ words.length } letters, and one part holds ${ MOST_LETTERS }`;
 
-/** the design boards a parts file names, so what is known of each can be looked up before it is drawn */
+/** the boards of designs a parts file names, so what is known of each can be looked up before it is drawn */
 export const boardsNamedIn = (text: string, isDig = false) => {
   const file = readPartsFile(text, isDig);
   const named = ({ rows }: Tree): string[] =>

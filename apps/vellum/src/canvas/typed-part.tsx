@@ -129,7 +129,7 @@ export const TypedPart = (props: TypedPartProps) => {
   );
 };
 
-/** letters of 14 px are 12 on the screen */
+/** letters of 14 px are 12 in the window */
 const LEAST = 12 / 14;
 const LOOKS = {
   arrow:  'part items-center rounded-lg text-center',

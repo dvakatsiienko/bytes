@@ -5,7 +5,7 @@ import type { End, HeldEnd } from '@/canvas/arrow-ends.ts';
 import type { Point } from '@/canvas/place.ts';
 import type { Rect } from '@/geometry';
 
-/** what he takes the picked arrow by, one at each end: as large on screen at every zoom, and none for a finger, which moves the drawing */
+/** what he takes the picked arrow by, one at each end: as large in the window at every zoom, and none for a finger, which moves the drawing */
 export const EndGrips = (props: {
   corners: readonly Point[];
   /** the one his keys are on */
@@ -110,6 +110,6 @@ const apart = (
   ];
 };
 
-/** the side of one, in screen px */
+/** the side of one, in window px */
 const GRIP_PX = 24;
 const OVER_PARTS = 3500;

@@ -12,7 +12,7 @@ import type { Asked, openAwake } from './awake.ts';
 import type { FoundBoard } from './find-board.ts';
 
 /**
- * The pictures of design boards, light and dark apart, kept beside a canvas's
+ * The pictures of boards of designs, light and dark apart, kept beside a canvas's
  * edits and never in a repo. One is taken only while its board is in view: the
  * first at once, a new one when a file the board asked for was saved and all of
  * them have been still for a while. A picture stays until the new one is whole.

@@ -14,7 +14,7 @@ import type { JobInForce } from '@/outbox';
 import { UnsavedPresses } from '@/outbox';
 import { FoldButton } from '@/shell/fold';
 import { Keys } from '@/shell/keys';
-import { Lens } from '@/shell/lens';
+import { LensMark } from '@/shell/lens-mark';
 import { Settings } from '@/shell/settings';
 import { UndoLines } from '@/undo';
 
@@ -31,7 +31,7 @@ export const Panel = (props: PanelProps) => {
           className = 'flex items-center gap-2 rounded-md text-base font-semibold tracking-[-0.01em] transition-colors hover:text-muted-foreground'
           href = '/'
           onClick = { handleLinkClick }>
-          <Lens />
+          <LensMark />
           vellum
         </a>
         <span
