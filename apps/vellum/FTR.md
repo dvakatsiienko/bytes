@@ -681,7 +681,7 @@
   - makes: an empty drawing's file, `<repo>/vellum/<name>.blueprint.json`, for him or an agent to commit
   - given the list of blueprints
   - when he presses «new blueprint», types a name, picks the repo and presses `⏎` or «make it»
-  - then the empty drawing opens, and says how to start
+  - then the empty drawing opens, with no words on it
   - and a name that either repo has, or that is none, is told beside the line as he types; one that git brought in meanwhile is told as he presses. nothing is made then, and nothing is written over
 
 - ⬜ whatever was made before the rename is still there

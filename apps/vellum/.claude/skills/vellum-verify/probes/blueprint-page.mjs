@@ -320,12 +320,16 @@ const lookPart = async () => {
   await edit('kinds', { does: 'delete', part: 'd1' });
   await edit('kinds', { does: 'delete', part: 'd2' });
   const bare = await until(
-    () => js(() => document.querySelector('.drawing').innerText),
-    (words) => words.includes('nothing is drawn here yet'),
+    () =>
+      js(() => ({
+        parts: document.querySelectorAll('.react-flow__node').length,
+        words: document.querySelector('.drawing').innerText,
+      })),
+    ({ parts }) => parts === 0,
   );
   check(
-    'the last part deleted under an open page: it says that nothing is drawn',
-    bare.includes('nothing is drawn here yet'),
+    'the last part deleted under an open page: the drawing is empty, and no words say so',
+    bare.parts === 0 && !bare.words.includes('nothing is drawn'),
     bare,
   );
   await box('kinds', [ 6000, 5000 ], 'far off');
