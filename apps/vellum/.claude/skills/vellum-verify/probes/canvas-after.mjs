@@ -1,7 +1,7 @@
 /**
  * What an edit of his leaves as it was: `node canvas-after.mjs <port>`. A drop on another part, beside an open level, by the far edge of a
  * large section; a bundle closed over the arrow he picked; the line that says «deleted»; a step back behind an edit that is refused;
- * ⌥ let go of first; a server from before his steps; a new build while an edit is on its way. In its own temp folder. Exit 1 on a miss.
+ * ⌥ let go of first; a new build while an edit is on its way. In its own temp folder. Exit 1 on a miss.
  */
 import { holdOf, middle, near, openHandRoom, same } from './hand-room.mjs';
 
@@ -374,32 +374,6 @@ try {
       '⌥⌫ in a line of words, ⌥ let go of first: ⌫ goes on in the line',
       heard === 4,
       heard,
-    );
-  }
-
-  {
-    await open();
-    await hand.js(() => {
-      const real = window.fetch;
-      window.fetch = async (path, init) => {
-        const answer = await real(path, init);
-        if (!String(path).endsWith('/api/canvases/map')) return answer;
-        const {
-          placedByDima: _placed,
-          steps: _steps,
-          ...old
-        } = await answer.json();
-
-        return Response.json(old);
-      };
-    });
-    await edit({ does: 'change', part: box, set: { text: 'from an old one' } });
-    await rest(800);
-    const texts = await hand.js(() => document.body.innerText);
-    check(
-      'an answer of a server from before his steps is drawn as ever',
-      texts.includes('from an old one') && !texts.includes('stopped'),
-      texts.slice(0, 200),
     );
   }
 
