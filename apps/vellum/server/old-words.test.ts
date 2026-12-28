@@ -6,7 +6,8 @@ import { expect, it } from 'vitest';
 const app = join(import.meta.dirname, '..');
 const LIST = 'server/old-words-kept.txt';
 /** the files of the build before, and what reads them, say the old names on purpose */
-const notRead = /^(?:server\/old-names\/|wire\/old-names|server\/old-words)/u;
+const notRead =
+  /^(?:server\/old-names\/|wire\/old-names|server\/old-words|\.claude\/skills\/vellum-verify\/probes\/blueprint-old-names)/u;
 
 const wordsIn = (line: string) =>
   [ ...line.matchAll(/canvas|job|(?<!key|clip)board|loupe/giu) ].map((hit) => ({
