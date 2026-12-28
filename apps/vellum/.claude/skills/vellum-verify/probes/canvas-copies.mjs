@@ -1,5 +1,5 @@
 /**
- * What he copies: `node canvas-copies.mjs <port> <part> [folder for pictures]`. `beside`: `⌘D` on one part, on several, on a section and on a
+ * What he copies: `node canvas-copies.mjs <port> <part>`. `beside`: `⌘D` on one part, on several, on a section and on a
  * level, pressed fast, with the server away, and what copies nothing. `paste`: `⌘C` and `⌘V` where his mouse rests, goes or is no more, into
  * a section, a level open and closed, out of sight, in a line, with words copied since and after a reload; chrome's headless clipboard is
  * its own, never the Mac's. `cut`: `⌘X` and `⌘V`, `esc`, another level, an agent meanwhile. `drag`: `⌥` held from the start, taken or let go of on
@@ -8,14 +8,10 @@
 import { middle, openHandRoom, same } from './hand-room.mjs';
 
 const PARTS = [ 'beside', 'paste', 'cut', 'drag' ];
-const [ , , port, part, shots ] = process.argv;
-if (!Number(port) || !PARTS.includes(part)) {
-  console.error(`canvas-copies: <port> ${ PARTS.join(' | ') }`);
-  process.exit(2);
-}
-const room = await openHandRoom(Number(port), `copies-${ part }`);
+const room = await openHandRoom({ parts: PARTS });
 const {
-  ab,
+  tap,
+  part,
   check,
   edit,
   filed,
@@ -28,20 +24,15 @@ const {
   rest,
   serve,
   settled,
+  until,
 } = room;
 const COMMAND = 4;
 const SHIFT = 8;
-const tap = async (key, modifiers = 0) => {
-  await hand.key('keyDown', key, modifiers);
-  await hand.key('keyUp', key, modifiers);
-  await hand.frame();
-};
 const press = async (at, modifiers = 0) => {
   await hand.mouse('mousePressed', at, { modifiers });
   await hand.mouse('mouseReleased', at, { modifiers });
   await hand.frame();
 };
-const shoot = (name) => shots && ab('screenshot', `${ shots }/${ name }.png`);
 const pickedNow = () =>
   hand.js(() =>
     [ ...document.querySelectorAll('[data-selected]') ]
@@ -99,7 +90,6 @@ const beside = async () => {
       hisEdits() === edits + 1,
     { made, picked: await pickedNow() },
   );
-  shoot('one');
 
   edits = hisEdits();
 
@@ -107,15 +97,17 @@ const beside = async () => {
   await settled();
   made = newIn(first, await filed());
   const places = Object.values(made).map(({ at }) => at[ 0 ] - first[ you ].at[ 0 ]);
+  const last = Object.keys(made).find(
+    (one) => made[ one ].at[ 0 ] - first[ you ].at[ 0 ] === 80,
+  );
+  // all is saved a moment before the page hears its number
+  const picked = await until(pickedNow, (now) => now === last);
   check(
     'three more, pressed fast, stand each beside the one before, and the last is picked',
     places.toSorted((a, b) => a - b).join() === '20,40,60,80' &&
-      (await pickedNow()) ===
-        Object.entries(made).find(
-          ([ , { at }]) => at[ 0 ] - first[ you ].at[ 0 ] === 80,
-        )?.[ 0 ] &&
+      picked === last &&
       hisEdits() === edits + 3,
-    { made, picked: await pickedNow(), places },
+    { made, picked, places },
   );
 
   for (let press = 0; press < 4; press += 1) {
@@ -151,7 +143,6 @@ const beside = async () => {
       same(first, await filed(), []).length === 0,
     made,
   );
-  shoot('section');
   await tap('z', COMMAND);
   await settled();
 
@@ -171,7 +162,6 @@ const beside = async () => {
       hisEdits() === edits + 1,
     { made, picked: await pickedNow() },
   );
-  shoot('two');
   await tap('z', COMMAND);
   await settled();
   check(
@@ -196,7 +186,6 @@ const beside = async () => {
       same(before.parts, after.parts, [ store ]).length === 0,
     { made, moved: same(before.parts, after.parts, [ store ]) },
   );
-  shoot('level');
   await tap('z', COMMAND);
   await settled();
 
@@ -335,7 +324,6 @@ const paste = async () => {
       its.in === undefined,
     { empty, made, rect: seen.parts[ copied ] },
   );
-  shoot('mouse');
   await undo();
 
   const inShop = [
@@ -390,7 +378,6 @@ const paste = async () => {
       hisEdits() === edits + 1,
     { by, made },
   );
-  shoot('two');
   await undo();
 
   await open(`/${ shop }`);
@@ -423,7 +410,6 @@ const paste = async () => {
     isUnder(seen.parts[ copied ], [ 720, 450 ]),
     { made, rect: seen.parts[ copied ] },
   );
-  shoot('middle');
   await undo();
 
   await open(`/${ you }`);
@@ -450,7 +436,6 @@ const paste = async () => {
       rect:  seen.parts[ copied ],
     },
   );
-  shoot('level');
   await undo();
 
   await open(`/${ you }`);
@@ -562,7 +547,6 @@ const cut = async () => {
   await open(`/${ ok }`);
   await board('x');
   const [ dim, why ] = [ await dimmed(), await says() ];
-  shoot('cut');
   check(
     '⌘X dims the part, changes nothing, and a line says how it goes on',
     dim === ok &&
@@ -649,7 +633,6 @@ const cut = async () => {
       Object.keys(now).join() === Object.keys(said).join(),
     { all, shop: now[ shop ] },
   );
-  shoot('cut-level');
   await undo();
 
   await open(`/${ one }`);
@@ -734,7 +717,6 @@ const drag = async () => {
   await begin(from, ALT);
   await carry(from, to, ALT);
   const held = await look();
-  shoot('drag');
   await end(to, ALT);
   let made = newIn(first, await filed());
   let [ [ copy, its ] = [] ] = Object.entries(made);
@@ -805,7 +787,6 @@ const drag = async () => {
   await begin(from, ALT);
   await carry(from, to, ALT);
   const two = await look();
-  shoot('drag-two');
   await end(to, ALT);
   made = newIn(first, await filed());
   const both = Object.keys(made).filter((name) => !name.startsWith('a'));

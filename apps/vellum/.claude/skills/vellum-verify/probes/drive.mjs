@@ -1,5 +1,5 @@
 // the hands of a probe: a real browser on one job of a private server, and its checks, one `✅` or `🐞` line each
-import { execFileSync, spawn } from 'node:child_process';
+import { execFileSync, spawn, spawnSync } from 'node:child_process';
 import { basename, dirname, join } from 'node:path';
 
 export const app = join(import.meta.dirname, '../../../..');
@@ -9,6 +9,18 @@ export const PNG = Buffer.from(
   'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==',
   'base64',
 );
+
+/** what the kit gave a check of the loupe: the part, one of `parts`, and its private job, server and browser */
+export const fromKit = (...parts) => {
+  const [ , file, part, port, job, pid, session, ...more ] = process.argv;
+  if (parts.includes(part) && port && job && pid && session)
+    return { job, more, part, pid: Number(pid), port, session };
+  console.error(
+    `${ basename(file, '.mjs') }: ${ parts.join('|') } <port> <job> <pid> <session>`,
+  );
+
+  return process.exit(2);
+};
 
 export const drive = (port, job, session) => {
   const url = `http://localhost:${ port }`;
@@ -175,6 +187,45 @@ export const drive = (port, job, session) => {
 
     return child.pid;
   };
+  const isUp = () =>
+    fetch(`${ url }/api/health`).then(
+      () => true,
+      () => false,
+    );
+  /** the ids of the browser's tabs */
+  const tabs = () => {
+    const { data, tabs: bare } = JSON.parse(ab('tab', 'list', '--json'));
+
+    return (data?.tabs ?? bare).map(({ tabId }) => tabId);
+  };
+  /** the command, on this server */
+  const forCommand = () => ({
+    cwd: app,
+    env: { ...process.env, VELLUM_JOBS: dirname(job), VELLUM_URL: url },
+  });
+  const vellum = (args, input) => {
+    const { status, stderr, stdout } = spawnSync(
+      'node',
+      [ 'cli/vellum.ts', ...args ],
+      { ...forCommand(), encoding: 'utf8', input },
+    );
+
+    return { code: status, err: stderr, out: stdout, said: stdout + stderr };
+  };
+  /** `vellum wait` beside the checks, and all it printed; each print goes to `onPrint` too */
+  const startWait = (onPrint) => {
+    const child = spawn('node', [ 'cli/vellum.ts', 'wait', job ], forCommand());
+    let said = '';
+    child.stdout.on('data', (chunk) => {
+      said += chunk;
+      onPrint?.(chunk);
+    });
+    // SIGKILL: a frozen one never reads a softer signal
+    const stop = () => child.kill('SIGKILL');
+    process.once('exit', stop);
+
+    return { freeze: () => child.kill('SIGSTOP'), said: () => said, stop };
+  };
   const tally = (name) => {
     console.log(`${ name }: ${ checks - fails } ✅ · ${ fails } 🐞`);
     process.exit(fails > 0 ? 1 : 0);
@@ -185,6 +236,7 @@ export const drive = (port, job, session) => {
     button,
     check,
     inBoard,
+    isUp,
     js,
     key,
     move,
@@ -195,9 +247,12 @@ export const drive = (port, job, session) => {
     pressButton,
     rest,
     serve,
+    tabs,
     tally,
     type,
     until,
+    vellum,
+    startWait,
     view,
     write,
   };

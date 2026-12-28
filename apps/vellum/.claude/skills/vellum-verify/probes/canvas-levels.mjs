@@ -7,10 +7,10 @@ import { readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-import { asked, openRoom } from './canvas-room.mjs';
+import { openRoom } from './canvas-room.mjs';
 
-const { port } = asked('canvas-levels');
 const {
+  port,
   ab,
   check,
   close,
@@ -24,7 +24,7 @@ const {
   until,
   url,
   vellum: command,
-} = await openRoom('levels', port, { repos: [ 'frame', 'bytes' ] });
+} = await openRoom({ repos: [ 'frame', 'bytes' ] });
 const textOf = (name) => readFileSync(fileOf(name), 'utf8');
 const vellum = (args, input) => command([ 'canvas', ...args ], input);
 

@@ -1,16 +1,11 @@
 // links.mjs all <port> <job> <pid> <session> — the links an agent gets for dima, and a page that is older than the one the
 // server hands out, one `✅` or `🐞` line a check. The newer build is faked in the browser, so other runs keep their page.
-import { spawnSync } from 'node:child_process';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-import { app, drive } from './drive.mjs';
+import { app, drive, fromKit } from './drive.mjs';
 
-const [ part, port, job, pid, session ] = process.argv.slice(2);
-if (!(part && port && job && pid && session)) {
-  console.error('links: all <port> <job> <pid> <session>');
-  process.exit(2);
-}
+const { job, port, session } = fromKit('all');
 const {
   ab,
   check,
@@ -24,34 +19,23 @@ const {
   type,
   until,
   view,
+  tabs,
+  vellum,
 } = drive(port, job, session);
-const vellum = (input, ...args) => {
-  const { status, stderr, stdout } = spawnSync(
-    'node',
-    [ 'cli/vellum.ts', ...args ],
-    { cwd: app, encoding: 'utf8', input },
-  );
-
-  return { code: status, err: stderr, out: stdout };
-};
 const comment = (by, words) =>
-  vellum('', 'comments', job, 'open', '--as', by, 'Main', 'ask-1', words).out;
+  vellum([ 'comments', job, 'open', '--as', by, 'Main', 'ask-1', words ]).out;
 
 const opened = comment('clio', 'which font?');
-const asks = vellum('', 'round', job);
+const asks = vellum([ 'round', job ]);
 comment('designer', 'is it too wide?');
-const one = vellum('', 'round', job);
-const none = vellum('', 'round', job);
+const one = vellum([ 'round', job ]);
+const none = vellum([ 'round', job ]);
 comment('designer', 'and this?');
 const said = vellum(
+  [ 'comments', job, 'answer', '--as', 'designer' ],
   '#2 reply or too high?\n',
-  'comments',
-  job,
-  'answer',
-  '--as',
-  'designer',
 ).out;
-const two = vellum('', 'round', job);
+const two = vellum([ 'round', job ]);
 check(
   "an agent's comment and answer print their link; `round` tells of the asks once, then of the designer's comments no link told of, one link for all, and is refused with nothing new",
   // a hint about `--ask` may stand under it
@@ -80,7 +64,7 @@ writeFileSync(
   }),
 );
 comment('designer', 'a new round, no asks');
-const alone = vellum('', 'round', job);
+const alone = vellum([ 'round', job ]);
 check(
   'a round with a comment and no asks goes out',
   alone.code === 0 &&
@@ -154,8 +138,6 @@ check(
 // words in two tabs, those of the first from the other store of an older build, and the first one out of his sight
 const box = () =>
   js(() => document.querySelector('aside [data-open] textarea')?.value ?? null);
-const tabs = () =>
-  JSON.parse(ab('tab', 'list', '--json')).data.tabs.map(({ tabId }) => tabId);
 const hide = (isHidden) =>
   js((is) => {
     Object.defineProperty(document, 'hidden', {
@@ -292,8 +274,7 @@ check(
 
 // the disk has not said yet that it has the picture
 // its words wait for his tick; a plain comment's go once he leaves the line
-const [ , asking ] = vellum(
-  '',
+const [ , asking ] = vellum([
   'comments',
   job,
   'open',
@@ -303,7 +284,7 @@ const [ , asking ] = vellum(
   'Main',
   'ask-1',
   'shall it be blue?',
-).out.match(/#(\d+)/u);
+]).out.match(/#(\d+)/u);
 ab('open', `${ page }/comment/${ asking }`);
 ab('wait', '[data-line]');
 await rest(500);

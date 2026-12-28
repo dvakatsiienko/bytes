@@ -2,14 +2,10 @@
 // and with the server's news late. One `✅` or `🐞` line a check.
 import { join } from 'node:path';
 
-import { drive } from './drive.mjs';
+import { drive, fromKit } from './drive.mjs';
 
-const [ part, port, job, pid, session ] = process.argv.slice(2);
-if (!(part && port && job && pid && session)) {
-  console.error('first-pick: all <port> <job> <pid> <session>');
-  process.exit(2);
-}
-const { ab, check, js, key, page, rest, tally, until, view } = drive(
+const { job, port, session } = fromKit('all');
+const { ab, check, js, key, page, rest, tally, until, view, tabs } = drive(
   port,
   job,
   session,
@@ -17,11 +13,6 @@ const { ab, check, js, key, page, rest, tally, until, view } = drive(
 const ready = async () => {
   ab('wait', '[data-open] button[aria-pressed]');
   await rest(250);
-};
-const tabIds = () => {
-  const { data, tabs } = JSON.parse(ab('tab', 'list', '--json'));
-
-  return (data?.tabs ?? tabs).map(({ tabId }) => tabId);
 };
 const picks = () => js(() => window.picks);
 const answer = async () => (await view()).asks[ 1 ].answer?.pick ?? null;
@@ -37,7 +28,7 @@ key('1');
 await until(answer, (one) => one === 0);
 ab('tab', 'new', `${ page }/ask/2`);
 await ready();
-const [ one, other ] = tabIds();
+const [ one, other ] = tabs();
 
 const wrong = [];
 let last = 0;

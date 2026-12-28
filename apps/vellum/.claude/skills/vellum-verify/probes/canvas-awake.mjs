@@ -9,10 +9,9 @@ import { execFileSync } from 'node:child_process';
 import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-import { asked, openRoom } from './canvas-room.mjs';
+import { openRoom } from './canvas-room.mjs';
 import { app } from './drive.mjs';
 
-const { port } = asked('canvas-awake');
 /** it tells the page all it holds, so the check knows without a look inside */
 const TELLS = `<script>
 const tell = () => parent.postMessage({ clicks, name, scroll: Math.round(scrollY), words: line.value }, '*');
@@ -43,7 +42,7 @@ const {
   type,
   until,
   url,
-} = await openRoom('awake', port, {
+} = await openRoom({
   jobs: {
     own: {
       'a.dc.html':     [ 1440, 900, page('a') ],

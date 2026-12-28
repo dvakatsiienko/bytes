@@ -11,11 +11,11 @@ import { join } from 'node:path';
 
 import { rectsOf } from '../../../../layout/index.ts';
 import { readCanvas } from '../../../../server/canvas/canvas-file.ts';
-import { asked, openRoom } from './canvas-room.mjs';
+import { openRoom } from './canvas-room.mjs';
 import { app, drive } from './drive.mjs';
 
-const { port } = asked('canvas-draw');
 const {
+  port,
   ab,
   call,
   check,
@@ -29,7 +29,7 @@ const {
   until,
   url,
   vellum: command,
-} = await openRoom('draw', port, { repos: [ 'frame', 'bytes' ] });
+} = await openRoom({ repos: [ 'frame', 'bytes' ] });
 const two = drive(port, join(root, 'none'), `canvas-draw-${ port }-two`);
 const samples = join(app, 'layout/samples');
 const textOf = (name) => readFileSync(fileOf(name), 'utf8');

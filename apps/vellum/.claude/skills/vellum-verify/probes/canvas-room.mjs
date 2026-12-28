@@ -1,33 +1,41 @@
-import { execFile } from 'node:child_process';
+import { execFile, execFileSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { basename, join } from 'node:path';
 
 import { isFree, serveCanvas } from './canvas-server.mjs';
 import { app, drive } from './drive.mjs';
 
-/** the port and the part a check was given, one of `parts` when it has some */
-export const asked = (name, parts) => {
-  const [ , , port, part ] = process.argv;
+/** the check's own name, and the port and the part it was given, one of `parts` when it has some */
+export const asked = (parts) => {
+  const [ , file, port, part ] = process.argv;
+  const name = basename(file, '.mjs');
   if (Number(port) && (parts === undefined || parts.includes(part)))
-    return { part, port: Number(port) };
+    return { name, part, port: Number(port) };
   console.error(`${ name }: <port>${ parts ? ` ${ parts.join('|') }` : '' }`);
 
   return process.exit(2);
 };
 
+/** the server with this pid was given a folder of this room */
+const isOf = (pid, root) =>
+  execFileSync('ps', [ 'eww', '-p', String(pid), '-o', 'command=' ], {
+    encoding: 'utf8',
+  }).includes(`VELLUM_JOBS=${ root }`);
+
 /**
  * A check's own temp folder: empty `repos`, a design for each of `jobs`, whose boards are `file: [ width, height, html ]`, and a
- * browser on `port`. `serve` starts its server; `close` leaves nothing behind.
+ * browser on its port. `serve` starts its server; `close` leaves nothing behind.
  */
-export const openRoom = async (
-  name,
-  port,
-  { jobs = {}, repos = [ 'frame' ] } = {},
-) => {
+export const openRoom = async ({
+  jobs = {},
+  parts,
+  repos = [ 'frame' ],
+} = {}) => {
+  const { name, part, port } = asked(parts);
   // whatever answers there at the end is ended, so nobody else may from the start
   if (!(await isFree(port))) throw new Error(`port ${ port } is taken`);
-  const root = mkdtempSync(join(tmpdir(), `vellum-canvas-${ name }-`));
+  const root = mkdtempSync(join(tmpdir(), `vellum-${ name }-`));
 
   for (const dir of [ ...repos, 'jobs', 'none' ]) mkdirSync(join(root, dir));
 
@@ -64,7 +72,7 @@ export const openRoom = async (
     VELLUM_JOBS:  join(root, 'jobs'),
     VELLUM_REPOS: repos.map((repo) => join(root, repo)).join(':'),
   };
-  const driven = drive(port, join(root, 'none'), `canvas-${ name }-${ port }`);
+  const driven = drive(port, join(root, 'none'), `${ name }-${ port }`);
   let child;
   const serve = async (more = {}) => {
     child = await serveCanvas({ ...env, ...more });
@@ -80,14 +88,14 @@ export const openRoom = async (
 
       return gone;
     }
-    // one that a command started is no child of this script; its health says its pid
+    // one that a command started is no child of this script: its health says its pid, and its jobs that it is this room's
     const { pid } = await fetch(`${ url }/api/health`).then(
       (answer) => answer.json(),
       () => ({}),
     );
-    if (pid) process.kill(pid, 'SIGKILL');
-
-    return driven.until(() => isFree(port), Boolean);
+    if (!pid || !isOf(pid, root)) return;
+    process.kill(pid, 'SIGKILL');
+    await driven.until(() => isFree(port), Boolean);
   };
 
   return {
@@ -104,14 +112,21 @@ export const openRoom = async (
         })
       ).json(),
     close: async () => {
-      driven.ab('close');
       await kill();
       rmSync(root, { force: true, recursive: true });
+      try {
+        driven.ab('close');
+      } catch (error) {
+        // what the check itself says is not to be covered by this
+        console.error(`the browser stays open: ${ error.message }`);
+      }
     },
     env,
     fileOf: (canvas, repo = 'frame') =>
       join(root, repo, 'vellum', `${ canvas }.canvas.json`),
     kill,
+    part,
+    port,
     root,
     serve,
     url,

@@ -9,11 +9,13 @@ import { execFileSync, spawn } from 'node:child_process';
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-import { asked, openRoom } from './canvas-room.mjs';
+import { openRoom } from './canvas-room.mjs';
 import { app, drive } from './drive.mjs';
 
-const { part, port } = asked('canvas-page', [ 'look', 'git' ]);
-const one = await openRoom('page', port, { repos: [ 'frame', 'bytes' ] });
+const one = await openRoom({
+  parts: [ 'look', 'git' ],
+  repos: [ 'frame', 'bytes' ],
+});
 const {
   ab,
   call,
@@ -23,6 +25,8 @@ const {
   js,
   key,
   kill,
+  part,
+  port,
   press,
   rest,
   root,

@@ -1,17 +1,13 @@
 /**
- * What meets what under his hand: `node canvas-round.mjs <port> round|covers|long [folder for pictures]`. `round`: a section drawn
+ * What meets what under his hand: `node canvas-round.mjs <port> round|covers|long`. `round`: a section drawn
  * round parts that are there, a level open and an agent beside him. `covers`: a part let go of over others. `long`: an arrow key
  * held down, for a move and for a size, at the speed of a mac's keys. In its own temp folder. Exit 1 on a miss.
  */
 import { holdOf, near, openHandRoom, same } from './hand-room.mjs';
 
-const port = Number(process.argv[ 2 ]);
-const [ , , , part, shots ] = process.argv;
-if (!port || ![ 'covers', 'long', 'round' ].includes(part)) {
-  console.error('canvas-round: <port> round|covers|long');
-  process.exit(2);
-}
 const {
+  tap,
+  part,
   ab,
   call,
   check,
@@ -27,19 +23,11 @@ const {
   settled,
   tally,
   until,
-} = await openHandRoom(port, `round-${ part }`);
+} = await openHandRoom({ parts: [ 'round', 'covers', 'long' ] });
 const [ ALT, COMMAND, SHIFT ] = [ 1, 4, 8 ];
-const tap = async (key, modifiers = 0) => {
-  await hand.key('keyDown', key, modifiers);
-  await hand.key('keyUp', key, modifiers);
-  await hand.frame();
-};
 const says = () =>
   hand.js(() => document.querySelector('.drawing > output')?.innerText ?? '');
 const newIn = (was, is) => Object.keys(is).filter((one) => !(one in was));
-const shoot = (name) => {
-  if (shots) ab('screenshot', `${ shots }/${ name }.png`);
-};
 const inOf = (parts, section) =>
   Object.keys(parts)
     .filter((one) => parts[ one ].in === section)
@@ -98,7 +86,6 @@ const round = async (ids) => {
     await tap('s');
     await hand.down(from);
     await hand.go(to);
-    shoot(`round-${ isOpen }-drawn`);
     await hand.up();
     await hand.frame();
     const said = await says();
@@ -130,7 +117,6 @@ const round = async (ids) => {
         rect: [ x, y, width, height ],
       };
     }, drawnNow);
-    shoot(`round-${ isOpen }-typed`);
     check(
       'the frame stands where he drew it, and the parts in it are in sight',
       near(frame.rect, [ ...from, to[ 0 ] - from[ 0 ], to[ 1 ] - from[ 1 ] ], 1) &&
@@ -145,7 +131,6 @@ const round = async (ids) => {
     const stillSaid = await says();
     const is = await filed();
     const [ made, ...more ] = newIn(was, is);
-    shoot(`round-${ isOpen }-there`);
     check(
       `${ isOpen ? 'beside an open level' : 'a section round two boxes' }: both are in it, the third is not, no line says so, one edit, and nothing on the screen moved`,
       more.length === 0 &&
@@ -236,7 +221,6 @@ const round = async (ids) => {
   await edit({ at: [ 1200, 1400 ], does: 'move', in: null, part: two });
   await hand.isAway(false);
   await until(look, ({ unsent }) => unsent === 0, 20_000);
-  shoot('round-taken-away');
   const mid = await look();
   await tap('Escape');
   await settled();
@@ -289,7 +273,6 @@ const covers = async () => {
     const said = await says();
     await settled();
     const is = await filed();
-    shoot(`covers-${ one }-${ over }-${ off[ 0 ] }`);
     await tap('z', COMMAND);
     await settled();
     const back = await filed();
@@ -492,7 +475,6 @@ const long = async (ids) => {
         rows: rows.length,
       };
     });
-    shoot(`keys-${ w }x${ h }`);
     check(
       `at ${ w }×${ h } «?» says «hold it» beside both keys, all of it in sight, a row a line, its keys in one column`,
       list.rows === 2 && list.hidden <= 0 && list.isColumn && !list.isCut,

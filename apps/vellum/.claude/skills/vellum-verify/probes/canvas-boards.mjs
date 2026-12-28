@@ -13,7 +13,7 @@ import { join } from 'node:path';
 import { asked, openRoom } from './canvas-room.mjs';
 import { app } from './drive.mjs';
 
-const { port } = asked('canvas-boards');
+const { port } = asked();
 const url = `http://localhost:${ port }`;
 const web = `http://127.0.0.1:${ port + 1 }`;
 const canvas = `${ url }/api/canvases/map`;
@@ -82,7 +82,7 @@ const {
   serve,
   tally,
   until,
-} = await openRoom('boards', port, {
+} = await openRoom({
   jobs: {
     other: { 'o.dc.html': board('<p>private</p>') },
     own:   {

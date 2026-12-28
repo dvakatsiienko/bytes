@@ -5,14 +5,9 @@
  */
 import { near, openHandRoom, same } from './hand-room.mjs';
 
-const port = Number(process.argv[ 2 ]);
-const part = process.argv[ 3 ];
-if (!port || ![ 'far', 'near', 'stops' ].includes(part)) {
-  console.error('canvas-size: <port> near|far|stops');
-  process.exit(2);
-}
-const room = await openHandRoom(port, `size-${ part }`);
+const room = await openHandRoom({ parts: [ 'near', 'far', 'stops' ] });
 const {
+  part,
   ab,
   check,
   edit,

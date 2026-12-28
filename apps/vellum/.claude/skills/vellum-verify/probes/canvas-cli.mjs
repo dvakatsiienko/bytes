@@ -9,10 +9,10 @@ import { createServer, request } from 'node:http';
 import { join } from 'node:path';
 
 import { readCanvas } from '../../../../server/canvas/canvas-file.ts';
-import { asked, openRoom } from './canvas-room.mjs';
+import { openRoom } from './canvas-room.mjs';
 
-const { port } = asked('canvas-cli');
 const {
+  port,
   check,
   close,
   fileOf,
@@ -23,7 +23,7 @@ const {
   tally,
   url,
   vellum: command,
-} = await openRoom('cli', port, { repos: [ 'frame', 'bytes' ] });
+} = await openRoom({ repos: [ 'frame', 'bytes' ] });
 const file = fileOf('map');
 /** `to` null: the server of its own port, which it starts when none is up */
 const vellum = (args, to = url) => command(args, '', to);

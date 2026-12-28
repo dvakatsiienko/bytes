@@ -5,15 +5,14 @@ import { execFileSync } from 'node:child_process';
 import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 
-import { app, drive } from './drive.mjs';
+import { app, drive, fromKit } from './drive.mjs';
 
-const [ part, port, job, pid, session ] = process.argv.slice(2);
-if (!(part && port && job && pid && session)) {
-  console.error(
-    'locked: tells|takes|leaves|rings <port> <job> <pid> <session>',
-  );
-  process.exit(2);
-}
+const { job, part, pid, port, session } = fromKit(
+  'tells',
+  'takes',
+  'leaves',
+  'rings',
+);
 const {
   ab,
   check,
@@ -702,7 +701,7 @@ if (part === 'leaves') {
     );
   const stood = viewNow();
   const before = revs();
-  process.kill(Number(pid));
+  process.kill(pid);
   await rest(400);
   const isDown = await view().then(
     () => false,

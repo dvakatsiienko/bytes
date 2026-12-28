@@ -4,18 +4,21 @@ import { join } from 'node:path';
 import { openRoom } from './canvas-room.mjs';
 import { handOn } from './hand.mjs';
 
-/** a drawing `map`, empty with `draw` null, in a temp folder of a check's own, its server on `port`, and a hand on its page */
-export const openHandRoom = async (port, name, draw = DRAW) => {
+/** a drawing `map` in a room of its own, empty with `draw` null, and a hand on its page; `draw` may go by the part */
+export const openHandRoom = async ({ draw: drawn = DRAW, parts } = {}) => {
   const blank = (high) =>
     `<!doctype html><html><body style="margin:0;height:${ high }px">a</body></html>`;
-  const room = await openRoom(name, port, {
+  const room = await openRoom({
     jobs: {
       own: {
         'a.dc.html':    [ 1440, 900, blank(900) ],
         'tall.dc.html': [ 390, 844, blank(844) ],
       },
     },
+    parts,
   });
+  const ofPart = typeof drawn === 'function' ? drawn(room.part) : drawn;
+  const draw = ofPart === undefined ? DRAW : ofPart;
   const { ab, call, rest, root, serve, url } = room;
   let edits = 0;
   const told = [];
@@ -152,17 +155,12 @@ export const openHandRoom = async (port, name, draw = DRAW) => {
   };
   /** words for the shape he has just drawn: the tool put down, and Enter on the part, which is picked once it has its number */
   const sayOnNew = async (words) => {
-    const tap = async (key, modifiers = 0) => {
-      await hand.key('keyDown', key, modifiers);
-      await hand.key('keyUp', key, modifiers);
-      await hand.frame();
-    };
     const { path } = await settled();
-    await tap('Escape');
+    await hand.tap('Escape');
     // Enter alone goes into a section
-    await tap('Enter', path.startsWith('/s') ? 1 : 0);
+    await hand.tap('Enter', path.startsWith('/s') ? 1 : 0);
     await hand.type(words);
-    await tap('Escape');
+    await hand.tap('Escape');
 
     return settled();
   };
@@ -209,6 +207,8 @@ export const openHandRoom = async (port, name, draw = DRAW) => {
       open,
       sayOnNew,
       settled,
+      /** the page may be opened anew, and its hand with it */
+      tap:  (...given) => hand.tap(...given),
       told,
     };
   } catch (error) {

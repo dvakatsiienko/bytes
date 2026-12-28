@@ -6,10 +6,10 @@
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-import { asked, openRoom } from './canvas-room.mjs';
+import { openRoom } from './canvas-room.mjs';
 
-const { port } = asked('canvas-about');
 const {
+  port,
   ab,
   call,
   check,
@@ -22,7 +22,7 @@ const {
   tally,
   url,
   vellum,
-} = await openRoom('about', port, {
+} = await openRoom({
   // far taller than the window
   jobs: {
     own: { 'a.dc.html': [ 1440, 2160, '<!doctype html><body>a page</body>' ] },

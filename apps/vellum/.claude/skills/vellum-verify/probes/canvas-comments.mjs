@@ -8,10 +8,9 @@ import { spawn } from 'node:child_process';
 import { readFileSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 
-import { asked, openRoom } from './canvas-room.mjs';
+import { openRoom } from './canvas-room.mjs';
 import { app } from './drive.mjs';
 
-const { port } = asked('canvas-comments');
 const {
   call,
   check,
@@ -24,7 +23,7 @@ const {
   tally,
   until,
   vellum: command,
-} = await openRoom('comments', port);
+} = await openRoom();
 const vellum = (args, input) => command([ 'canvas', 'map', ...args ], input);
 const post = (path, body) => call(`/map/${ path }`, body);
 /** what the page sends for him */

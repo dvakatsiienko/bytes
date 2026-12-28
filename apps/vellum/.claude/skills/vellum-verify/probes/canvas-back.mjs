@@ -4,18 +4,8 @@
  */
 import { holdOf, middle, near, openHandRoom } from './hand-room.mjs';
 
-const port = Number(process.argv[ 2 ]);
-if (!port) {
-  console.error('canvas-back: <port>');
-  process.exit(2);
-}
-const room = await openHandRoom(port, 'back');
-const { check, filed, hand, id, look, open, rest, settled } = room;
-const tap = async (key) => {
-  await hand.key('keyDown', key);
-  await hand.key('keyUp', key);
-  await hand.frame();
-};
+const room = await openHandRoom();
+const { tap, check, filed, hand, id, look, open, rest, settled } = room;
 /** the server says from now on that a newer page is built */
 const build = (page) =>
   hand.js((next) => {

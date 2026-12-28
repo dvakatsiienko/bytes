@@ -1,29 +1,17 @@
 /**
- * What he draws with the tools: `node canvas-tools.mjs <port> first|spot|row|down|strays|held|over|looks [folder for pictures]`. `first`: an empty drawing, each shape by mouse and
+ * What he draws with the tools: `node canvas-tools.mjs <port> first|spot|row|down|strays|held|over|looks`. `first`: an empty drawing, each shape by mouse and
  * by keys, one edit each, and one ⌘Z each. `spot`: a shape begins under his mouse and ends there, at three zooms, small ones too, and an agent's part does not jump in his hand. `row`: several in a row with one tool, and words by a double press. `down`: `v` or its button right after a shape, and nothing is picked. `strays`: what comes while a tool is on, and makes no part; `held`: a key held down as a line opens, and a hand that shakes as a level closes; `over`: on a comment's mark, on a board that runs, under a pinch. `looks`: the toolbar at four
  * widths, light and dark. In its own temp folder. Exit 1 on a miss.
  */
 import { near, openHandRoom } from './hand-room.mjs';
 
-const port = Number(process.argv[ 2 ]);
-const [ , , , part, shots ] = process.argv;
-if (
-  !port ||
-  ![ 'down', 'first', 'held', 'looks', 'over', 'row', 'spot', 'strays' ].includes(
-    part,
-  )
-) {
-  console.error(
-    'canvas-tools: <port> first|spot|row|down|strays|held|over|looks',
-  );
-  process.exit(2);
-}
-const room = await openHandRoom(
-  port,
-  `tools-${ part }`,
-  part === 'first' || part === 'spot' ? null : undefined,
-);
+const room = await openHandRoom({
+  draw:  (part) => (part === 'first' || part === 'spot' ? null : undefined),
+  parts: [ 'first', 'spot', 'row', 'down', 'strays', 'held', 'over', 'looks' ],
+});
 const {
+  tap,
+  part,
   ab,
   check,
   edit,
@@ -37,11 +25,6 @@ const {
   settled,
 } = room;
 const COMMAND = 4;
-const tap = async (key, modifiers = 0) => {
-  await hand.key('keyDown', key, modifiers);
-  await hand.key('keyUp', key, modifiers);
-  await hand.frame();
-};
 const isOn = () =>
   hand.js(() =>
     [ ...document.querySelectorAll('[role=toolbar] button') ]
@@ -1101,7 +1084,6 @@ const looks = async () => {
           seen.names.every(([ name, tab ]) => name && tab === 0),
         seen,
       );
-      if (shots) ab('screenshot', `${ shots }/tools-${ scheme }-${ wide }.png`);
     }
 };
 

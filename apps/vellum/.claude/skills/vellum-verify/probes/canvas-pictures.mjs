@@ -11,9 +11,8 @@ import { join } from 'node:path';
 
 import { faultsOf, sizeFor } from '../../../../layout/index.ts';
 import { textOf } from '../../../../server/canvas/canvas-file.ts';
-import { asked, openRoom } from './canvas-room.mjs';
+import { openRoom } from './canvas-room.mjs';
 
-const { port } = asked('canvas-pictures');
 const page = (body, head = '') =>
   `<!doctype html><html><head><style>body{margin:0;background:rgb(200,0,0)}@media (prefers-color-scheme:dark){body{background:rgb(0,0,200)}}</style>${ head }</head><body>${ body }</body></html>`;
 const shared = '<link rel="stylesheet" href="shared.css">';
@@ -52,7 +51,7 @@ const {
   tally,
   until,
   url,
-} = await openRoom('pictures', port, {
+} = await openRoom({
   jobs: { own: { ...boards, 'low.dc.html': [ 1440, 420, page('low') ] } },
 });
 const browser = 'agent-browser';

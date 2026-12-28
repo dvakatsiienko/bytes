@@ -1,38 +1,16 @@
 // pinch.mjs <cdp url> <port> <target scale> — pinches over the surface toward a zoom through
 // chrome's real input path (CDP Input.dispatchMouseEvent, ctrl = a pinch), never a page script
+import { connect } from './chrome.mjs';
+
 const [ cdpUrl, port, targetArg ] = process.argv.slice(2);
 const target = Number(targetArg);
 if (!(cdpUrl && port && target > 0)) {
   console.error('pinch: <cdp url> <port> <target scale>');
   process.exit(2);
 }
-const debugPort = new URL(cdpUrl).port;
-const pages = await (await fetch(`http://127.0.0.1:${ debugPort }/json`)).json();
-const page = pages.find(
-  (p) => p.type === 'page' && p.url.includes(`localhost:${ port }`),
+const { close, send } = await connect(cdpUrl, (url) =>
+  url.includes(`localhost:${ port }`),
 );
-if (!page) {
-  console.error(`pinch: no page on localhost:${ port }`);
-  process.exit(2);
-}
-const ws = new WebSocket(page.webSocketDebuggerUrl);
-await new Promise((resolve) => {
-  ws.addEventListener('open', resolve);
-});
-let id = 0;
-const send = (method, params) =>
-  new Promise((resolve) => {
-    id += 1;
-    const mine = id;
-    const onMessage = (event) => {
-      const message = JSON.parse(event.data);
-      if (message.id !== mine) return;
-      ws.removeEventListener('message', onMessage);
-      resolve(message.result);
-    };
-    ws.addEventListener('message', onMessage);
-    ws.send(JSON.stringify({ id: mine, method, params }));
-  });
 const scaleNow = async () =>
   Number(
     (
@@ -64,4 +42,4 @@ for (
   scale = await scaleNow();
 }
 console.log(scale.toFixed(3));
-ws.close();
+close();

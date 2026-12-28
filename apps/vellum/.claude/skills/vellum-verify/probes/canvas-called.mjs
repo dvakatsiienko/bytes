@@ -8,23 +8,11 @@ import { join } from 'node:path';
 
 import { middle, openHandRoom } from './hand-room.mjs';
 
-const port = Number(process.argv[ 2 ]);
-if (!port) {
-  console.error('canvas-called: <port>');
-  process.exit(2);
-}
-const room = await openHandRoom(
-  port,
-  'called',
-  'box old: an old one\nbox other: another one',
-);
-const { check, edit, env, filed, hand, id, open, rest, settled } = room;
+const room = await openHandRoom({
+  draw: 'box old: an old one\nbox other: another one',
+});
+const { tap, check, edit, env, filed, hand, id, open, rest, settled } = room;
 const COMMAND = 4;
-const tap = async (key, modifiers = 0) => {
-  await hand.key('keyDown', key, modifiers);
-  await hand.key('keyUp', key, modifiers);
-  await hand.frame();
-};
 const waiters = [ 'clio', 'codie' ].map((name) => {
   const child = spawn(
     'node',

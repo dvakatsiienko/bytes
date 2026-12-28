@@ -7,10 +7,12 @@
 import { rmSync } from 'node:fs';
 import { join } from 'node:path';
 
-import { asked, openRoom } from './canvas-room.mjs';
+import { openRoom } from './canvas-room.mjs';
+import { connect } from './chrome.mjs';
 
-const { part, port } = asked('canvas-keys', [ 'two', 'moves', 'frame' ]);
 const {
+  part,
+  port,
   ab,
   call,
   check,
@@ -23,8 +25,9 @@ const {
   tally,
   until,
   url,
-} = await openRoom('keys', port, {
-  jobs: {
+} = await openRoom({
+  parts: [ 'two', 'moves', 'frame' ],
+  jobs:  {
     own: {
       'a.dc.html': [
         1440,
@@ -108,30 +111,14 @@ const placeOf = (query) =>
   }, query);
 const partOf = (id) => `.react-flow__node[data-id="${ id }"]`;
 
-let ws;
-let next = 0;
-const waits = new Map();
+let chrome;
 /** the browser's own input: a page can't tell it from his, and an Enter presses the button that has the focus */
-const connect = async () => {
-  const debug = new URL(ab('get', 'cdp-url')).port;
-  const pages = await (await fetch(`http://127.0.0.1:${ debug }/json`)).json();
-  ws = new WebSocket(
-    pages.find((page) => page.type === 'page' && page.url.includes(`:${ port }`))
-      .webSocketDebuggerUrl,
+const toChrome = async () => {
+  chrome = await connect(ab('get', 'cdp-url'), (one) =>
+    one.includes(`:${ port }`),
   );
-  await new Promise((resolve) => {
-    ws.addEventListener('open', resolve);
-  });
-  ws.addEventListener('message', ({ data }) => {
-    waits.get(JSON.parse(data).id)?.();
-  });
 };
-const send = (method, params) =>
-  new Promise((resolve) => {
-    next += 1;
-    waits.set(next, resolve);
-    ws.send(JSON.stringify({ id: next, method, params }));
-  });
+const send = (...given) => chrome.send(...given);
 const NUMBER = { '?': 191, ArrowRight: 39, Enter: 13, Escape: 27, Tab: 9 };
 const key = async (said) => {
   const isShifted = said.startsWith('⇧');
@@ -191,7 +178,7 @@ const two = async () => {
   const stateOf = async (number) =>
     (await comments()).find((one) => one.number === number);
   await open('');
-  await connect();
+  await toChrome();
 
   const line = async () => {
     await open('');
@@ -363,7 +350,7 @@ const moves = async () => {
   );
   const [ none, neither ] = hollow.map(({ part }) => part);
   await open(`/${ none }`);
-  await connect();
+  await toChrome();
   const enter = await key('Enter');
   js((to) => {
     history.replaceState({ isInPlace: true }, '', `/canvas/map/${ to }`);
@@ -676,7 +663,7 @@ const frame = async () => {
   };
   const seen = [];
   await open('');
-  await connect();
+  await toChrome();
   seen.push(await pressEmpty());
 
   // a press after any key, a script gives the focus after it
@@ -748,7 +735,7 @@ try {
   ab('set', 'viewport', '1440', '900');
   await { frame, moves, two }[ part ]();
 } finally {
-  ws?.close();
+  chrome?.close();
   await close();
 }
 tally(`canvas-keys ${ part }`);

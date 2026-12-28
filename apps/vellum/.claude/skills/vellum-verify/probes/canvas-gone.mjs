@@ -14,9 +14,8 @@ import {
 } from 'node:fs';
 import { join } from 'node:path';
 
-import { asked, openRoom } from './canvas-room.mjs';
+import { openRoom } from './canvas-room.mjs';
 
-const { port } = asked('canvas-gone');
 const page = (name, high = 900) => [
   1440,
   high,
@@ -38,7 +37,7 @@ const {
   type,
   until,
   url,
-} = await openRoom('gone', port, {
+} = await openRoom({
   jobs: {
     other: { 'far.dc.html': page('far.dc.html') },
     own:   {

@@ -1,6 +1,5 @@
 // pins.mjs all <port> <job> <pid> <session> — an ask whose pin, question or board goes away under him, one `✅` or `🐞`
 // line a check, by real presses and the real command. It adds asks to the job and drops one of its boards.
-import { spawn, spawnSync } from 'node:child_process';
 import {
   existsSync,
   readFileSync,
@@ -10,13 +9,9 @@ import {
 } from 'node:fs';
 import { join } from 'node:path';
 
-import { app, drive } from './drive.mjs';
+import { drive, fromKit } from './drive.mjs';
 
-const [ part, port, job, pid, session ] = process.argv.slice(2);
-if (!(part && port && job && pid && session)) {
-  console.error('pins: all <port> <job> <pid> <session>');
-  process.exit(2);
-}
+const { job, port, session } = fromKit('all');
 const {
   ab,
   button,
@@ -32,6 +27,8 @@ const {
   type,
   until,
   view,
+  startWait,
+  vellum,
 } = drive(port, job, session);
 
 const asksPath = join(job, 'asks.json');
@@ -61,20 +58,7 @@ const at = async (path) => {
   move(path);
   await rest(300);
 };
-const vellum = (...args) => {
-  const { stderr, stdout } = spawnSync('node', [ 'cli/vellum.ts', ...args ], {
-    cwd:      app,
-    encoding: 'utf8',
-  });
-
-  return stdout + stderr;
-};
-let said = '';
-const waiter = spawn('node', [ 'cli/vellum.ts', 'wait', job ], { cwd: app });
-waiter.stdout.on('data', (chunk) => {
-  said += chunk;
-});
-process.once('exit', () => waiter.kill('SIGKILL'));
+const waiter = startWait();
 
 ab('close');
 ab('set', 'viewport', '1440', '900');
@@ -108,32 +92,32 @@ await at('/ask/2');
 key('1');
 key('Enter');
 await until(sends, (many) => many === 1);
-await until(
-  () => said,
-  (text) => text.includes('handed over'),
-);
-const announced = vellum('round', job);
+await until(waiter.said, (text) => text.includes('handed over'));
+const announced = vellum([ 'round', job ]).said;
 check(
   'an answer whose pin went away: the bar, the handover and `round` name it, and it goes with the next send once the pin is back',
   waits.includes('1 waits for its pin') &&
-    said.includes(
-      "stuck, dima's answer cannot be handed over: ask-1 (no pin on ",
-    ) &&
-    said.includes('ask-2@1') &&
-    !said.includes('ask-1@1') &&
+    waiter
+      .said()
+      .includes(
+        "stuck, dima's answer cannot be handed over: ask-1 (no pin on ",
+      ) &&
+    waiter.said().includes('ask-2@1') &&
+    !waiter.said().includes('ask-1@1') &&
     announced.includes("stuck, dima's answer cannot be handed over: ask-1"),
   waits.slice(-300),
-  said,
+  waiter.said(),
   announced,
 );
 edit(main, (html) => html.replace('id="was-1"', 'id="ask-1"'));
 await rest(600);
 await pressButton('send all');
-await until(
-  () => said,
-  (text) => text.includes('ask-1@1'),
+await until(waiter.said, (text) => text.includes('ask-1@1'));
+check(
+  'the pin back: «send all» hands it over',
+  waiter.said().includes('ask-1@1'),
+  waiter.said(),
 );
-check('the pin back: «send all» hands it over', said.includes('ask-1@1'), said);
 
 // a question that goes away under typed words: in the line, and in a refused press
 const [ first ] = readAsks().asks;
@@ -221,22 +205,19 @@ const row = js(
   () => document.querySelector('[data-ask="ask-8"]').innerText,
 ).replaceAll(/\s+/g, ' ');
 await pressButton('send …');
-await until(
-  () => said,
-  (text) => text.includes('as wide as 2 rows'),
-);
+await until(waiter.said, (text) => text.includes('as wide as 2 rows'));
 check(
   'an answer to an ask with no pin: the ask and its row say «you answered in #3», and the designer reads it under the ask',
   tied.includes('you answered in #3') &&
     row.includes('you answered in #3') &&
     early === undefined &&
     /ask-8, answered in a comment since its pin was gone — how wide\?\n#3 on [^\n]+\n.*as wide as 2 rows/s.test(
-      said,
+      waiter.said(),
     ) &&
-    /ask-8 \(no pin on [^)]+, he answered in #3\)/.test(said),
+    /ask-8 \(no pin on [^)]+, he answered in #3\)/.test(waiter.said()),
   tied.slice(0, 400),
   row,
-  said.slice(-900),
+  waiter.said().slice(-900),
 );
 
 // its round is over and cleared with words half typed under it: his to throw away, to have back, to make a comment
@@ -379,6 +360,6 @@ check(
   told,
   words(),
 );
-waiter.kill('SIGKILL');
+waiter.stop();
 ab('close');
 tally('pins');

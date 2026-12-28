@@ -5,9 +5,8 @@
 import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-import { asked, openRoom } from './canvas-room.mjs';
+import { openRoom } from './canvas-room.mjs';
 
-const { port } = asked('canvas-edits');
 const {
   ab,
   call,
@@ -23,7 +22,7 @@ const {
   tally,
   until,
   url,
-} = await openRoom('edits', port);
+} = await openRoom();
 const file = fileOf('map');
 const partsNow = async () => (await call('/map')).parts;
 /** a press as another tab of his leaves it in the browser */

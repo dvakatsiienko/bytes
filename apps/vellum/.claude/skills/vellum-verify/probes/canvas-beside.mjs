@@ -7,12 +7,7 @@ import { join } from 'node:path';
 
 import { middle, near, openHandRoom } from './hand-room.mjs';
 
-const port = Number(process.argv[ 2 ]);
-if (!port) {
-  console.error('canvas-beside: <port>');
-  process.exit(2);
-}
-const room = await openHandRoom(port, 'beside');
+const room = await openHandRoom();
 const { call, check, env, filed, hand, id, open, rest, settled } = room;
 const tap = async (key, more) => {
   await hand.key('keyDown', key, 0, more);

@@ -1,19 +1,12 @@
 /**
- * The theme he sets: `node theme.mjs <port> [folder for pictures]`. The gear stands in the head of every page and holds three choices, by mouse
+ * The theme he sets: `node theme.mjs <port>`. The gear stands in the head of every page and holds three choices, by mouse
  * and by keys; with the Mac on light and «dark» set, each page, another tab, a board's picture and the page before its script runs
  * are dark; «by the Mac» follows it again. In its own temp folder. Exit 1 on a miss.
  */
 import { openHandRoom } from './hand-room.mjs';
 
-const port = Number(process.argv[ 2 ]);
-const [ , , , shots ] = process.argv;
-if (!port) {
-  console.error('theme: <port> [folder for pictures]');
-  process.exit(2);
-}
-const room = await openHandRoom(port, 'theme');
+const room = await openHandRoom();
 const { ab, check, hand, open, rest, url } = room;
-const shoot = (name) => shots && ab('screenshot', `${ shots }/theme-${ name }.png`);
 /** as he sees it, by what the desk is painted with */
 const looks = () => {
   const lightOf = (color) => {
@@ -143,7 +136,6 @@ const run = async () => {
   check('with nothing set it is as the Mac is', !before.isDark, before);
   await click((await gear()).at);
   const shown = await until(card, Boolean);
-  shoot('card-light');
   check(
     'the gear opens a card with the three, the one it is by marked, whole in the window',
     shown?.isOn === 'by the Mac' &&
@@ -156,7 +148,6 @@ const run = async () => {
     () => inTab(looks),
     ({ isDark }) => isDark,
   );
-  shoot('card-dark');
   check(
     '«dark» shows at once, the card still open',
     dark.isDark && (await card())?.isOn === 'dark',
@@ -176,7 +167,6 @@ const run = async () => {
       pictures.pictures.every((one) => one === 'dark'),
     pictures,
   );
-  shoot('drawing-dark');
 
   for (const [ name, path ] of [
     [ 'jobs', '/' ],
@@ -188,7 +178,6 @@ const run = async () => {
       ab('open', `${ url }${ path }`);
       const now = await until(() => gear(), Boolean);
       const is = inTab(looks);
-      shoot(`${ name }-${ width }`);
       check(
         `${ name } at ${ width } px is dark, with the gear in its head`,
         is.isDark && now?.right <= width,

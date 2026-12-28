@@ -78,12 +78,15 @@ if [ -n "${live}" ] && [ "${1:-}" != red-anchors ] && lsof -a -p "${live}" -d cw
   echo "kit: dima's page on ${KIT_LIVE_PORT:-5181} is served from this checkout, and a run would build it anew under him: run it from your own tree (~/projects/bytes/.claude/worktrees/…)" >&2
   exit 2
 fi
-# a hundred ports no other run has: the claim is a link that names this run, and goes with it; by then a server left behind holds its port
+# a hundred ports no other run has: the claim is a link that names this run, and goes with it; the one of `start` names its job and goes
+# with `stop`, or once it is older than the server may be: `typed` has that server away for a while
+claims="${TMPDIR:-/tmp}/vellum-kit-ports"
 claim() {
-  local claims="${TMPDIR:-/tmp}/vellum-kit-ports" base
+  local base
   mkdir -p "${claims}"
+  find "${claims}" -type l -mmin +90 -delete
   for base in $(seq 20000 100 44900); do
-    ln -s $$ "${claims}/${base}" 2>/dev/null || continue
+    ln -sn $$ "${claims}/${base}" 2>/dev/null || continue
     if lsof -nP -iTCP:"${base}-$((base + 99))" -sTCP:LISTEN >/dev/null; then rm "${claims}/${base}"; continue; fi
     trap 'rm "'"${claims}/${base}"'"' EXIT
     claimed=${base}
@@ -143,6 +146,7 @@ case "${1:-}" in
     pid=$!
     for _ in $(seq 1 60); do curl -sf "localhost:${port}/api/jobs/speak" >/dev/null && break; sleep 0.25; done
     curl -sf "localhost:${port}/api/jobs/speak" >/dev/null || { echo "kit: the server did not answer — ${job}/../dev.log" >&2; exit 1; }
+    if [ -n "${claimed:-}" ]; then ln -sfn "${job}" "${claims}/${claimed}"; trap - EXIT; fi
     echo "job=${job} port=${port} pid=${pid}"
     ;;
 
@@ -773,6 +777,7 @@ case "${1:-}" in
       read -r job _ pid <<<"$(sed -E 's/(job|port|pid)=//g' <<<"${started}")"
       said=$(VELLUM_URL="http://localhost:$2" timeout 170 node "${kit}/probes/${probe}.mjs" "$1" "$2" "${job}" "${pid}" "verify-vellum-$2" ${more[@]+"${more[@]}"} 2>&1)
       code=$?
+      AGENT_BROWSER_SESSION="verify-vellum-$2" agent-browser close >/dev/null 2>&1 || true
       printf '%s\n' "${said}"
       again=$(grep -oE 'pid=[0-9]+$' <<<"${said}" | cut -d= -f2)
       "$0" stop "${again:-${pid}}" "${job}" >/dev/null
@@ -1032,6 +1037,7 @@ PARTS
     # a start that failed prints no job: its words must not name what goes to the trash
     [[ "${2:?pid}" =~ ^[0-9]+$ && "${3:?job}" == /*/tmp.*/speak ]] || { echo "kit: stop wants the pid and the job that start printed" >&2; exit 2; }
     kill "${2}" 2>/dev/null
+    for one in "${claims}"/*; do [ "$(readlink "${one}")" != "${3}" ] || rm "${one}"; done
     trash "$(dirname "${3}")"
     echo "stopped ${2}, trashed $(dirname "${3}")"
     ;;

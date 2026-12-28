@@ -1,5 +1,5 @@
 /**
- * «new canvas» on the list: `node canvas-new.mjs <port> [folder for pictures]`. A name and a repo make an empty drawing he draws on at once; a name that is
+ * «new canvas» on the list: `node canvas-new.mjs <port>`. A name and a repo make an empty drawing he draws on at once; a name that is
  * taken in either repo, that is none, or that git brought meanwhile makes nothing, and says why. In its own temp folder. Exit 1 on a miss.
  */
 import {
@@ -11,10 +11,9 @@ import {
 } from 'node:fs';
 import { join } from 'node:path';
 
-import { asked, openRoom } from './canvas-room.mjs';
+import { openRoom } from './canvas-room.mjs';
 import { handOn } from './hand.mjs';
 
-const { port } = asked('canvas-new');
 const {
   ab,
   call,
@@ -26,7 +25,7 @@ const {
   serve,
   tally,
   url,
-} = await openRoom('new', port, { repos: [ 'frame', 'bytes' ] });
+} = await openRoom({ repos: [ 'frame', 'bytes' ] });
 const fileOf = (repo, name) => inRepo(name, repo);
 const all = () =>
   [ 'frame', 'bytes' ].flatMap((repo) =>
@@ -44,11 +43,7 @@ const until = async (read, isWanted) => {
 
   return read();
 };
-const tap = async (key) => {
-  await hand.key('keyDown', key, 0);
-  await hand.key('keyUp', key, 0);
-  await hand.frame();
-};
+const tap = (key) => hand.tap(key);
 const seen = () =>
   hand.js(() => ({
     can:   document.querySelector('form [type=submit]')?.disabled === false,

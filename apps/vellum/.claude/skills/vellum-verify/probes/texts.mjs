@@ -1,17 +1,13 @@
-// texts.mjs all <port> <job> <pid> <session> [folder for pictures] — what the panel calls where an answer is: a sent one, one the designer has, an ask
+// texts.mjs all <port> <job> <pid> <session> — what the panel calls where an answer is: a sent one, one the designer has, an ask
 // whose spot is gone, his own comment with «settle», and a settled question with a long answer on one row. One `✅` or `🐞` line a check.
 import { execFileSync } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-import { drive } from './drive.mjs';
+import { drive, fromKit } from './drive.mjs';
 
-const [ part, port, job, pid, session, shots ] = process.argv.slice(2);
-if (!(part && port && job && pid && session)) {
-  console.error('texts: all <port> <job> <pid> <session>');
-  process.exit(2);
-}
+const { job, port, session } = fromKit('all');
 const { ab, check, js, key, page, rest, tally, until, view, write } = drive(
   port,
   job,
@@ -95,7 +91,6 @@ for (const [ width, high ] of [
       whole: question.title,
     };
   });
-  if (shots) ab('screenshot', `${ shots }/texts-${ width }.png`);
   check(
     `at ${ width } px a settled question keeps half of its row, and its long answer is the one cut, whole in its title`,
     row.half >= 0.5 &&

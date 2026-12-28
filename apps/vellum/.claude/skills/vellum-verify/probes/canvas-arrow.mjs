@@ -1,5 +1,5 @@
 /**
- * The arrow tool: `node canvas-arrow.mjs <port> drawn|none|lost|page [folder for pictures]`. `drawn`: from part to part by a drag, by two presses and by
+ * The arrow tool: `node canvas-arrow.mjs <port> drawn|none|lost|page`. `drawn`: from part to part by a drag, by two presses and by
  * keys, read by the cli, and still on both after a move. `none`: what makes no arrow, and why. `lost`: a reload, a deleted end, a dead
  * server. `page`: a page he drew as a box, with a list and a form over it. In its own temp folder. Exit 1 on a miss.
  */
@@ -8,26 +8,14 @@ import { execFileSync } from 'node:child_process';
 import { app } from './drive.mjs';
 import { middle, openHandRoom } from './hand-room.mjs';
 
-const port = Number(process.argv[ 2 ]);
-const [ , , , part, shots ] = process.argv;
-if (!port || ![ 'drawn', 'lost', 'none', 'page' ].includes(part)) {
-  console.error('canvas-arrow: <port> drawn|none|lost|page');
-  process.exit(2);
-}
-const room = await openHandRoom(
-  port,
-  `arrow-${ part }`,
-  part === 'page' ? null : undefined,
-);
-const { ab, check, edit, env, filed, hand, hisEdits, id, open, rest } = room;
+const room = await openHandRoom({
+  draw:  (part) => (part === 'page' ? null : undefined),
+  parts: [ 'drawn', 'none', 'lost', 'page' ],
+});
+const { tap, part, check, edit, env, filed, hand, hisEdits, id, open, rest } =
+  room;
 const { kill, serve, settled } = room;
 const COMMAND = 4;
-const tap = async (key, modifiers = 0) => {
-  await hand.key('keyDown', key, modifiers);
-  await hand.key('keyUp', key, modifiers);
-  await hand.frame();
-};
-const shoot = (name) => shots && ab('screenshot', `${ shots }/arrow-${ name }.png`);
 const seen = () =>
   hand.js(() => ({
     isDrawn: document.querySelector('[data-drawn-arrow]') !== null,
@@ -128,7 +116,6 @@ const drawn = async () => {
     () => drag(at(ok), at(you)),
   );
   check('and the view stands still', first.after.view === first.view, first);
-  shoot('typed');
   await makes(
     'a drag onto a closed level ends on the level',
     [ list, store ],
@@ -488,7 +475,6 @@ const page = async () => {
       seenAt.words === of('page'),
     seenAt,
   );
-  shoot('page');
   await hand.down([ 350, 640 ]);
   await hand.up();
   await tap('Enter');

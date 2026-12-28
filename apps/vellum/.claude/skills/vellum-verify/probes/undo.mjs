@@ -2,13 +2,9 @@
 // undo of what he took back or threw away, by real presses. One `✅` or `🐞` line a check, the pid of the server last.
 import { spawnSync } from 'node:child_process';
 
-import { app, drive } from './drive.mjs';
+import { app, drive, fromKit } from './drive.mjs';
 
-const [ , port, job, pid, session ] = process.argv.slice(2);
-if (!(port && job && pid && session)) {
-  console.error('undo: all <port> <job> <pid> <session>');
-  process.exit(2);
-}
+const { job, pid, port, session } = fromKit('all');
 const {
   ab,
   check,
@@ -288,7 +284,7 @@ check('the bubble of the open comment brings the panel back', !isFolded());
 // a press thrown away while the server is gone, and wanted again
 move('/ask/1');
 await rest(600);
-process.kill(Number(pid));
+process.kill(pid);
 await rest(500);
 key('2');
 await until(

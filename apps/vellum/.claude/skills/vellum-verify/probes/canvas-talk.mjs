@@ -9,9 +9,8 @@ import { execFileSync } from 'node:child_process';
 import { readdirSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 
-import { asked, openRoom } from './canvas-room.mjs';
+import { openRoom } from './canvas-room.mjs';
 
-const { port } = asked('canvas-talk');
 const {
   ab,
   call,
@@ -30,7 +29,7 @@ const {
   type,
   until,
   url,
-} = await openRoom('talk', port);
+} = await openRoom();
 const view = (name = 'map') => call(`/${ name }`);
 let made = 0;
 const edit = (name, asked) => {

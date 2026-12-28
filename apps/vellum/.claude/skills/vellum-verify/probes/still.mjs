@@ -2,13 +2,9 @@
 import { spawnSync } from 'node:child_process';
 import { join } from 'node:path';
 
-import { app, drive } from './drive.mjs';
+import { app, drive, fromKit } from './drive.mjs';
 
-const [ part, port, job, pid, session ] = process.argv.slice(2);
-if (!(part && port && job && pid && session)) {
-  console.error('still: all <port> <job> <pid> <session>');
-  process.exit(2);
-}
+const { job, port, session } = fromKit('all');
 const { ab, check, js, move, page, rest, tally } = drive(port, job, session);
 
 const moves = () => js(() => window.moves);

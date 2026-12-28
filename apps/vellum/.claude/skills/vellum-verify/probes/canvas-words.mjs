@@ -25,14 +25,11 @@ import {
   widthsOn,
 } from '../../../../scripts/words-measure.ts';
 import { textOf } from '../../../../server/canvas/canvas-file.ts';
-import { asked, openRoom } from './canvas-room.mjs';
+import { openRoom } from './canvas-room.mjs';
 import { app } from './drive.mjs';
 
-const { port } = asked('canvas-words');
-const { ab, check, close, js, root, serve, tally, until } = await openRoom(
-  'words',
-  port,
-);
+const { port, ab, check, close, js, root, serve, tally, until } =
+  await openRoom();
 const session = `canvas-words-${ port }`;
 mkdirSync(join(root, 'frame/vellum'));
 

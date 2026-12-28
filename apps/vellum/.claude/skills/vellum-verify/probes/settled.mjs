@@ -3,13 +3,9 @@
 import { cpSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-import { drive } from './drive.mjs';
+import { drive, fromKit } from './drive.mjs';
 
-const [ part, port, job, pid, session ] = process.argv.slice(2);
-if (!(part && port && job && pid && session)) {
-  console.error('settled: all <port> <job> <pid> <session>');
-  process.exit(2);
-}
+const { job, port, session } = fromKit('all');
 const {
   ab,
   check,

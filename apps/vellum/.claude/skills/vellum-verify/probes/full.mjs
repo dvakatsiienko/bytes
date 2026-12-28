@@ -3,13 +3,9 @@
 import { writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 
-import { drive } from './drive.mjs';
+import { drive, fromKit } from './drive.mjs';
 
-const [ part, port, job, pid, session ] = process.argv.slice(2);
-if (!(part && port && job && pid && session)) {
-  console.error('full: room|old <port> <job> <pid> <session>');
-  process.exit(2);
-}
+const { job, part, port, session } = fromKit('room', 'old');
 const script = join(dirname(job), 'disk.js');
 writeFileSync(
   script,
@@ -24,8 +20,20 @@ writeFileSync(
 // oxlint-disable-next-line turbo/no-undeclared-env-vars
 process.env.AGENT_BROWSER_INIT_SCRIPTS = script;
 
-const { ab, check, js, key, page, panel, rest, tally, type, until, view } =
-  drive(port, job, session);
+const {
+  ab,
+  check,
+  js,
+  key,
+  page,
+  panel,
+  rest,
+  tally,
+  type,
+  until,
+  view,
+  tabs,
+} = drive(port, job, session);
 
 const box = () =>
   js(() => document.querySelector('aside [data-open] textarea')?.value ?? null);
@@ -142,8 +150,6 @@ const asksBefore = () =>
     return event.defaultPrevented;
   });
 const isRed = () => panel().includes('no room to keep these words');
-const tabs = () =>
-  JSON.parse(ab('tab', 'list', '--json')).data.tabs.map(({ tabId }) => tabId);
 const toTab = async (index) => {
   ab('tab', tabs()[ index ]);
   await rest(300);

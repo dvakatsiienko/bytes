@@ -9,15 +9,15 @@ import {
 } from 'node:fs';
 import { basename, join } from 'node:path';
 
-import { app, drive } from './drive.mjs';
+import { app, drive, fromKit } from './drive.mjs';
 
-const [ part, port, job, first, session ] = process.argv.slice(2);
-if (!(port && job && first && session)) {
-  console.error(
-    'told: heard|away|hands|back|tabs <port> <job> <pid> <session>',
-  );
-  process.exit(2);
-}
+const {
+  job,
+  part,
+  pid: first,
+  port,
+  session,
+} = fromKit('heard', 'away', 'hands', 'tabs', 'back');
 const {
   ab,
   check,
@@ -33,14 +33,11 @@ const {
   until,
   view,
   write,
+  isUp,
+  tabs,
 } = drive(port, job, session);
 
-let pid = Number(first);
-const isUp = () =>
-  fetch(`http://localhost:${ port }/api/health`).then(
-    () => true,
-    () => false,
-  );
+let pid = first;
 const start = async () => {
   pid = serve();
   await until(isUp, Boolean);
@@ -134,11 +131,6 @@ const spotOf = (selector) =>
 
     return [ x + width / 2, y + height / 2 ];
   }, selector);
-const tabs = () => {
-  const { data, tabs: bare } = JSON.parse(ab('tab', 'list', '--json'));
-
-  return (data?.tabs ?? bare).map(({ tabId }) => tabId);
-};
 
 const parts = {
   async heard() {
