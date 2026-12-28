@@ -4,88 +4,29 @@
  * commands at once with the server killed under them, three times; a server
  * that dies with the edit in the log; 20 commands with no server up. All in its own temp folder. Exit 1 on a miss.
  */
-import { execFile } from 'node:child_process';
-import {
-  mkdirSync,
-  mkdtempSync,
-  readFileSync,
-  renameSync,
-  rmSync,
-  writeFileSync,
-} from 'node:fs';
+import { mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { createServer, request } from 'node:http';
-import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 import { readCanvas } from '../../../../server/canvas/canvas-file.ts';
-import { serveCanvas } from './canvas-server.mjs';
+import { openRoom } from './canvas-room.mjs';
 
-const app = join(import.meta.dirname, '../../../..');
-const port = Number(process.argv[ 2 ]);
-if (!port) {
-  console.error('canvas-cli: <port>');
-  process.exit(2);
-}
-const root = mkdtempSync(join(tmpdir(), 'vellum-canvas-cli-'));
-
-for (const dir of [ 'frame', 'bytes', 'jobs' ]) mkdirSync(join(root, dir));
-const file = join(root, 'frame/vellum/map.canvas.json');
-const url = `http://localhost:${ port }`;
-const { VELLUM_URL: _others, ...inherited } = process.env;
-const env = {
-  ...inherited,
-  PORT:         String(port),
-  VELLUM_DATA:  join(root, 'data'),
-  VELLUM_JOBS:  join(root, 'jobs'),
-  VELLUM_REPOS: `${ join(root, 'frame') }:${ join(root, 'bytes') }`,
-};
-
-let misses = 0;
-let checks = 0;
-const check = (what, isGood, ...saw) => {
-  checks += 1;
-  if (!isGood) misses += 1;
-  console.log(
-    isGood
-      ? `✅ ${ what }`
-      : `🐞 ${ what } — ${ JSON.stringify(saw).slice(0, 1500) }`,
-  );
-};
-const rest = (ms) =>
-  new Promise((resolve) => {
-    setTimeout(resolve, ms);
-  });
-const serve = () => serveCanvas(env);
-const kill = (child) =>
-  new Promise((resolve) => {
-    child.on('exit', resolve);
-    child.kill('SIGKILL');
-  });
-/** a server a command started is no child of this script; its health said its pid */
-const processOf = (pid) => ({
-  kill: () => process.kill(pid, 'SIGKILL'),
-  on:   (_event, resolve) => {
-    const timer = setInterval(() => {
-      try {
-        process.kill(pid, 0);
-      } catch {
-        clearInterval(timer);
-        resolve();
-      }
-    }, 20);
-  },
-});
+const {
+  port,
+  check,
+  close,
+  fileOf,
+  kill,
+  rest,
+  root,
+  serve,
+  tally,
+  url,
+  vellum: command,
+} = await openRoom({ repos: [ 'frame', 'bytes' ] });
+const file = fileOf('map');
 /** `to` null: the server of its own port, which it starts when none is up */
-const vellum = (args, to = url) =>
-  new Promise((resolve) => {
-    execFile(
-      process.execPath,
-      [ 'cli/vellum.ts', ...args ],
-      { cwd: app, env: { ...env, ...(to && { VELLUM_URL: to }) } },
-      (error, out, err) =>
-        resolve({ code: error?.code ?? 0, err: err.trim(), out: out.trim() }),
-    );
-  });
+const vellum = (args, to = url) => command(args, '', to);
 const parts = () => {
   const read = readCanvas(readFileSync(file, 'utf8'));
 
@@ -93,8 +34,8 @@ const parts = () => {
 };
 const editIn = (out) => / edit (?<id>[a-z0-9]+)/u.exec(out)?.groups?.id;
 
-let server = await serve();
 try {
+  await serve();
   await vellum([ 'canvas', 'map', 'new', 'frame' ]);
 
   for (let n = 0; n < 12; n += 1)
@@ -150,9 +91,9 @@ try {
     const until = parts().length + after;
 
     while (parts().length < until) await rest(1);
-    await kill(server);
+    await kill();
     const all = await Promise.all(running);
-    server = await serve();
+    await serve();
     // before anything is sent again: what a start alone makes of it
     await vellum([ 'canvas', 'map' ]);
     const count = (words) =>
@@ -362,7 +303,7 @@ try {
   const starts = [];
 
   for (let time = 0; time < 3; time += 1) {
-    await kill(server);
+    await kill();
     const all = await Promise.all(
       Array.from({ length: 20 }, (_, n) =>
         vellum(
@@ -371,8 +312,6 @@ try {
         ),
       ),
     );
-    const { pid } = await fetch(`${ url }/api/health`).then((one) => one.json());
-    server = processOf(pid);
     starts.push(
       `${ all.filter(({ code }) => code === 0).length } saved, ${ parts().filter(([ , { text }]) => text === `start ${ time }`).length } in the file`,
     );
@@ -383,8 +322,6 @@ try {
     starts,
   );
 } finally {
-  await kill(server);
-  rmSync(root, { recursive: true });
+  await close();
 }
-console.log(`canvas: ${ checks - misses } ✅ · ${ misses } 🐞`);
-process.exit(misses === 0 ? 0 : 1);
+tally('canvas');

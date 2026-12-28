@@ -1,18 +1,13 @@
 // comments.mjs talk|boards <port> <job> <pid> <session> — comments both ways, by real presses and the real command, one
 // `✅` or `🐞` line a check. talk: twenty comments, the batch, the handover, words taken back. boards: forty on one board,
 // an element that goes and comes back, a server that is down: it stops <pid> and starts one, whose pid it prints.
-import { spawn, spawnSync } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { basename, join } from 'node:path';
 
-import { app, drive } from './drive.mjs';
+import { app, drive, fromKit } from './drive.mjs';
 
-const [ part, port, job, pid, session ] = process.argv.slice(2);
-if (!([ 'talk', 'boards' ].includes(part) && port && job && pid && session)) {
-  console.error('comments: talk|boards <port> <job> <pid> <session>');
-  process.exit(2);
-}
+const { job, part, pid, port, session } = fromKit('talk', 'boards');
 const {
   ab,
   button,
@@ -32,39 +27,14 @@ const {
   until,
   view,
   write: post,
+  startWait,
+  vellum,
 } = drive(port, job, session);
 
-const vellum = (input, ...args) => {
-  const { status, stderr, stdout } = spawnSync(
-    'node',
-    [ 'cli/vellum.ts', ...args ],
-    { cwd: app, encoding: 'utf8', input },
-  );
-
-  return { code: status, said: stdout + stderr };
-};
 const answers = (by, ...lines) =>
-  vellum(`${ lines.join('\n') }\n`, 'comments', job, 'answer', '--as', by);
+  vellum([ 'comments', job, 'answer', '--as', by ], `${ lines.join('\n') }\n`);
 const lines = () =>
   readFileSync(join(job, 'replies/comments.jsonl'), 'utf8').trim().split('\n');
-/** `vellum wait` runs beside the checks, and this is what it printed */
-const waiting = () => {
-  const child = spawn('node', [ 'cli/vellum.ts', 'wait', job ], { cwd: app });
-  let said = '';
-  child.stdout.on('data', (part) => {
-    said += part;
-  });
-
-  // SIGKILL: a frozen one never reads a softer signal
-  const stop = () => child.kill('SIGKILL');
-  process.once('exit', stop);
-
-  return {
-    freeze: () => child.kill('SIGSTOP'),
-    said:   () => said,
-    stop,
-  };
-};
 
 const go = async (path, ready) => {
   ab('open', `${ page }${ path }`);
@@ -199,7 +169,7 @@ const talk = async () => {
       if (!(away < 45)) lost.push([ one.words, away, one.ring, at ]);
     }
   }
-  const listed = vellum('', 'comments', job, '--as', 'clio');
+  const listed = vellum([ 'comments', job, '--as', 'clio' ]);
   check(
     '7 twenty comments by hand on four boards: after a reload each bubble sits on the element that was framed',
     comments.length === 20 && lost.length === 0,
@@ -219,8 +189,8 @@ const talk = async () => {
 
   // line 8 and 10c: a batch of twenty while he looks at the list
   await go('/comments', '[data-comment]');
-  const claimed = vellum('', 'comments', job, 'claim', '--as', 'clio');
-  const second = vellum('', 'comments', job, 'claim', '--as', 'designer');
+  const claimed = vellum([ 'comments', job, 'claim', '--as', 'clio' ]);
+  const second = vellum([ 'comments', job, 'claim', '--as', 'designer' ]);
   const isShown = await until(panel, (said) => said.includes('clio is on it'));
   const batch = comments.map(({ number }, index) =>
     index < 2
@@ -286,7 +256,7 @@ const talk = async () => {
   );
 
   // lines 10 and 10b: his words ride with the picks, whole and once
-  let wait = waiting();
+  let wait = startWait();
   await rest(700);
   await openComment(asked);
   ab('focus', '[data-line]');
@@ -306,7 +276,7 @@ const talk = async () => {
   );
   let now = await until(view, ({ unsentComments }) => unsentComments === 2);
   const reopened = now.comments.find(({ number }) => number === done[ 1 ]);
-  vellum('', 'comments', job, '--as', 'clio');
+  vellum([ 'comments', job, '--as', 'clio' ]);
   const { unsentComments } = await view();
   await post('answer', {
     id:      'ask-1',
@@ -345,10 +315,10 @@ const talk = async () => {
     said.match(/^resolved by.*$/gm),
   );
   wait.stop();
-  wait = waiting();
+  wait = startWait();
   await until(wait.said, Boolean);
   await rest(300);
-  const open = vellum('', 'comments', job, '--as', 'designer').said;
+  const open = vellum([ 'comments', job, '--as', 'designer' ]).said;
   check(
     '10b a second `wait` says in one line what is still to do, and the list still has all that is open',
     /^given before, not applied or answered yet: ask-1@1, #1, #\d+ — .*\n$/.test(
@@ -361,8 +331,7 @@ const talk = async () => {
   );
   // an agent's own comment, resolved by him, sent alone
   const byAgent = () =>
-    vellum(
-      '',
+    vellum([
       'comments',
       job,
       'open',
@@ -371,7 +340,7 @@ const talk = async () => {
       'Main',
       'Jessica',
       'is this the right voice?',
-    );
+    ]);
   byAgent();
   byAgent();
   now = await until(view, ({ comments: some }) => some.length === 21);
@@ -408,7 +377,7 @@ const talk = async () => {
     ],
   });
   await post('send', {});
-  const later = waiting();
+  const later = startWait();
   said = await until(later.said, (text) => text.includes('once more'));
   check(
     '10b a comment two handovers took is printed once, by a new `wait` beside one that hangs too',
@@ -469,7 +438,7 @@ const talk = async () => {
   await rest(200);
   js(() => document.activeElement.select());
   type('make it ');
-  vellum('', 'comments', job, '--as', 'clio', String(read1));
+  vellum([ 'comments', job, '--as', 'clio', String(read1) ]);
   await until(panel, (text) => text.includes('an agent has read it'));
   await rest(300);
   type('red');
@@ -498,14 +467,13 @@ const talk = async () => {
     (one) => one.words[ 0 ].text === 'make it red',
   );
   const before = lines().length;
-  const theyRead = vellum(
-    '',
+  const theyRead = vellum([
     'comments',
     job,
     '--as',
     'clio',
     String(fresh),
-  ).said;
+  ]).said;
   await until(
     () => button('reword'),
     (at) => at === null,
@@ -517,7 +485,7 @@ const talk = async () => {
     (one) => !one,
   );
   const late = answers('clio', `#${ fresh } reply on it`);
-  const told = vellum('', 'comments', job, '--as', 'clio').said;
+  const told = vellum([ 'comments', job, '--as', 'clio' ]).said;
   check(
     '10d reworded before anyone read it, the agent gets the new words alone; read, it can only be taken back; a late answer and the list say so',
     reworded.words.length === 1 &&
@@ -660,7 +628,7 @@ const onBoards = async () => {
   );
 
   // words typed to a server that is down
-  process.kill(Number(pid));
+  process.kill(pid);
   await rest(500);
   // a tick stands in front of it in the queue
   move('/ask/1');

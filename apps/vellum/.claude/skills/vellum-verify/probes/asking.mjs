@@ -1,17 +1,12 @@
 // asking.mjs job|canvas <port> <job> <pid> <session> — a comment that asks him: tick, replay, a next round, one `✅` or `🐞` line
 // a check, on a job's boards or on a drawing. It stops <pid> and starts servers of its own, and ends them.
-import { execFileSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { basename, dirname, join } from 'node:path';
+import { basename, join } from 'node:path';
 
-import { app, drive } from './drive.mjs';
+import { drive, fromKit } from './drive.mjs';
 
-const [ part, port, job, pid, session ] = process.argv.slice(2);
-if (!([ 'canvas', 'job' ].includes(part) && port && job && pid && session)) {
-  console.error('asking: job|canvas <port> <job> <pid> <session>');
-  process.exit(2);
-}
+const { job, part, pid, port, session } = fromKit('job', 'canvas');
 const root = mkdtempSync(join(tmpdir(), 'vellum-asking-'));
 mkdirSync(join(root, 'repo'));
 process.env.VELLUM_REPOS = join(root, 'repo');
@@ -29,8 +24,10 @@ const {
   tally,
   type,
   until,
+  isUp,
+  vellumOrThrow: vellum,
 } = drive(port, job, session);
-process.kill(Number(pid));
+process.kill(pid);
 await rest(500);
 let server = serve();
 // a check that throws leaves no server behind, and no browser with his words in it
@@ -43,11 +40,6 @@ process.on('exit', () => {
   }
 });
 const url = `http://localhost:${ port }`;
-const isUp = () =>
-  fetch(`${ url }/api/health`).then(
-    () => true,
-    () => false,
-  );
 await until(isUp, Boolean);
 
 const isCanvas = part === 'canvas';
@@ -56,14 +48,6 @@ const ANEW = isCanvas ? '⇧a' : 'a';
 const home = isCanvas ? 'canvas/map' : basename(job);
 const api = `${ url }/api/${ isCanvas ? 'canvases/map' : `jobs/${ home }` }`;
 const agent = isCanvas ? 'clio' : 'designer';
-const vellum = (args, input = '') =>
-  execFileSync(process.execPath, [ 'cli/vellum.ts', ...args ], {
-    cwd:      app,
-    encoding: 'utf8',
-    env:      { ...process.env, VELLUM_JOBS: dirname(job), VELLUM_URL: url },
-    input,
-    stdio:    'pipe',
-  });
 const desk = isCanvas ? [ 'canvas', 'map', 'comments' ] : [ 'comments', job ];
 if (isCanvas)
   vellum([
@@ -87,14 +71,14 @@ const askAs = (author, words, ...flags) => {
     ...flags,
     ...where,
     words,
-  ]);
+  ]).out;
 
   return Number(/#(\d+) is on/u.exec(said)?.[ 1 ]);
 };
 const answer = (...lines) =>
-  vellum([ ...desk, 'answer', '--as', agent ], lines.join('\n'));
+  vellum([ ...desk, 'answer', '--as', agent ], lines.join('\n')).out;
 const list = (...numbers) =>
-  vellum([ ...desk, '--as', agent, ...numbers.map(String) ]);
+  vellum([ ...desk, '--as', agent, ...numbers.map(String) ]).out;
 const of = async (number) =>
   (await (await fetch(api)).json()).comments.find(
     (one) => one.number === number,
@@ -698,7 +682,7 @@ await say(
   },
 );
 vellum([ ...desk, 'claim', '--as', 'tilde' ]);
-const third3 = vellum([ ...desk, '--as', 'rex', String(shared) ]);
+const third3 = vellum([ ...desk, '--as', 'rex', String(shared) ]).out;
 check(
   'a list says who is on a ticked one, and offers no answer that would be refused',
   third3.includes('ticked, yes to «yes»: tilde is on it until') &&

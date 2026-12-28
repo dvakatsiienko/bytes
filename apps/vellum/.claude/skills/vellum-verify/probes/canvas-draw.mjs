@@ -5,73 +5,36 @@
  * a drawing changed by hand, tidied and taken back, with two windows open; the words' size when all of it is in sight;
  * pictures of it, light and dark. All in its own temp folder. Exit 1 on a miss.
  */
-import { execFile, execFileSync } from 'node:child_process';
-import {
-  existsSync,
-  mkdirSync,
-  mkdtempSync,
-  readdirSync,
-  readFileSync,
-  rmSync,
-} from 'node:fs';
-import { tmpdir } from 'node:os';
+import { execFileSync } from 'node:child_process';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { rectsOf } from '../../../../layout/index.ts';
 import { readCanvas } from '../../../../server/canvas/canvas-file.ts';
-import { serveCanvas } from './canvas-server.mjs';
+import { openRoom } from './canvas-room.mjs';
 import { app, drive } from './drive.mjs';
 
-const port = Number(process.argv[ 2 ]);
-if (!port) {
-  console.error('canvas-draw: <port>');
-  process.exit(2);
-}
-const root = mkdtempSync(join(tmpdir(), 'vellum-canvas-draw-'));
-
-for (const dir of [ 'frame', 'bytes', 'jobs' ]) mkdirSync(join(root, dir));
-const url = `http://localhost:${ port }`;
-const { VELLUM_URL: _others, ...inherited } = process.env;
-const env = {
-  ...inherited,
-  PORT:         String(port),
-  VELLUM_DATA:  join(root, 'data'),
-  VELLUM_JOBS:  join(root, 'jobs'),
-  VELLUM_REPOS: `${ join(root, 'frame') }:${ join(root, 'bytes') }`,
-};
-const { ab, check, js, tally, until } = drive(
+const {
   port,
-  join(root, 'jobs/none'),
-  `canvas-draw-${ port }`,
-);
-const two = drive(port, join(root, 'jobs/none'), `canvas-draw-${ port }-two`);
+  ab,
+  call,
+  check,
+  close,
+  fileOf,
+  js,
+  kill,
+  root,
+  serve,
+  tally,
+  until,
+  url,
+  vellum: command,
+} = await openRoom({ repos: [ 'frame', 'bytes' ] });
+const two = drive(port, join(root, 'none'), `canvas-draw-${ port }-two`);
 const samples = join(app, 'layout/samples');
-const fileOf = (name) => join(root, 'frame/vellum', `${ name }.canvas.json`);
 const textOf = (name) => readFileSync(fileOf(name), 'utf8');
 
-/** it means the server of its own port, and starts it when none is up */
-const vellum = (args, { input } = {}) =>
-  new Promise((resolve) => {
-    const child = execFile(
-      process.execPath,
-      [ 'cli/vellum.ts', 'canvas', ...args ],
-      { cwd: app, env },
-      (error, out, err) =>
-        resolve({ code: error?.code ?? 0, err: err.trim(), out: out.trim() }),
-    );
-    child.stdin.end(input ?? '');
-  });
-const health = () =>
-  fetch(`${ url }/api/health`).then(
-    (answer) => answer.json(),
-    () => undefined,
-  );
-/** the server a command started is no child of this script; its health said its pid */
-const stop = async () => {
-  const { pid } = (await health()) ?? {};
-  if (pid) process.kill(pid, 'SIGKILL');
-  await until(health, (is) => is === undefined);
-};
+const vellum = (args, { input } = {}) => command([ 'canvas', ...args ], input);
 
 try {
   const names = readdirSync(samples).map((one) => one.replace('.parts', ''));
@@ -400,18 +363,16 @@ try {
     { length: 160 },
     (_, n) => `box n${ n }: part ${ n }${ n % 8 === 7 ? '\nnext' : '' }`,
   ).join('\n');
-  await stop();
+  await kill();
   const found = [];
 
   for (let time = 0; time < 12; time += 1) {
     const name = `kill-${ time }`;
-    const server = await serveCanvas(env);
+    const server = await serve();
     // the command's own call, without the time a command takes to start
-    const drawn = fetch(`${ url }/api/canvases`, {
-      body:    JSON.stringify({ draw: big, name, repo: 'frame' }),
-      headers: { 'content-type': 'application/json' },
-      method:  'POST',
-    }).catch(() => undefined);
+    const drawn = call('', { draw: big, name, repo: 'frame' }).catch(
+      () => undefined,
+    );
     const gone = new Promise((resolve) => {
       server.on('exit', resolve);
     });
@@ -437,7 +398,6 @@ try {
     found,
   );
 } finally {
-  await stop();
-  rmSync(root, { force: true, recursive: true });
+  await close();
 }
 tally('canvas draw');

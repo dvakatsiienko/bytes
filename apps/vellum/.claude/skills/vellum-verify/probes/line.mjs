@@ -1,16 +1,12 @@
-// line.mjs all <port> <job> <pid> <session> [shots dir] — the line from the panel to the open ask's spot, read in every frame
+// line.mjs all <port> <job> <pid> <session> — the line from the panel to the open ask's spot, read in every frame
 // while a real mouse drags the boards about, at three zooms. One `✅` or `🐞` line an ask.
 import { spawnSync } from 'node:child_process';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-import { app, drive } from './drive.mjs';
+import { app, drive, fromKit } from './drive.mjs';
 
-const [ part, port, job, pid, session, shots ] = process.argv.slice(2);
-if (!(part && port && job && pid && session)) {
-  console.error('line: all <port> <job> <pid> <session> [shots dir]');
-  process.exit(2);
-}
+const { job, port, session } = fromKit('all');
 const { ab, check, js, page, rest, tally, until, view } = drive(
   port,
   job,
@@ -270,7 +266,6 @@ for (const { id, isMoved } of asks) {
     seen.wrong.length,
     seen.wrong.slice(0, 3),
   );
-  if (shots) ab('screenshot', join(shots, `${ id }.png`));
 }
 // a comment on an element the designer then takes away: its line goes with it, and nothing else has to move
 spawnSync(

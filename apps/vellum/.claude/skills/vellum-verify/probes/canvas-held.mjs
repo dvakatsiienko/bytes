@@ -8,15 +8,21 @@ import { spawn } from 'node:child_process';
 import { app } from './drive.mjs';
 import { holdOf, openHandRoom } from './hand-room.mjs';
 
-const port = Number(process.argv[ 2 ]);
-const part = process.argv[ 3 ];
-if (!port || ![ 'long', 'waits' ].includes(part)) {
-  console.error('canvas-held: <port> waits|long');
-  process.exit(2);
-}
-const room = await openHandRoom(port, `held-${ part }`);
-const { ab, check, edit, env, filed, hand, id, look, open, rest, settled } =
-  room;
+const room = await openHandRoom({ parts: [ 'waits', 'long' ] });
+const {
+  part,
+  ab,
+  check,
+  edit,
+  env,
+  filed,
+  hand,
+  id,
+  look,
+  open,
+  rest,
+  settled,
+} = room;
 
 /** the command as an agent runs it: what it said and when, and how it ended */
 const cli = (...words) => {

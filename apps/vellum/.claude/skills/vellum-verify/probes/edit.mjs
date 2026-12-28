@@ -1,16 +1,11 @@
 // edit.mjs given|late <port> <job> <pid> <session> — a note he gave stands as text, and «edit» puts it in the line to be changed; a note alone lights
 // «you decide»; words that come after the tick are not lost. By real presses, a real paste and the real `wait`.
-import { spawn } from 'node:child_process';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-import { app, drive } from './drive.mjs';
+import { drive, fromKit } from './drive.mjs';
 
-const [ part, port, job, pid, session ] = process.argv.slice(2);
-if (!(part && port && job && pid && session)) {
-  console.error('edit: given|late <port> <job> <pid> <session>');
-  process.exit(2);
-}
+const { job, part, port, session } = fromKit('given', 'late');
 const {
   ab,
   button,
@@ -28,6 +23,7 @@ const {
   until,
   view,
   write,
+  startWait,
 } = drive(port, job, session);
 
 const asksPath = join(job, 'asks.json');
@@ -51,12 +47,7 @@ writeFileSync(
   ),
 );
 
-let said = '';
-const waiter = spawn('node', [ 'cli/vellum.ts', 'wait', job ], { cwd: app });
-waiter.stdout.on('data', (chunk) => {
-  said += chunk;
-});
-process.once('exit', () => waiter.kill('SIGKILL'));
+const waiter = startWait();
 
 const LINE = 'aside [data-open] textarea';
 const words = () => panel().replaceAll(/\s+/g, ' ');
@@ -123,11 +114,8 @@ const given = () =>
     }),
   );
 const heard = async (id, version) =>
-  until(
-    () => said,
-    (now) => now.includes(`ask-${ id }@${ version }: `),
-  );
-const count = (text) => said.split(text).length - 1;
+  until(waiter.said, (now) => now.includes(`ask-${ id }@${ version }: `));
+const count = (text) => waiter.said().split(text).length - 1;
 
 ab('close');
 ab('set', 'viewport', '1440', '1100');
@@ -181,10 +169,10 @@ if (part === 'given') {
   await heard(10, 1);
   check(
     'the designer reads «his own answer» and the note, and never that it may decide',
-    said.includes('ask-10@1: his own answer — ') &&
-      said.includes('note: mine: keep both, and the strip') &&
-      !said.includes('you decide'),
-    said,
+    waiter.said().includes('ask-10@1: his own answer — ') &&
+      waiter.said().includes('note: mine: keep both, and the strip') &&
+      !waiter.said().includes('you decide'),
+    waiter.said(),
   );
 
   await until(
@@ -241,12 +229,14 @@ if (part === 'given') {
   check(
     'ticked, the designer reads it once, as changed, and the file keeps the old words',
     count('no, only the strip') === 1 &&
-      said.includes(
-        'note, changed, before it was «mine: keep both, and the strip»: mine',
-      ) &&
+      waiter
+        .said()
+        .includes(
+          'note, changed, before it was «mine: keep both, and the strip»: mine',
+        ) &&
       file.includes('"note":"mine: keep both, and the strip"') &&
       (await notes(10)).length === 1,
-    said,
+    waiter.said(),
   );
 
   await until(
@@ -278,12 +268,14 @@ if (part === 'given') {
     empty.every(Boolean) &&
       held[ 0 ] === 'read' &&
       held[ 1 ] === null &&
-      /ask-10@3: «[^»]+» — .*\n\s+note taken away: «mine/u.test(said) &&
+      /ask-10@3: «[^»]+» — .*\n\s+note taken away: «mine/u.test(
+        waiter.said(),
+      ) &&
       line()[ 0 ] === '',
     empty,
     held,
     line(),
-    said.slice(-600),
+    waiter.said().slice(-600),
   );
 
   await at(11);
@@ -297,9 +289,10 @@ if (part === 'given') {
   await heard(11, 1);
   check(
     '«you decide» with no note is told in those words',
-    plain[ 0 ] === 'you decide' && said.includes('ask-11@1: you decide — '),
+    plain[ 0 ] === 'you decide' &&
+      waiter.said().includes('ask-11@1: you decide — '),
     plain,
-    said.slice(-300),
+    waiter.said().slice(-300),
   );
 
   await at(13);

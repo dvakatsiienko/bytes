@@ -29,3 +29,10 @@ export const serveCanvas = async (env) => {
   child.kill('SIGKILL');
   throw new Error(`port ${ env.PORT } is taken, or no server starts there`);
 };
+
+/** nothing answers on it */
+export const isFree = (port) =>
+  fetch(`http://localhost:${ port }/api/health`).then(
+    () => false,
+    () => true,
+  );

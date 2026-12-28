@@ -3,13 +3,9 @@
 import { spawn, spawnSync } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 
-import { app, drive } from './drive.mjs';
+import { app, drive, fromKit } from './drive.mjs';
 
-const [ part, port, job, pid, session ] = process.argv.slice(2);
-if (!(part && port && job && pid && session)) {
-  console.error('bar: all <port> <job> <pid> <session>');
-  process.exit(2);
-}
+const { job, pid, port, session } = fromKit('all');
 const {
   ab,
   button,
@@ -29,7 +25,7 @@ const {
   write,
 } = drive(port, job, session);
 
-let server = Number(pid);
+let server = pid;
 let waiter;
 process.once('exit', () => {
   waiter?.kill('SIGKILL');

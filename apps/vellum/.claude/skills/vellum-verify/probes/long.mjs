@@ -1,18 +1,14 @@
 // long.mjs all <port> <job> <pid> <session> — a send of 40 answers and one of 30 long comments, as the Monitor of the
 // designer gets it: a print a part, cut at 500 characters a line and 3,000 in all. No browser.
-import { execSync, spawn } from 'node:child_process';
+import { execSync } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-import { app, drive } from './drive.mjs';
+import { app, drive, fromKit } from './drive.mjs';
 
-const [ part, port, job, pid, session ] = process.argv.slice(2);
-if (!(part && port && job && pid && session)) {
-  console.error('long: all <port> <job> <pid> <session>');
-  process.exit(2);
-}
-const { check, rest, tally, write } = drive(port, job, session);
+const { job, port, session } = fromKit('all');
+const { check, rest, tally, write, startWait } = drive(port, job, session);
 
 const path = join(job, 'asks.json');
 const asks = JSON.parse(readFileSync(path, 'utf8'));
@@ -48,14 +44,12 @@ for (let index = 0; index < 39; index += 1) await tick(index);
 
 const prints = [];
 let last = 0;
-const waiter = spawn('node', [ 'cli/vellum.ts', 'wait', job ], { cwd: app });
-waiter.stdout.on('data', (chunk) => {
+const waiter = startWait((chunk) => {
   // what lands within 200 ms is one event
   if (Date.now() - last > 200) prints.push('');
   last = Date.now();
   prints[ prints.length - 1 ] += chunk;
 });
-process.once('exit', () => waiter.kill('SIGKILL'));
 /** the prints of one send, once its last line is out */
 const printed = async () => {
   for (let tries = 0; tries < 60; tries += 1) {
@@ -147,5 +141,5 @@ check(
   comments.map(({ length }) => length),
   all.length,
 );
-waiter.kill('SIGKILL');
+waiter.stop();
 tally('long');

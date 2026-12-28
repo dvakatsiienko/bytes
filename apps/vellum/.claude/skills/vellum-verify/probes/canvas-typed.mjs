@@ -6,22 +6,25 @@
  */
 import { middle, near, openHandRoom } from './hand-room.mjs';
 
-const port = Number(process.argv[ 2 ]);
-const part = process.argv[ 3 ];
-if (!port || ![ 'lost', 'meanwhile', 'old', 'refused' ].includes(part)) {
-  console.error('canvas-typed: <port> old|meanwhile|lost|refused');
-  process.exit(2);
-}
-const room = await openHandRoom(port, `typed-${ part }`);
-const { check, edit, filed, hand, hisEdits, id, kill, open, rest, serve } =
-  room;
+const room = await openHandRoom({
+  parts: [ 'old', 'meanwhile', 'lost', 'refused' ],
+});
+const {
+  tap,
+  part,
+  check,
+  edit,
+  filed,
+  hand,
+  hisEdits,
+  id,
+  kill,
+  open,
+  rest,
+  serve,
+} = room;
 const { look, settled } = room;
 const [ ALT, COMMAND ] = [ 1, 4 ];
-const tap = async (key, modifiers = 0) => {
-  await hand.key('keyDown', key, modifiers);
-  await hand.key('keyUp', key, modifiers);
-  await hand.frame();
-};
 const type = (text) => hand.type(text);
 const double = async (at) => {
   await hand.down(at);

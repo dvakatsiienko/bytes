@@ -6,23 +6,11 @@
  * its own temp folder. Exit 1 on a miss.
  */
 import { execFileSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-import { serveCanvas } from './canvas-server.mjs';
-import { app, drive } from './drive.mjs';
-
-const port = Number(process.argv[ 2 ]);
-if (!port) {
-  console.error('canvas-awake: <port>');
-  process.exit(2);
-}
-const root = mkdtempSync(join(tmpdir(), 'vellum-canvas-awake-'));
-const takes = join(root, 'jobs/own/takes');
-const { ab, check, inBoard, js, pressButton, press, rest, tally, type, until } =
-  drive(port, join(root, 'none'), `canvas-awake-${ port }`);
-const canvas = `http://localhost:${ port }/api/canvases/map`;
+import { openRoom } from './canvas-room.mjs';
+import { app } from './drive.mjs';
 
 /** it tells the page all it holds, so the check knows without a look inside */
 const TELLS = `<script>
@@ -37,40 +25,33 @@ const page = (name, more = '') =>
 /** it pulls at the page round it with all that can move a page */
 const PULLS =
   "<script>setInterval(() => { low.scrollIntoView(); low.focus(); location.hash = '#low'; scrollBy(0, 400); }, 150)</script>";
-const boards = {
-  'a.dc.html':     [ 1440, 900, page('a') ],
-  'b.dc.html':     [ 900, 1200, page('b') ],
-  'pulls.dc.html': [ 1440, 900, page('pulls', PULLS) ],
-};
-mkdirSync(takes, { recursive: true });
-mkdirSync(join(root, 'frame'));
-mkdirSync(join(root, 'jobs/own/replies'));
-
-for (const [ file, [ , , text ]] of Object.entries(boards))
-  writeFileSync(join(takes, file), text);
-writeFileSync(
-  join(takes, 'canvas.json'),
-  JSON.stringify({
-    boards: Object.fromEntries(
-      Object.entries(boards).map(([ file, [ w, h ]]) => [
-        file,
-        { h, title: file, w, x: 0, y: 0 },
-      ]),
-    ),
-  }),
-);
-writeFileSync(
-  join(root, 'jobs/own/asks.json'),
-  JSON.stringify({ asks: [], boards: 'takes', round: 1 }),
-);
-const post = async (url, body) =>
-  (
-    await fetch(url, {
-      body:    JSON.stringify(body),
-      headers: { 'content-type': 'application/json' },
-      method:  'POST',
-    })
-  ).json();
+const {
+  ab,
+  call,
+  check,
+  close,
+  env,
+  inBoard,
+  js,
+  pressButton,
+  press,
+  rest,
+  root,
+  serve,
+  tally,
+  type,
+  until,
+  url,
+} = await openRoom({
+  jobs: {
+    own: {
+      'a.dc.html':     [ 1440, 900, page('a') ],
+      'b.dc.html':     [ 900, 1200, page('b') ],
+      'pulls.dc.html': [ 1440, 900, page('pulls', PULLS) ],
+    },
+  },
+});
+const takes = join(root, 'jobs/own/takes');
 /** how the drawing lies, what is awake and what was heard from it */
 const now = () =>
   js(() => {
@@ -102,30 +83,22 @@ const middle = (id) =>
 
     return [ x + width / 2, y + height / 2 ];
   }, id);
-const status = async (path) =>
-  (await fetch(`http://localhost:${ port }${ path }`)).status;
+const status = async (path) => (await fetch(`${ url }${ path }`)).status;
 const wheel = ([ x, y ], dy) => {
   ab('mouse', 'move', String(x), String(y));
   ab('mouse', 'wheel', String(dy));
 };
-let server;
 
 try {
-  server = await serveCanvas({
-    ...process.env,
-    PORT:         String(port),
-    VELLUM_DATA:  join(root, 'data'),
-    VELLUM_JOBS:  join(root, 'jobs'),
-    VELLUM_REPOS: join(root, 'frame'),
-  });
-  await post(`http://localhost:${ port }/api/canvases`, {
+  await serve();
+  await call('', {
     draw: 'board a own/a.dc.html: the first\nboard b own/b.dc.html: the second\nboard p own/pulls.dc.html: it pulls\nboard n own/none.dc.html: not there\nbox x: beside them\na -> b\n',
     name: 'map',
     repo: 'frame',
   });
   const [ a, b, pulls, none ] = [ 'd1', 'd2', 'd3', 'd4' ];
   ab('set', 'viewport', '1440', '900');
-  ab('open', `http://localhost:${ port }/canvas/map`);
+  ab('open', `${ url }/canvas/map`);
   await until(
     () => js(() => document.querySelectorAll('.react-flow__node').length),
     (count) => count === 5,
@@ -212,7 +185,7 @@ try {
   js(() => document.querySelector('[aria-label="zoom out"]').click());
   js(() => document.querySelector('[aria-label="zoom out"]').click());
   const zoomed = await isStill();
-  const edit = (change) => post(`${ canvas }/edit`, change);
+  const edit = (change) => call('/map/edit', change);
   const said = await edit({
     at:   [ 2000, 2000 ],
     does: 'move',
@@ -260,7 +233,7 @@ try {
   );
   await edit({ does: 'undo', id: 'three' });
 
-  ab('open', `http://localhost:${ port }/canvas/map/${ b }`);
+  ab('open', `${ url }/canvas/map/${ b }`);
   await until(
     () => js(() => document.querySelectorAll('.react-flow__node').length),
     (count) => count >= 4,
@@ -343,7 +316,7 @@ try {
     quiet,
     pulled,
   );
-  ab('open', `http://localhost:${ port }/canvas/map`);
+  ab('open', `${ url }/canvas/map`);
   await rest(1200);
   check(
     'a page that goes lets its board go',
@@ -376,7 +349,7 @@ try {
     out,
     now(),
   );
-  ab('open', `http://localhost:${ port }/canvas/map/${ none }`);
+  ab('open', `${ url }/canvas/map/${ none }`);
   await rest(1200);
   ab('press', 'Enter');
   await rest(300);
@@ -406,18 +379,12 @@ try {
     {
       cwd:      app,
       encoding: 'utf8',
-      env:      {
-        ...process.env,
-        VELLUM_DATA:  join(root, 'data'),
-        VELLUM_JOBS:  join(root, 'jobs'),
-        VELLUM_REPOS: join(root, 'frame'),
-        VELLUM_URL:   `http://localhost:${ port }`,
-      },
+      env,
     },
   );
   const number = Number(/#(\d+) is on/u.exec(asked)?.[ 1 ]);
   ab('set', 'viewport', '1440', '900');
-  ab('open', `http://localhost:${ port }/canvas/map/${ a }`);
+  ab('open', `${ url }/canvas/map/${ a }`);
   await rest(1200);
   // the list of comments is away until he asks for it
   js(() => {
@@ -460,7 +427,7 @@ try {
   });
   inBoard('[data-awake] iframe', () => parent.postMessage('vellum: esc', '*'));
   await rest(900);
-  const { comments } = await (await fetch(canvas)).json();
+  const { comments } = await call('/map');
   const isOpen = js(
     (one) =>
       document.querySelector(`[data-comment="${ one }"] textarea`) !== null,
@@ -488,18 +455,15 @@ try {
   });
   const { words } = await until(
     async () =>
-      (await (await fetch(canvas)).json()).comments.find(
-        (one) => one.number === number,
-      ),
+      (await call('/map')).comments.find((one) => one.number === number),
     (one) => one.words.length === 2,
   );
   check('a second of rest later his Enter ticks it', words.length === 2, words);
 
   // the same with no comment open: what changes the drawing
-  ab('open', `http://localhost:${ port }/canvas/map/${ a }`);
+  ab('open', `${ url }/canvas/map/${ a }`);
   await rest(1200);
-  const parts = async () =>
-    JSON.stringify((await (await fetch(canvas)).json()).parts);
+  const parts = async () => JSON.stringify((await call('/map')).parts);
   const was = await parts();
   ab('press', 'Enter');
   await until(now, isUp);
@@ -556,8 +520,6 @@ try {
     String(error?.stack ?? error),
   );
 } finally {
-  ab('close');
-  server?.kill('SIGKILL');
-  rmSync(root, { force: true, recursive: true });
+  await close();
 }
 tally('canvas-awake');

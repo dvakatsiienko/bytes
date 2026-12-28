@@ -4,52 +4,28 @@
  * that is told the rest once, over a server that is killed, and what was sent while
  * none ran. All in its own temp folder. Exit 1 on a miss.
  */
-import { execFile, spawn } from 'node:child_process';
-import { mkdirSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { spawn } from 'node:child_process';
+import { readFileSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 
-import { serveCanvas } from './canvas-server.mjs';
-import { app, drive } from './drive.mjs';
+import { openRoom } from './canvas-room.mjs';
+import { app } from './drive.mjs';
 
-const port = Number(process.argv[ 2 ]);
-if (!port) {
-  console.error('canvas-comments: <port>');
-  process.exit(2);
-}
-const root = mkdtempSync(join(tmpdir(), 'vellum-canvas-comments-'));
-
-for (const dir of [ 'frame', 'jobs' ]) mkdirSync(join(root, dir));
-const { VELLUM_URL: _others, ...inherited } = process.env;
-const env = {
-  ...inherited,
-  PORT:         String(port),
-  VELLUM_DATA:  join(root, 'data'),
-  VELLUM_JOBS:  join(root, 'jobs'),
-  VELLUM_REPOS: join(root, 'frame'),
-};
-const { check, rest, tally, until } = drive(
-  port,
-  join(root, 'jobs/none'),
-  'none',
-);
-const url = `http://localhost:${ port }/api/canvases/map`;
-const vellum = (args, input = '') =>
-  new Promise((resolve) => {
-    const child = execFile(
-      process.execPath,
-      [ 'cli/vellum.ts', 'canvas', 'map', ...args ],
-      { cwd: app, env },
-      (error, out, err) => resolve({ code: error?.code ?? 0, err, out }),
-    );
-    child.stdin.end(input);
-  });
-const post = (call, body) =>
-  fetch(`${ url }/${ call }`, {
-    body:    JSON.stringify(body),
-    headers: { 'content-type': 'application/json' },
-    method:  'POST',
-  }).then((answer) => answer.json());
+const {
+  call,
+  check,
+  close,
+  env,
+  kill,
+  rest,
+  root,
+  serve,
+  tally,
+  until,
+  vellum: command,
+} = await openRoom();
+const vellum = (args, input) => command([ 'canvas', 'map', ...args ], input);
+const post = (path, body) => call(`/map/${ path }`, body);
 /** what the page sends for him */
 const says = (id, spot, text) =>
   post('comments', { by: 'dima', writes: [{ id, kind: 'open', spot, text }] });
@@ -68,12 +44,11 @@ const wait = () => {
 
   return one;
 };
-const listens = async () => (await (await fetch(url)).json()).listens;
+const listens = async () => (await call('/map')).listens;
 const times = (text, words) => text.split(words).length - 1;
-let server;
 
 try {
-  server = await serveCanvas(env);
+  await serve();
   await vellum(
     [ 'draw', 'frame', '-' ],
     'section home: home\n  box log: the log\nbox you\nlog -> you: told',
@@ -146,7 +121,7 @@ try {
   ]);
   await vellum([ 'move', 'b2', '10,60', '--in', 's1' ]);
   const tidied = await vellum([ 'tidy' ]);
-  const { comments } = await (await fetch(url)).json();
+  const { comments } = await call('/map');
   check(
     'a tidy moves what he spoke of, and each comment still holds to it',
     tidied.code === 0 &&
@@ -156,11 +131,7 @@ try {
     comments.map(({ number, place }) => [ number, place ]),
   );
 
-  const gone = new Promise((resolve) => {
-    server.on('exit', resolve);
-  });
-  server.kill('SIGKILL');
-  await gone;
+  await kill();
   // the wait starts it again by itself
   await until(
     () => listens().catch(() => 'no'),
@@ -205,7 +176,7 @@ try {
   rmSync(join(root, 'frame/vellum/map.canvas.json'));
   await vellum([ 'draw', 'frame', '-' ], 'box new: drawn anew');
   const anew = await ask();
-  const kits = (await (await fetch(url)).json()).comments
+  const kits = (await call('/map')).comments
     .filter(({ words }) => words[ 0 ].by === 'kit')
     .map(({ place }) => place.is);
   check(
@@ -221,10 +192,6 @@ try {
   );
 } finally {
   for (const { child } of waits) child.kill('SIGKILL');
-  const { pid } = await fetch(`http://localhost:${ port }/api/health`)
-    .then((answer) => answer.json())
-    .catch(() => ({}));
-  if (pid) process.kill(pid, 'SIGKILL');
-  rmSync(root, { force: true, recursive: true });
+  await close();
 }
 tally('canvas comments');

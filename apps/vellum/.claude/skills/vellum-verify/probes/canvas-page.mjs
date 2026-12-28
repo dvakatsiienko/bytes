@@ -6,60 +6,40 @@
  * page. All in its own temp folder. Exit 1 on a miss.
  */
 import { execFileSync, spawn } from 'node:child_process';
-import {
-  mkdirSync,
-  mkdtempSync,
-  readFileSync,
-  rmSync,
-  writeFileSync,
-} from 'node:fs';
-import { tmpdir } from 'node:os';
+import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-import { serveCanvas } from './canvas-server.mjs';
+import { openRoom } from './canvas-room.mjs';
 import { app, drive } from './drive.mjs';
 
-const port = Number(process.argv[ 2 ]);
-const part = process.argv[ 3 ];
-if (!port || ![ 'git', 'look' ].includes(part)) {
-  console.error('canvas-page: <port> look|git');
-  process.exit(2);
-}
-const root = mkdtempSync(join(tmpdir(), 'vellum-canvas-page-'));
-
-for (const dir of [ 'frame', 'bytes', 'jobs' ]) mkdirSync(join(root, dir));
-const url = `http://localhost:${ port }`;
-const fileOf = (name) => join(root, 'frame/vellum', `${ name }.canvas.json`);
-const one = drive(port, join(root, 'jobs/none'), `canvas-page-${ port }`);
-const two = drive(port, join(root, 'jobs/none'), `canvas-page-${ port }-two`);
-const { ab, check, js, key, press, rest, until } = one;
-
-const serve = () =>
-  serveCanvas({
-    ...process.env,
-    PORT:         String(port),
-    VELLUM_DATA:  join(root, 'data'),
-    VELLUM_JOBS:  join(root, 'jobs'),
-    VELLUM_REPOS: `${ join(root, 'frame') }:${ join(root, 'bytes') }`,
-  });
-const kill = (child) =>
-  new Promise((resolve) => {
-    child.on('exit', resolve);
-    child.kill('SIGKILL');
-  });
-const post = async (path, body) =>
-  (
-    await fetch(`${ url }/api/canvases${ path }`, {
-      body:    JSON.stringify(body),
-      headers: { 'content-type': 'application/json' },
-      method:  'POST',
-    })
-  ).json();
+const one = await openRoom({
+  parts: [ 'look', 'git' ],
+  repos: [ 'frame', 'bytes' ],
+});
+const {
+  ab,
+  call,
+  check,
+  close,
+  fileOf,
+  js,
+  key,
+  kill,
+  part,
+  port,
+  press,
+  rest,
+  root,
+  serve,
+  until,
+  url,
+} = one;
+const two = drive(port, join(root, 'none'), `canvas-page-${ port }-two`);
 let edits = 0;
 const edit = (name, asked) => {
   edits += 1;
 
-  return post(`/${ name }/edit`, { id: `e${ edits }`, ...asked });
+  return call(`/${ name }/edit`, { id: `e${ edits }`, ...asked });
 };
 const LONG = 'more words than a box can hold '.repeat(10).trim();
 const box = (name, at, text, more = {}) =>
@@ -168,7 +148,7 @@ const leastContrast = () =>
   });
 
 const drawGrid = async (name) => {
-  await post('', { name, repo: 'frame' });
+  await call('', { name, repo: 'frame' });
 
   for (let n = 0; n < 12; n += 1)
     await box(name, [ (n % 4) * 304, Math.floor(n / 4) * 136 ], `part ${ n + 1 }`);
@@ -288,7 +268,7 @@ const lookPart = async () => {
     stepped,
   );
 
-  await post('', { name: 'kinds', repo: 'frame' });
+  await call('', { name: 'kinds', repo: 'frame' });
   await edit('kinds', {
     does: 'add',
     kind: 'board',
@@ -362,7 +342,7 @@ const lookPart = async () => {
   );
 
   // what a link opens on, and what stays when he lets go of it
-  await post('', { name: 'far', repo: 'frame' });
+  await call('', { name: 'far', repo: 'frame' });
   await box('far', [ 0, 3000 ], 'one end');
   await box('far', [ 3000, 0 ], LONG);
   await arrow('far', 'b1', 'b2');
@@ -413,7 +393,7 @@ const lookPart = async () => {
     hint,
   );
   await open('/canvas/later');
-  await post('', { name: 'later', repo: 'frame' });
+  await call('', { name: 'later', repo: 'frame' });
   await box('later', [ 0, 0 ], 'made after');
   const tab = await until(
     () => js(() => document.title),
@@ -532,7 +512,7 @@ const lookPart = async () => {
   );
 
   // by keys alone: into a section, over its parts, out again
-  await post('', { name: 'nest', repo: 'bytes' });
+  await call('', { name: 'nest', repo: 'bytes' });
   await edit('nest', {
     does: 'add',
     kind: 'section',
@@ -612,7 +592,7 @@ const lookPart = async () => {
   );
 };
 
-const gitPart = async (server) => {
+const gitPart = async () => {
   const repo = join(root, 'frame');
   const git = (...args) =>
     execFileSync(
@@ -796,11 +776,11 @@ const gitPart = async (server) => {
     single,
   );
 
-  await kill(server);
+  await kill();
   const dead = await until(look, ({ notice }) =>
     notice.includes('does not answer'),
   );
-  const next = await serve();
+  await serve();
   const alive = await until(
     look,
     ({ notice }) => !notice.includes('does not answer'),
@@ -814,20 +794,19 @@ const gitPart = async (server) => {
     dead,
     alive,
   );
-
-  return next;
 };
 
-let server = await serve();
 try {
+  await serve();
   if (part === 'look') await lookPart();
-  else server = await gitPart(server);
+  else await gitPart();
   const errors = ab('errors');
   check('no error in the page', errors === '', errors);
 } finally {
-  await kill(server);
-
-  for (const window of part === 'look' ? [ one, two ] : [ one ]) window.ab('close');
-  rmSync(root, { recursive: true });
+  try {
+    if (part === 'look') two.ab('close');
+  } finally {
+    await close();
+  }
 }
 one.tally(`canvas-page ${ part }`);

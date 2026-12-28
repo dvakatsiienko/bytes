@@ -2,13 +2,9 @@
 // after a click on a board, where the view goes, and a job's bare link. One `✅` or `🐞` line a check.
 import { spawnSync } from 'node:child_process';
 
-import { app, drive } from './drive.mjs';
+import { app, drive, fromKit } from './drive.mjs';
 
-const [ part, port, job, pid, session ] = process.argv.slice(2);
-if (!([ 'asks', 'comments' ].includes(part) && port && job && pid && session)) {
-  console.error('way: asks|comments <port> <job> <pid> <session>');
-  process.exit(2);
-}
+const { job, part, port, session } = fromKit('asks', 'comments');
 const {
   ab,
   check,

@@ -1,7 +1,7 @@
 // sitting.mjs sitting|build <port> <job> <pid> <session> [old app] [job to copy] — «your words must never get lost»: one long sitting, every word he types
 // looked for at its end. sitting: two tabs, a second server on the same jobs, two restarts, a late picture, an agent that asks
 // twice. build: what the build of the old app left in the browser, opened by this one. With a job to copy it sits over that, in place of the test job.
-import { spawn, spawnSync } from 'node:child_process';
+import { spawn } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import {
   appendFileSync,
@@ -13,18 +13,20 @@ import {
 } from 'node:fs';
 import { basename, dirname, join } from 'node:path';
 
-import { app, drive, PNG } from './drive.mjs';
+import { app, drive, fromKit, PNG } from './drive.mjs';
 
-const [ part, port, job, first, session, old, from ] = process.argv.slice(2);
-if (
-  !([ 'build', 'sitting' ].includes(part) && port && job && first && session) ||
-  (part === 'build' && !old)
-) {
-  console.error(
-    'sitting: sitting|build <port> <job> <pid> <session> [old app] [job to copy]',
-  );
-  process.exit(2);
-}
+const {
+  job,
+  more,
+  part,
+  pid: first,
+  port,
+  session,
+} = fromKit('sitting', 'build');
+/** an older app, and a job to copy */
+const [ old, from ] = more;
+if (part === 'build' && !old)
+  throw new Error('sitting build: name the old app');
 const {
   ab,
   check,
@@ -40,6 +42,8 @@ const {
   type,
   until,
   view,
+  tabs,
+  vellum,
 } = drive(port, job, session);
 
 /** a server of a checkout; the second one takes another port over the same jobs */
@@ -69,14 +73,8 @@ const stop = async (at = port, how = 'SIGTERM') => {
 process.on('exit', () => {
   for (const child of running.values()) child.kill();
 });
-const vellum = (...args) =>
-  spawnSync('node', [ 'cli/vellum.ts', ...args ], {
-    cwd:      app,
-    encoding: 'utf8',
-    env:      { ...process.env, VELLUM_JOBS: dirname(job) },
-  });
 
-process.kill(Number(first));
+process.kill(first);
 await until(
   () => isUp(port),
   (is) => !is,
@@ -127,8 +125,8 @@ writeFileSync(
   ),
 );
 await start(port, part === 'build' ? old : app);
-const announced = vellum('round', job);
-if (announced.status !== 0) console.log(`🐞 no round — ${ announced.stderr }`);
+const announced = vellum([ 'round', job ]);
+if (announced.code !== 0) throw new Error(`no round: ${ announced.err }`);
 ab('set', 'viewport', '1440', '900');
 
 const say = async (author, writes, at = port) =>
@@ -179,11 +177,6 @@ const atComment = (number) =>
 const atNote = () =>
   js(() => document.querySelector('[data-open] textarea').focus());
 const enter = () => ab('press', 'Enter');
-const tabs = () => {
-  const { data, tabs: bare } = JSON.parse(ab('tab', 'list', '--json'));
-
-  return (data?.tabs ?? bare).map(({ tabId }) => tabId);
-};
 const unsaved = () =>
   js(() => document.querySelector('[data-unsaved]')?.innerText ?? '');
 const waits = () =>

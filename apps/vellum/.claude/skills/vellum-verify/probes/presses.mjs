@@ -5,13 +5,9 @@ import { randomUUID } from 'node:crypto';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-import { drive } from './drive.mjs';
+import { drive, fromKit } from './drive.mjs';
 
-const [ part, port, job, pid, session ] = process.argv.slice(2);
-if (!([ 'gone', 'hung' ].includes(part) && port && job && pid && session)) {
-  console.error('presses: gone|hung <port> <job> <pid> <session>');
-  process.exit(2);
-}
+const { job, part, pid, port, session } = fromKit('gone', 'hung');
 const {
   ab,
   button,
@@ -29,14 +25,11 @@ const {
   until,
   view,
   write,
+  isUp,
+  tabs,
 } = drive(port, job, session);
 
-let server = Number(pid);
-const isUp = () =>
-  view().then(
-    () => true,
-    () => false,
-  );
+let server = pid;
 const kill = async (signal = 'SIGTERM') => {
   process.kill(server, signal);
 
@@ -112,7 +105,6 @@ const comment = (text) => ({
 });
 
 /** the browser's own names of its tabs, oldest first */
-const tabs = () => ab('tab').match(/\bt\d+\b/g);
 const newTab = async (path) => {
   ab('tab', 'new', `${ page }${ path }`);
   await rest(1200);

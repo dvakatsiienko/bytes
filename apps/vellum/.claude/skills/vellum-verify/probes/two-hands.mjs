@@ -9,15 +9,15 @@ import {
 } from 'node:fs';
 import { join } from 'node:path';
 
-import { app, drive } from './drive.mjs';
+import { app, drive, fromKit } from './drive.mjs';
 
-const [ part, port, job, first, session ] = process.argv.slice(2);
-if (!(port && job && first && session)) {
-  console.error(
-    'two-hands: tick|tabs|lines|others <port> <job> <pid> <session>',
-  );
-  process.exit(2);
-}
+const {
+  job,
+  part,
+  pid: first,
+  port,
+  session,
+} = fromKit('tick', 'tabs', 'lines', 'others', 'later');
 const {
   ab,
   button,
@@ -35,14 +35,11 @@ const {
   until,
   view,
   write,
+  isUp,
+  tabs,
 } = drive(port, job, session);
 
-let pid = Number(first);
-const isUp = () =>
-  fetch(`http://localhost:${ port }/api/health`).then(
-    () => true,
-    () => false,
-  );
+let pid = first;
 const start = async () => {
   pid = serve();
   await until(isUp, Boolean);
@@ -100,11 +97,6 @@ const left = () =>
       document.querySelector('[aria-label="typed and not saved"]')?.innerText ??
       '',
   );
-const tabs = () => {
-  const { data, tabs: bare } = JSON.parse(ab('tab', 'list', '--json'));
-
-  return (data?.tabs ?? bare).map(({ tabId }) => tabId);
-};
 const say = (by, one) =>
   write('comments', { by, writes: [{ id: crypto.randomUUID(), ...one }] });
 /** an element of the board, as the command finds it */

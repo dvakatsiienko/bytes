@@ -8,21 +8,14 @@ import { join } from 'node:path';
 
 import { holdOf, openHandRoom } from './hand-room.mjs';
 
-const port = Number(process.argv[ 2 ]);
-if (!port) {
-  console.error('canvas-sheet: <port>');
-  process.exit(2);
-}
-const room = await openHandRoom(
-  port,
-  'sheet',
-  `box save: a button to save
+const room = await openHandRoom({
+  draw: `box save: a button to save
 box help: a word of help
 next
 section page: the page
   box list: a list of orders
   box form: a form to change one`,
-);
+});
 const { check, env, filed, hand, hisEdits, id, look, open, settled } = room;
 const [ ALT, SHIFT ] = [ 1, 8 ];
 const [ save, help, page, list, form ] = [
@@ -57,8 +50,7 @@ const WORDS = {
   [ save ]: 'a button to save',
 };
 const press = async (key, times, modifiers = ALT) => {
-  for (let step = 0; step < times; step += 1)
-    await hand.key('keyDown', key, modifiers, { autoRepeat: step > 0 });
+  await hand.hold(key, modifiers, times);
   await hand.key('keyUp', key, modifiers);
 
   return settled();

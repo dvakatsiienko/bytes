@@ -6,40 +6,13 @@
  * where each comes by itself. All in its own temp folder. Exit 1 on a miss.
  */
 import { spawnSync } from 'node:child_process';
-import {
-  mkdirSync,
-  mkdtempSync,
-  readdirSync,
-  rmSync,
-  writeFileSync,
-} from 'node:fs';
-import { tmpdir } from 'node:os';
+import { readdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { faultsOf, sizeFor } from '../../../../layout/index.ts';
 import { textOf } from '../../../../server/canvas/canvas-file.ts';
-import { serveCanvas } from './canvas-server.mjs';
-import { drive } from './drive.mjs';
+import { openRoom } from './canvas-room.mjs';
 
-const port = Number(process.argv[ 2 ]);
-if (!port) {
-  console.error('canvas-pictures: <port>');
-  process.exit(2);
-}
-const root = mkdtempSync(join(tmpdir(), 'vellum-canvas-pictures-'));
-const takes = join(root, 'jobs/own/takes');
-const { ab, check, js, rest, tally, until } = drive(
-  port,
-  join(root, 'none'),
-  `canvas-pictures-${ port }`,
-);
-const browser = 'agent-browser';
-const url = `http://localhost:${ port }/api/canvases`;
-const canvas = `${ url }/map`;
-
-mkdirSync(takes, { recursive: true });
-mkdirSync(join(root, 'frame'));
-mkdirSync(join(root, 'jobs/own/replies'));
 const page = (body, head = '') =>
   `<!doctype html><html><head><style>body{margin:0;background:rgb(200,0,0)}@media (prefers-color-scheme:dark){body{background:rgb(0,0,200)}}</style>${ head }</head><body>${ body }</body></html>`;
 const shared = '<link rel="stylesheet" href="shared.css">';
@@ -64,43 +37,29 @@ const boards = {
   ],
   'two.dc.html': [ 1440, 900, page('two', shared) ],
 };
-writeFileSync(join(takes, 'shared.css'), 'p{color:red}');
 
-for (const [ file, [ , , text ]] of Object.entries(boards))
-  writeFileSync(join(takes, file), text);
-writeFileSync(join(takes, 'low.dc.html'), page('low'));
-writeFileSync(
-  join(takes, 'canvas.json'),
-  JSON.stringify({
-    boards: Object.fromEntries(
-      Object.entries({ ...boards, 'low.dc.html': [ 1440, 420 ] }).map(
-        ([ file, [ w, h ]]) => [ file, { h, w, x: 0, y: 0 }],
-      ),
-    ),
-  }),
-);
-writeFileSync(
-  join(root, 'jobs/own/asks.json'),
-  JSON.stringify({ asks: [], boards: 'takes', round: 1 }),
-);
-const serve = () =>
-  serveCanvas({
-    ...process.env,
-    PORT:         String(port),
-    VELLUM_DATA:  join(root, 'data'),
-    VELLUM_JOBS:  join(root, 'jobs'),
-    VELLUM_REPOS: join(root, 'frame'),
-  });
-const post = async (path, body) =>
-  (
-    await fetch(`${ url }${ path }`, {
-      body:    JSON.stringify(body),
-      headers: { 'content-type': 'application/json' },
-      method:  'POST',
-    })
-  ).json();
+const {
+  ab,
+  call,
+  check,
+  close,
+  js,
+  kill,
+  rest,
+  root,
+  serve,
+  tally,
+  until,
+  url,
+} = await openRoom({
+  jobs: { own: { ...boards, 'low.dc.html': [ 1440, 420, page('low') ] } },
+});
+const browser = 'agent-browser';
+const canvas = `${ url }/api/canvases/map`;
+const takes = join(root, 'jobs/own/takes');
+writeFileSync(join(takes, 'shared.css'), 'p{color:red}');
 const now = async () => {
-  const said = await (await fetch(`${ canvas }/boards`)).json();
+  const said = await call('/map/boards');
 
   return Object.fromEntries(
     Object.entries(said).map(([ id, one ]) => [
@@ -118,12 +77,11 @@ const sizeOf = (bytes) => [ bytes.readUInt32BE(16), bytes.readUInt32BE(20) ];
 const isWhole = (bytes) =>
   bytes.subarray(1, 4).toString() === 'PNG' &&
   bytes.subarray(-8, -4).toString() === 'IEND';
-let server;
 let looking;
 
 try {
-  server = await serve();
-  await post('', {
+  let server = await serve();
+  await call('', {
     draw: Object.keys(boards)
       .map((file, n) => `board b${ n } own/${ file }: ${ file }`)
       .join('\n'),
@@ -142,7 +100,7 @@ try {
   );
   let theme = 'light';
   const look = () =>
-    post('/map/boards/in-view', { ids, theme }).catch(() => undefined);
+    call('/map/boards/in-view', { ids, theme }).catch(() => undefined);
   looking = setInterval(look, 4000);
   const started = Date.now();
   await look();
@@ -209,7 +167,7 @@ try {
   const killed = await until(now, (is) =>
     Object.values(is).some((one) => one.dark),
   );
-  server.kill('SIGKILL');
+  await kill();
   await rest(300);
   server = await serve();
   const whole = [];
@@ -239,7 +197,7 @@ try {
     readdirSync(join(root, 'frame'), { recursive: true }),
   );
   // the page itself: it tells what is in view, and each name gives way to its picture
-  await post('', {
+  await call('', {
     draw: Object.keys(boards)
       .map((file, n) => `board b${ n } own/${ file }: board ${ file }`)
       .join('\n'),
@@ -248,7 +206,7 @@ try {
   });
   const opened = Date.now();
   ab('set', 'viewport', '1440', '900');
-  ab('open', `http://localhost:${ port }/canvas/seen`);
+  ab('open', `${ url }/canvas/seen`);
   const drawn = () =>
     js(() => ({
       names:    document.querySelectorAll('.react-flow__node-board').length,
@@ -299,7 +257,7 @@ try {
       });
   }
   writeFileSync(join(root, 'frame/vellum/titles.canvas.json'), textOf(parts));
-  ab('open', `http://localhost:${ port }/canvas/titles`);
+  ab('open', `${ url }/canvas/titles`);
   const titles = () =>
     js(() =>
       [ ...document.querySelectorAll('.react-flow__node-board') ].map((node) => {
@@ -353,7 +311,6 @@ try {
   );
 } finally {
   clearInterval(looking);
-  server?.kill('SIGKILL');
-  rmSync(root, { force: true, recursive: true });
+  await close();
 }
 tally('canvas-pictures');

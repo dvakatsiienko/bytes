@@ -11,16 +11,11 @@ import { readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { app } from './drive.mjs';
 import { holdOf, middle, near, openHandRoom, same } from './hand-room.mjs';
 
-const port = Number(process.argv[ 2 ]);
-const part = process.argv[ 3 ];
-if (!port || ![ 'beside', 'ends', 'keys', 'moves', 'order' ].includes(part)) {
-  console.error('canvas-hand: <port> moves|beside|ends|keys|order');
-  process.exit(2);
-}
 const STEPS = `box sow: sow it
 box water: water it
 box eat: eat it`;
 const {
+  part,
   call,
   check,
   close,
@@ -38,7 +33,10 @@ const {
   settled,
   tally,
   told,
-} = await openHandRoom(port, 'hand', part === 'order' ? STEPS : undefined);
+} = await openHandRoom({
+  draw:  (part) => (part === 'order' ? STEPS : undefined),
+  parts: [ 'moves', 'beside', 'ends', 'keys', 'order' ],
+});
 
 try {
   const ids = {
@@ -643,8 +641,7 @@ try {
 
   if (part === 'keys') {
     const tap = async (key, modifiers, times = 1) => {
-      for (let count = 0; count < times; count += 1)
-        await hand.key('keyDown', key, modifiers, { autoRepeat: count > 0 });
+      await hand.hold(key, modifiers, times);
       await hand.frame();
       const held = await look();
       await hand.key('keyUp', key, modifiers);
@@ -962,8 +959,7 @@ try {
 
     // by keys alone: sow, water, eat again, from wherever the keys come in
     const tap = async (key, modifiers = 0, times = 1) => {
-      for (let count = 0; count < times; count += 1)
-        await hand.key('keyDown', key, modifiers, { autoRepeat: count > 0 });
+      await hand.hold(key, modifiers, times);
       await hand.key('keyUp', key, modifiers);
 
       return settled();

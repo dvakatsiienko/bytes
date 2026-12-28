@@ -4,16 +4,9 @@
  */
 import { middle, near, openHandRoom, same } from './hand-room.mjs';
 
-const port = Number(process.argv[ 2 ]);
-if (!port) {
-  console.error('canvas-into: <port>');
-  process.exit(2);
-}
 const NINE = Array.from({ length: 9 }, (_, at) => `  box n${ at }: number ${ at }`);
-const room = await openHandRoom(
-  port,
-  'into',
-  `box you: where you are now
+const room = await openHandRoom({
+  draw: `box you: where you are now
 circle ok: it goes well
 next
 section shop: the shop
@@ -27,7 +20,7 @@ level store: the store
 level full: the full one
 ${ NINE.join('\n') }
 you -> list`,
-);
+});
 const { check, edit, filed, hand, hisEdits, id, look, open, settled } = room;
 const [ ALT, COMMAND ] = [ 1, 4 ];
 const [ box, circle, shop, desk, store, full ] = [
@@ -203,8 +196,7 @@ try {
     const press = async (key, times) => {
       const count = hisEdits();
 
-      for (let step = 0; step < times; step += 1)
-        await hand.key('keyDown', key, ALT, { autoRepeat: step > 0 });
+      await hand.hold(key, ALT, times);
       await hand.frame();
       const into = await marked();
       const mid = await look();

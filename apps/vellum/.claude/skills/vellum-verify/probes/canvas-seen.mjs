@@ -5,15 +5,8 @@
  */
 import { near, openHandRoom } from './hand-room.mjs';
 
-const port = Number(process.argv[ 2 ]);
-if (!port) {
-  console.error('canvas-seen: <port>');
-  process.exit(2);
-}
-const room = await openHandRoom(
-  port,
-  'seen',
-  `box you: where you are now
+const room = await openHandRoom({
+  draw: `box you: where you are now
 circle ok: the user opens shop page and pays for
 board page own/a.dc.html: the user opens shop page and pays
 next
@@ -30,7 +23,7 @@ you -> ok
 you -> list: a pick
 cart -> one
 under -> next`,
-);
+});
 const { call, check, edit, filed, hand, id, look, open, rest, settled } = room;
 const [ ALT, COMMAND ] = [ 1, 4 ];
 const [ box, circle, page, shop, store, one, under, beside ] = [

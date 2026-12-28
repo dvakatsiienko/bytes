@@ -7,81 +7,47 @@
 import {
   cpSync,
   mkdirSync,
-  mkdtempSync,
   readdirSync,
   readFileSync,
   renameSync,
-  rmSync,
   writeFileSync,
 } from 'node:fs';
-import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-import { serveCanvas } from './canvas-server.mjs';
-import { drive } from './drive.mjs';
+import { openRoom } from './canvas-room.mjs';
 
-const port = Number(process.argv[ 2 ]);
-if (!port) {
-  console.error('canvas-gone: <port>');
-  process.exit(2);
-}
-const root = mkdtempSync(join(tmpdir(), 'vellum-canvas-gone-'));
+const page = (name, high = 900) => [
+  1440,
+  high,
+  `<!doctype html><html><body style="background:teal"><h1>${ name }</h1></body></html>`,
+];
+const {
+  ab,
+  call,
+  check,
+  close,
+  inBoard,
+  js,
+  kill,
+  press,
+  rest,
+  root,
+  serve,
+  tally,
+  type,
+  until,
+  url,
+} = await openRoom({
+  jobs: {
+    other: { 'far.dc.html': page('far.dc.html') },
+    own:   {
+      'low.dc.html': page('low.dc.html', 420),
+      'one.dc.html': page('one.dc.html'),
+    },
+  },
+});
 const jobs = join(root, 'jobs');
-const { ab, check, inBoard, js, press, rest, tally, type, until } = drive(
-  port,
-  join(root, 'none'),
-  `canvas-gone-${ port }`,
-);
-const url = `http://localhost:${ port }`;
-const canvas = `${ url }/api/canvases/map`;
 const TOKEN = 'zebra-0614';
-
-for (const [ job, files ] of [
-  [ 'own', [ 'one.dc.html', 'low.dc.html' ]],
-  [ 'other', [ 'far.dc.html' ]],
-]) {
-  mkdirSync(join(jobs, job, 'takes'), { recursive: true });
-  mkdirSync(join(jobs, job, 'replies'));
-  writeFileSync(
-    join(jobs, job, 'asks.json'),
-    JSON.stringify({ asks: [], boards: 'takes', round: 1 }),
-  );
-  writeFileSync(
-    join(jobs, job, 'takes/canvas.json'),
-    JSON.stringify({
-      boards: Object.fromEntries(
-        files.map((file) => [
-          file,
-          { h: file.startsWith('low') ? 420 : 900, w: 1440, x: 0, y: 0 },
-        ]),
-      ),
-    }),
-  );
-
-  for (const file of files)
-    writeFileSync(
-      join(jobs, job, 'takes', file),
-      `<!doctype html><html><body style="background:teal"><h1>${ file }</h1></body></html>`,
-    );
-}
-mkdirSync(join(root, 'frame'));
-mkdirSync(join(root, 'none'));
-const serve = (folder = jobs) =>
-  serveCanvas({
-    ...process.env,
-    PORT:         String(port),
-    VELLUM_DATA:  join(root, 'data'),
-    VELLUM_JOBS:  folder,
-    VELLUM_REPOS: join(root, 'frame'),
-  });
-const post = async (path, body) =>
-  (
-    await fetch(path, {
-      body:    JSON.stringify(body),
-      headers: { 'content-type': 'application/json' },
-      method:  'POST',
-    })
-  ).json();
 const open = () => {
   ab('open', `${ url }/canvas/map`);
 };
@@ -115,12 +81,11 @@ const filesIn = (dir) =>
     .filter((one) => one.isFile())
     .map((one) => join(one.parentPath, one.name))
     .toSorted();
-const said = async () => (await fetch(`${ canvas }/boards`)).json();
-let server;
+const said = async () => call('/map/boards');
 
 try {
-  server = await serve();
-  await post(`${ url }/api/canvases`, {
+  await serve();
+  await call('', {
     draw: 'board a own/one.dc.html: the first\nboard b own/low.dc.html: a low one\nboard c other/far.dc.html: of another job\na -> b\nb -> c\n',
     name: 'map',
     repo: 'frame',
@@ -151,7 +116,7 @@ try {
   );
   type(TOKEN);
   js(() => document.activeElement.blur());
-  const comments = async () => (await (await fetch(canvas)).json()).comments;
+  const comments = async () => (await call('/map')).comments;
   const kept = await until(comments, (list) => list.length === 1);
   check(
     'a comment on a board holds to its part',
@@ -314,9 +279,9 @@ try {
     since,
     late,
   );
-  server.kill('SIGKILL');
+  await kill();
   await rest(1100);
-  server = await serve();
+  await serve();
   open();
   const again = await until(now, (seen) => all(seen, isGone) && same(seen));
   const sinceThen = await said();
@@ -353,12 +318,12 @@ try {
     moved > old,
   );
 
-  server.kill('SIGKILL');
+  await kill();
   await rest(300);
-  server = await serve(join(root, 'none'));
+  await serve({ VELLUM_JOBS: join(root, 'none') });
   open();
   const lacking = await until(now, (seen) => all(seen, isGone) && same(seen));
-  await post(`${ canvas }/edit`, {
+  await call('/map/edit', {
     does: 'add',
     id:   'x4',
     kind: 'board',
@@ -380,8 +345,6 @@ try {
     String(error?.stack ?? error),
   );
 } finally {
-  ab('close');
-  server?.kill('SIGKILL');
-  rmSync(root, { force: true, recursive: true });
+  await close();
 }
 tally('canvas-gone');

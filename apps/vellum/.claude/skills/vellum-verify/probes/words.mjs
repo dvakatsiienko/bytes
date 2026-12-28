@@ -3,37 +3,39 @@
 import { execFileSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { dirname, join } from 'node:path';
+import { join } from 'node:path';
 
-import { app, drive } from './drive.mjs';
+import { connect } from './chrome.mjs';
+import { drive, fromKit } from './drive.mjs';
 
-const [ , port, job, pid, session ] = process.argv.slice(2);
-if (!(port && job && pid && session)) {
-  console.error('words: all <port> <job> <pid> <session>');
-  process.exit(2);
-}
+const { job, pid, port, session } = fromKit('all');
 const root = mkdtempSync(join(tmpdir(), 'vellum-words-'));
 mkdirSync(join(root, 'repo'));
 process.env.VELLUM_REPOS = join(root, 'repo');
 process.env.VELLUM_DATA = join(root, 'data');
-const { ab, check, js, page, press, rest, serve, tally, type, until, view } =
-  drive(port, job, session);
+const {
+  ab,
+  check,
+  js,
+  page,
+  press,
+  rest,
+  serve,
+  tally,
+  type,
+  until,
+  view,
+  vellumOrThrow: vellum,
+} = drive(port, job, session);
 const url = `http://localhost:${ port }`;
-const vellum = (...args) =>
-  execFileSync(process.execPath, [ 'cli/vellum.ts', ...args ], {
-    cwd:      app,
-    encoding: 'utf8',
-    env:      { ...process.env, VELLUM_JOBS: dirname(job), VELLUM_URL: url },
-    stdio:    'pipe',
-  });
 
 const long = `${ url }/none/${ 'deep/'.repeat(12) }page_(old)?of=1`;
 const file = join(job, 'asks.json');
 const asks = JSON.parse(readFileSync(file, 'utf8'));
 asks.asks[ 0 ].question = `keep it dark? [try](${ url }/none/try) or [this](javascript:alert(1)) first`;
-asks.asks[ 0 ].why = `the page reads as one frame, as in ${ long }. try it at localhost:${ port }/none/cv/deeper/try.html, or see ask.tsx:136`;
+asks.asks[ 0 ].why = `the page reads as one frame, as in ${ long }. try it at localhost:${ port }/none/cv/deep/try.html, or see ask.tsx:136`;
 writeFileSync(file, JSON.stringify(asks));
-process.kill(Number(pid));
+process.kill(pid);
 await rest(500);
 const server = serve();
 process.on('exit', () => {
@@ -56,7 +58,7 @@ await until(
 const opened = (said) => Number(/#(\d+) is on/u.exec(said)?.[ 1 ]);
 const folded = `The first line.\nThe second one.\nThe third one.\nThe fourth, and [far](${ url }/none/far).`;
 const comment = opened(
-  vellum(
+  vellum([
     'comments',
     job,
     'open',
@@ -65,10 +67,10 @@ const comment = opened(
     'Main',
     'Jessica',
     folded,
-  ),
+  ]).out,
 );
 const near = opened(
-  vellum(
+  vellum([
     'comments',
     job,
     'open',
@@ -77,11 +79,11 @@ const near = opened(
     'Main',
     'Jessica',
     `See [near](${ url }/none/near) now`,
-  ),
+  ]).out,
 );
-vellum('canvas', 'map', 'draw', 'repo', 'layout/samples/two-sections.parts');
+vellum([ 'canvas', 'map', 'draw', 'repo', 'layout/samples/two-sections.parts' ]);
 const drawn = opened(
-  vellum(
+  vellum([
     'canvas',
     'map',
     'comments',
@@ -90,7 +92,7 @@ const drawn = opened(
     'clio',
     '40,40',
     `On a drawing: [there](${ url }/none/there)`,
-  ),
+  ]).out,
 );
 
 const links = (within) =>
@@ -159,8 +161,8 @@ check(
     first.href === `${ url }/none/try` &&
     second?.text === `localhost:${ port }/…/page_(old)?of=1` &&
     second.href === long &&
-    third?.text === `localhost:${ port }/…/deeper/try.html` &&
-    third.href === `${ url }/none/cv/deeper/try.html` &&
+    third?.text === `localhost:${ port }/…/deep/try.html` &&
+    third.href === `${ url }/none/cv/deep/try.html` &&
     more.length === 0 &&
     said.includes('see ask.tsx:136') &&
     !said.includes('](http'),
@@ -290,43 +292,26 @@ check(
 );
 check(
   'an agent reads the words as they were written',
-  vellum('comments', job, '--as', 'designer', String(near)).includes(
+  vellum([ 'comments', job, '--as', 'designer', String(near) ]).out.includes(
     `See [near](${ url }/none/near) now`,
   ),
 );
 
 // real presses with their count, which `agent-browser mouse` leaves out
-const { port: debugPort } = new URL(ab('get', 'cdp-url'));
 /** the words he has selected after `count` presses on one spot, or a drag from it to another */
 const selected = async (from, count, to = from) => {
-  const pages = await (
-    await fetch(`http://127.0.0.1:${ debugPort }/json`)
-  ).json();
-  const { webSocketDebuggerUrl } = pages.find(
-    (one) => one.type === 'page' && one.url.startsWith(url),
+  const { close, send } = await connect(ab('get', 'cdp-url'), (one) =>
+    one.startsWith(url),
   );
   js(() => getSelection().empty());
-  const socket = new WebSocket(webSocketDebuggerUrl);
-  await new Promise((resolve) => {
-    socket.addEventListener('open', resolve);
-  });
-  const mouse = (type, [ left, top ], clickCount) =>
-    new Promise((resolve) => {
-      socket.addEventListener('message', resolve, { once: true });
-      socket.send(
-        JSON.stringify({
-          id:     1,
-          method: 'Input.dispatchMouseEvent',
-          params: {
-            button:  'left',
-            buttons: type === 'mouseReleased' ? 0 : 1,
-            clickCount,
-            type,
-            x:       left,
-            y:       top,
-          },
-        }),
-      );
+  const mouse = (type, [ x, y ], clickCount) =>
+    send('Input.dispatchMouseEvent', {
+      button:  'left',
+      buttons: type === 'mouseReleased' ? 0 : 1,
+      clickCount,
+      type,
+      x,
+      y,
     });
 
   for (let nth = 1; nth <= count; nth += 1) {
@@ -334,7 +319,7 @@ const selected = async (from, count, to = from) => {
     if (to !== from) await mouse('mouseMoved', to, nth);
     await mouse('mouseReleased', to, nth);
   }
-  socket.close();
+  close();
 
   return js(() => getSelection().toString());
 };

@@ -8,14 +8,10 @@ import { tmpdir } from 'node:os';
 import { basename, dirname, join } from 'node:path';
 
 import { serveCanvas } from './canvas-server.mjs';
-import { app, drive } from './drive.mjs';
+import { app, drive, fromKit } from './drive.mjs';
 
-const [ part, port, job, pid, session ] = process.argv.slice(2);
-if (!(part && port && job && pid && session)) {
-  console.error('agents: all <port> <job> <pid> <session>');
-  process.exit(2);
-}
-const { check, rest, tally, until } = drive(port, job, session);
+const { job, pid, port, session } = fromKit('all');
+const { check, rest, tally, until, isUp } = drive(port, job, session);
 const root = mkdtempSync(join(tmpdir(), 'vellum-agents-'));
 mkdirSync(join(root, 'repo'));
 const env = {
@@ -25,12 +21,7 @@ const env = {
   VELLUM_JOBS:  dirname(job),
   VELLUM_REPOS: join(root, 'repo'),
 };
-const isUp = () =>
-  fetch(`http://localhost:${ port }/api/health`).then(
-    () => true,
-    () => false,
-  );
-process.kill(Number(pid));
+process.kill(pid);
 await until(isUp, (is) => !is);
 const server = await serveCanvas(env);
 

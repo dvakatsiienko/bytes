@@ -5,14 +5,9 @@
  */
 import { near, openHandRoom, same } from './hand-room.mjs';
 
-const port = Number(process.argv[ 2 ]);
-const part = process.argv[ 3 ];
-if (!port || ![ 'far', 'near', 'stops' ].includes(part)) {
-  console.error('canvas-size: <port> near|far|stops');
-  process.exit(2);
-}
-const room = await openHandRoom(port, `size-${ part }`);
+const room = await openHandRoom({ parts: [ 'near', 'far', 'stops' ] });
 const {
+  part,
   ab,
   check,
   edit,
@@ -65,8 +60,7 @@ const handles = () =>
 const says = () =>
   hand.js(() => document.querySelector('output')?.innerText ?? '');
 const tap = async (key, modifiers, times = 1) => {
-  for (let count = 0; count < times; count += 1)
-    await hand.key('keyDown', key, modifiers, { autoRepeat: count > 0 });
+  await hand.hold(key, modifiers, times);
   await hand.frame();
   const mid = await look();
   await hand.key('keyUp', key, modifiers);

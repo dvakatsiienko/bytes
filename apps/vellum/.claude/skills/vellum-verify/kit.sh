@@ -1,71 +1,17 @@
 #!/usr/bin/env bash
-# kit.sh <verb> — vellum's verify steps, one line per ftr check.
-#   start [port]        a private copy of fixtures/speak and a server on it (default 5291);
-#                       prints `job=<dir> port=<port> pid=<pid>` — keep them for walk and stop
-#   walk <port> <job>   drives every FTR.md line on that server and job: `✅ <line>` or `🐞 <line> — why`;
-#                       exit 1 on any 🐞
-#   essentials <port> [/path…]    x:drive-browser essentials at 1280 and 390, with the app's allows
-#   probe <port> <name> [/path]   opens the page at the path, prints probes/<name>.js, shoots it
-#   broken <port> <job>         plants invalid json in asks.json: an open page keeps the last good version under a
-#                               banner, a cold one says «vellum cannot read the job»; restores the file byte for byte and waits for the asks to come back
-#   parallel <port> <job> [n]   posts n notes (default 8) to ask-1 at once; each must land in the round's file
-#   typed <port> <job> <pid>    the words of a half-typed line through a reload, Back, a press on the desk, a
-#                               dead server and a reused ask id, and an open page through a restart; it stops the server <pid> and starts a new one,
-#                               whose pid it prints
-#   ticks <port> <job>          the question list by real presses, spec lines 5a to 5e and 5h: pick, tick, hold, the last tick,
-#                               an answer taken back; it adds three asks to the job, so it wants a fresh `start`
-#   comments <port>             comments both ways, spec lines 7 to 10f, by real presses and the real command, in two parts side by
-#                               side on two copies of its own, <port> and the one above; starts and stops its own servers
-#   comment-pictures <port>     the pictures he adds to his words: dropped, pasted, taken out, refused, a dead server, a full browser; in two
-#                               parts side by side, as comments
-#   asking <port>               a comment that asks him: tick, replay, hold, a next round, a dead server; on a job and on a drawing,
-#                               side by side
-#   words <port>                web links in a question, its why, a note, a comment and on a drawing: a press, the keys, a hover, a copy, the
-#                               fold, and the card of a why; its own server
-#   presses <port>              what he presses while the server is dead, hangs or loses its reply, over two tabs and a closed page;
-#                               in two parts side by side, as comments
-#   pins <port>                 an ask whose pin, question or board goes away under him: what is stuck is named, a note goes as a
-#                               comment; starts and stops its own server
-#   bar <port>                  who listens, where each comment stands, what is not sent, a dead server; its own server
-#   full <port>                 a browser with no room left, and words an older build left in its other store
-#   undo <port>                 a click anywhere on a closed row, the panel put away, `r`, and what he took back or threw away
-#   edit <port>                 a note he gave, changed: before and after the designer read it, rubbed out, put back; a note alone and
-#                               «you decide»; words pasted after the tick
-#   two-hands <port>            a double press on the last tick, a second tab on his half sentence, a cut line of his answers, «send all»
-#                               after it is all sent, another agent's question, a refused tick with an answer behind it; in four parts side by side
-#   told <port>                 what the page says of a tick and a send against the server: another agent's look, a tick put back with the server
-#                               away, a resolve behind a refused tick, a late paste, a hold over a press that lands, a send that hangs, the pick he
-#                               had sent brought back; in five parts side by side
-#   sitting <port> [old app] [job] «your words must never get lost»: one long sitting with two servers, two restarts, two tabs, a late picture and
-#                               an agent that asks twice, every word looked for at its end; with an older apps/vellum, what that build
-#                               left too; with a job, over a copy of it
-#   locked <port>               a board's own script against vellum: in the loupe, in the list of jobs, in a tab; what it tells falsely, where it
-#                               leads itself, a restart under four open boards, and the ring on every ask and comment; in three parts side by side
-#   way <port>                  the way through a round: the next one that waits, the keys after a click on a board, where the
-#                               view goes, a job's bare link; two servers, <port> and the one above it
-#   still <port>                the view in every frame: a refresh on an ask, on a comment and where he panned to, a trip far and near; its own server
-#   first-pick <port>          another option right after a refresh with a second tab open, and with the server's news late and in the wrong
-#                               order; its own server
-#   settled <port>              the asks he is done with, away and back by one switch, over a send, a reload, two tabs, two jobs, a new round
-#   line <port>                 the line from the panel to the open ask's spot, read in every frame of a drag at three zooms
-#   canvas <port>               a drawing an agent makes: the command, a parts file, the page, git, a killed server, how wide words are and
-#                               what dima says on it, a hostile design board, the boards' pictures, one that is woken and ones that are gone, who has a key and where his view goes, side by side on <port> and the fifteen above, in throwaway repos; about a minute
-#   hand <port>                 what dima's hand does to a drawing: every kind of part dragged and moved by keys, beside an open level, under an
-#                               agent's edits, every bad end of a drag, his words selected, a part deleted, all of it taken back, a new build in a drag, what an
-#                               edit of his leaves as it was, an agent's edit that waits while he holds the part, every kind made larger and smaller, what he draws with the tools, and the words he types in a part; in
-#                               twenty parts side by side on <port> and the nineteen above, in throwaway repos
-#   theme <port>                the gear on every page: light, dark, by the Mac, over two tabs, a board's picture and the first paint; its own server
-#   links <port>                the links an agent gets for dima, and an open page older than the server's; its own server
-#   red-anchors                 the planted defects the skill names: is each line still in the code; no server
-#   agents <port>               a `wait` on a job and on a drawing whose server goes away before it heard of the print, and a long list with
-#                               an error behind it, through a slow pipe; its own server on <port> and a door 3 above, no browser
-#   long <port>                 40 answers and 30 comments in one send, as the designer's Monitor gets them; its own server, no browser
-#   loads <port> [/path…]       opens the first path, moves in page to the rest (default /speak /speak/ask/1),
-#                               counts each board iframe's loads; exit 1 when one loaded twice
-#   boards <port>               visits every board variant path, one `✅ /speak/board/<name>` line each
-#   server <port>               the server nobody starts, on two copies of the fixture: two commands at once, a tree
-#                               with no jobs folder, older code, the list of jobs, a tab in the background; starts and stops its own
-#   stop <pid> <job>    stops that server and trashes the copy
+# kit.sh <verb> — vellum's verify steps. What each one checks stands in SKILL.md beside this file, and nowhere else.
+#   start                       a private copy of fixtures/speak and a server on it; prints `job=<dir> port=<port> pid=<pid>`
+#   walk <port> <job>           every FTR.md line on that server and job
+#   broken <port> <job> · ticks <port> <job> · parallel <port> <job> [n] · typed <port> <job> <pid>
+#                               on that same server; typed stops it and prints the pid of its own
+#   essentials <port> [/path…] · probe <port> <name> [/path] · loads <port> [/path…] · boards <port>
+#   stop <pid> <job>            ends that server and trashes the copy
+#   agents, asking, bar, comment-pictures, comments, edit, first-pick, full, line, links, locked, long, pins, presses, server,
+#   settled, still, told, two-hands, undo, way, words, sitting [old app] [job]
+#                               on servers of their own
+#   canvas, hand, theme         the drawings, in throwaway repos
+#   red-anchors                 is each line a `red:` names still in the code; no server
+# A verb with no <port> takes a hundred ports no other run has; one with it wants the port `start` printed.
 # The checks print `✅` or `🐞` and exit 1 on any 🐞. Run from anywhere inside a checkout. Nothing here writes the studio job or fixtures/speak itself.
 set -uo pipefail
 
@@ -77,10 +23,33 @@ if [ -n "${live}" ] && [ "${1:-}" != red-anchors ] && lsof -a -p "${live}" -d cw
   echo "kit: dima's page on ${KIT_LIVE_PORT:-5181} is served from this checkout, and a run would build it anew under him: run it from your own tree (~/projects/bytes/.claude/worktrees/…)" >&2
   exit 2
 fi
+# a hundred ports no other run has: the claim is a link that names this run, and goes with it; the one of `start` names its job and goes
+# with `stop`, or once it is older than the server may be: `typed` has that server away for a while
+claims="${HOME}/.local/state/vellum/kit-ports"
+claim() {
+  local base
+  mkdir -p "${claims}"
+  find "${claims}" -type l -mmin +90 -delete
+  for base in $(seq 20000 100 44900); do
+    ln -sn $$ "${claims}/${base}" 2>/dev/null || continue
+    if lsof -nP -iTCP:"${base}-$((base + 99))" -sTCP:LISTEN >/dev/null; then rm "${claims}/${base}"; continue; fi
+    # another run may have swept an old claim a moment after this one took its place
+    [ "$(readlink "${claims}/${base}")" = $$ ] || continue
+    trap 'rm "'"${claims}/${base}"'"' EXIT
+    claimed=${base}
+    return
+  done
+  echo 'kit: no free ports' >&2
+  exit 2
+}
+case "${1:-}" in
+  '' | walk | essentials | probe | broken | parallel | typed | ticks | loads | boards | stop | red-anchors) ;;
+  *) [[ "${2:-}" =~ ^[0-9]+$ ]] || { claim; set -- "$1" "${claimed}" "${@:2}"; } ;;
+esac
 # the command talks to the kit's own server, and starts none
 case "${2:-}" in '' | *[!0-9]*) ;; *) export VELLUM_URL="http://localhost:${2}" ;; esac
 # a browser per port, so runs on different ports go side by side
-export AGENT_BROWSER_SESSION="${AGENT_BROWSER_SESSION:-verify-vellum-${2:-5291}}"
+export AGENT_BROWSER_SESSION="${AGENT_BROWSER_SESSION:-verify-vellum-${2:-}}"
 # a browser per port would pile up
 case "${1:-}" in probe | loads | boards) trap 'agent-browser close >/dev/null 2>&1' EXIT ;; esac
 fails=0
@@ -93,6 +62,17 @@ in_board() { node "${kit}/probes/in-board.mjs" "$1"; }
 key() { agent-browser eval "(() => { window.dispatchEvent(new KeyboardEvent('keydown', { key: '$1' })); return 1; })()" >/dev/null; }
 # an in-page move, the way a link click makes one: pushState, then the popstate the route store hears
 go() { agent-browser eval "(() => { history.pushState(null, '', '$1'); dispatchEvent(new PopStateEvent('popstate')); return 1; })()" >/dev/null; sleep 1; }
+page() { (cd "${app}" && node scripts/page-build.ts --if-stale >/dev/null) || { echo 'kit: the page does not build' >&2; exit 1; }; }
+# a line of stdin is a check of the drawings and its part: each on a port of its own from <port> up, at most <most> at once
+side_by_side() {
+  local count=0 run
+  while read -ra run; do
+    while [ "$(jobs -rp | wc -l)" -ge "$1" ]; do sleep 0.2; done
+    timeout 170 node "${kit}/probes/canvas-${run[0]}.mjs" $((port + count)) ${run[@]+"${run[@]:1}"} </dev/null & runs+=($!)
+    count=$((count + 1))
+  done
+}
+all_ended() { for run in "${runs[@]}"; do wait "${run}" || fails=1; done; }
 api() { curl -s "localhost:${port}/api/jobs/speak" | jq -r "$1"; }
 post() { curl -s -X POST "localhost:${port}/api/jobs/speak/$1" -H 'content-type: application/json' -d "$2" >/dev/null; }
 title() { agent-browser get title; }
@@ -101,10 +81,10 @@ note() { agent-browser eval "(() => { const i = document.querySelector('textarea
 
 case "${1:-}" in
   start)
-    port=${2:-5291}
+    port=$2
     if lsof -nP -iTCP:"${port}" -sTCP:LISTEN >/dev/null; then echo "kit: port ${port} is taken" >&2; exit 2; fi
     [ -f "${app}/.runtime/dc-runtime.js" ] || { echo "kit: no .runtime/dc-runtime.js — bun run worktree:seed copies it from the main checkout; AGENTS.md: the runtime" >&2; exit 2; }
-    [ -d "${app}/fixtures/speak/boards" ] || (cd "${app}" && node scripts/loupe-fixture.ts >/dev/null)
+    (cd "${app}" && node scripts/loupe-fixture.ts --if-missing >/dev/null) || exit 2
     job=$(mktemp -d)/speak
     rsync -a --exclude replies "${app}/fixtures/speak/" "${job}/"
     cd "${app}" || exit 2
@@ -113,6 +93,7 @@ case "${1:-}" in
     pid=$!
     for _ in $(seq 1 60); do curl -sf "localhost:${port}/api/jobs/speak" >/dev/null && break; sleep 0.25; done
     curl -sf "localhost:${port}/api/jobs/speak" >/dev/null || { echo "kit: the server did not answer — ${job}/../dev.log" >&2; exit 1; }
+    if [ -n "${claimed:-}" ]; then ln -sfn "${job}" "${claims}/${claimed}"; trap - EXIT; fi
     echo "job=${job} port=${port} pid=${pid}"
     ;;
 
@@ -169,9 +150,11 @@ case "${1:-}" in
     go '/speak/ask/3'
     sleep 0.6
     moved=$(js framed)
-    agent-browser get text aside | grep -q 'the designer marks it anew' && [ "${moved}" = 'whole admin-900 no-ring' ] \
-      && pass 'a moved target says so: «the designer marks it anew», the whole board framed, no ring' \
-      || fail 'a moved target says so' "${moved}"
+    anew=$(agent-browser get text aside | grep -o 'marks it anew' | wc -l | tr -d ' ')
+    spot=$(agent-browser get text aside | grep -o 'its spot is gone' | wc -l | tr -d ' ')
+    [ "${anew}" = 2 ] && [ "${spot}" = 2 ] && [ "${moved}" = 'whole admin-900 no-ring' ] \
+      && pass 'a moved target says so, on its row and open: «the designer marks it anew», the whole board framed, no ring' \
+      || fail 'a moved target says so' "${anew} and ${spot} times, ${moved}"
 
     # 🧭 picking and ticking — Enter takes the recommendation and ticks it, 2 picks option 2, Enter ticks that
     go '/speak/ask/1'
@@ -189,7 +172,7 @@ case "${1:-}" in
     key Enter
     sleep 1
     picks="$(api '[.asks[0,1].answer.pick] | tojson') rev $(jq -r 'select(.kind == "answer").rev | length' "${job}/replies/round-1.jsonl" | sort -u | tr '\n' ' ')"
-    [ "${sent}" = 'sent from the ask-2 link' ] && [ "${early}" = '[]' ] && [ "${picks}" = '[0,1] rev 8 ' ] && [ "${open}" = open ] && [ "$(agent-browser get text aside | grep -cE 'sent, not read yet|the designer has it')" -ge 2 ] \
+    [ "${sent}" = 'sent from the ask-2 link' ] && [ "${early}" = '[]' ] && [ "${picks}" = '[0,1] rev 8 ' ] && [ "${open}" = open ] && [ "$(agent-browser get text aside | grep -c 'sent, not read yet')" -ge 2 ] && ! agent-browser get text aside | grep -q 'the designer has it' \
       && pass 'answering an ask: Enter → option 1, 2 → option 2 and still open until Enter ticks it, each with a board revision; Enter on a link answers nothing' \
       || fail 'answering an ask' "Enter on a link: «${sent}» → ${early}, answers ${picks}, before the tick «${open}»"
 
@@ -732,7 +715,7 @@ case "${1:-}" in
     exit $((fails > 0))
     ;;
 
-  settled | asking | comments | comment-pictures | presses | pins | long | bar | links | way | line | undo | edit | full | words | locked | two-hands | told | agents | sitting | still | first-pick | texts)
+  settled | asking | comments | comment-pictures | presses | pins | long | bar | links | way | line | undo | edit | full | words | locked | two-hands | told | agents | sitting | still | first-pick)
     port=${2:?port}
     probe=$1
     more=("${@:3}")
@@ -743,6 +726,7 @@ case "${1:-}" in
       read -r job _ pid <<<"$(sed -E 's/(job|port|pid)=//g' <<<"${started}")"
       said=$(VELLUM_URL="http://localhost:$2" timeout 170 node "${kit}/probes/${probe}.mjs" "$1" "$2" "${job}" "${pid}" "verify-vellum-$2" ${more[@]+"${more[@]}"} 2>&1)
       code=$?
+      AGENT_BROWSER_SESSION="verify-vellum-$2" agent-browser close >/dev/null 2>&1 || true
       printf '%s\n' "${said}"
       again=$(grep -oE 'pid=[0-9]+$' <<<"${said}" | cut -d= -f2)
       "$0" stop "${again:-${pid}}" "${job}" >/dev/null
@@ -757,72 +741,103 @@ case "${1:-}" in
 
   canvas)
     port=${2:?port}
-    (cd "${app}" && node scripts/page-build.ts --if-stale >/dev/null) || { echo 'kit: the page does not build' >&2; exit 1; }
-    runs=()
-    for run in "cli ${port}" "page $((port + 1)) look" "page $((port + 2)) git" 'kills 10' "words $((port + 3))" "comments $((port + 5))" "talk $((port + 6))" "boards $((port + 7))" "pictures $((port + 9))" "awake $((port + 10))" "gone $((port + 11))" "levels $((port + 12))" "about $((port + 13))" "keys $((port + 14)) two" "keys $((port + 15)) moves" "keys $((port + 17)) frame" "edits $((port + 16))"; do
-      read -ra args <<<"${run}"
-      timeout 170 node "${kit}/probes/canvas-${args[0]}.mjs" "${args[@]:1}" & runs+=($!)
-    done
-    for run in "${runs[@]}"; do wait "${run}" || fails=1; done
+    page
+    timeout 170 node "${kit}/probes/canvas-kills.mjs" 10 & runs=($!)
+    # `boards` takes the port above its own too, so it is the last
+    side_by_side 17 <<'PARTS'
+cli
+page look
+page git
+words
+comments
+talk
+pictures
+awake
+gone
+levels
+about
+keys two
+keys moves
+keys frame
+edits
+boards
+PARTS
+    all_ended
     # it times each picture, and fourteen browsers beside it are not what he has
-    timeout 170 node "${kit}/probes/canvas-draw.mjs" "$((port + 4))" || fails=1
+    timeout 170 node "${kit}/probes/canvas-draw.mjs" "${port}" || fails=1
     exit "${fails}"
     ;;
 
   hand)
     port=${2:?port}
-    (cd "${app}" && node scripts/page-build.ts --if-stale >/dev/null) || { echo 'kit: the page does not build' >&2; exit 1; }
+    page
     runs=()
     # a browser and a server each: more than eight at once slow each other down, and fill the mac
-    in_turn() { while [ "$(jobs -rp | wc -l)" -ge 8 ]; do sleep 0.2; done; }
-    for part in moves beside ends keys order; do
-      in_turn; timeout 170 node "${kit}/probes/canvas-hand.mjs" $((port + ${#runs[@]})) "${part}" & runs+=($!)
-    done
-    for part in waits long; do
-      in_turn; timeout 170 node "${kit}/probes/canvas-held.mjs" $((port + ${#runs[@]})) "${part}" & runs+=($!)
-    done
-    for part in near far stops; do
-      in_turn; timeout 170 node "${kit}/probes/canvas-size.mjs" $((port + ${#runs[@]})) "${part}" & runs+=($!)
-    done
-    for part in first spot row down strays held over looks; do
-      in_turn; timeout 170 node "${kit}/probes/canvas-tools.mjs" $((port + ${#runs[@]})) "${part}" & runs+=($!)
-    done
-    for part in old meanwhile lost refused; do
-      in_turn; timeout 170 node "${kit}/probes/canvas-typed.mjs" $((port + ${#runs[@]})) "${part}" & runs+=($!)
-    done
-    for part in drawn none lost page; do
-      in_turn; timeout 170 node "${kit}/probes/canvas-arrow.mjs" $((port + ${#runs[@]})) "${part}" & runs+=($!)
-    done
-    for part in places others drawn keys kinds; do
-      in_turn; timeout 170 node "${kit}/probes/canvas-ends.mjs" $((port + ${#runs[@]})) "${part}" & runs+=($!)
-    done
-    for part in rows around grounds levels worn sizes meanwhile; do
-      in_turn; timeout 170 node "${kit}/probes/canvas-panel.mjs" $((port + ${#runs[@]})) "${part}" & runs+=($!)
-    done
-    for part in round covers long; do
-      in_turn; timeout 170 node "${kit}/probes/canvas-round.mjs" $((port + ${#runs[@]})) "${part}" & runs+=($!)
-    done
-    for part in beside paste cut drag; do
-      in_turn; timeout 170 node "${kit}/probes/canvas-copies.mjs" $((port + ${#runs[@]})) "${part}" & runs+=($!)
-    done
-    for part in hand frame several; do
-      in_turn; timeout 170 node "${kit}/probes/canvas-modes.mjs" $((port + ${#runs[@]})) "${part}" & runs+=($!)
-    done
-    in_turn; timeout 170 node "${kit}/probes/canvas-after.mjs" $((port + ${#runs[@]})) & runs+=($!)
-    in_turn; timeout 170 node "${kit}/probes/canvas-new.mjs" $((port + ${#runs[@]})) & runs+=($!)
-    in_turn; timeout 170 node "${kit}/probes/canvas-into.mjs" $((port + ${#runs[@]})) & runs+=($!)
-    in_turn; timeout 170 node "${kit}/probes/canvas-sheet.mjs" $((port + ${#runs[@]})) & runs+=($!)
-    in_turn; timeout 170 node "${kit}/probes/canvas-back.mjs" $((port + ${#runs[@]})) & runs+=($!)
-    in_turn; timeout 170 node "${kit}/probes/canvas-beside.mjs" $((port + ${#runs[@]})) & runs+=($!)
-    in_turn; timeout 170 node "${kit}/probes/canvas-called.mjs" $((port + ${#runs[@]})) & runs+=($!)
-    in_turn; timeout 170 node "${kit}/probes/canvas-seen.mjs" $((port + ${#runs[@]})) & runs+=($!)
-    for run in "${runs[@]}"; do wait "${run}" || fails=1; done
+    side_by_side 8 <<'PARTS'
+hand moves
+hand beside
+hand ends
+hand keys
+hand order
+held waits
+held long
+size near
+size far
+size stops
+tools first
+tools spot
+tools row
+tools down
+tools strays
+tools held
+tools over
+tools looks
+typed old
+typed meanwhile
+typed lost
+typed refused
+arrow drawn
+arrow none
+arrow lost
+arrow page
+ends places
+ends others
+ends drawn
+ends keys
+ends kinds
+panel rows
+panel around
+panel grounds
+panel levels
+panel worn
+panel sizes
+panel meanwhile
+round round
+round covers
+round long
+copies beside
+copies paste
+copies cut
+copies drag
+modes hand
+modes frame
+modes several
+after
+new
+into
+sheet
+back
+beside
+called
+seen
+PARTS
+    all_ended
     exit "${fails}"
     ;;
 
   theme)
     port=${2:?port}
-    (cd "${app}" && node scripts/page-build.ts --if-stale >/dev/null) || { echo 'kit: the page does not build' >&2; exit 1; }
+    page
     timeout 170 node "${kit}/probes/theme.mjs" "${port}"
     ;;
 
@@ -876,7 +891,7 @@ case "${1:-}" in
   server)
     port=${2:?port}
     if lsof -nP -iTCP:"${port}" -sTCP:LISTEN >/dev/null; then echo "kit: port ${port} is taken" >&2; exit 2; fi
-    [ -d "${app}/fixtures/speak/boards" ] || (cd "${app}" && node scripts/loupe-fixture.ts >/dev/null)
+    (cd "${app}" && node scripts/loupe-fixture.ts --if-missing >/dev/null) || exit 2
     unset VELLUM_URL VELLUM_JOBS
     export PORT="${port}"
     root=$(mktemp -d)
@@ -971,6 +986,7 @@ case "${1:-}" in
     # a start that failed prints no job: its words must not name what goes to the trash
     [[ "${2:?pid}" =~ ^[0-9]+$ && "${3:?job}" == /*/tmp.*/speak ]] || { echo "kit: stop wants the pid and the job that start printed" >&2; exit 2; }
     kill "${2}" 2>/dev/null
+    for one in "${claims}"/*; do [ "$(readlink "${one}")" != "${3}" ] || rm "${one}"; done
     trash "$(dirname "${3}")"
     echo "stopped ${2}, trashed $(dirname "${3}")"
     ;;

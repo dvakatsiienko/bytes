@@ -4,54 +4,39 @@
  * and the focus, as an agent edits, a comment opens, a button is pressed and git brings another drawing. `frame`:
  * the frame round the window, by tab alone. In its own temp folder. Exit 1 on a miss.
  */
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { rmSync } from 'node:fs';
 import { join } from 'node:path';
 
-import { serveCanvas } from './canvas-server.mjs';
-import { drive } from './drive.mjs';
+import { openRoom } from './canvas-room.mjs';
+import { connect } from './chrome.mjs';
 
-const port = Number(process.argv[ 2 ]);
-const part = process.argv[ 3 ];
-if (!port || ![ 'frame', 'moves', 'two' ].includes(part)) {
-  console.error('canvas-keys: <port> two|moves|frame');
-  process.exit(2);
-}
-const root = mkdtempSync(join(tmpdir(), 'vellum-canvas-keys-'));
-const takes = join(root, 'jobs/own/takes');
-
-for (const dir of [ 'frame', 'jobs/own/replies', 'jobs/own/takes' ])
-  mkdirSync(join(root, dir), { recursive: true });
-writeFileSync(
-  join(takes, 'a.dc.html'),
-  '<!doctype html><html><body style="margin:0;height:900px"><textarea autofocus></textarea></body></html>',
-);
-writeFileSync(
-  join(takes, 'canvas.json'),
-  JSON.stringify({
-    boards: { 'a.dc.html': { h: 900, title: 'a', w: 1440, x: 0, y: 0 } },
-  }),
-);
-writeFileSync(
-  join(root, 'jobs/own/asks.json'),
-  JSON.stringify({ asks: [], boards: 'takes', round: 1 }),
-);
-const url = `http://localhost:${ port }`;
-const { ab, check, js, press, rest, tally, until } = drive(
+const {
+  part,
   port,
-  join(root, 'jobs/none'),
-  `canvas-keys-${ port }`,
-);
-const call = async (path, body) =>
-  (
-    await fetch(`${ url }/api/canvases${ path }`, {
-      ...(body && {
-        body:    JSON.stringify(body),
-        headers: { 'content-type': 'application/json' },
-        method:  'POST',
-      }),
-    })
-  ).json();
+  ab,
+  call,
+  check,
+  close,
+  js,
+  press,
+  rest,
+  root,
+  serve,
+  tally,
+  until,
+  url,
+} = await openRoom({
+  parts: [ 'two', 'moves', 'frame' ],
+  jobs:  {
+    own: {
+      'a.dc.html': [
+        1440,
+        900,
+        '<!doctype html><html><body style="margin:0;height:900px"><textarea autofocus></textarea></body></html>',
+      ],
+    },
+  },
+});
 const say = (id, by, words, part = 'b1') =>
   call('/map/comments', {
     by,
@@ -126,30 +111,14 @@ const placeOf = (query) =>
   }, query);
 const partOf = (id) => `.react-flow__node[data-id="${ id }"]`;
 
-let ws;
-let next = 0;
-const waits = new Map();
+let chrome;
 /** the browser's own input: a page can't tell it from his, and an Enter presses the button that has the focus */
-const connect = async () => {
-  const debug = new URL(ab('get', 'cdp-url')).port;
-  const pages = await (await fetch(`http://127.0.0.1:${ debug }/json`)).json();
-  ws = new WebSocket(
-    pages.find((page) => page.type === 'page' && page.url.includes(`:${ port }`))
-      .webSocketDebuggerUrl,
+const toChrome = async () => {
+  chrome = await connect(ab('get', 'cdp-url'), (one) =>
+    one.includes(`:${ port }`),
   );
-  await new Promise((resolve) => {
-    ws.addEventListener('open', resolve);
-  });
-  ws.addEventListener('message', ({ data }) => {
-    waits.get(JSON.parse(data).id)?.();
-  });
 };
-const send = (method, params) =>
-  new Promise((resolve) => {
-    next += 1;
-    waits.set(next, resolve);
-    ws.send(JSON.stringify({ id: next, method, params }));
-  });
+const send = (...given) => chrome.send(...given);
 const NUMBER = { '?': 191, ArrowRight: 39, Enter: 13, Escape: 27, Tab: 9 };
 const key = async (said) => {
   const isShifted = said.startsWith('⇧');
@@ -194,8 +163,6 @@ const painted = () =>
     };
   });
 
-let server;
-
 /** a cell: two parts of the page want the key, and what changes says who had it */
 const cell = async (name, set, pressed, isRight) => {
   await set();
@@ -211,7 +178,7 @@ const two = async () => {
   const stateOf = async (number) =>
     (await comments()).find((one) => one.number === number);
   await open('');
-  await connect();
+  await toChrome();
 
   const line = async () => {
     await open('');
@@ -383,7 +350,7 @@ const moves = async () => {
   );
   const [ none, neither ] = hollow.map(({ part }) => part);
   await open(`/${ none }`);
-  await connect();
+  await toChrome();
   const enter = await key('Enter');
   js((to) => {
     history.replaceState({ isInPlace: true }, '', `/canvas/map/${ to }`);
@@ -696,7 +663,7 @@ const frame = async () => {
   };
   const seen = [];
   await open('');
-  await connect();
+  await toChrome();
   seen.push(await pressEmpty());
 
   // a press after any key, a script gives the focus after it
@@ -759,14 +726,7 @@ const frame = async () => {
 };
 
 try {
-  const { VELLUM_URL: _others, ...inherited } = process.env;
-  server = await serveCanvas({
-    ...inherited,
-    PORT:         String(port),
-    VELLUM_DATA:  join(root, 'data'),
-    VELLUM_JOBS:  join(root, 'jobs'),
-    VELLUM_REPOS: join(root, 'frame'),
-  });
+  await serve();
   await call('', {
     draw: 'box one: one\nbox two: two\nnext\nlevel lev: a level\nbox far: far\nnext\nboard dd own/a.dc.html: board\none -> two: words\n',
     name: 'map',
@@ -775,11 +735,7 @@ try {
   ab('set', 'viewport', '1440', '900');
   await { frame, moves, two }[ part ]();
 } finally {
-  ws?.close();
-  try {
-    ab('close');
-  } catch {}
-  server?.kill();
-  rmSync(root, { force: true, recursive: true });
+  chrome?.close();
+  await close();
 }
 tally(`canvas-keys ${ part }`);

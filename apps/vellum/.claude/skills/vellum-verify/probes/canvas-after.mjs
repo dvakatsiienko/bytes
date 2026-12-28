@@ -5,11 +5,6 @@
  */
 import { holdOf, middle, near, openHandRoom, same } from './hand-room.mjs';
 
-const port = Number(process.argv[ 2 ]);
-if (!port) {
-  console.error('canvas-after: <port>');
-  process.exit(2);
-}
 const DRAW = `box you: where you are now
 circle ok: it goes well
 level store: the store
@@ -21,7 +16,7 @@ section shop: the shop
   box list: the list
 you -> one
 you -> two`;
-const room = await openHandRoom(port, 'after', DRAW);
+const room = await openHandRoom({ draw: DRAW });
 const { check, edit, filed, hand, id, look, open, rest, settled } = room;
 const [ ALT, COMMAND ] = [ 1, 4 ];
 const [ box, circle, third, level, one, shop ] = [

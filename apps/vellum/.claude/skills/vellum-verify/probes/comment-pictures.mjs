@@ -17,21 +17,10 @@ import { connect } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-import { app, drive, PNG } from './drive.mjs';
+import { connect as toChrome } from './chrome.mjs';
+import { app, drive, fromKit, PNG } from './drive.mjs';
 
-const [ part, port, job, pid, session ] = process.argv.slice(2);
-if (!(
-  [ 'line', 'lost', 'late' ].includes(part) &&
-  port &&
-  job &&
-  pid &&
-  session
-)) {
-  console.error(
-    'comment-pictures: line|lost|late <port> <job> <pid> <session>',
-  );
-  process.exit(2);
-}
+const { job, part, pid, port, session } = fromKit('line', 'lost', 'late');
 const {
   ab,
   check,
@@ -49,6 +38,8 @@ const {
   until,
   view,
   write,
+  isUp,
+  tabs,
 } = drive(port, job, session);
 
 const files = mkdtempSync(join(tmpdir(), 'vellum-added-'));
@@ -66,36 +57,15 @@ const sum = (path) =>
 
 /** chrome's own protocol: a script can't drag a file from outside the page */
 const chrome = async (call, params) => {
-  const url = ab('get', 'cdp-url');
-  const pages = await (
-    await fetch(`http://127.0.0.1:${ new URL(url).port }/json`)
-  ).json();
   const here = js(() => location.href);
-  const { webSocketDebuggerUrl } = pages.find(
-    (one) => one.type === 'page' && one.url === here,
+  const { close, send } = await toChrome(
+    ab('get', 'cdp-url'),
+    (one) => one === here,
   );
-  const socket = new WebSocket(webSocketDebuggerUrl);
-  await new Promise((resolve) => {
-    socket.addEventListener('open', resolve);
-  });
-  let id = 0;
-  const send = (method, given) =>
-    new Promise((resolve) => {
-      id += 1;
-      const mine = id;
-      const hear = ({ data }) => {
-        const said = JSON.parse(data);
-        if (said.id !== mine) return;
-        socket.removeEventListener('message', hear);
-        resolve(said.result ?? said.error);
-      };
-      socket.addEventListener('message', hear);
-      socket.send(JSON.stringify({ id: mine, method, params: given }));
-    });
   try {
     return await call(send, params);
   } finally {
-    socket.close();
+    close();
   }
 };
 /** he drags them there and, unless `isHeld`, lets go; `quota`: all the bytes this browser may keep, for as long as the call is open */
@@ -170,11 +140,6 @@ const open = (number, wide = '1440') => {
   ab('wait', '[data-line]');
 };
 const enter = () => ab('press', 'Enter');
-const tabs = () => {
-  const { data, tabs: bare } = JSON.parse(ab('tab', 'list', '--json'));
-
-  return (data?.tabs ?? bare).map(({ tabId }) => tabId);
-};
 
 if (part === 'line') {
   // before any other: chrome gives a store that was used once more room than it says
@@ -682,12 +647,7 @@ if (part === 'line') {
   );
 }
 
-let server = Number(pid);
-const isUp = () =>
-  view().then(
-    () => true,
-    () => false,
-  );
+let server = pid;
 const kill = async (signal = 'SIGTERM') => {
   process.kill(server, signal);
 

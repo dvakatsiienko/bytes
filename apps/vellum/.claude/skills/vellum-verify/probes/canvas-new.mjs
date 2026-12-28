@@ -1,53 +1,38 @@
 /**
- * «new canvas» on the list: `node canvas-new.mjs <port> [folder for pictures]`. A name and a repo make an empty drawing he draws on at once; a name that is
+ * «new canvas» on the list: `node canvas-new.mjs <port>`. A name and a repo make an empty drawing he draws on at once; a name that is
  * taken in either repo, that is none, or that git brought meanwhile makes nothing, and says why. In its own temp folder. Exit 1 on a miss.
  */
 import {
   existsSync,
   mkdirSync,
-  mkdtempSync,
   readdirSync,
   readFileSync,
-  rmSync,
   writeFileSync,
 } from 'node:fs';
-import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-import { serveCanvas } from './canvas-server.mjs';
-import { drive } from './drive.mjs';
+import { openRoom } from './canvas-room.mjs';
 import { handOn } from './hand.mjs';
 
-const port = Number(process.argv[ 2 ]);
-const shots = process.argv[ 3 ];
-if (!port) {
-  console.error('canvas-new: <port>');
-  process.exit(2);
-}
-const root = mkdtempSync(join(tmpdir(), 'vellum-canvas-new-'));
-const url = `http://localhost:${ port }`;
-
-for (const dir of [ 'frame/vellum', 'bytes/vellum', 'jobs' ])
-  mkdirSync(join(root, dir), { recursive: true });
-const fileOf = (repo, name) =>
-  join(root, repo, 'vellum', `${ name }.canvas.json`);
+const {
+  ab,
+  call,
+  check,
+  close,
+  fileOf: inRepo,
+  rest,
+  root,
+  serve,
+  tally,
+  url,
+} = await openRoom({ repos: [ 'frame', 'bytes' ] });
+const fileOf = (repo, name) => inRepo(name, repo);
 const all = () =>
   [ 'frame', 'bytes' ].flatMap((repo) =>
     readdirSync(join(root, repo, 'vellum')).map((one) => `${ repo }/${ one }`),
   );
-const { ab, check, rest, tally } = drive(
-  port,
-  join(root, 'jobs/none'),
-  `canvas-new-${ port }`,
-);
-const server = await serveCanvas({
-  ...process.env,
-  PORT:         String(port),
-  VELLUM_DATA:  join(root, 'data'),
-  VELLUM_JOBS:  join(root, 'jobs'),
-  VELLUM_REPOS: `${ join(root, 'frame') }:${ join(root, 'bytes') }`,
-  VELLUM_URL:   url,
-});
+
+for (const repo of [ 'frame', 'bytes' ]) mkdirSync(join(root, repo, 'vellum'));
 let hand;
 const until = async (read, isWanted) => {
   for (let tries = 0; tries < 40; tries += 1) {
@@ -58,11 +43,7 @@ const until = async (read, isWanted) => {
 
   return read();
 };
-const tap = async (key) => {
-  await hand.key('keyDown', key, 0);
-  await hand.key('keyUp', key, 0);
-  await hand.frame();
-};
+const tap = (key) => hand.tap(key);
 const seen = () =>
   hand.js(() => ({
     can:   document.querySelector('form [type=submit]')?.disabled === false,
@@ -107,12 +88,9 @@ const type = async (words) => {
 };
 
 try {
+  await serve();
   ab('set', 'viewport', '1440', '900');
-  await fetch(`${ url }/api/canvases`, {
-    body:    JSON.stringify({ draw: 'box one: one', name: 'old', repo: 'bytes' }),
-    headers: { 'content-type': 'application/json' },
-    method:  'POST',
-  });
+  await call('', { draw: 'box one: one', name: 'old', repo: 'bytes' });
   const old = readFileSync(fileOf('bytes', 'old'), 'utf8');
   await open();
   const bare = await seen();
@@ -132,7 +110,6 @@ try {
       all().join() === 'bytes/old.canvas.json',
     { all: all(), taken },
   );
-  if (shots) ab('screenshot', `${ shots }/new-taken.png`);
 
   for (const name of [ 'My Page', '../out', 'ä', '-a', 'a.b' ]) {
     const no = await type(name);
@@ -180,7 +157,6 @@ try {
       desk.includes('take a tool below'),
     { desk, made },
   );
-  if (shots) ab('screenshot', `${ shots }/new-desk.png`);
   await tap('t');
   await tap('Enter');
   await hand.type('first');
@@ -203,14 +179,11 @@ try {
     ab('set', 'media', scheme);
     await open();
     await type('one-more');
-    if (shots) ab('screenshot', `${ shots }/new-${ scheme }-${ wide }.png`);
     const wideNow = await hand.js(() => document.documentElement.scrollWidth);
     check(`${ scheme }, ${ wide } px: nothing is cut`, wideNow <= wide, wideNow);
   }
 } finally {
   hand?.close?.();
-  ab('close');
-  server.kill('SIGKILL');
-  rmSync(root, { force: true, recursive: true });
+  await close();
 }
 tally('canvas-new');

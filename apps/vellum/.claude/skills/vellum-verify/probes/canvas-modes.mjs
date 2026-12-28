@@ -1,18 +1,14 @@
 /**
- * What his mouse means with no tool that draws: `node canvas-modes.mjs <port> hand|frame|several [folder for pictures]`. `hand`: `h` and its button,
+ * What his mouse means with no tool that draws: `node canvas-modes.mjs <port> hand|frame|several`. `hand`: `h` and its button,
  * a drag that moves the view and no part wherever it begins, and a finger with either. `frame`: the frame that picks, `⇧` with a press and
  * `⌘A`. `several`: what he does to all he picked is one edit, beside an agent too. In its own temp folder. Exit 1 on a miss.
  */
 import { holdOf, middle, near, openHandRoom, same } from './hand-room.mjs';
 
-const [ , , port, part, shots ] = process.argv;
-if (!Number(port) || ![ 'frame', 'hand', 'several' ].includes(part)) {
-  console.error('canvas-modes: <port> hand|frame|several');
-  process.exit(2);
-}
-const room = await openHandRoom(Number(port), `modes-${ part }`);
+const room = await openHandRoom({ parts: [ 'hand', 'frame', 'several' ] });
 const {
-  ab,
+  tap,
+  part,
   check,
   edit,
   filed,
@@ -21,14 +17,9 @@ const {
   id,
   look,
   open,
-  rest,
   settled,
+  until,
 } = room;
-const tap = async (key, modifiers = 0) => {
-  await hand.key('keyDown', key, modifiers);
-  await hand.key('keyUp', key, modifiers);
-  await hand.frame();
-};
 const isOn = () =>
   hand.js(() =>
     [ ...document.querySelectorAll('[role=toolbar] button[aria-pressed=true]') ]
@@ -201,7 +192,6 @@ const hands = async () => {
   const hasHandles = await hand.js(
     () => document.querySelector('[data-handle]') !== null,
   );
-  if (shots) ab('screenshot', `${ shots }/hand.png`);
   await tap('Escape');
   const then = await settled();
   check(
@@ -299,7 +289,6 @@ const frames = async () => {
     }),
     lit: await litNow(),
   };
-  if (shots) ab('screenshot', `${ shots }/frame.png`);
   await hand.up();
   let after = await settled();
   check(
@@ -320,7 +309,6 @@ const frames = async () => {
     await litNow(),
     after.path,
   );
-  if (shots) ab('screenshot', `${ shots }/picked.png`);
   await press(middle(now.parts[ note ]), SHIFT);
   const more = await litNow();
   await press(middle(now.parts[ box ]), SHIFT);
@@ -438,7 +426,6 @@ const severals = async () => {
   await hand.down(from);
   await hand.go([ from[ 0 ] + 50, from[ 1 ] + 90 ]);
   const mid = await look();
-  if (shots) ab('screenshot', `${ shots }/several-held.png`);
   await hand.up();
   const after = await settled();
   let file = await filed();
@@ -472,9 +459,7 @@ const severals = async () => {
   );
   count = hisEdits();
   await pickAll(box, ok);
-
-  for (let step = 0; step < 3; step += 1)
-    await hand.key('keyDown', 'ArrowRight', 1, { autoRepeat: step > 0 });
+  await hand.hold('ArrowRight', 1, 3);
   await hand.key('keyUp', 'ArrowRight', 1);
   await settled();
   file = await filed();
@@ -499,7 +484,6 @@ const severals = async () => {
       button.getAttribute('aria-label'),
     ),
   );
-  if (shots) ab('screenshot', `${ shots }/several-panel.png`);
   await press(
     middle(
       await hand.js(() => {
@@ -554,29 +538,41 @@ const severals = async () => {
     hisEdits() - count,
   );
 
-  const isAway = async (offline) => {
-    await hand.send('Network.enable');
-    await hand.send('Network.emulateNetworkConditions', {
-      downloadThroughput: -1,
-      latency:            0,
-      offline,
-      uploadThroughput:   -1,
-    });
+  /** he is told that the part was changed, and sees its new colour: his next press goes by what the page shows */
+  const toldOf = async (part, words, colour) => {
+    const { told } = await until(
+      () =>
+        hand.js((one) => {
+          const node = document.querySelector(
+            `.react-flow__node[data-id="${ one }"]`,
+          );
+
+          return {
+            colour: (node?.querySelector('[data-colour]') ?? node)?.dataset
+              .colour,
+            told: document.body.innerText,
+          };
+        }, part),
+      (now) =>
+        now.colour === colour &&
+        now.told.includes(`${ part } «${ words }» was changed`),
+      20_000,
+    );
+
+    return told;
   };
   // an agent's edit lands while his is on the way: the server goes by what he saw
   await pickAll(box, ok);
-  await isAway(true);
+  await hand.isAway(true);
   const at = middle(now.parts[ box ]);
   await hand.drag(at, [ at[ 0 ] + 40, at[ 1 ] + 40 ]);
   await edit({ does: 'change', part: ok, set: { colour: 'green' } });
-  await isAway(false);
-  await rest(4000);
+  await hand.isAway(false);
+  const told = await toldOf(ok, 'it goes well', 'green');
   await look();
   file = await filed();
-  const told = await hand.js(() => document.body.innerText);
   const isNone = same(was, file, [ ok ]).length === 0;
   const isOkStill = file[ ok ].at.join() === was[ ok ].at.join();
-  if (shots) ab('screenshot', `${ shots }/several-refused.png`);
   check(
     'with one of them changed by an agent meanwhile none is moved, and a line names that part',
     isNone && isOkStill && told.includes(`${ ok } «it goes well» was changed`),
@@ -612,14 +608,13 @@ const severals = async () => {
 
   // one that would go with its section was picked too, so what becomes of it counts
   await pickAll(shop, one);
-  await isAway(true);
+  await hand.isAway(true);
   await tap('Backspace');
   const isGone = !(shop in (await look()).parts);
   await edit({ does: 'change', part: one, set: { colour: 'blue' } });
-  await isAway(false);
-  await rest(4000);
+  await hand.isAway(false);
+  const why = await toldOf(one, 'the list', 'blue');
   const still = await litNow();
-  const why = await hand.js(() => document.body.innerText);
   await tap('.');
   const hasFocus = await hand.js(() =>
     document.activeElement?.closest('[data-panel]') ? 'panel' : 'none',

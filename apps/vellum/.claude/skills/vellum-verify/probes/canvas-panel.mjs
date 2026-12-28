@@ -1,5 +1,5 @@
 /**
- * What he sets on a picked part: `node canvas-panel.mjs <port> rows|around|grounds|levels|worn|sizes|meanwhile [folder for pictures]`. `rows`: each kind of part has its
+ * What he sets on a picked part: `node canvas-panel.mjs <port> rows|around|grounds|levels|worn|sizes|meanwhile`. `rows`: each kind of part has its
  * own rows, whole in the window and over nothing of the part and no mark, at three zooms, wide and narrow; what closes it. `around`: off the card and the grips, and `.` with no room for it. `grounds`: plain words on a box and a circle of each colour can be read. `worn`: each
  * choice by mouse and by keys, large letters and back with no word cut, one ⌘Z each. `sizes`: a long text, a box, a
  * section's and a level's title to large and back, the page, the file and the command of one mind. `meanwhile`: an agent rewords and moves
@@ -10,27 +10,11 @@ import { join } from 'node:path';
 
 import { openHandRoom, same } from './hand-room.mjs';
 
-const port = Number(process.argv[ 2 ]);
-const [ , , , part, shots ] = process.argv;
-if (
-  !port ||
-  ![
-    'around',
-    'grounds',
-    'levels',
-    'meanwhile',
-    'rows',
-    'sizes',
-    'worn',
-  ].includes(part)
-) {
-  console.error(
-    'canvas-panel: <port> rows|around|grounds|levels|worn|sizes|meanwhile',
-  );
-  process.exit(2);
-}
-const room = await openHandRoom(port, `panel-${ part }`);
+const room = await openHandRoom({
+  parts: [ 'rows', 'around', 'grounds', 'levels', 'worn', 'sizes', 'meanwhile' ],
+});
 const {
+  part,
   ab,
   check,
   edit,
@@ -58,7 +42,6 @@ const board = Object.keys(room.made).find((one) => one.startsWith('d'));
 const arrow = Object.keys(room.made).find(
   (one) => room.made[ one ].from === you && room.made[ one ].to === list,
 );
-const shoot = (name) => shots && ab('screenshot', `${ shots }/panel-${ name }.png`);
 const press = async (key, modifiers = 0) => {
   await hand.key(
     'keyDown',
@@ -170,7 +153,6 @@ const rows = async () => {
     for (const [ one, all ] of Object.entries(wanted)) {
       await pick(one);
       const now = await panel();
-      shoot(`${ w }-${ one }`);
       if (now ? Object.keys(now.buttons).join() !== all : all !== undefined)
         misses.push({ all, now, one });
 
@@ -463,7 +445,6 @@ const worn = async () => {
     const [ , , w, h ] = parts[ list ];
     if (!w || !h) misses.push({ h, w });
   }
-  shoot('worn');
   check(
     'each choice by the mouse is in the file and marked, no word is cut and no other part changes',
     misses.length === 0 && hisEdits() === edits + 3,
@@ -584,7 +565,6 @@ const sizes = async () => {
     for (const name of [ 'large letters', 'normal letters' ]) {
       await pressOn((await panel()).buttons[ name ]);
       await settled();
-      shoot(`${ one }-${ name.split(' ')[ 0 ] }`);
       const now = await filed();
       const cutOpen = await cut();
       if (one === store) {
@@ -666,7 +646,6 @@ const meanwhile = async () => {
   const held = await hand.js(
     () => document.querySelector('[data-not-saved]') !== null,
   );
-  shoot('away');
   await serve();
   await edit({ at: [ 900, 700 ], does: 'move', part: list });
   await settled();
@@ -737,8 +716,6 @@ const levels = async () => {
             Math.min(await contrast(text, store), await contrast(store, store)),
           theme,
         });
-        if (colour === 'green')
-          shoot(`level-${ theme }-${ isOpen ? 'open' : 'closed' }`);
       }
     }
   }

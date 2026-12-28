@@ -1,5 +1,5 @@
 /**
- * The ends of an arrow in his hand: `node canvas-ends.mjs <port> places|others|drawn|keys|kinds [folder for pictures]`. `places`: each kind of
+ * The ends of an arrow in his hand: `node canvas-ends.mjs <port> places|others|drawn|keys|kinds`. `places`: each kind of
  * part, ten places round it, and what a move, a size and a reload make of them. `others`: to another part, ⇧, over the desk, back,
  * free, and a part deleted under his hand. `drawn`: a new arrow has a place only near an outline or with ⇧. `keys`: all of
  * it with no mouse, and what a screen reader hears. `kinds`: the line tool, and the panel with the
@@ -8,15 +8,22 @@
  */
 import { middle, openHandRoom } from './hand-room.mjs';
 
-const port = Number(process.argv[ 2 ]);
-const [ , , , part, shots ] = process.argv;
-if (!port || ![ 'drawn', 'keys', 'kinds', 'others', 'places' ].includes(part)) {
-  console.error('canvas-ends: <port> places|others|drawn|keys|kinds');
-  process.exit(2);
-}
-const room = await openHandRoom(port, `ends-${ part }`);
-const { ab, call, check, edit, filed, hand, hisEdits, id, open, settled } =
-  room;
+const room = await openHandRoom({
+  parts: [ 'places', 'others', 'drawn', 'keys', 'kinds' ],
+});
+const {
+  part,
+  ab,
+  call,
+  check,
+  edit,
+  filed,
+  hand,
+  hisEdits,
+  id,
+  open,
+  settled,
+} = room;
 const [ COMMAND, SHIFT ] = [ 4, 8 ];
 const [ you, ok, note, shop, list, cart, store ] = [
   'where you are now',
@@ -31,7 +38,6 @@ const board = Object.keys(room.made).find((one) => one.startsWith('d'));
 const arrow = Object.keys(room.made).find(
   (one) => room.made[ one ].from === you && room.made[ one ].to === list,
 );
-const shoot = (name) => shots && ab('screenshot', `${ shots }/ends-${ name }.png`);
 const seen = () =>
   hand.js((which) => {
     const middleOf = (node) => {
@@ -163,7 +169,6 @@ const places = async () => {
       misses.length === 0,
       misses.slice(0, 2),
     );
-    shoot(kind.replace(' ', '-'));
   }
 
   // his place stays through a move, a size and a reload
@@ -246,7 +251,6 @@ const others = async () => {
   await hand.key('keyDown', 'Shift', SHIFT);
   await hand.frame();
   const five = await seen();
-  shoot('five');
   await hand.key('keyUp', 'Shift');
   await hand.frame();
   const again = await seen();
@@ -397,7 +401,6 @@ const drawn = async () => {
     sticky.fromAt === 'centre' && sticky.toAt === 'centre',
     sticky,
   );
-  shoot('drawn');
 
   // a px of the screen is another one by the end of the drag
   for (let one = 0; one < 5; one += 1) {
@@ -447,8 +450,7 @@ const keys = async () => {
   const was = await arrowNow();
   const edits = hisEdits();
   const press = async (key, modifiers = 0, times = 1) => {
-    for (let one = 0; one < times; one += 1)
-      await hand.key('keyDown', key, modifiers, { autoRepeat: one > 0 });
+    await hand.hold(key, modifiers, times);
     await hand.key('keyUp', key, modifiers);
     await hand.frame();
 
@@ -495,7 +497,6 @@ const keys = async () => {
       [ start, end ].every(({ heard }) => / side/u.test(heard)),
     { end, start },
   );
-  shoot('key-on');
   // from its top over its centre
   await press('ArrowDown', BOTH);
   const under = await press('ArrowDown', BOTH);
@@ -526,7 +527,6 @@ const keys = async () => {
     along,
   );
   const other = await press('ArrowUp');
-  shoot('key-part');
   const back = await press('Escape');
   check(
     'an arrow key alone puts it on another part, ringed and told; Esc puts it back and sends nothing',
@@ -747,7 +747,6 @@ const kinds = async () => {
       };
     }, arrow);
   const start = await panel();
-  shoot('panel');
   check(
     'a picked arrow has its four kinds beside it, the one it is marked, and nothing of it is covered',
     start?.isOn === 'one way,none' &&
@@ -855,9 +854,6 @@ const kinds = async () => {
       for (let one = 0; one < times; one += 1) await press(key);
       await settled();
       const now = await panel();
-      shoot(
-        `panel-${ w }-${ key === '-' ? 'far' : key === '+' ? 'near' : 'whole' }`,
-      );
       // near in, all of it may be out of the window
       if (now && (now.isOver > 0 || !now.isWhole)) misses.push({ key, now, w });
     }

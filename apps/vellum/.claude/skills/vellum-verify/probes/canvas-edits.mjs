@@ -2,53 +2,29 @@
  * What dima changes on a drawing: `node canvas-edits.mjs <port>`. A move of his with the server away, over a file that is
  * broken, and of a part that is gone. All in its own temp folder. Exit 1 on a miss.
  */
-import {
-  mkdirSync,
-  mkdtempSync,
-  readdirSync,
-  readFileSync,
-  rmSync,
-  writeFileSync,
-} from 'node:fs';
-import { tmpdir } from 'node:os';
+import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-import { serveCanvas } from './canvas-server.mjs';
-import { drive } from './drive.mjs';
+import { openRoom } from './canvas-room.mjs';
 
-const port = Number(process.argv[ 2 ]);
-if (!port) {
-  console.error('canvas-edits: <port>');
-  process.exit(2);
-}
-const root = mkdtempSync(join(tmpdir(), 'vellum-canvas-edits-'));
-
-for (const dir of [ 'frame', 'jobs' ]) mkdirSync(join(root, dir));
-const { ab, check, js, pressButton, rest, tally, until } = drive(
-  port,
-  join(root, 'jobs/none'),
-  `canvas-edits-${ port }`,
-);
-const url = `http://localhost:${ port }`;
-const canvas = `${ url }/api/canvases/map`;
-const file = join(root, 'frame/vellum/map.canvas.json');
-const serve = () =>
-  serveCanvas({
-    ...process.env,
-    PORT:         String(port),
-    VELLUM_DATA:  join(root, 'data'),
-    VELLUM_JOBS:  join(root, 'jobs'),
-    VELLUM_REPOS: join(root, 'frame'),
-  });
-const post = async (path, body) =>
-  (
-    await fetch(path, {
-      body:    JSON.stringify(body),
-      headers: { 'content-type': 'application/json' },
-      method:  'POST',
-    })
-  ).json();
-const partsNow = async () => (await (await fetch(canvas)).json()).parts;
+const {
+  ab,
+  call,
+  check,
+  close,
+  fileOf,
+  js,
+  kill,
+  pressButton,
+  rest,
+  root,
+  serve,
+  tally,
+  until,
+  url,
+} = await openRoom();
+const file = fileOf('map');
+const partsNow = async () => (await call('/map')).parts;
 /** a press as another tab of his leaves it in the browser */
 const presses = (id, body) =>
   js(
@@ -89,11 +65,10 @@ const seen = () =>
     ).length,
   }));
 const isAt = (id, at) => (now) => now.places[ id ]?.replace(' ', '') === at;
-let server;
 
 try {
-  server = await serve();
-  await post(`${ url }/api/canvases`, {
+  await serve();
+  await call('', {
     draw: 'box you\nbox log: the log\nyou -> log',
     name: 'map',
     repo: 'frame',
@@ -102,7 +77,7 @@ try {
   ab('open', `${ url }/canvas/map`);
   await until(seen, ({ places }) => Object.keys(places).length === 2);
 
-  server.kill('SIGKILL');
+  await kill();
   await rest(300);
   presses('away-1', { at: [ 400, 400 ], does: 'move', part: 'b1' });
   const away = await until(
@@ -125,7 +100,7 @@ try {
     ),
   );
   const isOther = readFileSync(file, 'utf8').includes('40,600');
-  server = await serve();
+  await serve();
   const back = await until(
     seen,
     ({ marked, unsent }) => marked.length === 0 && unsent === 0,
@@ -169,7 +144,7 @@ try {
     mended,
   );
 
-  await post(`${ canvas }/edit`, {
+  await call('/map/edit', {
     by:   'clio',
     does: 'delete',
     id:   'gone-0',
@@ -193,8 +168,6 @@ try {
     closed,
   );
 } finally {
-  ab('close');
-  server?.kill('SIGKILL');
-  rmSync(root, { force: true, recursive: true });
+  await close();
 }
 tally('canvas-edits');
