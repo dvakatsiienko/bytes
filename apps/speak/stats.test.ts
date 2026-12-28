@@ -207,7 +207,7 @@ describe('the week from the read records', () => {
     expect(result.skipped).toBe(4);
   });
 
-  it('sums a file mixing lines with and without the cut, the day counted from the lines that have it', async () => {
+  it('sums a file mixing lines with and without the cut', async () => {
     const result = await week(
       fileOf(
         line('2026-12-02T08:00:00Z'),
@@ -221,33 +221,19 @@ describe('the week from the read records', () => {
     expect(result.cut.paths).toEqual({ chars: 34, times: 1 });
     expect(result.cut.gitHashes).toEqual({ chars: 16, times: 2 });
     expect(result.cut.pids).toEqual({ chars: 0, times: 0 });
-    expect(result.days.slice(-2).map((day) => day.counted)).toEqual([
-      false,
-      true,
-    ]);
-    expect(result.firstCounted).toBe('2026-12-03');
   });
 
-  it('names the first counted day from before the week, and asks no name for a line older than the week', async () => {
+  it('asks no name for a line older than the week', async () => {
     const asked: string[] = [];
-    const result = await week(
+    await week(
       fileOf(
         line('2026-11-01T08:00:00Z', {
-          app:      'org.example.Old',
-          charsCut: {},
-          timesCut: {},
+          app: 'org.example.Old',
         }),
         line('2026-12-03T08:00:00Z'),
       ),
       asked,
     );
-    expect(result.firstCounted).toBe('2026-11-01');
     expect(asked).toEqual([ 'com.anthropic.claudefordesktop' ]);
-  });
-
-  it('reads a week written before the cut was counted as not counted, never zero', async () => {
-    const result = await week(fileOf(line('2026-12-03T08:00:00Z')));
-    expect(result.firstCounted).toBeNull();
-    expect(result.days.some((day) => day.counted)).toBe(false);
   });
 });

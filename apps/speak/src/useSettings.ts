@@ -9,6 +9,7 @@ import {
 import { api, type Config, type Engine, type Settings } from '@/api.ts';
 import {
   afterHeart,
+  changesOf,
   changesSince,
   type Draft,
   draftAfterHeart,
@@ -20,6 +21,9 @@ import {
 export const useSettings = () => {
   const queryClient = useQueryClient();
   const saved = useQuery(settingsOptions);
+  // a poll with nothing read yet drops its error while it asks again: the last one stands till the settings come
+  const [ lastError, setLastError ] = useState<Error>();
+  if (saved.error && saved.error !== lastError) setLastError(saved.error);
   // undefined: nothing edited, the page shows the saved settings
   const [ draft, setDraft ] = useState<Draft>();
   // what an answer or a second edit meets before the next render
@@ -49,7 +53,11 @@ export const useSettings = () => {
       const patch = changesSince(pressed.config, from.config);
       if (!patch) return undefined;
       const answer = await api.save(patch, from.version);
-      if (answer.error !== undefined) return answer;
+      if (answer.error !== undefined) {
+        if (!unsavedOf(latest.current)) put(undefined);
+
+        return answer;
+      }
       await write(() => answer);
       // edits made after a reset were not made over what this saved: their own save is refused as stale
       if (latest.current && pressed.resets === resets.current)
@@ -57,7 +65,8 @@ export const useSettings = () => {
 
       return undefined;
     },
-    scope: { id: 'settings' },
+    mutationKey: SAVE,
+    scope:       { id: 'settings' },
   });
   const heart = useMutation({
     mutationFn: async (toggle: Heart) => {
@@ -81,14 +90,20 @@ export const useSettings = () => {
       const from =
         latest.current?.from ?? queryClient.getQueryData<Settings>(KEY);
       if (!from) return;
-      put({ config: change(latest.current?.config ?? from.config), from });
+      const config = change(latest.current?.config ?? from.config);
+      // an edit taken back by hand is no draft: the page follows the file again. while a save is on its way it still is
+      // one, over what that writes
+      const isSaving = queryClient.isMutating({ mutationKey: SAVE }) > 0;
+      const isEdit = isSaving || changesOf(from.config, config) !== undefined;
+      put(isEdit ? { config, from } : undefined);
     },
-    error: saved.error,
+    error: lastError,
     heart: heart.mutateAsync,
     // back to the file as it is now: every unsaved edit goes, nothing is written
     reset: () => {
       resets.current += 1;
       put(undefined);
+      setLastError(undefined);
 
       return saved.refetch();
     },
@@ -102,10 +117,13 @@ export const useSettings = () => {
 };
 
 const KEY = [ 'config' ];
+const SAVE = [ 'save' ];
 const settingsOptions = queryOptions({
-  queryFn:   () => api.config(),
-  queryKey:  KEY,
-  staleTime: Number.POSITIVE_INFINITY,
+  queryFn:         () => api.config(),
+  queryKey:        KEY,
+  // the pill, a ♥ from another tab and a hand edit change the file too; an open draft keeps the settings it began from
+  refetchInterval: 5000,
+  staleTime:       Number.POSITIVE_INFINITY,
 });
 
 // a patch's changed values: an object counts what changed inside it, a list or a value counts once

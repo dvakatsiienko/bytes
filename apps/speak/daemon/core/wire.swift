@@ -3,9 +3,6 @@ import Foundation
 
 enum Op: String, Decodable, CaseIterable {
     case status, voices, reload, config, save, heart, pause, stop, read, preview, wave, restart
-    // shows the pill with sample levels, for screenshots of a design take
-    case panelDemo = "panel-demo"
-    case panelHide = "panel-hide"
     // a test hook: holds main for `seconds`, so the socket's answer under a blocked main can be measured
     case blockMain = "block-main"
     case setKey = "set-key"
@@ -13,7 +10,7 @@ enum Op: String, Decodable, CaseIterable {
 
 // an op with what it takes
 enum Request: Equatable {
-    case status, voices, reload, config, pause, stop, restart, panelDemo, panelHide
+    case status, voices, reload, config, pause, stop, restart
     // the changed keys and the version they were made on
     case save(patch: Json?, version: String?)
     case heart(engine: String?, voice: String?, isOn: Bool?)
@@ -33,8 +30,6 @@ enum Request: Equatable {
         case .pause: .pause
         case .stop: .stop
         case .restart: .restart
-        case .panelDemo: .panelDemo
-        case .panelHide: .panelHide
         case .save: .save
         case .heart: .heart
         case .read: .read
@@ -62,8 +57,6 @@ extension Request: Decodable {
         case .pause: self = .pause
         case .stop: self = .stop
         case .restart: self = .restart
-        case .panelDemo: self = .panelDemo
-        case .panelHide: self = .panelHide
         case .save: self = .save(patch: try field(.patch), version: try field(.version))
         case .heart: self = .heart(engine: try field(.engine), voice: try field(.voice), isOn: try field(.on))
         case .read:

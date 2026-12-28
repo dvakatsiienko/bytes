@@ -9,8 +9,7 @@ set -eu
 here=$(cd "$(dirname "$0")" && pwd)
 . "$here/lib/daemon-installed.sh"
 # a daemon with no settings runs on its built-in defaults: kokoro and the mac voice, no chain of dima's
-[ -f "$settings" ] || refuse "no settings at $settings — script/settings-move.sh brings them, a new mac copies daemon/config.json there"
-if old_file_changed; then refuse "$(old_file_line)"; fi
+[ -f "$settings" ] || refuse "no settings at $settings — a new mac copies daemon/config.json there"
 "$here/daemon-test.sh"
 cd "$here/../daemon"
 mkdir -p build

@@ -1,53 +1,37 @@
-// the languages' chains through a drag, as a pure step; App runs it
+// a language's chain through a drag, as a pure step; ChainBoard runs it
 import { move } from '@dnd-kit/helpers';
 
-import type { Config, Engine } from '@/api.ts';
+import type { Engine, Lang } from '@/api.ts';
+
+// a card's id names its language: dnd-kit moves a card among the ids of one named list
+export const cardId = (lang: Lang, engine: Engine) => `${ lang }:${ engine }`;
 
 export const chainAfterDrag = (
-  chain: Config[ 'chain' ],
+  lang: Lang,
+  chain: Engine[],
   event: Parameters<typeof move>[ 1 ],
-): Config[ 'chain' ] => {
-  const before = Object.fromEntries(
-    Object.entries(chain).map(([ lang, engines ]) => [
-      lang,
-      engines.map((engine) => `${ lang }:${ engine }`),
-    ]),
+): Engine[] => {
+  const after = move(
+    { [ lang ]: chain.map((engine) => cardId(lang, engine)) },
+    event,
   );
-  const after = move(before, event);
-  // a card stays in its column: one carried into another's changes two lengths
-  if (
-    Object.keys(before).some(
-      (lang) => after[ lang ]?.length !== before[ lang ]?.length,
-    )
-  )
-    return chain;
 
-  return Object.fromEntries(
-    Object.entries(after).map(([ lang, ids ]) => [
-      lang,
-      ids.map((id) => id.slice(lang.length + 1) as Engine),
-    ]),
-  );
+  return (after[ lang ] ?? []).map((id) => id.slice(lang.length + 1) as Engine);
 };
 
-// the order moves while the card is carried, so a card that left its column has left a trace there: a drop over
-// another column, or clear of its own cards beside every column, is undone, as a cancel is
-export const isDropUndone = (event: Drop, columnUnderPointer?: string) => {
-  const { activatorEvent, source, target } = event.operation;
+// the order moves while the card is carried, so a drop clear of the chain and of its cards is undone, as a cancel is
+export const isDropUndone = (event: Drop, isOverChain: boolean) => {
   if (event.canceled) return true;
-  // a key moves among its own cards alone, and its point does not scroll with the page
-  if (activatorEvent?.type === 'keydown') return false;
+  // a key moves among the cards alone, and its point does not scroll with the page
+  if (event.operation.activatorEvent?.type === 'keydown') return false;
 
-  return columnUnderPointer
-    ? !String(source?.id).startsWith(`${ columnUnderPointer }:`)
-    : !target;
+  return !(isOverChain || event.operation.target);
 };
 
 interface Drop {
   canceled:  boolean;
   operation: {
     activatorEvent?: { type: string } | null;
-    source:          { id: string | number } | null;
     target:          { id: string | number } | null;
   };
 }

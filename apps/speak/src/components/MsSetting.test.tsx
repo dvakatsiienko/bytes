@@ -72,6 +72,55 @@ test('a refused number stays flagged after a blur, names itself in the bar, and 
   expect(onOut).toHaveBeenLastCalledWith('speed', undefined);
 });
 
+test('a change of the file under a half-typed number keeps the typing, and is never written back over', async () => {
+  const onChange = vi.fn();
+  const boxAt = (value: number) => (
+    <RangeBox
+      label = 'budget'
+      limit = { BUDGET }
+      value = { value }
+      was = { value }
+      onChange = { onChange }
+    />
+  );
+  const screen = await render(boxAt(500));
+  const box = screen.getByRole('spinbutton');
+  await userEvent.tripleClick(box);
+  await userEvent.keyboard('9');
+  await screen.rerender(boxAt(700));
+  await expect.element(box).toHaveValue('9');
+
+  await userEvent.keyboard('{Backspace}8');
+  await expect.element(box).toHaveAttribute('aria-invalid', 'true');
+  expect(onChange).not.toHaveBeenCalled();
+
+  await userEvent.keyboard('{Escape}');
+  await expect.element(box).toHaveValue('700');
+  expect(onChange).not.toHaveBeenCalledWith(500);
+});
+
+test('letters in a box go at its blur, back to what the file holds by then', async () => {
+  const onChange = vi.fn();
+  const boxAt = (value: number) => (
+    <RangeBox
+      label = 'budget'
+      limit = { BUDGET }
+      value = { value }
+      was = { value }
+      onChange = { onChange }
+    />
+  );
+  const screen = await render(boxAt(500));
+  const box = screen.getByRole('spinbutton');
+  await userEvent.tripleClick(box);
+  await userEvent.keyboard('x');
+  await screen.rerender(boxAt(700));
+  await userEvent.tab();
+
+  await expect.element(box).toHaveValue('700');
+  expect(onChange).not.toHaveBeenCalled();
+});
+
 test('the bar names a refused number and keeps save off', async () => {
   const screen = await render(
     <SaveBar

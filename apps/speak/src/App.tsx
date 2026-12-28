@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useEffectEvent, useState } from 'react';
+import { useCallback, useEffectEvent, useLayoutEffect, useState } from 'react';
 import { queryOptions, useQuery } from '@tanstack/react-query';
 import { Toaster } from '@ui/kit/components/sonner';
 import { ErrorBoundary } from 'react-error-boundary';
@@ -36,7 +36,7 @@ export const App = () => {
   const { go, lang } = useLang();
   const draft = settings.config;
   const voices = useQuery(voicesOptions);
-  const { playing, status, ...speech } = usePreview();
+  const { isDown, playing, status, ...speech } = usePreview();
   const [ samples, setSamples ] = useState<Record<Lang, string>>(SAMPLES);
   // the daemon's reason for the last refused save; the next edit clears it
   const [ refusal, setRefusal ] = useState<string>();
@@ -71,8 +71,6 @@ export const App = () => {
 
   const statusData = status.data ?? {};
   const week = useStats();
-  // the daemon does not answer: nothing can be heard until it is started
-  const isDown = status.isError;
   const problem = problemOf(
     isDown,
     startError,
@@ -84,12 +82,14 @@ export const App = () => {
     await status.refetch();
   };
   // x-speak answers again, after a start or on launchd's own retry: an old start error goes, and a page that never
-  // read the settings reads them now
+  // read the settings or the engines reads them now
   const recover = useEffectEvent(() => {
     setStartError(undefined);
     if (!settings.config) void settings.reset();
+    if (!voices.data) void voices.refetch();
   });
-  useEffect(() => {
+  // before the paint: the last errors are the stopped daemon's, and say nothing to who started it
+  useLayoutEffect(() => {
     if (status.isSuccess) recover();
   }, [ status.isSuccess ]);
 
@@ -129,6 +129,8 @@ export const App = () => {
         [ engine ]: change(config.engines[ engine ] ?? {}),
       },
     }));
+  const setChain = (of: Lang, chain: Engine[]) =>
+    edit((config) => ({ ...config, chain: { ...config.chain, [ of ]: chain } }));
   const setEngine = (engine: Engine, patch: EngineSettings) =>
     editEngine(engine, (current) => ({ ...current, ...patch }));
   const setVoice = (engine: Engine, voice: string) =>
@@ -225,8 +227,9 @@ export const App = () => {
             className = 'min-h-0 flex-1 scroll-pt-4 scroll-pb-4 overflow-y-auto'>
             <div className = { `${ widthClass } pt-4 pb-5` }>
               <ChainBoard
-                chain = { draft.chain }
-                onChain = { (chain) => edit((config) => ({ ...config, chain })) }>
+                chain = { draft.chain[ lang ] ?? [] }
+                lang = { lang }
+                onChain = { setChain }>
                 { voices.data ? (
                   <ErrorBoundary
                     FallbackComponent = { SectionFallback }
@@ -250,12 +253,7 @@ export const App = () => {
                             }
                           : undefined
                       }
-                      onChain = { (chain) =>
-                        edit((config) => ({
-                          ...config,
-                          chain: { ...config.chain, [ lang ]: chain },
-                        }))
-                      }
+                      onChain = { (chain) => setChain(lang, chain) }
                       onFavourite = { (engine, voice, isFavourite) =>
                         void setFavourite(engine, voice, isFavourite)
                       }

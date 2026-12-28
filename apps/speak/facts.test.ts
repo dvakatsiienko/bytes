@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 
-import { nameOf, restOf } from './src/facts.ts';
+import { nameOf, previewLockOf, restOf } from './src/facts.ts';
 
 const NOW = new Date('2026-12-01T19:02:00');
 
@@ -64,6 +64,24 @@ it('says the day for a long wait and the time for a short one', () => {
   expect([ at(13 * 86_400_000), at(38 * 60_000) ]).toEqual([
     'back dec 14',
     'back at 19:40',
+  ]);
+});
+
+it('says why a voice can’t be previewed, the daemon down before all else', () => {
+  expect([
+    previewLockOf(true, { state: 'live' }),
+    previewLockOf(false, { state: 'no key' }),
+    previewLockOf(false, { state: 'no quota' }),
+    previewLockOf(false, { state: 'benched' }),
+    previewLockOf(false, { state: 'live' }),
+    previewLockOf(false),
+  ]).toEqual([
+    "x-speak isn't running",
+    'no api key: nothing to preview',
+    'out of quota: nothing to preview',
+    'resting: nothing to preview',
+    undefined,
+    undefined,
   ]);
 });
 

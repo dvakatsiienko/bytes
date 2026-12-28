@@ -22,7 +22,7 @@ import { VoicePicker } from '@/components/VoicePicker.tsx';
 import { Wave } from '@/components/Wave.tsx';
 
 import type { EngineEntry, EngineSettings, Health, Lang } from '@/api.ts';
-import { factOf, nameOf, restOf } from '@/facts.ts';
+import { factOf, nameOf, previewLockOf, restOf } from '@/facts.ts';
 import { type Limit, LIMITS } from '@/limits.ts';
 import { markOf } from '@/marks/index.ts';
 
@@ -119,6 +119,19 @@ export const EngineCard = (props: EngineCardProps) => {
     </span>
   );
 
+  const lock = previewLockOf(props.isDown, props.status);
+  const lockJSX = (size: 'big' | 'small', why: string) => (
+    <Hint text = { why }>
+      <button
+        aria-disabled = 'true'
+        aria-label = { `preview ${ name }: ${ why }` }
+        className = { roundClass(size, 'locked') }
+        type = 'button'>
+        <Lock aria-hidden = 'true' className = 'size-3.5' />
+      </button>
+    </Hint>
+  );
+
   const mainJSX = (size: 'big' | 'small') => {
     if (props.playState)
       return (
@@ -139,21 +152,7 @@ export const EngineCard = (props: EngineCardProps) => {
           </button>
         </Hint>
       );
-    const lock = props.isDown
-      ? "x-speak isn't running"
-      : isKeyless && 'no api key: nothing to preview';
-    if (lock)
-      return (
-        <Hint text = { lock }>
-          <button
-            aria-disabled = 'true'
-            aria-label = { `preview ${ name }: ${ lock }` }
-            className = { roundClass(size, 'locked') }
-            type = 'button'>
-            <Lock aria-hidden = 'true' className = 'size-3.5' />
-          </button>
-        </Hint>
-      );
+    if (lock) return lockJSX(size, lock);
 
     return (
       <Hint text = 'preview'>
@@ -299,15 +298,7 @@ export const EngineCard = (props: EngineCardProps) => {
             </button>
             { isOpen && voiceJSX(false) }
             { switchJSX }
-            <Hint text = 'resting: nothing to preview'>
-              <button
-                aria-disabled = 'true'
-                aria-label = { `${ name } rests: nothing to preview` }
-                className = { roundClass('small', 'locked') }
-                type = 'button'>
-                <Lock aria-hidden = 'true' className = 'size-3.5' />
-              </button>
-            </Hint>
+            { lock && lockJSX('small', lock) }
           </div>
         </div>
         { isOpen && <div className = 'px-3 pb-3 pl-12'>{ wellJSX }</div> }
@@ -332,10 +323,17 @@ export const EngineCard = (props: EngineCardProps) => {
             <span
               aria-hidden = 'true'
               className = 'block size-5 shrink-0'
-              style = {{
-                background: '#ffffff',
-                mask:       `url("${ mark.src }") center / contain no-repeat`,
-              }}
+              // a mono mark is painted white on the brand; a colour one, the macOS voice's, is drawn as it ships
+              style = {
+                mark.ink
+                  ? {
+                      background: '#ffffff',
+                      mask:       `url("${ mark.src }") center / contain no-repeat`,
+                    }
+                  : {
+                      background: `url("${ mark.src }") center / contain no-repeat`,
+                    }
+              }
             />
             <span className = 'h-10 min-w-0 max-[999px]:flex-1'>
               <Wave

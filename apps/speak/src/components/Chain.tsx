@@ -20,7 +20,8 @@ import {
   type Status,
   voiceOf,
 } from '@/api.ts';
-import { nameOf } from '@/facts.ts';
+import { cardId } from '@/chain.ts';
+import { nameOf, previewLockOf } from '@/facts.ts';
 
 // one language's page: the sample line, its chain top to bottom along a number line, then the engines off the line.
 // the big card is the first live voice, so it moves down when the lead rests
@@ -117,9 +118,8 @@ export const Chain = (props: ChainProps) => {
           />
         </span>
         <OffPlay
-          isDown = { props.isDown }
-          isOutOfQuota = { healthOf(entry.id)?.state === 'no quota' }
           lang = { props.lang }
+          lock = { previewLockOf(props.isDown, healthOf(entry.id)) }
           name = { name }
           playState = {
             props.playing?.engine === entry.id
@@ -201,7 +201,7 @@ const ChainItem = (props: ChainItemProps) => {
   const sortable = useSortable({
     accept: props.lang,
     group:  props.lang,
-    id:     `${ props.lang }:${ props.engine }`,
+    id:     cardId(props.lang, props.engine),
     index:  props.rank,
     type:   props.lang,
   });
@@ -263,13 +263,12 @@ const OffMain = (props: OffPlayProps) => {
         </button>
       </Hint>
     );
-  const why = lockOf(props.isDown, props.isOutOfQuota);
-  if (why)
+  if (props.lock)
     return (
-      <Hint text = { why }>
+      <Hint text = { props.lock }>
         <button
           aria-disabled = 'true'
-          aria-label = { `preview ${ props.name }: ${ why }` }
+          aria-label = { `preview ${ props.name }: ${ props.lock }` }
           className = { `${ offButtonClass } cursor-not-allowed border-dashed bg-transparent text-muted-foreground` }
           type = 'button'>
           <Lock aria-hidden = 'true' className = 'size-3' />
@@ -292,12 +291,6 @@ const OffMain = (props: OffPlayProps) => {
 
 const offButtonClass =
   'inline-grid size-7 shrink-0 place-items-center rounded-full border border-border bg-card';
-
-const lockOf = (isDown: boolean, isOutOfQuota: boolean) => {
-  if (isDown) return "x-speak isn't running";
-
-  return isOutOfQuota ? 'out of quota: nothing to preview' : undefined;
-};
 
 const isLive = (health?: Health) => !health || health.state === 'live';
 
@@ -323,14 +316,14 @@ const voiceOptions = (entry: EngineEntry, lang: Lang) =>
     .map((voice): [string, string] => [ voice.id, voice.name ]);
 
 interface OffPlayProps {
-  isDown:       boolean;
-  isOutOfQuota: boolean;
-  lang:         Lang;
-  name:         string;
-  onPause:      () => void;
-  onPreview:    () => void;
-  onStop:       () => void;
-  playState?:   'playing' | 'paused' | undefined;
+  lang:       Lang;
+  // why nothing can play it now
+  lock:       string | undefined;
+  name:       string;
+  onPause:    () => void;
+  onPreview:  () => void;
+  onStop:     () => void;
+  playState?: 'playing' | 'paused' | undefined;
 }
 
 interface ChainProps {

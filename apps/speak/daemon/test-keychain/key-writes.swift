@@ -117,9 +117,7 @@ private final class KeyOnly: DaemonCommands {
     func togglePause() { fatalError("set-key only") }
     func stop() { fatalError("set-key only") }
     func restart() -> String? { fatalError("set-key only") }
-    func demoPill() { fatalError("set-key only") }
     func wave(on: Bool, glide: Double?, flow: Double?) -> String? { fatalError("set-key only") }
-    func hidePill() { fatalError("set-key only") }
     func blockMain(for seconds: Double) { fatalError("set-key only") }
     func chunks(of text: String) -> [Chunk] { fatalError("set-key only") }
     func read(_ parts: [Chunk]) { fatalError("set-key only") }

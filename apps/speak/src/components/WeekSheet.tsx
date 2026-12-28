@@ -1,13 +1,12 @@
 import { ChevronDown } from 'lucide-react';
 
 import { pillButtonClass } from '@/components/Header.tsx';
-import { AppRows, NotCounted } from '@/components/WeekFigures.tsx';
+import { AppRows } from '@/components/WeekFigures.tsx';
 
 import type { Day, Week } from '@/api.ts';
 import {
   countText,
   CUT_ROWS,
-  cutStateOf,
   dayNameOf,
   minutesText,
   rangeText,
@@ -17,7 +16,6 @@ import {
 // the week, opened: the save bar grown upward over the page, so nothing under it moves. a day's block shows while the
 // pointer is on its column or the keyboard is on its day, none at rest
 export const WeekSheet = (props: WeekSheetProps) => {
-  const cut = cutStateOf(props.week);
   const tallest = Math.max(
     ...props.week.days.flatMap((day) => day.readMinutes),
     0,
@@ -122,24 +120,15 @@ export const WeekSheet = (props: WeekSheetProps) => {
         </div>
         <div>
           <p className = 'mb-1.5 font-semibold'>
-            not read aloud{ ' ' }
-            { cut.kind === 'counted' && cut.from
-              ? `since ${ cut.from }`
-              : 'in the last seven days' }
+            not read aloud in the last seven days
           </p>
-          { cut.kind === 'counted' ? (
-            <>
-              <div className = { `${ cutRowClass } h-6 text-pill-muted` }>
-                <span>kind</span>
-                <span className = 'text-right'>times</span>
-                <span className = 'text-right'>characters</span>
-                <span>said as</span>
-              </div>
-              { cutRowListJSX }
-            </>
-          ) : (
-            <NotCounted />
-          ) }
+          <div className = { `${ cutRowClass } h-6 text-pill-muted` }>
+            <span>kind</span>
+            <span className = 'text-right'>times</span>
+            <span className = 'text-right'>characters</span>
+            <span>said as</span>
+          </div>
+          { cutRowListJSX }
         </div>
       </div>
     </section>

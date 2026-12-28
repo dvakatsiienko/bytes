@@ -24,7 +24,7 @@ setup() {
     printf 'old' >"$libexec/x-speak"
     plist '/old/config.json'
     echo /old/config.json >"$state/argument"
-    # both daemons read the settings at their own place, as after the move; `old` was installed knowing it
+    # both daemons read the settings at their own place, `old` was installed knowing it
     place="$HOME/Library/Application Support/speak/config.json"
     mkdir -p "$(dirname "$place")"
     echo today >"$place"

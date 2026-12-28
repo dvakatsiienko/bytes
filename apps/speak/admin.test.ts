@@ -452,7 +452,7 @@ describe('the week', () => {
       paths:     { chars: 34, times: 1 },
       pids:      { chars: 5, times: 1 },
     });
-    expect(today).toMatchObject({ counted: true, reads: 1 });
+    expect(today?.reads).toBe(1);
     expect(body.apps).toEqual([{ name: 'named com.example.notes', reads: 1 }]);
   });
 
@@ -487,6 +487,8 @@ describe('the week', () => {
   it('asks macOS for an app’s name once while it runs', async () => {
     writeFileSync(join(home, 'reads.jsonl'), `${ JSON.stringify(cutRead) }\n`);
     await ask('GET', '/api/stats');
+    // a second read: with the file as it was, the second ask gets the kept week and asks no name at all
+    appendFileSync(join(home, 'reads.jsonl'), `${ JSON.stringify(cutRead) }\n`);
     await ask('GET', '/api/stats');
 
     expect(named).toEqual([ 'com.example.notes' ]);
@@ -502,10 +504,9 @@ describe('the week', () => {
       true,
     );
     expect(body).toMatchObject({
-      apps:         [],
-      firstCounted: null,
-      minutes:      0,
-      reads:        0,
+      apps:    [],
+      minutes: 0,
+      reads:   0,
     });
   });
 
@@ -547,6 +548,9 @@ describe('a worktree’s server', () => {
       (await ask('PUT', '/api/key', JSON_TYPE, '{"engine":"fish","key":"k"}'))
         .body,
     ).toEqual(refused);
+    expect((await ask('POST', '/api/restart', JSON_TYPE)).body).toEqual(
+      refused,
+    );
     expect(asked).toEqual([]);
     expect((await ask('POST', '/api/stop', JSON_TYPE)).body).toEqual({
       ok: true,

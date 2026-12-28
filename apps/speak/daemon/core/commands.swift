@@ -14,10 +14,8 @@ protocol DaemonCommands: AnyObject {
     func stop()
     // why it does not; the answer leaves before the daemon does
     func restart() -> String?
-    func demoPill()
     // why it does not run. «on» with nothing to tune renews the one that runs
     func wave(on: Bool, glide: Double?, flow: Double?) -> String?
-    func hidePill()
     func blockMain(for seconds: Double)
     // why the key was not kept, in words that never hold it; kept, the engine reads with it from the next status on
     func setKey(_ key: String, for engine: Engine) -> String?
@@ -40,8 +38,6 @@ func run(_ request: Request, with commands: any DaemonCommands) -> Reply {
     case .pause: commands.togglePause()
     case .stop: commands.stop()
     case .restart: return commands.restart().map(Reply.error) ?? .ok
-    case .panelDemo: commands.demoPill()
-    case .panelHide: commands.hidePill()
     case .wave(let isOn, let glide, let flow):
         if let refusal = commands.wave(on: isOn, glide: glide, flow: flow) { return .error(refusal) }
     case .blockMain(let seconds): commands.blockMain(for: seconds)

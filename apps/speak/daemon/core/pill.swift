@@ -3,7 +3,6 @@
 struct PillState: Equatable {
     private(set) var playback = Playback.idle
     private(set) var isWaveOn = false
-    private(set) var isSample = false
     // flips once per read, on the first audible reading
     var hasSignal = false
     // the idle ▶ was clicked with nothing selected: it stays grey until the pointer leaves the pill or a read begins. a
@@ -62,7 +61,6 @@ struct PillState: Equatable {
         return true
     }
 
-    mutating func showSample() { isSample = true }
     mutating func noticed(_ notice: PillModel.Notice) {
         if self.notice != nil, ahead.last?.isAfterNotice == true {
             ahead[ahead.count - 1].notice = notice
@@ -106,7 +104,7 @@ struct PillState: Equatable {
     }
 
     mutating func leave() {
-        (isWaveOn, isSample, hasSignal, notice, sentence, ahead, marks, isLineAwaited) = (false, false, false, nil, nil, [], [], false)
+        (isWaveOn, hasSignal, notice, sentence, ahead, marks, isLineAwaited) = (false, false, nil, nil, [], [], false)
     }
 
     // the body: the control row alone, or with the sentence row under it
@@ -115,7 +113,7 @@ struct PillState: Equatable {
     // ⏸ while it talks, ▶ while paused; nothing playing, ▶ reads the selection, dim once a click found none; the meter
     // runs once a sound was heard
     var look: PillLook {
-        let isSpeaking = playback != .idle || isSample
+        let isSpeaking = playback != .idle
         return PillLook(
             symbol: isSpeaking && !playback.isPaused ? "pause.fill" : "play.fill",
             label: isSpeaking ? (playback.isPaused ? "resume ⇧F4" : "pause ⇧F4") : isNothingToRead ? "nothing selected to read" : "read the selection F4",

@@ -2,7 +2,7 @@
 # restarts the launchd job com.dima.x-speak onto the installed binary. bootout, wait, bootstrap: `kickstart -k`
 # right after a swap died with OS_REASON_CODESIGNING and sat out the 30 s throttle (3 of 3, 2026-09-30).
 # a relaunch cuts a read in progress, so it refuses while the daemon is speaking, and while the daemon it would start
-# finds no settings, or older ones; one too stuck to answer in 2 s is relaunched. exit 3 is a refusal, with nothing stopped; any other failure comes after the bootout.
+# finds no settings; one too stuck to answer in 2 s is relaunched. exit 3 is a refusal, with nothing stopped; any other failure comes after the bootout.
 # the first relaunch onto a build waits until it is up, and one that does not come up in 45 s, or comes up without F4, goes back by itself
 # (daemon-rollback.sh): launchd alone would start it again each 30 s, with no F4 in between. what no build left here, or
 # what came up before, is not watched, and neither is a start of the rollback's own (--unwatched).
@@ -22,10 +22,6 @@ fi
 if reads_settings "$installed" || [ "$(config_argument)" = "$settings" ]; then
     if [ ! -f "$settings" ]; then
         echo "relaunch: no settings at $settings, x-speak would run on its built-in defaults" >&2
-        exit 3
-    fi
-    if old_file_changed; then
-        echo "relaunch: $(old_file_line)" >&2
         exit 3
     fi
 fi

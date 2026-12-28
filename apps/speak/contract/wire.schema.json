@@ -110,8 +110,6 @@
           "voice": { "type": "string" }
         }
       },
-      "panel-demo": { "properties": {} },
-      "panel-hide": { "properties": {} },
       "pause": { "properties": {} },
       "preview": {
         "properties": {

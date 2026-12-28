@@ -7,7 +7,7 @@ export const SectionFallback = (props: FallbackProps) => {
 
   return (
     <section className = 'grid content-start gap-2 rounded-lg border border-border p-3'>
-      <p className = 'm-0 font-semibold'>this column stopped drawing</p>
+      <p className = 'm-0 font-semibold'>this part stopped drawing</p>
       <button
         className = 'justify-self-start rounded-md border border-border bg-muted px-3 py-1 text-sm hover:bg-card'
         type = 'button'

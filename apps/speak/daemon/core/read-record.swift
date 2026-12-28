@@ -10,8 +10,8 @@ struct ReadRecord: Encodable, Equatable {
     // the app in front at the press; none for the socket's read
     let app: String?
     let wordsHeard: Int
-    // by kind: the characters the cleaner cut, and how many times. a line without `timesCut` was written before the
-    // cut was counted, and counts as not counted, never as nothing cut
+    // by kind: the characters the cleaner cut, and how many times. a line from before
+    // 3 Dec 2026 has no `timesCut`
     let charsCut: [String: Int]
     let timesCut: [String: Int]
     let secondsHeard: Double

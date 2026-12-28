@@ -74,11 +74,24 @@ export const RangeBox = (props: RangeBoxProps) => {
     );
   };
 
-  // the setting moved from elsewhere (its slider): the box's refusal is over
-  const handleValue = useEffectEvent((value: number) => {
+  // the setting moved from elsewhere. in the settings file (the pill): what he types stays, and goes back to the new
+  // number. by its slider: the box's refusal is over
+  const wasBefore = useRef(props.was);
+  const handleValue = useEffectEvent((value: number, was?: number) => {
+    const isFromFile = was !== wasBefore.current && was === value;
+    wasBefore.current = was;
+    if (isFromFile) {
+      atFocus.current = value;
+      setOut((current) => current && { ...current, at: value });
+
+      return;
+    }
     if (isOut && value !== out?.at) handleOut(undefined);
   });
-  useEffect(() => handleValue(props.value), [ props.value ]);
+  useEffect(
+    () => handleValue(props.value, props.was),
+    [ props.value, props.was ],
+  );
 
   return (
     <>
@@ -102,6 +115,7 @@ export const RangeBox = (props: RangeBoxProps) => {
         className = { `${ props.className ?? 'w-16' } h-8 shrink-0 text-right font-sans text-sm text-foreground ${ boxRing(isOut, isEdited) }` }
         // set only while out of range: the field marks a half-typed number invalid on its own
         { ...(isOut ? { 'aria-invalid': true } : {}) }
+        saved = { props.was }
         step = { props.step ?? 1 }
         value = { outValue ?? props.value }
         onFocus = { () => {

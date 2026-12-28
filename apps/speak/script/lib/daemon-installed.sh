@@ -7,9 +7,8 @@ label=com.dima.x-speak
 # the hash of the build that has not come up yet, and the line a daemon writes when it has: `ok <hash> <time>`
 unstarted="$install_dir/x-speak.unstarted"
 start_mark="$HOME/.local/share/x-speak/start-mark"
-# the daemon's own place for its settings (daemon/core/paths.swift), and the file they were moved from with its hash
+# the daemon's own place for its settings (daemon/core/paths.swift)
 settings="$HOME/Library/Application Support/speak/config.json"
-moved_from="$settings.moved-from"
 # the binaries that read the settings at their place, by hash, each written down as a build installs it; a binary from
 # before the settings had a place of their own reads what its launchd argument names
 readers="$install_dir/x-speak.readers"
@@ -17,15 +16,6 @@ readers="$install_dir/x-speak.readers"
 engines="$install_dir/x-speak.engines"
 # the whole settings a rollback took names out of, and the hash of what it left
 fitted="$settings.before-rollback"
-
-# 1 the file the settings moved from, 2 its hash then
-moved_line() { sed -n "$1p" "$moved_from" 2>/dev/null || true; }
-# the file the settings moved from changed since: a daemon that reads the moved ones would drop that change
-old_file_changed() { [ -f "$(moved_line 1)" ] && [ "$(sha_of "$(moved_line 1)")" != "$(moved_line 2)" ]; }
-old_file_line() {
-    if [ "$(sha_of "$settings")" = "$(moved_line 2)" ]; then way='brings that change'; else way="seen, once $settings has that change too"; fi
-    echo "$(moved_line 1) changed since the settings moved — script/settings-move.sh $(sha_of "$(moved_line 1)") $way"
-}
 
 sha_of() { shasum -a 256 "$1" | cut -d' ' -f1; }
 # a binary from before the list knows the five engines there were then

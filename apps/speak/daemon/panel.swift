@@ -759,10 +759,4 @@ final class Panel: SpeechPill {
     private func showSampleLevels() {
         model.meter.show((0..<Meter.reach).map { index in Float(0.85 - Double(index) * 0.055 + 0.12 * sin(Double(index) * 1.9)) })
     }
-
-    func demo() {
-        showSampleLevels()
-        model.state.showSample()
-        show()
-    }
 }

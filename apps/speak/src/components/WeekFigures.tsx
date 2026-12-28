@@ -9,8 +9,7 @@ import type { Day, Week } from '@/api.ts';
 import {
   countText,
   CUT_ROWS,
-  type CutState,
-  cutStateOf,
+  cutCharsOf,
   minutesText,
   percentOf,
   readsText,
@@ -21,8 +20,6 @@ import {
 // 1000 «not read aloud», under 800 «saved», under 600 all but
 // «listened», and that one too while the bar has something to say
 export const WeekFigures = (props: WeekFiguresProps) => {
-  const cut = cutStateOf(props.week);
-
   return (
     <div className = 'ml-auto flex shrink-0 items-center gap-1.5'>
       { !props.isStripAside && (
@@ -82,7 +79,7 @@ export const WeekFigures = (props: WeekFiguresProps) => {
         content = {
           <>
             <p className = { popTitleClass }>what speak kept out of your ears</p>
-            <CutRows cut = { cut } week = { props.week } />
+            <CutRows week = { props.week } />
           </>
         }
         trigger = {
@@ -94,17 +91,8 @@ export const WeekFigures = (props: WeekFiguresProps) => {
             type = 'button'
           />
         }>
-        { cut.kind === 'counted' ? (
-          <>
-            <b className = { figValueClass }>{ countText(cut.chars) }</b>
-            not read aloud
-          </>
-        ) : (
-          <>
-            not read aloud
-            <b className = 'font-normal text-pill-ink'>not counted yet</b>
-          </>
-        ) }
+        <b className = { figValueClass }>{ countText(cutCharsOf(props.week)) }</b>
+        not read aloud
       </BarPop>
     </div>
   );
@@ -218,8 +206,7 @@ export const AppRows = (props: { week: Week }) => {
 };
 
 // the cut by kind, the most cut first: kinds, counts and what each is said as, never a cut text
-const CutRows = (props: { cut: CutState; week: Week }) => {
-  if (props.cut.kind === 'not counted') return <NotCounted />;
+const CutRows = (props: { week: Week }) => {
   const rows = CUT_ROWS.toSorted(
     (a, b) => props.week.cut[ b[ 0 ] ].times - props.week.cut[ a[ 0 ] ].times,
   );
@@ -236,32 +223,16 @@ const CutRows = (props: { cut: CutState; week: Week }) => {
   });
 
   return (
-    <>
-      <table className = 'border-collapse'>
-        <thead>
-          <tr className = 'text-left text-pill-muted'>
-            <th className = 'pr-2.5 pb-1 text-right font-normal'>times</th>
-            <th className = 'pr-4 pb-1 font-normal'>kind</th>
-            <th className = 'pb-1 font-normal'>said as</th>
-          </tr>
-        </thead>
-        <tbody>{ rowListJSX }</tbody>
-      </table>
-      { props.cut.from && (
-        <p className = 'mt-2 text-pill-muted'>counted from { props.cut.from }</p>
-      ) }
-    </>
-  );
-};
-
-export const NotCounted = () => {
-  return (
-    <p className = 'flex flex-col'>
-      <span>not counted yet</span>
-      <span className = 'text-pill-muted'>
-        counting starts at the next relaunch
-      </span>
-    </p>
+    <table className = 'border-collapse'>
+      <thead>
+        <tr className = 'text-left text-pill-muted'>
+          <th className = 'pr-2.5 pb-1 text-right font-normal'>times</th>
+          <th className = 'pr-4 pb-1 font-normal'>kind</th>
+          <th className = 'pb-1 font-normal'>said as</th>
+        </tr>
+      </thead>
+      <tbody>{ rowListJSX }</tbody>
+    </table>
   );
 };
 

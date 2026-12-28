@@ -32,6 +32,37 @@ test('the big card names its engine and its fact line', async () => {
     .toBeVisible();
 });
 
+test('the big card draws a colour mark as it ships, a mono one in white', async () => {
+  const markStyle = () => {
+    const mark = document.querySelector('[data-field] > span') as HTMLElement;
+
+    return getComputedStyle(mark);
+  };
+  const screen = await render(<Card />);
+  expect(markStyle().maskImage).toContain('url(');
+  expect(markStyle().backgroundColor).toBe('rgb(255, 255, 255)');
+
+  await screen.rerender(
+    <Card engine = {{ ...SPEECHIFY, id: 'system', label: 'macOS voice' }} />,
+  );
+  expect(markStyle().maskImage).toBe('none');
+  expect(markStyle().backgroundImage).toContain('url(');
+});
+
+test('an engine out of quota locks both its ▶, on its line and in its controls', async () => {
+  const screen = await render(
+    <Card look = 'rest' status = {{ state: 'no quota' }} />,
+  );
+  await userEvent.click(screen.getByRole('button', { name: 'controls' }));
+  const locks = screen
+    .getByRole('button', {
+      name: 'preview speechify: out of quota: nothing to preview',
+    })
+    .elements();
+
+  expect(locks).toHaveLength(2);
+});
+
 test('the big card’s voice box opens the floating list, unclipped by its card', async () => {
   const screen = await render(<Card />);
   await screen.getByRole('button', { name: VOICE_BOX }).click();

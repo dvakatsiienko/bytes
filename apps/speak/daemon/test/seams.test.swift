@@ -48,8 +48,6 @@ enum SeamsTest {
             ("stop", plain(#"{"op":"stop"}"#), #"{"ok":true} | stop"#),
             ("restart", plain(#"{"op":"restart"}"#), #"{"ok":true} | restart"#),
             ("a refused restart", ask(#"{"op":"restart"}"#) { $0.restartRefusal = "x-speak is reading aloud" }, #"{"error":"x-speak is reading aloud"} | restart"#),
-            ("panel-demo", plain(#"{"op":"panel-demo"}"#), #"{"ok":true} | demo"#),
-            ("panel-hide", plain(#"{"op":"panel-hide"}"#), #"{"ok":true} | hide"#),
             ("wave on", plain(#"{"op":"wave","on":true,"glide":30,"flow":55}"#), #"{"ok":true} | wave true 30.0 55.0"#),
             ("wave with nothing named is off", plain(#"{"op":"wave"}"#), #"{"ok":true} | wave false - -"#),
             ("wave on while a read plays", ask(#"{"op":"wave","on":true}"#) { $0.refusesWave = true }, #"{"error":"the waveform waits: x-speak is reading aloud"} | wave true - -"#),
@@ -376,9 +374,6 @@ enum SeamsTest {
             ("a read over the wave waits for its own signal", look { _ = $0.startWave(); $0.hasSignal = true; $0.follow(reading) }, talks),
             ("a read over the wave has ended", look { _ = $0.startWave(); $0.follow(reading); $0.follow(.idle); $0.hasSignal = true }, idle),
             ("a wave over a paused read", look { $0.follow(paused); _ = $0.startWave(); $0.hasSignal = true }, held),
-            ("a sample", look { $0.showSample() }, talks),
-            ("a read over a sample has ended", look { $0.showSample(); $0.follow(reading); $0.follow(.idle) }, idle),
-            ("a sample that left", look { $0.showSample(); $0.leave() }, idle),
             ("idle, ▶ clicked with nothing selected greys it", look { $0.pointer(isIn: true); $0.foundNothingToRead() }, "play.fill nothing selected to read, off"),
             ("the pointer leaving the pill lights it again", look { $0.pointer(isIn: true); $0.foundNothingToRead(); $0.pointer(isIn: false) }, idle),
             ("an answer that lands with the pointer gone greys nothing", look { $0.pointer(isIn: true); $0.pointer(isIn: false); $0.foundNothingToRead() }, idle),
@@ -512,13 +507,11 @@ class Recorder: DaemonCommands {
     func stop() { calls.append("stop") }
     var restartRefusal: String?
     func restart() -> String? { calls.append("restart"); return restartRefusal }
-    func demoPill() { calls.append("demo") }
     var refusesWave = false
     func wave(on: Bool, glide: Double?, flow: Double?) -> String? {
         calls.append("wave \(on) \(glide.map { "\($0)" } ?? "-") \(flow.map { "\($0)" } ?? "-")")
         return refusesWave ? "the waveform waits: x-speak is reading aloud" : nil
     }
-    func hidePill() { calls.append("hide") }
     func blockMain(for seconds: Double) { calls.append("block \(seconds)") }
     var keyRefusal: String?
     func setKey(_ key: String, for engine: Engine) -> String? { calls.append("set-key \(engine.rawValue) \(key)"); return keyRefusal }

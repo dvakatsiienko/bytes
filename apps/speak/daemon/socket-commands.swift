@@ -50,9 +50,7 @@ final class SocketCommands: DaemonCommands {
         if failure == nil { restartAskedAt = Date() }
         return failure
     }
-    func demoPill() { panel.demo() }
     func wave(on: Bool, glide: Double?, flow: Double?) -> String? { panel.wave(on: on, glide: glide, flow: flow) }
-    func hidePill() { panel.hide() }
     func blockMain(for seconds: Double) { DispatchQueue.main.async { Thread.sleep(forTimeInterval: seconds) } }
 
     func setKey(_ key: String, for engine: Engine) -> String? {

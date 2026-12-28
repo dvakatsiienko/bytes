@@ -31,7 +31,7 @@
   - then its cards show in that order beside the numerals 1, 2, …; the line runs solid between live voices and dashed past a skipped one, whose numeral is hollow
   - and the line ends in a dot and «past the <last voice>, silence. off the line:», then the engines outside the chain as dashed rows, each with ▶ and «in the <lang> chain»
 - ✅ the big card is the voice that reads the next F4
-  - given the chain's first live voice, then its card is the big one: a colour field with its mark and its wave in white, its name at 24 px, «reads the next F4», a 48 px ▶; it alone wears its brand's colour
+  - given the chain's first live voice, then its card is the big one: a colour field with its mark and its wave in white (the macOS voice's mark in its own colours), its name at 24 px, «reads the next F4», a 48 px ▶; it alone wears its brand's colour
   - given the lead is benched, then the next live voice holds the big card
   - given a window under 1000 wide, then the field lies down as a 64 px band across the card's top
 - ✅ a card's voice sits in its top row, and its wave fills the row after ▶ ■
@@ -41,7 +41,7 @@
   - decision: the picker leaves the well so the wave keeps the whole row (dima, 3 Dec 16:43, his shots of a half-row wave beside «Spoken Content voice (Siri)»)
 - ✅ a resting engine is one quiet line
   - given an engine in the chain that is benched or out of quota
-  - then its card is one line: its badge, what is left, a meter running to «back <when>» and «in <how long>», and ▶ locked; no red or amber on it, and its mark sits on a grey tile
+  - then its card is one line: its badge, what is left, a meter running to «back <when>» and «in <how long>», and ▶ locked, in the controls too; no red or amber on it, and its mark sits on a grey tile
   - given an engine out of quota whose provider names no refill date, then its line says what is wrong and no «back <when>»; the same with credits left but too few for one sentence, since it is tried again in an hour, never at the refill
   - given kokoro benched, its server down, then the line says «restarting» in place of the meter and «back <when>»; its server up but failing every render with no restart on its way (its one restart spent, or one less than a minute ago), then it says «can't read right now» and never «restarting»
   - and the meter measures the whole wait: out of quota, elevenlabs the month to its refill; benched, the daemon's hour; so it only ever fills
@@ -137,7 +137,7 @@
   - decision: «stop F5» left the header: F5 stops any speech, a card's ■ its own preview (dima, 3 Dec 16:45: «not needed here?»)
 - ✅ the header names only what is wrong: accessibility missing, or «x-speak isn't running»; while healthy it shows nothing
 - ⬜ «start» brings a stopped daemon back
-  - given x-speak does not answer, then the header reads «x-speak isn't running» with «start» and every ▶ is locked; a page that never read the settings says «x-speak isn't running — start it to see its settings»
+  - given x-speak does not answer, then the header reads «x-speak isn't running» with «start» and every ▶ is locked, and the words and «start» stand still while the page asks again; a page that never read the settings says «x-speak isn't running — start it to see its settings»
   - when the user presses «start» on the main admin, then launchd starts `com.dima.x-speak` and the page reads its settings; when launchd refuses, the header names why with the line that starts it by hand
   - given the admin served from a worktree, then «start» is refused and never reaches the live daemon
 - 🔎 «infinite waveform» plays the pill's wave with no voice, to tune glide and flow by eye
@@ -245,12 +245,12 @@
   - given a pause, then its time is not heard; given 1.5×, then ten seconds heard are fifteen of the sound
   - given a stop inside a sentence, then its words count by the share heard of the sound it had got by then, rounded down
   - given a text holding a path, a uuid, a markdown file link, a commit hash and a pid, then its record's `charsCut` and `timesCut` hold the five kinds with their counts, a sentence never heard included, and no character of the text
-  - given a line written before the cut was counted (no `timesCut`), then its read counts as not counted, never as nothing cut
+  - given a line written before the cut was counted (no `timesCut`), then its read still counts in the week, with nothing cut
   - given a preview, a try run or a pill state, then no line is written
   - given a day of his reads, then each `press: grab` line that a `read <n>: chunk 1/` line follows has its record: a preview and the socket's read have no press line, and the read numbers start again at each start
   - decision: every stat derives from this one record, nothing is stored twice (shape-lite, 2026-10-01)
 - ✅ `GET /api/stats` answers the last seven days from the records, numbers only
-  - given the records file, when the admin is asked, then it answers each local day's minutes heard, reads (a read spoke a word), unspoken reads, twelve two-hour bars of minutes, each read's minutes in order and whether its cut was counted, with that day's reads, reading saved, longest read and its app and engines (`system` as «macOS»); the week's minutes, reading saved, reads, the top four apps by the name macOS gives them and «other», the cut by kind and its first counted day
+  - given the records file, when the admin is asked, then it answers each local day's minutes heard, reads (a read spoke a word), unspoken reads, twelve two-hour bars of minutes, each read's minutes in order, with that day's reads, reading saved, longest read and its app and engines (`system` as «macOS»); the week's minutes, reading saved, reads, the top four apps by the name macOS gives them and «other», and the cut by kind
   - given no records file, then it answers seven empty days and zeros, never an error
   - given a line that does not parse, then it is skipped and counted in the server's log
   - given an app id, then macOS is asked its name once while the server runs; an id it cannot name shows its last part
@@ -274,7 +274,6 @@
 - ✅ the week's quiet states
   - given an empty day, then it reads «no reads»; given reads no engine spoke, then «N unspoken» in the muted ink
   - given no records file, then the strip is flat and the figures read zero, with no error
-  - given no counted read in the week (before the first relaunch, or a week on an older build), then «not read aloud» reads «not counted yet», «counting starts at the next relaunch», never 0; once a day's reads counted after uncounted ones, the hover reads «counted from <day>» and the opened week's table «not read aloud since <day>»
   - given a page newer than its server, then only the week stops, with «the week stopped drawing» and retry; save and reset keep working
 - ✅ reading time saved = words heard ÷ 238 wpm
   - decision: 238 wpm is the default silent reading speed (Brysbaert 2019, unchecked); a one-time «measure me» is later, not in the cut
@@ -309,6 +308,8 @@
   - then the file keeps every byte and the reply says why
   - given an accepted save
   - then the file's diff is that change only, a key the daemon does not read stays, and the log line «config: saved …» names the keys
+- ✅ an open page follows the settings file
+  - given a change from the pill, a hand edit or another tab, when nothing on the page is unsaved, then the page shows it within 5 s, with no reload; an unsaved edit stays as he typed it
 - ⬜ a page left open never writes over newer settings
   - given the settings changed since the page read them: a hand edit, a save or a ♥ from another tab
   - when the page saves
@@ -507,21 +508,15 @@
 - ✅ `bun run --filter speak test` runs the admin server's tests over a fake daemon: the write guard, the host, the page folder's jail, each route, the page's requests and its draft
 - ✅ `bun run --filter speak daemon:build` installs the signed daemon to `~/.local/libexec/x-speak/x-speak`, with no launchd change
   - makes: `~/.local/libexec/x-speak/x-speak`, signed «x-speak local signing», and `kokoro-marks.py` beside it, the file kokoro's server starts through
-  - given no settings file at its place, or a change in the old file since the move, then it refuses in one line and installs nothing
-- ⬜ `apps/speak/script/settings-move.sh <sha256>` copies the settings out of the tracked tree
-  - makes: the settings file, and `config.json.moved-from` beside it (the old path and its hash)
-  - given the file the launchd job names has that hash, when it runs, then the copy has it too and the old file is untouched
-  - given a change the old file got since, when it runs with that file's hash, then the change is brought and the settings it went over are kept as `config.json.before-move`; with `seen` nothing is copied
-  - given another hash, a copy that differs, or settings there with a change of their own, then it refuses in one line and nothing moves
+  - given no settings file at its place, then it refuses in one line and installs nothing
 - ⬜ `bun run --filter speak daemon:relaunch` restarts the launchd job onto the installed binary, and refuses while the daemon is speaking; with `--kokoro` it also stops kokoro's server on 7385 while the daemon is down, so the daemon's start brings a fresh one
   - makes: `~/.local/share/x-speak/start-mark`, written by each daemon that came up: `ok <its binary's hash> <time>`, `no-settings …` when it came up on the built-in defaults, or `no-f4 …` when macos refused it F4
   - given a build that was just installed, when it is relaunched, then the relaunch waits until that build is up and names it; one that is not up in 45 s, came up without F4, does not read the settings the one before it reads, or does not answer 5 s later, goes back through the rollback by itself; the relaunch fails with a line that says why, and the rollback's words are in `x-speak.went-back` beside the binaries
   - given the rollback's own relaunch, a build that came up before, or a login's start, then nothing is watched
-  - given no settings at their place, or a change in the old file since they moved that nobody brought, then it refuses in one line, names the way, and stops nothing
+  - given no settings at their place, then it refuses in one line and stops nothing
 - ✅ `bun run speak:rollback` (`daemon:rollback`) puts back the daemon the last build replaced and starts it; a second run comes forward again
   - makes: `~/.local/libexec/x-speak/x-speak.prev`, kept by each build from the binary that was running (the installed one, when nothing is kept yet)
   - given a build that was relaunched, when the rollback runs, then the daemon that ran before it answers `status`, named by its hash, with its settings and config argument held against the ones it ran with at the build
-  - given a kept daemon from before the settings moved, then the file its argument names gets today's settings, only while it is as the move left it; changed since, the rollback refuses before anything moves
   - given nothing kept, a kept binary with another signature, a daemon reading aloud, or another build or rollback running, then it refuses in one line and the binaries stay as they were
   - given settings that name an engine the kept daemon lacks (speechify, for a build from before it), then the rollback takes the name out while it runs, keeps the whole file as `config.json.before-rollback` and says so; coming forward again puts the whole file back, unless it changed since
   - makes: `~/.local/libexec/x-speak/x-speak.engines`, each build's hash and the engines it knows; a binary not in it knows the five from before speechify

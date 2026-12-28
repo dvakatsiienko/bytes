@@ -160,34 +160,8 @@ test('a week with no records file shows a flat strip and zeros, and logs no erro
     (bar) => bar.getAttribute('height'),
   );
   expect(new Set(heights)).toEqual(new Set([ '2' ]));
-  expect(figures()).toEqual([
-    '0 minlistened',
-    '0 minsaved',
-    'not read aloudnot counted yet',
-  ]);
+  expect(figures()).toEqual([ '0 minlistened', '0 minsaved', '0not read aloud' ]);
   expect(error).not.toHaveBeenCalled();
-});
-
-test('the cut reads «not counted yet» before the first counted day, never 0', async () => {
-  await renderBar(await weekOf(fixture(), OPTIONS));
-  await userEvent.hover(cutButton());
-  await expect
-    .poll(openPop)
-    .toContain('not counted yetcounting starts at the next relaunch');
-
-  await userEvent.click(stripButton());
-  expect(sheetText()).toContain(
-    'not read aloud in the last seven daysnot counted yetcounting starts at the next relaunch',
-  );
-});
-
-test('a week on an older build reads «not counted yet» though a day before it counted, never 0', async () => {
-  const before = line('2026-11-23T08:00:00Z', {
-    charsCut: { paths: 34 },
-    timesCut: { paths: 1 },
-  });
-  await renderBar(await weekOf(fixture(before), OPTIONS));
-  expect(figures().at(-1)).toBe('not read aloudnot counted yet');
 });
 
 test('the strip says «this week» down to 1100; under 1000 «not read aloud» goes, under 800 «saved», under 600 all but «listened»', async () => {
@@ -243,18 +217,18 @@ test('a page newer than its server stops only the week, and save stays', async (
   vi.restoreAllMocks();
 });
 
-test('once a day counted, the cut names the day it counts from', async () => {
-  const counted = line('2026-12-02T08:00:00Z', {
+test('the cut sums the week, in the bar and in the opened week', async () => {
+  const cut = line('2026-12-02T08:00:00Z', {
     charsCut: { paths: 34 },
     timesCut: { paths: 1 },
   });
-  await renderBar(await weekOf(fixture(counted), OPTIONS));
+  await renderBar(await weekOf(fixture(cut), OPTIONS));
   expect(figures().at(-1)).toBe('34not read aloud');
   await userEvent.hover(cutButton());
-  await expect.poll(openPop).toContain('counted from 2 dec');
+  await expect.poll(openPop).toContain('1pathsits last part');
 
   await userEvent.click(stripButton());
-  expect(sheetText()).toContain('not read aloud since 2 dec');
+  expect(sheetText()).toContain('not read aloud in the last seven days');
 
   // the week open, the bar's own hovers stay shut: the sheet already shows them
   await userEvent.hover(cutButton());

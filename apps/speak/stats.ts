@@ -46,8 +46,6 @@ const isCountsOrNone = (counts: unknown) =>
 
 // a read counts once it spoke a word
 const isRead = (line: ReadLine) => line.wordsHeard > 0;
-const isCounted = (line: ReadLine) =>
-  typeof line.timesCut === 'object' && line.timesCut !== null;
 
 // the local date and hour of an instant in the zone
 const localOf = (instant: number, zone: string) => {
@@ -137,12 +135,6 @@ export const weekOf = async (
   const placed = lines
     .filter((line) => Date.parse(line.time) > now - 8 * DAY_MS)
     .map((line) => ({ line, local: localOf(Date.parse(line.time), zone) }));
-  const [ counted ] = lines
-    .filter(isCounted)
-    .map((line) => Date.parse(line.time))
-    .sort((a, b) => a - b);
-  const firstCounted =
-    counted === undefined ? null : localOf(counted, zone).date;
 
   const apps = [ ...new Set(placed.map(({ line }) => line.app)) ].filter(
     (app) => app !== null,
@@ -183,11 +175,6 @@ export const weekOf = async (
         reads:        reads.length,
         savedMinutes: savedOf(reads),
       },
-      // a day mixing lines with and without the cut counts the ones that have it; an empty day after the first
-      // counted one is counted too
-      counted: all.some(({ line }) => isCounted(line))
-        ? true
-        : all.length === 0 && firstCounted !== null && date >= firstCounted,
       date,
       isToday,
       minutes:     minutesOf(all.map(({ line }) => line)),
@@ -214,9 +201,8 @@ export const weekOf = async (
       ...ranked.map(([ name, count ]) => ({ name, reads: count })),
       ...(other > 0 ? [{ name: 'other', reads: other }] : []),
     ],
-    cut:          cutOf(inWeek.filter(isCounted)),
+    cut:          cutOf(inWeek),
     days:         week,
-    firstCounted,
     minutes:      minutesOf(inWeek),
     reads:        weekReads.length,
     savedMinutes: savedOf(weekReads),
@@ -238,7 +224,7 @@ export interface ReadLine {
   outcome:      'finished' | 'stopped' | 'overtaken' | 'unspoken';
   secondsHeard: number;
   time:         string;
-  // none on a line written before the cut was counted
+  // none on a line from before 3 Dec 2026: it still loads
   timesCut?:    Partial<Record<CutKind, number>>;
   wordsHeard:   number;
 }
@@ -258,7 +244,6 @@ export interface Day {
     reads:        number;
     savedMinutes: number;
   };
-  counted:     boolean;
   date:        string;
   isToday:     boolean;
   minutes:     number;
@@ -271,11 +256,8 @@ export interface Day {
 
 export interface Week {
   apps:         { name: string; reads: number }[];
-  // the counted lines' sums: none counted reads as «not counted yet», never 0
   cut:          Cut;
   days:         Day[];
-  // the first local day any line counted the cut
-  firstCounted: string | null;
   minutes:      number;
   reads:        number;
   savedMinutes: number;

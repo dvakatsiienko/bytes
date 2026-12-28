@@ -16,26 +16,6 @@ swap() {
     if [ -f "$rolled_back" ]; then rm -f "$rolled_back"; else : >"$rolled_back"; fi
     record_kept "$1" "$2"
 }
-# a daemon from before the settings had a place of their own reads the file its argument names. that file gets the
-# settings of today, but only while nobody changed it since they moved: two sets of changes have no right answer
-old_place=
-carry_settings() {
-    target=$(config_argument)
-    if [ ! -f "$settings" ] || reads_settings "$kept" || [ "$target" = "$settings" ]; then return 0; fi
-    { [ -n "$target" ] && [ "$(moved_line 1)" = "$target" ]; } \
-        || refuse "the kept daemon reads $target, and nothing says the settings moved from there; compare it with $settings by hand"
-    [ "$(sha_of "$target" 2>/dev/null)" = "$(moved_line 2)" ] \
-        || refuse "the kept daemon reads $target, which changed since the settings moved; compare it with $settings by hand"
-    old_place=$target
-    cp "$target" "$settings.old-place"
-    place "$settings"
-}
-# $1 over the old place, which then counts as unchanged
-place() {
-    cp "$1" "$old_place.new"
-    mv -f "$old_place.new" "$old_place"
-    printf '%s\n%s\n' "$old_place" "$(sha_of "$old_place")" >"$moved_from"
-}
 # a binary that lacks an engine the settings name refuses the whole file, so the names it lacks are taken out while
 # it runs, the whole file kept beside; a later rollback onto a binary that knows them all puts it back, if unchanged
 fit=
@@ -83,13 +63,11 @@ daemon_speaks && refuse 'x-speak is reading aloud now — wait for it to end'
 ran_with=$(cat "$kept.config" 2>/dev/null || true)
 ran_settings=$(cat "$kept.settings" 2>/dev/null || true)
 fit_settings
-carry_settings
 swap "$(running_argument)" "$(settings_line)"
 code=0
 "$here/daemon-relaunch.sh" --unwatched || code=$?
 if [ "$code" -eq 3 ]; then
     swap "$ran_with" "$ran_settings"
-    [ -z "$old_place" ] || place "$settings.old-place"
     undo_fit
     refuse 'the relaunch was refused, the binaries are back as they were'
 fi
@@ -105,10 +83,6 @@ until daemon_answers; do
 done
 [ "$(running_inode)" = "$(stat -f %i "$installed")" ] || refuse 'launchd runs another binary than the installed one'
 
-if [ -n "$old_place" ]; then
-    echo "settings: copied to $old_place, which this daemon reads"
-    [ "$(sha_of "$settings")" = "$(moved_line 2)" ] || echo "settings: one changed while the daemons changed places, it is in $settings alone"
-fi
 [ -z "$fit" ] || echo "settings: $fit"
 rm -f "$settings.fit-undo"
 case "$fit" in put*) rm -f "$fitted" "$fitted.sha" ;; esac

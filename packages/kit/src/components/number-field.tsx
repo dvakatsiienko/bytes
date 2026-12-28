@@ -1,5 +1,5 @@
 import type * as React from 'react';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Input } from '@ui/kit/components/input';
 import { cn } from 'cn';
 
@@ -28,6 +28,7 @@ function NumberField({
   min = Number.NEGATIVE_INFINITY,
   max = Number.POSITIVE_INFINITY,
   step = 1,
+  saved,
   className,
   onBlur,
   onFocus,
@@ -38,6 +39,10 @@ function NumberField({
   // what a rejected edit falls back to: the value at focus, then every value
   // confirmed since — by enter, by an arrow step, by a valid blur
   const confirmed = useRef(value);
+  // the kept value moved under the field: going back to the one before it would undo that
+  useEffect(() => {
+    if (saved !== undefined) confirmed.current = saved;
+  }, [ saved ]);
   // An alt-step can land finer than `step`; show it rather than round it away.
   const format = (n: number) => {
     const fixed = n.toFixed(decimalsOf(step));
@@ -138,6 +143,8 @@ interface NumberFieldProps extends Omit<
   max?:          number | undefined;
   min?:          number;
   onValueChange: (value: number) => void;
+  /** the value kept outside, when it can change while he types: a rejected edit then goes back to the new one */
+  saved?:        number | undefined;
   step?:         number;
   value:         number;
 }

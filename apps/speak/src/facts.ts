@@ -1,4 +1,4 @@
-import type { Engine, EngineEntry, Health } from '@/api.ts';
+import type { Engine, EngineEntry, Health, State } from '@/api.ts';
 
 // a card's name: the engine's id when the daemon's label only dresses it up («Kokoro (local)» → kokoro), else the label
 export const nameOf = (entry: EngineEntry) =>
@@ -13,6 +13,19 @@ const FACTS: Partial<Record<Engine, string>> = {
   kokoro:     'local, unlimited',
   speechify:  '500k characters a month',
   system:     'on this mac',
+};
+
+// why a voice can't be previewed now, in the words its lock says; undefined when it can
+export const previewLockOf = (isDown: boolean, health?: Health) => {
+  if (isDown) return "x-speak isn't running";
+
+  return health && LOCKS[ health.state ];
+};
+
+const LOCKS: Partial<Record<State, string>> = {
+  benched:    'resting: nothing to preview',
+  'no key':   'no api key: nothing to preview',
+  'no quota': 'out of quota: nothing to preview',
 };
 
 // how far a resting engine is through its wait: out of quota, elevenlabs waits for its monthly refill and every
