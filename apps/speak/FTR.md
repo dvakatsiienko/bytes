@@ -162,7 +162,7 @@
   - given a cloud voice that did not begin the read gets a sentence while another plays, then its first audio budget runs from the moment nothing plays, one budget for every cloud voice of that sentence
   - given a cloud voice refuses one sentence (a 400 or a 422), or answers it with no sound, then the next voice reads on, and the next press asks the refuser again
   - given a voice breaks off in the middle of a sentence, then the read goes on with the next sentence, and no other voice starts that one again
-  - given a cloud voice's line goes silent in the middle of a sentence, then 3 s after nothing plays it counts as broken off and rests a minute, and the next voice reads the next sentence; a slow line that still sends is waited for
+  - given a cloud voice's line goes silent in the middle of a sentence, then 3 s after nothing plays it counts as broken off and rests a minute, and the next voice reads the next sentence; a slow line that still sends, and the last voice of a chain, is waited for
   - given the daemon's main thread stuck for over a minute, then `status` no longer says speaking, so relaunch, rollback and try are open
 - ⬜ kokoro stays: a slow answer costs that sentence alone, and a cover voice reads it
   - given kokoro is late on one sentence, the first, a middle or the last, then another voice reads that whole sentence, kokoro is asked for the next one while the cover plays, and the next press starts on kokoro

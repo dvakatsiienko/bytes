@@ -8,16 +8,20 @@ final class Voices: ChunkVoices {
     private let servers: [Engine: KokoroServer]
     private let loudness: VoiceLoudness
     private let engines: [Engine: any VoiceEngine]
+    // how long a cloud voice may say nothing in the middle of a chunk while nothing plays. a slow line sends its next piece
+    // sooner; a dead one was silent for the request's own minute
+    private let stall: Duration
     private var cache = SoundCache()
     // asked before its turn: the next chunk, whose wait for the first sound (0.5–3 s on fish's free tier) then hides
     // behind the audio, or a local server's render of this one, while a cloud engine races its deadline
     private var ahead: [Engine: (text: String, key: SoundCache.Key?, apiKey: String?, pieces: Pieces)] = [:]
 
-    init(_ parts: EngineParts, player: Player, keys: Keys, servers: [Engine: KokoroServer], loudness: VoiceLoudness) {
+    init(_ parts: EngineParts, player: Player, keys: Keys, servers: [Engine: KokoroServer], loudness: VoiceLoudness, stall: Duration = FirstAudioWait.hang) {
         self.player = player
         self.keys = keys
         self.servers = servers
         self.loudness = loudness
+        self.stall = stall
         engines = Dictionary(uniqueKeysWithValues: Engine.allCases.map { ($0, $0.type.init(parts)) })
     }
 
@@ -67,7 +71,8 @@ final class Voices: ChunkVoices {
             try await play(pieces, of: chunk, into: player, settings: settings, deadline: deadline, onMarks: onMarks) { onAudio(true) }
         } else if let pieces = try opened?.pieces ?? engines[engine]?.render(chunk, asked, key: apiKey) {
             do {
-                let sound = try await play(pieces, of: chunk, into: player, settings: settings, deadline: deadline, stall: engine.isCloud ? cloudStall : nil, onMarks: onMarks) { onAudio(false) }
+                // with no deadline there is no other voice to go on, so its line is waited for
+                let sound = try await play(pieces, of: chunk, into: player, settings: settings, deadline: deadline, stall: engine.isCloud && deadline != nil ? stall : nil, onMarks: onMarks) { onAudio(false) }
                 cache.keep(sound, as: key)
                 loudness.rendered(sound, by: engine, chunk.lang, asked)
                 keys.wasAccepted(engine)
@@ -79,7 +84,3 @@ final class Voices: ChunkVoices {
         }
     }
 }
-
-// how long a cloud voice may say nothing in the middle of a chunk while nothing plays. a slow line sends its next piece
-// sooner; a dead one was silent for the request's own minute
-private let cloudStall = FirstAudioWait.hang

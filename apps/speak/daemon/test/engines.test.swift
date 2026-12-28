@@ -224,6 +224,19 @@ enum EnginesTest {
             await feed.value
             rows.append((name, "\(Int((player.sound * 24000).rounded())) sounds, \(end)", want))
         }
+        for (name, deadline, want) in [
+            ("a cloud voice gone silent hands over where another can read", Duration.seconds(1), "stalled"),
+            ("the last of a chain is waited for", nil, "whole"),
+        ] {
+            let net = PlantedNet(body: [Data([1, 2])]), runner = PlantedRunner(), player = Player(device: EndingAudio(), settling: .seconds(60), log: { _ in })
+            net.idles = .milliseconds(200)
+            let keys = Keys(run: { try await runner.run($0) }, now: { runner.now }, log: { _ in })
+            await keys.load()
+            let voices = Voices(EngineParts(net: net, mac: PlantedMac()), player: player, keys: keys, servers: [:], loudness: VoiceLoudness(measured: [:]), stall: .milliseconds(60))
+            var end = "whole"
+            do { try await voices.speak(Chunk(lang: .en, text: "Hi"), with: .fish, settings: { EngineConfig(voice: ["*": "v"]) }, deadline: deadline, onMarks: { _ in }) { _ in } } catch { end = "\(error)" }
+            rows.append((name, end, want))
+        }
         return check("play", rows) + (await seamFailures())
     }
 
@@ -514,6 +527,8 @@ final class PlantedNet: Net, @unchecked Sendable {
     var body: [Data]
     private let breaks: Error?
     var hangs = false
+    // the line stays open so long after its last piece
+    var idles: Duration?
     var call: @Sendable (String) -> Void = { _ in }
     private var lines: [String] = []
     var asked: [String] { lock.withLock { lines } }
@@ -526,7 +541,8 @@ final class PlantedNet: Net, @unchecked Sendable {
         try await ask(request)
         return (status, AsyncThrowingStream { continuation in
             body.forEach { continuation.yield($0) }
-            continuation.finish(throwing: breaks)
+            guard let idles else { return continuation.finish(throwing: breaks) }
+            Task { try? await Task.sleep(for: idles); continuation.finish() }
         })
     }
 
