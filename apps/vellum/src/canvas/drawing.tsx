@@ -202,10 +202,7 @@ export const Drawing = (props: DrawingProps) => {
     pick,
     picked: lit === selected && isPlaced(file.get(lit ?? '')) ? lit : undefined,
     selected,
-    setIds: (ids) => {
-      newRef.current = undefined;
-      setSeveralIds(ids);
-    },
+    setIds: setSeveralIds,
   });
   const toDesk = () => deskRef.current?.focus({ preventScroll: true });
   const sizeNow = (): Size => ({

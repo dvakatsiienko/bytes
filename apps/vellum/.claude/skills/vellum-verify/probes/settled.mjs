@@ -69,6 +69,12 @@ const switchSpot = () =>
 
 const asksPath = join(job, 'asks.json');
 const asks = JSON.parse(readFileSync(asksPath, 'utf8'));
+const LONG =
+  'the second one, with the wide column left as it is and the small one under it, since that is how he reads the page from top to bottom';
+asks.asks[ 0 ].question =
+  'which of the two layouts should the voice page open with, once the list is longer than the window?';
+asks.asks[ 0 ].options[ 0 ] = LONG;
+writeFileSync(asksPath, JSON.stringify(asks));
 // the fixture's third has no pin, and here all three are his to answer
 const third = join(
   job,
@@ -189,6 +195,45 @@ check(
   focus,
   byTab,
 );
+
+for (const [ width, high ] of [
+  [ 1440, 900 ],
+  [ 768, 900 ],
+  [ 390, 844 ],
+]) {
+  ab('set', 'viewport', String(width), String(high));
+  await go('/ask/3');
+  const row = await js(() => {
+    const li = document.querySelector('[data-ask="ask-1"]');
+    const [ question, answer ] = [ '[data-question]', '[data-said]' ].map((one) =>
+      li.querySelector(one),
+    );
+    const { height, right, width } = li.getBoundingClientRect();
+
+    return {
+      answer:   answer.textContent,
+      half:     question.getBoundingClientRect().width / width,
+      high:     height,
+      isCut:    answer.scrollWidth > answer.clientWidth,
+      isInside: answer.getBoundingClientRect().right <= right,
+      seen:     answer.clientWidth,
+      title:    answer.title,
+      whole:    question.title,
+    };
+  });
+  check(
+    `at ${ width } px a settled question keeps half of its row, and its long answer is the one cut, whole in its title`,
+    row.half >= 0.5 &&
+      row.isCut &&
+      row.isInside &&
+      row.high < 45 &&
+      row.seen > 20 &&
+      row.answer.startsWith(LONG) &&
+      row.title.includes(LONG) &&
+      row.whole.startsWith('which of the two layouts'),
+    row,
+  );
+}
 
 ab('set', 'viewport', '1280', '560');
 await move('/ask/1');

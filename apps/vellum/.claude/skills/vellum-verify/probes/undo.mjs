@@ -235,6 +235,7 @@ const own = async () =>
 const { number: his } = (await until(own, Boolean)) ?? {};
 move(`/comment/${ his }`);
 await rest(500);
+const hint = js(() => document.querySelector('[data-resolve]')?.title);
 key('r');
 const settled = await until(own, (one) => one?.state === 'resolved');
 move(`/comment/${ his }`);
@@ -243,7 +244,11 @@ await pressButton('reopen');
 const mine = await until(own, (one) => one?.state === 'open');
 check(
   '`r` settles his own comment that nobody answered, and «reopen» has it back, his to take back',
-  settled?.state === 'resolved' && mine?.state === 'open' && mine.canRemove,
+  hint === 'settle (r)' &&
+    settled?.state === 'resolved' &&
+    mine?.state === 'open' &&
+    mine.canRemove,
+  hint,
   settled,
   mine,
 );
