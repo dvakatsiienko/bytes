@@ -1,71 +1,16 @@
 #!/usr/bin/env bash
-# kit.sh <verb> — vellum's verify steps, one line per ftr check.
-#   start               a private copy of fixtures/speak and a server on it;
-#                       prints `job=<dir> port=<port> pid=<pid>` — keep them for walk and stop
-#   walk <port> <job>   drives every FTR.md line on that server and job: `✅ <line>` or `🐞 <line> — why`;
-#                       exit 1 on any 🐞
-#   essentials <port> [/path…]    x:drive-browser essentials at 1280 and 390, with the app's allows
-#   probe <port> <name> [/path]   opens the page at the path, prints probes/<name>.js, shoots it
-#   broken <port> <job>         plants invalid json in asks.json: an open page keeps the last good version under a
-#                               banner, a cold one says «vellum cannot read the job»; restores the file byte for byte and waits for the asks to come back
-#   parallel <port> <job> [n]   posts n notes (default 8) to ask-1 at once; each must land in the round's file
-#   typed <port> <job> <pid>    the words of a half-typed line through a reload, Back, a press on the desk, a
-#                               dead server and a reused ask id, and an open page through a restart; it stops the server <pid> and starts a new one,
-#                               whose pid it prints
-#   ticks <port> <job>          the question list by real presses, spec lines 5a to 5e and 5h: pick, tick, hold, the last tick,
-#                               an answer taken back; it adds three asks to the job, so it wants a fresh `start`
-#   comments                    comments both ways, spec lines 7 to 10f, by real presses and the real command, in two parts side by
-#                               side on two copies of its own; starts and stops its own servers
-#   comment-pictures            the pictures he adds to his words: dropped, pasted, taken out, refused, a dead server, a full browser; in two
-#                               parts side by side, as comments
-#   asking                      a comment that asks him: tick, replay, hold, a next round, a dead server; on a job and on a drawing,
-#                               side by side
-#   words                       web links in a question, its why, a note, a comment and on a drawing: a press, the keys, a hover, a copy, the
-#                               fold, and the card of a why; its own server
-#   presses                     what he presses while the server is dead, hangs or loses its reply, over two tabs and a closed page;
-#                               in two parts side by side, as comments
-#   pins                        an ask whose pin, question or board goes away under him: what is stuck is named, a note goes as a
-#                               comment; starts and stops its own server
-#   bar                         who listens, where each comment stands, what is not sent, a dead server; its own server
-#   full                        a browser with no room left, and words an older build left in its other store
-#   undo                        a click anywhere on a closed row, the panel put away, `r`, and what he took back or threw away
-#   edit                        a note he gave, changed: before and after the designer read it, rubbed out, put back; a note alone and
-#                               «you decide»; words pasted after the tick
-#   two-hands                   a double press on the last tick, a second tab on his half sentence, a cut line of his answers, «send all»
-#                               after it is all sent, another agent's question, a refused tick with an answer behind it; in four parts side by side
-#   told                        what the page says of a tick and a send against the server: another agent's look, a tick put back with the server
-#                               away, a resolve behind a refused tick, a late paste, a hold over a press that lands, a send that hangs, the pick he
-#                               had sent brought back; in five parts side by side
-#   sitting [old app] [job]     «your words must never get lost»: one long sitting with two servers, two restarts, two tabs, a late picture and
-#                               an agent that asks twice, every word looked for at its end; with an older apps/vellum, what that build
-#                               left too; with a job, over a copy of it
-#   locked                      a board's own script against vellum: in the loupe, in the list of jobs, in a tab; what it tells falsely, where it
-#                               leads itself, a restart under four open boards, and the ring on every ask and comment; in three parts side by side
-#   way                         the way through a round: the next one that waits, the keys after a click on a board, where the
-#                               view goes, a job's bare link; two servers of its own
-#   still                       the view in every frame: a refresh on an ask, on a comment and where he panned to, a trip far and near; its own server
-#   first-pick                  another option right after a refresh with a second tab open, and with the server's news late and in the wrong
-#                               order; its own server
-#   settled                     the asks he is done with, away and back by one switch, over a send, a reload, two tabs, two jobs, a new round
-#   line                        the line from the panel to the open ask's spot, read in every frame of a drag at three zooms
-#   canvas                      a drawing an agent makes: the command, a parts file, the page, git, a killed server, how wide words are and
-#                               what dima says on it, a hostile design board, the boards' pictures, one that is woken and ones that are gone, who has a key and where his view goes, side by side, in throwaway repos; about a minute
-#   hand                        what dima's hand does to a drawing: every kind of part dragged and moved by keys, beside an open level, under an
-#                               agent's edits, every bad end of a drag, his words selected, a part deleted, all of it taken back, a new build in a drag, what an
-#                               edit of his leaves as it was, an agent's edit that waits while he holds the part, every kind made larger and smaller, what he draws with the tools, and the words he types in a part; in
-#                               parts side by side, in throwaway repos
-#   theme                       the gear on every page: light, dark, by the Mac, over two tabs, a board's picture and the first paint; its own server
-#   links                       the links an agent gets for dima, and an open page older than the server's; its own server
-#   red-anchors                 the planted defects the skill names: is each line still in the code; no server
-#   agents                      a `wait` on a job and on a drawing whose server goes away before it heard of the print, and a long list with
-#                               an error behind it, through a slow pipe; its own server and a door to it, no browser
-#   long                        40 answers and 30 comments in one send, as the designer's Monitor gets them; its own server, no browser
-#   loads <port> [/path…]       opens the first path, moves in page to the rest (default /speak /speak/ask/1),
-#                               counts each board iframe's loads; exit 1 when one loaded twice
-#   boards <port>               visits every board variant path, one `✅ /speak/board/<name>` line each
-#   server                      the server nobody starts, on two copies of the fixture: two commands at once, a tree
-#                               with no jobs folder, older code, the list of jobs, a tab in the background; starts and stops its own
-#   stop <pid> <job>    stops that server and trashes the copy
+# kit.sh <verb> — vellum's verify steps. What each one checks stands in SKILL.md beside this file, and nowhere else.
+#   start                       a private copy of fixtures/speak and a server on it; prints `job=<dir> port=<port> pid=<pid>`
+#   walk <port> <job>           every FTR.md line on that server and job
+#   broken <port> <job> · ticks <port> <job> · parallel <port> <job> [n] · typed <port> <job> <pid>
+#                               on that same server; typed stops it and prints the pid of its own
+#   essentials <port> [/path…] · probe <port> <name> [/path] · loads <port> [/path…] · boards <port>
+#   stop <pid> <job>            ends that server and trashes the copy
+#   agents, asking, bar, comment-pictures, comments, edit, first-pick, full, line, links, locked, long, pins, presses, server,
+#   settled, still, told, two-hands, undo, way, words, sitting [old app] [job]
+#                               on servers of their own
+#   canvas, hand, theme         the drawings, in throwaway repos
+#   red-anchors                 is each line a `red:` names still in the code; no server
 # A verb with no <port> takes a hundred ports no other run has; one with it wants the port `start` printed.
 # The checks print `✅` or `🐞` and exit 1 on any 🐞. Run from anywhere inside a checkout. Nothing here writes the studio job or fixtures/speak itself.
 set -uo pipefail
