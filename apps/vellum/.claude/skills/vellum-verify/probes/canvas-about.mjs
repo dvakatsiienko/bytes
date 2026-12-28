@@ -3,36 +3,32 @@
  * part at 1440 and at 390, with the list folded and open, by mouse and by keys; «close all» beside the zoom. In its own temp
  * folder. Exit 1 on a miss.
  */
-import { execFileSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-import { serveCanvas } from './canvas-server.mjs';
-import { app, drive } from './drive.mjs';
+import { asked, openRoom } from './canvas-room.mjs';
 
-const port = Number(process.argv[ 2 ]);
-if (!port) {
-  console.error('canvas-about: <port>');
-  process.exit(2);
-}
-const root = mkdtempSync(join(tmpdir(), 'vellum-canvas-about-'));
-
-for (const dir of [ 'frame', 'bytes', 'jobs' ]) mkdirSync(join(root, dir));
-const url = `http://localhost:${ port }`;
-const { VELLUM_URL: _others, ...inherited } = process.env;
-const env = {
-  ...inherited,
-  PORT:         String(port),
-  VELLUM_DATA:  join(root, 'data'),
-  VELLUM_JOBS:  join(root, 'jobs'),
-  VELLUM_REPOS: `${ join(root, 'frame') }:${ join(root, 'bytes') }`,
-};
-const { ab, check, js, key, press, rest, tally } = drive(
-  port,
-  join(root, 'jobs/none'),
-  `canvas-about-${ port }`,
-);
+const { port } = asked('canvas-about');
+const {
+  ab,
+  call,
+  check,
+  close,
+  js,
+  key,
+  press,
+  rest,
+  serve,
+  tally,
+  url,
+  vellum,
+} = await openRoom('about', port, {
+  // far taller than the window
+  jobs: {
+    own: { 'a.dc.html': [ 1440, 2160, '<!doctype html><body>a page</body>' ] },
+  },
+  repos: [ 'frame', 'bytes' ],
+});
 const look = () =>
   js(() => {
     const boxOf = (one) => {
@@ -106,21 +102,15 @@ const isApart = ({ card, picked }) =>
   card.box[ 1 ] >= picked.box[ 3 ] ||
   card.box[ 3 ] <= picked.box[ 1 ];
 
-const server = await serveCanvas(env);
-
 try {
-  const said = execFileSync(
-    process.execPath,
-    [
-      'cli/vellum.ts',
-      'canvas',
-      'mods',
-      'draw',
-      'frame',
-      'layout/samples/mods.parts',
-    ],
-    { cwd: app, encoding: 'utf8', env, stdio: [ 'ignore', 'pipe', 'ignore' ] },
-  );
+  await serve();
+  const { out: said } = await vellum([
+    'canvas',
+    'mods',
+    'draw',
+    'frame',
+    'layout/samples/mods.parts',
+  ]);
   const idOf = Object.fromEntries(
     [ ...said.matchAll(/^(?<id>[bcs]\d+)(?:~\w+)? (?<name>\S+)$/gmu) ].map(
       ({ groups }) => [ groups.name, groups.id ],
@@ -306,20 +296,16 @@ try {
   await inkey('Escape');
 
   // a word on every part and arrow, then each mark against each arrow's words
-  const { parts } = await (await fetch(`${ url }/api/canvases/mods`)).json();
+  const { parts } = await call('/mods');
   const spots = Object.keys(parts);
-  await fetch(`${ url }/api/canvases/mods/comments`, {
-    body: JSON.stringify({
-      by:     'dima',
-      writes: spots.map((part, index) => ({
-        id:   `about-kit-${ index }`,
-        kind: 'open',
-        spot: { part },
-        text: `on ${ part }`,
-      })),
-    }),
-    headers: { 'content-type': 'application/json', origin: url },
-    method:  'POST',
+  await call('/mods/comments', {
+    by:     'dima',
+    writes: spots.map((part, index) => ({
+      id:   `about-kit-${ index }`,
+      kind: 'open',
+      spot: { part },
+      text: `on ${ part }`,
+    })),
   });
   const covers = [];
 
@@ -475,27 +461,15 @@ try {
   );
   check('at 390 no word of the map is cut', cut.length === 0, cut);
   // a board far taller than the window, with words about it
-  mkdirSync(join(root, 'jobs/own/takes'), { recursive: true });
-  const boards = { 'a.dc.html': { h: 2160, title: 'a', w: 1440, x: 0, y: 0 } };
-
-  for (const [ file, text ] of [
-    [ 'takes/a.dc.html', '<!doctype html><body>a page</body>' ],
-    [ 'takes/canvas.json', JSON.stringify({ boards }) ],
-    [ 'asks.json', JSON.stringify({ asks: [], boards: 'takes', round: 1 }) ],
-  ])
-    writeFileSync(join(root, 'jobs/own', file), text);
   const canvas = (...args) =>
-    execFileSync(process.execPath, [ 'cli/vellum.ts', 'canvas', ...args ], {
-      cwd:      app,
-      encoding: 'utf8',
-      env,
-      stdio:    [ 'pipe', 'pipe', 'ignore' ],
-      ...(args.at(-1) === '-' ? { input: 'box a: a\nbox b: b' } : {}),
-    });
-  canvas('tall', 'draw', 'frame', '-');
-  canvas('tall', 'add', 'board', '--board', 'own/a.dc.html', 'a page');
+    vellum(
+      [ 'canvas', ...args ],
+      args.at(-1) === '-' ? 'box a: a\nbox b: b' : '',
+    );
+  await canvas('tall', 'draw', 'frame', '-');
+  await canvas('tall', 'add', 'board', '--board', 'own/a.dc.html', 'a page');
   const about = 'what this page shows him, and where each answer goes';
-  canvas('tall', 'change', 'd1', '--about', about);
+  await canvas('tall', 'change', 'd1', '--about', about);
   ab('set', 'viewport', '375', '667');
   const tall = await open('/canvas/tall/d1');
   await rest(500);
@@ -525,8 +499,6 @@ try {
   ab('screenshot', join(tmpdir(), `vellum-about-dark-${ port }.png`));
   console.log(`   ${ join(tmpdir(), `vellum-about*-${ port }.png`) }`);
 } finally {
-  server.kill('SIGKILL');
-  ab('close');
-  rmSync(root, { force: true, recursive: true });
+  await close();
 }
 tally('canvas about');

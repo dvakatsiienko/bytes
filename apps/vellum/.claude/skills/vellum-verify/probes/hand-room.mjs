@@ -1,64 +1,22 @@
-import {
-  mkdirSync,
-  mkdtempSync,
-  readdirSync,
-  readFileSync,
-  rmSync,
-  writeFileSync,
-} from 'node:fs';
-import { tmpdir } from 'node:os';
+import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-import { serveCanvas } from './canvas-server.mjs';
-import { drive } from './drive.mjs';
+import { openRoom } from './canvas-room.mjs';
 import { handOn } from './hand.mjs';
 
 /** a drawing `map`, empty with `draw` null, in a temp folder of a check's own, its server on `port`, and a hand on its page */
 export const openHandRoom = async (port, name, draw = DRAW) => {
-  const root = mkdtempSync(join(tmpdir(), `vellum-canvas-${ name }-`));
-  const takes = join(root, 'jobs/own/takes');
-
-  for (const dir of [ 'frame', 'jobs/own/replies', 'jobs/own/takes' ])
-    mkdirSync(join(root, dir), { recursive: true });
-
-  for (const [ board, high ] of [
-    [ 'a', 900 ],
-    [ 'tall', 844 ],
-  ])
-    writeFileSync(
-      join(takes, `${ board }.dc.html`),
-      `<!doctype html><html><body style="margin:0;height:${ high }px">a</body></html>`,
-    );
-  writeFileSync(
-    join(takes, 'canvas.json'),
-    JSON.stringify({
-      boards: {
-        'a.dc.html':    { h: 900, title: 'a', w: 1440, x: 0, y: 0 },
-        'tall.dc.html': { h: 844, title: 'tall', w: 390, x: 1500, y: 0 },
+  const blank = (high) =>
+    `<!doctype html><html><body style="margin:0;height:${ high }px">a</body></html>`;
+  const room = await openRoom(name, port, {
+    jobs: {
+      own: {
+        'a.dc.html':    [ 1440, 900, blank(900) ],
+        'tall.dc.html': [ 390, 844, blank(844) ],
       },
-    }),
-  );
-  writeFileSync(
-    join(root, 'jobs/own/asks.json'),
-    JSON.stringify({ asks: [], boards: 'takes', round: 1 }),
-  );
-  const url = `http://localhost:${ port }`;
-  const file = join(root, 'frame/vellum/map.canvas.json');
-  const { ab, check, rest, tally, until } = drive(
-    port,
-    join(root, 'jobs/none'),
-    `canvas-${ name }-${ port }`,
-  );
-  const call = async (path, body) =>
-    (
-      await fetch(`${ url }/api/canvases${ path }`, {
-        ...(body && {
-          body:    JSON.stringify(body),
-          headers: { 'content-type': 'application/json' },
-          method:  'POST',
-        }),
-      })
-    ).json();
+    },
+  });
+  const { ab, call, rest, root, serve, url } = room;
   let edits = 0;
   const told = [];
   const edit = async (body) => {
@@ -217,29 +175,9 @@ export const openHandRoom = async (port, name, draw = DRAW) => {
 
       localStorage.setItem('unsaved-parts', JSON.stringify(all));
     }, to);
-  const env = {
-    ...process.env,
-    PORT:         String(port),
-    VELLUM_DATA:  join(root, 'data'),
-    VELLUM_JOBS:  join(root, 'jobs'),
-    VELLUM_REPOS: join(root, 'frame'),
-    // the kit names the first part's server
-    VELLUM_URL:   url,
-  };
-  let server;
-  const kill = () =>
-    new Promise((resolve) => {
-      server.on('exit', resolve);
-      server.kill('SIGKILL');
-    });
-  const serve = async () => {
-    server = await serveCanvas(env);
-  };
   const close = async () => {
     hand.close?.();
-    ab('close');
-    if (server) await kill();
-    rmSync(root, { force: true, recursive: true });
+    await room.close();
   };
   try {
     await serve();
@@ -257,30 +195,21 @@ export const openHandRoom = async (port, name, draw = DRAW) => {
     ab('set', 'viewport', '1440', '900');
 
     return {
-      ab,
+      ...room,
       asOldDraft,
-      call,
-      check,
       close,
       edit,
-      env,
-      file,
+      file: room.fileOf('map'),
       filed,
       hand,
       hisEdits,
       id,
-      kill,
       look,
       made,
       open,
-      rest,
       sayOnNew,
-      serve,
       settled,
-      tally,
       told,
-      until,
-      url,
     };
   } catch (error) {
     await close();

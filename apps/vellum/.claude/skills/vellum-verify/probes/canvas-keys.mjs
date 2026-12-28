@@ -4,54 +4,36 @@
  * and the focus, as an agent edits, a comment opens, a button is pressed and git brings another drawing. `frame`:
  * the frame round the window, by tab alone. In its own temp folder. Exit 1 on a miss.
  */
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { rmSync } from 'node:fs';
 import { join } from 'node:path';
 
-import { serveCanvas } from './canvas-server.mjs';
-import { drive } from './drive.mjs';
+import { asked, openRoom } from './canvas-room.mjs';
 
-const port = Number(process.argv[ 2 ]);
-const part = process.argv[ 3 ];
-if (!port || ![ 'frame', 'moves', 'two' ].includes(part)) {
-  console.error('canvas-keys: <port> two|moves|frame');
-  process.exit(2);
-}
-const root = mkdtempSync(join(tmpdir(), 'vellum-canvas-keys-'));
-const takes = join(root, 'jobs/own/takes');
-
-for (const dir of [ 'frame', 'jobs/own/replies', 'jobs/own/takes' ])
-  mkdirSync(join(root, dir), { recursive: true });
-writeFileSync(
-  join(takes, 'a.dc.html'),
-  '<!doctype html><html><body style="margin:0;height:900px"><textarea autofocus></textarea></body></html>',
-);
-writeFileSync(
-  join(takes, 'canvas.json'),
-  JSON.stringify({
-    boards: { 'a.dc.html': { h: 900, title: 'a', w: 1440, x: 0, y: 0 } },
-  }),
-);
-writeFileSync(
-  join(root, 'jobs/own/asks.json'),
-  JSON.stringify({ asks: [], boards: 'takes', round: 1 }),
-);
-const url = `http://localhost:${ port }`;
-const { ab, check, js, press, rest, tally, until } = drive(
-  port,
-  join(root, 'jobs/none'),
-  `canvas-keys-${ port }`,
-);
-const call = async (path, body) =>
-  (
-    await fetch(`${ url }/api/canvases${ path }`, {
-      ...(body && {
-        body:    JSON.stringify(body),
-        headers: { 'content-type': 'application/json' },
-        method:  'POST',
-      }),
-    })
-  ).json();
+const { part, port } = asked('canvas-keys', [ 'two', 'moves', 'frame' ]);
+const {
+  ab,
+  call,
+  check,
+  close,
+  js,
+  press,
+  rest,
+  root,
+  serve,
+  tally,
+  until,
+  url,
+} = await openRoom('keys', port, {
+  jobs: {
+    own: {
+      'a.dc.html': [
+        1440,
+        900,
+        '<!doctype html><html><body style="margin:0;height:900px"><textarea autofocus></textarea></body></html>',
+      ],
+    },
+  },
+});
 const say = (id, by, words, part = 'b1') =>
   call('/map/comments', {
     by,
@@ -193,8 +175,6 @@ const painted = () =>
       page: getSelection().type === 'Range' ? String(getSelection()) : '',
     };
   });
-
-let server;
 
 /** a cell: two parts of the page want the key, and what changes says who had it */
 const cell = async (name, set, pressed, isRight) => {
@@ -759,14 +739,7 @@ const frame = async () => {
 };
 
 try {
-  const { VELLUM_URL: _others, ...inherited } = process.env;
-  server = await serveCanvas({
-    ...inherited,
-    PORT:         String(port),
-    VELLUM_DATA:  join(root, 'data'),
-    VELLUM_JOBS:  join(root, 'jobs'),
-    VELLUM_REPOS: join(root, 'frame'),
-  });
+  await serve();
   await call('', {
     draw: 'box one: one\nbox two: two\nnext\nlevel lev: a level\nbox far: far\nnext\nboard dd own/a.dc.html: board\none -> two: words\n',
     name: 'map',
@@ -776,10 +749,6 @@ try {
   await { frame, moves, two }[ part ]();
 } finally {
   ws?.close();
-  try {
-    ab('close');
-  } catch {}
-  server?.kill();
-  rmSync(root, { force: true, recursive: true });
+  await close();
 }
 tally(`canvas-keys ${ part }`);

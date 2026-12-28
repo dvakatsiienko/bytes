@@ -6,63 +6,42 @@
  * too long for any window; a new drawing under a line that is open. All in its own temp folder. Exit 1 on a miss.
  */
 import { execFileSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, readdirSync, rmSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { readdirSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 
-import { serveCanvas } from './canvas-server.mjs';
-import { drive } from './drive.mjs';
+import { asked, openRoom } from './canvas-room.mjs';
 
-const port = Number(process.argv[ 2 ]);
-if (!port) {
-  console.error('canvas-talk: <port>');
-  process.exit(2);
-}
-const root = mkdtempSync(join(tmpdir(), 'vellum-canvas-talk-'));
-
-for (const dir of [ 'frame', 'jobs' ]) mkdirSync(join(root, dir));
-const url = `http://localhost:${ port }`;
-const api = `${ url }/api/canvases`;
+const { port } = asked('canvas-talk');
 const {
   ab,
+  call,
   check,
+  close,
   js,
   key,
+  kill,
   paste,
   press,
   pressButton,
   rest,
+  root,
+  serve,
   tally,
   type,
   until,
-} = drive(port, join(root, 'jobs/none'), `canvas-talk-${ port }`);
-const serve = () =>
-  serveCanvas({
-    ...process.env,
-    PORT:         String(port),
-    VELLUM_DATA:  join(root, 'data'),
-    VELLUM_JOBS:  join(root, 'jobs'),
-    VELLUM_REPOS: join(root, 'frame'),
-  });
-const post = async (path, body) =>
-  (
-    await fetch(`${ api }${ path }`, {
-      body:    JSON.stringify(body),
-      headers: { 'content-type': 'application/json' },
-      method:  'POST',
-    })
-  ).json();
-const view = async (name = 'map') => (await fetch(`${ api }/${ name }`)).json();
+  url,
+} = await openRoom('talk', port);
+const view = (name = 'map') => call(`/${ name }`);
 let made = 0;
 const edit = (name, asked) => {
   made += 1;
 
-  return post(`/${ name }/edit`, { id: `e${ made }`, ...asked });
+  return call(`/${ name }/edit`, { id: `e${ made }`, ...asked });
 };
 const says = (by, ...writes) => {
   made += 1;
 
-  return post('/map/comments', {
+  return call('/map/comments', {
     by,
     writes: writes.map((write, index) => ({
       id: `w${ made }-${ index }`,
@@ -145,11 +124,10 @@ const comment = async (at, words) => {
 
   return seen;
 };
-let server;
 
 try {
-  server = await serve();
-  await post('', {
+  await serve();
+  await call('', {
     draw: 'section home: home\n  box log: the log\n  box page: the page\nbox you: you\nbox gh: github\nlog -> page\nyou -> gh: merges',
     name: 'map',
     repo: 'frame',
@@ -303,7 +281,7 @@ try {
     text:    'he reads it each day',
   });
   // it was never read by her: nothing is answered blind
-  await post('/map/comments/read', { by: 'clio' });
+  await call('/map/comments/read', { by: 'clio' });
   await says('clio', {
     comment: 1,
     kind:    'reply',
@@ -403,7 +381,7 @@ try {
   const sent = await until(view, (seen) => seen.unsent === 0);
   const missed = await until(look, ({ list }) => list?.includes('called at'));
   // by the list, with no `wait`: that is how most agents read
-  await post('/map/comments/read', { by: 'kit' });
+  await call('/map/comments/read', { by: 'kit' });
   const told = await until(look, ({ list }) => list?.includes('read by an'));
   check(
     'one line answers whether his words arrived: new and to be read, called with nobody there, read at a time',
@@ -509,7 +487,7 @@ try {
     { asBefore, listed, reworded },
   );
 
-  await post('', { name: 'bare', repo: 'frame' });
+  await call('', { name: 'bare', repo: 'frame' });
   ab('open', `${ url }/canvas/bare`);
   await rest(500);
   key('c');
@@ -549,17 +527,13 @@ try {
   // a server that dies: the words are kept, said, and land once it is back
   await open('/canvas/map');
   const before = (await view()).comments.length;
-  const died = new Promise((resolve) => {
-    server.on('exit', resolve);
-  });
-  server.kill('SIGKILL');
-  await died;
+  await kill();
   key('c');
   await until(look, (seen) => seen.pointing);
   const { x, y } = await boxOf('b2');
   await comment([ x + 20, y + 20 ], 'said with no server');
   const held = await until(look, ({ list }) => list?.includes('not saved'));
-  server = await serve();
+  await serve();
   const landed = await until(
     view,
     (seen) => seen.comments.length === before + 1,
@@ -594,7 +568,7 @@ try {
   );
 
   ab('set', 'viewport', '1440', '900');
-  await post('', { name: 'wide', repo: 'frame' });
+  await call('', { name: 'wide', repo: 'frame' });
 
   for (const at of [
     [ 0, 0 ],
@@ -660,7 +634,7 @@ try {
 
   // another drawing takes the name while his words are on their way
   const drawSwap = () =>
-    post('', { draw: 'box one: one', name: 'swap', repo: 'frame' });
+    call('', { draw: 'box one: one', name: 'swap', repo: 'frame' });
   const redraw = async () => {
     rmSync(join(root, 'frame/vellum/swap.canvas.json'));
     await drawSwap();
@@ -698,12 +672,12 @@ try {
   const [ typed ] = await whys(1);
 
   await startLine('kept on the second');
-  server.kill('SIGKILL');
+  await kill();
   await rest(200);
   ab('press', 'Enter');
   await until(look, ({ list }) => list?.includes('not saved'));
   ab('open', 'about:blank');
-  server = await serve();
+  await serve();
   await redraw();
   await open('/canvas/swap');
   const [ , late ] = await whys(2);
@@ -794,7 +768,7 @@ try {
   );
 
   // on a drawing of its own, so no count above moves
-  await post('', { draw: 'box one: one', name: 'pictures', repo: 'frame' });
+  await call('', { draw: 'box one: one', name: 'pictures', repo: 'frame' });
   await open('/canvas/pictures');
   key('c');
   await until(look, (seen) => seen.pointing);
@@ -813,7 +787,7 @@ try {
     (seen) => seen.comments.length === 1,
   );
   const [ said ] = withPicture[ 0 ]?.words ?? [];
-  const { comments: read } = await post('/pictures/comments/read', {
+  const { comments: read } = await call('/pictures/comments/read', {
     by: 'clio',
   });
   const dir = join(root, 'data/canvases/frame/pictures/pictures');
@@ -827,8 +801,6 @@ try {
     read,
   );
 } finally {
-  ab('close');
-  server?.kill('SIGKILL');
-  rmSync(root, { force: true, recursive: true });
+  await close();
 }
 tally('canvas talk');

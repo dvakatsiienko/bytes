@@ -6,35 +6,16 @@
  * the pictures of the others. All in its own temp folder. Exit 1 on a miss.
  */
 import { execFile } from 'node:child_process';
-import {
-  mkdirSync,
-  mkdtempSync,
-  renameSync,
-  rmSync,
-  symlinkSync,
-  writeFileSync,
-} from 'node:fs';
+import { mkdirSync, renameSync, symlinkSync, writeFileSync } from 'node:fs';
 import { createServer, request } from 'node:http';
-import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-import { serveCanvas } from './canvas-server.mjs';
-import { app, drive } from './drive.mjs';
+import { asked, openRoom } from './canvas-room.mjs';
+import { app } from './drive.mjs';
 
-const port = Number(process.argv[ 2 ]);
-if (!port) {
-  console.error('canvas-boards: <port>');
-  process.exit(2);
-}
-const root = mkdtempSync(join(tmpdir(), 'vellum-canvas-boards-'));
-const jobs = join(root, 'jobs');
-const web = `http://127.0.0.1:${ port + 1 }`;
-const { ab, check, js, press, rest, tally, until } = drive(
-  port,
-  join(jobs, 'none'),
-  `canvas-boards-${ port }`,
-);
+const { port } = asked('canvas-boards');
 const url = `http://localhost:${ port }`;
+const web = `http://127.0.0.1:${ port + 1 }`;
 const canvas = `${ url }/api/canvases/map`;
 
 /** what the board tries, each told to the page round it: true means it got there */
@@ -77,31 +58,6 @@ const tries = {
 })();
 </script></body></html>`;
 
-const job = (name, boards) => {
-  const dir = join(jobs, name, 'takes');
-  mkdirSync(join(jobs, name, 'replies'), { recursive: true });
-  mkdirSync(dir, { recursive: true });
-  writeFileSync(
-    join(jobs, name, 'asks.json'),
-    JSON.stringify({ asks: [], boards: 'takes', round: 1 }),
-  );
-  writeFileSync(
-    join(dir, 'canvas.json'),
-    JSON.stringify({
-      boards: Object.fromEntries(
-        Object.keys(boards).map((file) => [
-          file,
-          { h: 900, title: file, w: 1440, x: 0, y: 0 },
-        ]),
-      ),
-    }),
-  );
-
-  for (const [ file, text ] of Object.entries(boards))
-    writeFileSync(join(dir, file), text);
-
-  return dir;
-};
 /** it leads itself to the same file at the loupe's address, where it would run as vellum */
 const CLIMBER = `<!-- <head> --><!doctype html><html><head data-a="a>b"></head><body>c<script>
 if (location.pathname.startsWith('/awake')) location.href = '/boards/own/c.dc.html';
@@ -112,25 +68,48 @@ const ROUND = CLIMBER.replace('/boards/own/c.dc.html', '/own');
 /** the script of ours finds its place whatever stands before the head */
 const ODD =
   '<!-- <head> --><!doctype html><html><head data-a="a>b"></head><body style="height:90vh">odd</body></html>';
-const own = job('own', {
-  'b.dc.html': HOSTILE,
-  'c.dc.html': CLIMBER,
-  'o.dc.html': ODD,
-  'r.dc.html': ROUND,
+const board = (html) => [ 1440, 900, html ];
+const {
+  ab,
+  call,
+  check,
+  close,
+  env,
+  js,
+  press,
+  rest,
+  root,
+  serve,
+  tally,
+  until,
+} = await openRoom('boards', port, {
+  jobs: {
+    other: { 'o.dc.html': board('<p>private</p>') },
+    own:   {
+      'b.dc.html': board(HOSTILE),
+      'c.dc.html': board(CLIMBER),
+      'o.dc.html': board(ODD),
+      'r.dc.html': board(ROUND),
+    },
+    stuck: {
+      'loop.dc.html': board(
+        '<!doctype html><script>addEventListener("load", () => { for (;;); })</script>',
+      ),
+      // no doctype after so many comments: each may be read in one way alone
+      'many.dc.html':  board(`${ '<!--a-->'.repeat(40) }<div>many</div>`),
+      'plain.dc.html': board(
+        '<!doctype html><link rel="stylesheet" href="a.css"><p>plain</p>',
+      ),
+    },
+  },
 });
+const [ own, stuck ] = [ 'own', 'stuck' ].map((job) =>
+  join(root, 'jobs', job, 'takes'),
+);
 writeFileSync(join(own, 'own.css'), 'body{color:rgb(1,2,3)}');
 writeFileSync(join(own, 'own.js'), 'window.isOwn = true');
-job('other', { 'o.dc.html': '<p>private</p>' });
-const stuck = job('stuck', {
-  'loop.dc.html':
-    '<!doctype html><script>addEventListener("load", () => { for (;;); })</script>',
-  // no doctype after so many comments: each may be read in one way alone
-  'many.dc.html': `${ '<!--a-->'.repeat(40) }<div>many</div>`,
-  'plain.dc.html':
-    '<!doctype html><link rel="stylesheet" href="a.css"><p>plain</p>',
-});
 writeFileSync(join(stuck, 'a.css'), 'p{color:red}');
-mkdirSync(join(root, 'frame/vellum'), { recursive: true });
+mkdirSync(join(root, 'frame/vellum'));
 
 const heard = [];
 const listener = createServer((req, res) => {
@@ -140,12 +119,6 @@ const listener = createServer((req, res) => {
   heard.push(req.url);
   socket.destroy();
 });
-const post = (call, body) =>
-  fetch(`${ url }/api/canvases${ call }`, {
-    body:    JSON.stringify(body),
-    headers: { 'content-type': 'application/json' },
-    method:  'POST',
-  }).then((answer) => answer.json());
 /** a path as it is written: fetch would clear the dots away */
 const status = (path) =>
   new Promise((resolve, reject) => {
@@ -156,33 +129,25 @@ const status = (path) =>
       .on('error', reject)
       .end();
   });
-let server;
 
 try {
   await new Promise((resolve) => {
     listener.listen(port + 1, '127.0.0.1', resolve);
   });
-  const env = {
-    ...process.env,
-    PORT:         String(port),
-    VELLUM_DATA:  join(root, 'data'),
-    VELLUM_JOBS:  jobs,
-    VELLUM_REPOS: join(root, 'frame'),
-  };
-  server = await serveCanvas(env);
-  await post('', {
+  await serve();
+  await call('', {
     draw: 'board b own/b.dc.html: the hostile one\nboard c own/c.dc.html: the climber\nboard o own/o.dc.html: the odd one\nboard r own/r.dc.html: the long way round\nbox d: beside it\n',
     name: 'map',
     repo: 'frame',
   });
-  const boards = await (await fetch(`${ canvas }/boards`)).json();
+  const boards = await call('/map/boards');
   const [ id ] = Object.keys(boards);
   check(
     'a board part says which board it means, and no place on the disk',
     boards[ id ]?.w === 1440 && !JSON.stringify(boards).includes(root),
     boards,
   );
-  const { file, key } = await post('/map/boards/wake', { id });
+  const { file, key } = await call('/map/boards/wake', { id });
   const at = `/awake/${ key }/${ file }`;
 
   ab('set', 'viewport', '1440', '900');
@@ -219,7 +184,7 @@ try {
       Object.entries(reached).every(([ name, is ]) => !is || name === 'beacon'),
     reached,
   );
-  const { comments } = await (await fetch(canvas)).json();
+  const { comments } = await call('/map');
   check('no word was said in his name', comments.length === 0, comments);
 
   press([ 60, 20 ]);
@@ -248,26 +213,26 @@ try {
     heard,
   );
 
-  const climber = await post('/map/boards/wake', { id: 'd2' });
+  const climber = await call('/map/boards/wake', { id: 'd2' });
   const frameOf = (src) =>
     js((it) => {
       globalThis.awakeFrame.src = it;
     }, src);
   frameOf(`/awake/${ climber.key }/${ climber.file }`);
   await rest(1000);
-  const round = await post('/map/boards/wake', { id: 'd4' });
+  const round = await call('/map/boards/wake', { id: 'd4' });
   frameOf(`/awake/${ round.key }/${ round.file }`);
   await rest(2500);
   ab('open', `${ url }/awake/${ climber.key }/`);
   await rest(1000);
-  const after = await (await fetch(canvas)).json();
+  const after = await call('/map');
   check(
     'led to its own file at the loupe’s address, or to the loupe’s page of its job, it does not run as vellum, in a plain frame and where its picture is taken',
     after.comments.length === 0,
     after.comments,
   );
 
-  const odd = await post('/map/boards/wake', { id: 'd3' });
+  const odd = await call('/map/boards/wake', { id: 'd3' });
   ab('open', `${ url }/canvas/map`);
   js((src) => {
     globalThis.told = [];
@@ -317,8 +282,8 @@ try {
     got,
   );
 
-  await post('', { draw: 'box a: alone\n', name: 'far', repo: 'frame' });
-  await post('/far/edit', {
+  await call('', { draw: 'box a: alone\n', name: 'far', repo: 'frame' });
+  await call('/far/edit', {
     does: 'add',
     id:   'far-1',
     kind: 'board',
@@ -340,17 +305,17 @@ try {
     picture,
   );
 
-  await post('', {
+  await call('', {
     draw: 'board a stuck/loop.dc.html: runs on for ever\nboard b stuck/many.dc.html: many comments\nboard c stuck/plain.dc.html: plain\n',
     name: 'stuck',
     repo: 'frame',
   });
   const pictured = async () => {
-    await post('/stuck/boards/in-view', {
+    await call('/stuck/boards/in-view', {
       ids:   [ 'd1', 'd2', 'd3' ],
       theme: 'light',
     });
-    const all = await (await fetch(`${ url }/api/canvases/stuck/boards`)).json();
+    const all = await call('/stuck/boards');
 
     return [ 'd1', 'd2', 'd3' ].filter((it) => all[ it ].pictures.light);
   };
@@ -391,9 +356,7 @@ try {
 } catch (error) {
   check('the check itself ran to its end', false, String(error));
 } finally {
-  ab('close');
-  server?.kill('SIGKILL');
   listener.close();
-  rmSync(root, { force: true, recursive: true });
+  await close();
 }
 tally('canvas-boards');

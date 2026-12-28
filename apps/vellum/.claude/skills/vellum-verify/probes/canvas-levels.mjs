@@ -3,49 +3,30 @@
  * mouse and keys; what stands beside it moves aside and comes back; a reload, a link, a comment inside, a dig while he looks; the
  * picture; nine of nine open. The file's bytes never change by looking. All in its own temp folder. Exit 1 on a miss.
  */
-import { execFile } from 'node:child_process';
-import { mkdirSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-import { serveCanvas } from './canvas-server.mjs';
-import { app, drive } from './drive.mjs';
+import { asked, openRoom } from './canvas-room.mjs';
 
-const port = Number(process.argv[ 2 ]);
-if (!port) {
-  console.error('canvas-levels: <port>');
-  process.exit(2);
-}
-const root = mkdtempSync(join(tmpdir(), 'vellum-canvas-levels-'));
-
-for (const dir of [ 'frame', 'bytes', 'jobs' ]) mkdirSync(join(root, dir));
-const url = `http://localhost:${ port }`;
-const { VELLUM_URL: _others, ...inherited } = process.env;
-const env = {
-  ...inherited,
-  PORT:         String(port),
-  VELLUM_DATA:  join(root, 'data'),
-  VELLUM_JOBS:  join(root, 'jobs'),
-  VELLUM_REPOS: `${ join(root, 'frame') }:${ join(root, 'bytes') }`,
-};
-const { ab, check, js, key, press, rest, tally, until } = drive(
-  port,
-  join(root, 'jobs/none'),
-  `canvas-levels-${ port }`,
-);
-const textOf = (name) =>
-  readFileSync(join(root, 'frame/vellum', `${ name }.canvas.json`), 'utf8');
-const vellum = (args, input = '') =>
-  new Promise((resolve) => {
-    const child = execFile(
-      process.execPath,
-      [ 'cli/vellum.ts', 'canvas', ...args ],
-      { cwd: app, env },
-      (error, out, err) =>
-        resolve({ code: error?.code ?? 0, err: err.trim(), out: out.trim() }),
-    );
-    child.stdin.end(input);
-  });
+const { port } = asked('canvas-levels');
+const {
+  ab,
+  check,
+  close,
+  fileOf,
+  js,
+  key,
+  press,
+  rest,
+  serve,
+  tally,
+  until,
+  url,
+  vellum: command,
+} = await openRoom('levels', port, { repos: [ 'frame', 'bytes' ] });
+const textOf = (name) => readFileSync(fileOf(name), 'utf8');
+const vellum = (args, input) => command([ 'canvas', ...args ], input);
 
 const MAP = `level stash: the board
 box guard: the guard
@@ -158,9 +139,8 @@ const lie = ({ parts }) => {
 };
 let TOP = [];
 
-const server = await serveCanvas(env);
-
 try {
+  await serve();
   const drawn = await vellum([ 'map', 'draw', 'frame', '-' ], MAP);
   TOP = [ ...drawn.out.matchAll(/^([bs]\d+) /gmu) ].map(([ , id ]) => id);
   const dug = await vellum([ 'map', 'dig', 's1', '-' ], nine('part'));
@@ -808,9 +788,7 @@ try {
     list.slice(0, 300),
   );
 } finally {
-  server.kill('SIGKILL');
-  ab('close');
-  rmSync(root, { force: true, recursive: true });
+  await close();
 }
 function far({ h, w, x, y }) {
   return Math.hypot(x + w / 2 - 720, y + h / 2 - 450);

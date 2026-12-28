@@ -5,15 +5,7 @@
  * edge. And the sample drawings, each level closed: each arrow runs on the page as `routesOf` says.
  * In its own temp folder. Exit 1 on a miss.
  */
-import {
-  mkdirSync,
-  mkdtempSync,
-  readdirSync,
-  readFileSync,
-  rmSync,
-  writeFileSync,
-} from 'node:fs';
-import { tmpdir } from 'node:os';
+import { mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import {
@@ -33,24 +25,16 @@ import {
   widthsOn,
 } from '../../../../scripts/words-measure.ts';
 import { textOf } from '../../../../server/canvas/canvas-file.ts';
-import { serveCanvas } from './canvas-server.mjs';
-import { app, drive } from './drive.mjs';
+import { asked, openRoom } from './canvas-room.mjs';
+import { app } from './drive.mjs';
 
-const port = Number(process.argv[ 2 ]);
-if (!port) {
-  console.error('canvas-words: <port>');
-  process.exit(2);
-}
-const root = mkdtempSync(join(tmpdir(), 'vellum-canvas-words-'));
-
-for (const dir of [ 'frame/vellum', 'jobs' ])
-  mkdirSync(join(root, dir), { recursive: true });
-const session = `canvas-words-${ port }`;
-const { ab, check, js, tally, until } = drive(
+const { port } = asked('canvas-words');
+const { ab, check, close, js, root, serve, tally, until } = await openRoom(
+  'words',
   port,
-  join(root, 'jobs/none'),
-  session,
 );
+const session = `canvas-words-${ port }`;
+mkdirSync(join(root, 'frame/vellum'));
 
 // the same words on every run
 const random = randomFrom(62);
@@ -82,14 +66,8 @@ const KINDS = [
   [ 'long words', [ ...LONG, ...PLAIN, ...UKRAINIAN ]],
 ];
 
-const server = await serveCanvas({
-  ...process.env,
-  PORT:         String(port),
-  VELLUM_DATA:  join(root, 'data'),
-  VELLUM_JOBS:  join(root, 'jobs'),
-  VELLUM_REPOS: join(root, 'frame'),
-});
 try {
+  await serve();
   // parts as the layout would size them, in the canvas file by hand: it is the page that is asked
   const parts = {};
   let y = 0;
@@ -325,8 +303,6 @@ try {
   }
   if (process.argv[ 3 ]) ab('screenshot', process.argv[ 3 ]);
 } finally {
-  ab('close');
-  server.kill();
-  rmSync(root, { force: true, recursive: true });
+  await close();
 }
 tally('canvas words');
