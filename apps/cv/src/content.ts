@@ -116,7 +116,7 @@ export const content: Content = {
     },
     {
       bullets: [
-        '**Keystone** (NDA). Drove the technical upgrade of a Norway-based oil & gas platform out of a legacy PHP stack: introduced **TypeScript**, built a shared component library with **Storybook**, **Vite** and **React**, launched cross-team knowledge-sharing sessions, and implemented the first **Next.js** sub-project as a proof of concept for the entire platform migration.',
+        '**A client under NDA**. Drove the technical upgrade of a Norway-based oil & gas platform out of a legacy PHP stack: introduced **TypeScript**, built a shared component library with **Storybook**, **Vite** and **React**, launched cross-team knowledge-sharing sessions, and implemented the first **Next.js** sub-project as a proof of concept for the entire platform migration.',
         '[Rocky](https://wearerocky.com/): led the frontend team for a UGC advertising marketplace. Replaced a broken styled-components + MUI setup with **Tailwind** + **Radix/Headless UI**, fixed recurring **Next.js** mistakes, and wrote ~**80%** of the production codebase. Taught the team the architecture behind it.',
       ],
       company: 'Anadea',
@@ -137,7 +137,7 @@ export const content: Content = {
     },
     {
       bullets: [
-        "Built the **MVP** of Corva's new [Geoscience](https://www.corva.ai/energy/geoscience) ([example 1](https://drive.google.com/file/d/1KXjt-9Kja2aRQj3-3hOFUJmHrHzHdEfG/view?usp=sharing), [example 2](https://drive.google.com/file/d/1OV1GAm6M3h_DDKFj6cjPq4LOkd261y9V/view?usp=sharing), [example 3](https://drive.google.com/file/d/1-DR5b_rJmcpS4Ca2ioM5ZrRn_KhRVjdy/view?usp=sharing)) branch, a **geosteering visualization** app embedded via iframe into the main platform.",
+        "Built the **MVP** of Corva's new [Geoscience](https://www.corva.ai/energy/geoscience) ([video 1](https://drive.google.com/file/d/1KXjt-9Kja2aRQj3-3hOFUJmHrHzHdEfG/view?usp=sharing), [video 2](https://drive.google.com/file/d/1OV1GAm6M3h_DDKFj6cjPq4LOkd261y9V/view?usp=sharing), [video 3](https://drive.google.com/file/d/1-DR5b_rJmcpS4Ca2ioM5ZrRn_KhRVjdy/view?usp=sharing)) branch, a **geosteering visualization** app embedded via iframe into the main platform.",
         'Joined a few months before the **MVP launch** to rework the fragile architecture a previous contractor left.',
         'Replaced JavaScript with **TypeScript**, fixed **memory leaks** that slowed the live charts, and **made rendering 20% faster**.',
         "Cleaned up the app's flows, upgraded and reorganized the source, making the app **much easier to ship**.",
