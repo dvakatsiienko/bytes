@@ -10,6 +10,7 @@ import {
 
 import {
   type Game,
+  GAME_UNKNOWN,
   type GameDetail,
   NPSSO_INVALID,
   type NpssoStatus,
@@ -17,6 +18,7 @@ import {
   type Settings,
   type TrophyArchive,
 } from '../../shared/types.ts';
+import { countTotal } from '../helpers/stats.ts';
 
 /**
  * A renewed NPSSO has to reach a tab that stayed open through the dead one.
@@ -37,14 +39,19 @@ import {
  * retry replays the full PSN scan against a rate-limited API.
  */
 export const queryClientCreate = () => {
+  /** An equal answer keeps its object, so another object is a change. */
+  let lastGames: unknown;
   const client: QueryClient = new QueryClient({
     defaultOptions: {
       queries: {
         refetchOnWindowFocus: true,
-        // A dead token is not a blip: retrying it only spends a second PSN call.
+        // Neither a dead token nor a game nobody has is a blip: asked again, they
+        // only spend a second PSN call.
         retry:                (failures, error) =>
-          failures < 1 && error.message !== NPSSO_INVALID,
-        staleTime: 10_000,
+          failures < 1 &&
+          error.message !== NPSSO_INVALID &&
+          !isGameUnknown(error),
+        staleTime: STALE_MS,
       },
     },
     queryCache: new QueryCache({
@@ -53,9 +60,14 @@ export const queryClientCreate = () => {
       // spent a refused NPSSO exchange per stuck query on every such fetch.
       // /games can answer from the store too, on a dead token: that costs the
       // profile one refused refetch per library poll, and heals it for real.
-      onSuccess: (_data, query) => {
-        if (PSN_KEYS.has(String(query.queryKey[ 0 ])))
+      onSuccess: (data, query) => {
+        const key = String(query.queryKey[ 0 ]);
+        if (PSN_KEYS.has(key))
           client.invalidateQueries({ predicate: isNpssoDead });
+        if (key !== 'games') return;
+        const hasChanged = query.state.data !== lastGames;
+        lastGames = query.state.data;
+        libraryFollow(client, data as Game[], hasChanged);
       },
     }),
   });
@@ -85,6 +97,75 @@ export const focusListen = (target: EventTarget) => {
   return () => focusManager.setEventListener(() => undefined);
 };
 
+/**
+ * The pages beside the library follow each read of it, so a tab left open shows
+ * a new trophy everywhere. They have no poll of their own: right behind the
+ * library the server still remembers the list, and the archive's refresh compares
+ * with it for free; on a clock of their own it would ask PSN for the list again.
+ *
+ * The archive is asked for only after a change or a trophy of the last hour: a
+ * title PSN never sends whole costs it two calls at every read, for good.
+ *
+ * The open game costs three PSN calls a read, so only a change of its own row
+ * asks for it.
+ */
+const libraryFollow = (
+  client: QueryClient,
+  games: Game[],
+  hasChanged: boolean,
+) => {
+  // A read that began before the tab was hidden may end after it.
+  if (!focusManager.isFocused()) return;
+
+  const isStatsDue = hasChanged || games.some(isFresh);
+
+  client.refetchQueries({
+    predicate: ({ queryKey: [ key, id ], state }) => {
+      if (state.fetchStatus !== 'idle') return false;
+      if (key === 'stats')
+        return isStatsDue && Date.now() - state.dataUpdatedAt > STALE_MS;
+      if (key !== 'game') return false;
+
+      const open = state.data as GameDetail | undefined;
+      const row = games.find((game) => game.id === (open?.id ?? id));
+      if (!open) return Boolean(row) && isGameUnknown(state.error);
+      // A first launch gives a bought game a row under another id. Asking for one with no trophies costs PSN nothing.
+      if (!row) return open.source === 'psn-purchased';
+
+      return trophySign(open) !== trophySign(row) || isListBehind(open);
+    },
+    type: 'active',
+  });
+};
+
+/** What a trophy moves in a row. The hours are left out: they move, or go missing, with nothing new to read; a game never started has nothing else. */
+const trophySign = ({
+  defined,
+  earned,
+  lastPlayedAt,
+  playedAt,
+  source,
+}: Game) =>
+  JSON.stringify([
+    [ defined, earned ].map(countTotal),
+    lastPlayedAt,
+    source === 'psn-purchased' ? playedAt : source,
+  ]);
+
+/**
+ * PSN counts a new trophy before its list has it, so the row alone would call
+ * the game read. Asked for again within the hour only: some lists never agree.
+ */
+const isListBehind = (game: GameDetail) =>
+  game.trophies.filter((trophy) => trophy.earned).length <
+    countTotal(game.earned) && isFresh(game);
+
+/** PSN's own lists settle well within it. */
+const isFresh = ({ lastPlayedAt }: Game) =>
+  Date.now() - Date.parse(lastPlayedAt) < 3_600_000;
+
+const STALE_MS = 10_000;
+
 const FOCUS_EVENTS = [ 'focus', 'visibilitychange' ] as const;
 
 /**
@@ -96,6 +177,9 @@ const VISIBLE_POLL_MS = 5 * 60_000;
 
 /** The queries whose answer comes from PSN itself. */
 const PSN_KEYS = new Set([ 'game', 'games', 'profile' ]);
+
+export const isGameUnknown = (error: Error | null) =>
+  error?.message === GAME_UNKNOWN;
 
 const isNpssoDead = (query: { state: { error: Error | null } }) =>
   query.state.error?.message === NPSSO_INVALID;
@@ -155,7 +239,7 @@ const apiGet = <T>(path: string) => apiCall<T>(path);
 const apiPost = <T>(path: string, sent?: unknown) =>
   apiCall<T>(path, 'POST', sent);
 
-const profileOptions = queryOptions({
+export const profileOptions = queryOptions({
   queryFn:         () => apiGet<Profile>('/profile'),
   queryKey:        [ 'profile' ],
   // Both paused in a hidden tab: `refetchIntervalInBackground` stays false.
@@ -173,12 +257,15 @@ export const gamesOptions = queryOptions({
 
 export const useGames = () => useQuery(gamesOptions);
 
-const gameOptions = (gameId: string | null) =>
+export const gameOptions = (gameId: string | null) =>
   queryOptions({
     enabled: Boolean(gameId),
     queryFn: () =>
       apiGet<GameDetail>(`/games/${ encodeURIComponent(gameId ?? '') }`),
-    queryKey: [ 'game', gameId ],
+    queryKey:             [ 'game', gameId ],
+    // «Not found» is an answer, so only a new visit asks for it again.
+    refetchOnReconnect:   (query) => !isGameUnknown(query.state.error),
+    refetchOnWindowFocus: (query) => !isGameUnknown(query.state.error),
   });
 
 export const useGame = (gameId: string | null) => useQuery(gameOptions(gameId));

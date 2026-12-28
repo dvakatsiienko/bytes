@@ -71,7 +71,8 @@ const NO_TROPHIES: TrophyCounts = {
 };
 
 /**
- * The owned-but-never-launched titles, as `Game`s.
+ * The owned-but-never-launched titles, as `Game`s, and in `rowIds` the row each
+ * other owned title is shown as: a link by its title id outlives the first launch.
  *
  * Deduplicated against the trophy list by name, because nothing bridges the two
  * ids: the trophy list is keyed by `npCommunicationId` and the owned list by
@@ -89,23 +90,28 @@ export const unplayedBuild = (
   purchased: PurchasedTitle[],
   withTrophies: Game[],
   played: PlayIndex,
-): Game[] => {
-  const seen = new Set(
-    withTrophies.flatMap((game) => [
-      nameKey(game.name),
-      nameKeyLoose(game.name),
-    ]),
-  );
+): { rowIds: Map<string, string>; unplayed: Game[] } => {
+  /** The row that stands for a name. */
+  const seen = new Map<string, string>();
 
+  for (const { id, name } of withTrophies)
+    for (const key of [ nameKey(name), nameKeyLoose(name) ])
+      if (!seen.has(key)) seen.set(key, id);
+
+  const rowIds = new Map<string, string>();
   const unplayed: Game[] = [];
 
   for (const title of purchased) {
     const keys = [ nameKey(title.name), nameKeyLoose(title.name) ];
     // Also guards the owned list against itself: one game is commonly two
     // entitlements (a base game and its upgrade).
-    if (keys.some((key) => seen.has(key))) continue;
+    const rowId = keys.map((key) => seen.get(key)).find(Boolean);
+    if (rowId) {
+      rowIds.set(title.titleId, rowId);
+      continue;
+    }
 
-    for (const key of keys) seen.add(key);
+    for (const key of keys) seen.set(key, title.titleId);
 
     const play = playtimeMatch(played, title.name, title.platform);
 
@@ -129,7 +135,7 @@ export const unplayedBuild = (
     });
   }
 
-  return unplayed;
+  return { rowIds, unplayed };
 };
 
 /**
@@ -191,10 +197,12 @@ const libraryRead = async () => {
 
   // Played titles first, newest first: `newsFetch` takes the first 15 and means
   // the 15 most recent ones.
-  const games = [
-    ...withTrophies,
-    ...unplayedBuild(purchased.titles, withTrophies, played),
-  ];
+  const { rowIds, unplayed } = unplayedBuild(
+    purchased.titles,
+    withTrophies,
+    played,
+  );
+  const games = [ ...withTrophies, ...unplayed ];
 
   const isListWhole =
     trophyTitles.length > 0 && trophyTitles.length === totalItemCount;
@@ -205,15 +213,26 @@ const libraryRead = async () => {
       `${ trophyTitles.length } of ${ totalItemCount } titles sent`,
     );
 
+  const hasEveryGame = isListWhole && purchased.isWhole;
+
   return {
     games,
-    isWhole: isListWhole && isPlaytimeRead && purchased.isWhole,
+    hasEveryGame,
+    isPlaytimeRead,
+    isWhole: hasEveryGame && isPlaytimeRead,
+    rowIds,
   };
 };
 
 export interface Library extends StoredLibrary {
+  /** PSN gave both lists whole just now, so an id in neither is no game of his. */
+  hasEveryGame:   boolean;
+  /** The hours came with it: without them, no hours say nothing of a game. */
+  isPlaytimeRead: boolean;
   /** PSN did not answer: this is the last whole list it gave, from `readAt`. */
-  isStale: boolean;
+  isStale:        boolean;
+  /** Of an owned title with no row of its own: the row it is shown as. */
+  rowIds:         ReadonlyMap<string, string>;
 }
 
 /**
@@ -244,13 +263,13 @@ export const libraryFetch = (): Promise<Library> =>
     const readAt = new Date().toISOString();
 
     try {
-      const { games, isWhole } = await libraryRead();
+      const { isWhole, ...library } = await libraryRead();
       if (isWhole && isAutoWriteSafe)
-        await libraryKeep({ games, readAt }).catch((cause: unknown) =>
-          errorLog('library not stored', cause),
+        await libraryKeep({ games: library.games, readAt }).catch(
+          (cause: unknown) => errorLog('library not stored', cause),
         );
 
-      return { games, isStale: false, readAt };
+      return { ...library, isStale: false, readAt };
     } catch (cause) {
       errorLog('library unavailable', cause);
       // A store that fails here too must not put its error in place of PSN's.
@@ -261,20 +280,39 @@ export const libraryFetch = (): Promise<Library> =>
       });
       if (!last) throw cause;
 
-      return { ...last, isStale: true };
+      return {
+        ...last,
+        hasEveryGame:   false,
+        // Only a whole read is stored.
+        isPlaytimeRead: true,
+        isStale:        true,
+        rowIds:         new Map(),
+      };
     }
   });
 
+/** Only of a library read whole: of a partial one, a missing id proves nothing. */
+export class GameUnknownError extends Error {}
+
 export const gameDetailFetch = async (gameId: string): Promise<GameDetail> => {
-  const { games } = await libraryFetch();
-  const game = games.find((candidate) => candidate.id === gameId);
-  if (!game) throw new Error(`unknown game ${ gameId }`);
+  const { games, hasEveryGame, isPlaytimeRead, rowIds } = await libraryFetch();
+  const rowId = rowIds.get(gameId) ?? gameId;
+  const game = games.find((candidate) => candidate.id === rowId);
+  if (!game) {
+    const Unknown = hasEveryGame ? GameUnknownError : Error;
+    throw new Unknown(`unknown game ${ gameId }`);
+  }
 
   // Its id is a `titleId`, and every trophy endpoint below takes an
   // `npCommunicationId` — asking would answer 404 for a title that is fine.
   // There is genuinely nothing to show, so the empty set is the honest answer.
   if (game.source === 'psn-purchased')
-    return { ...game, groups: [], trophies: [] };
+    return {
+      ...game,
+      groups:   [],
+      trophies: [],
+      ...(isPlaytimeRead ? {} : { isPlaytimeMissing: true }),
+    };
 
   const [ set, groups ] = await Promise.all([
     trophiesFetch(game),

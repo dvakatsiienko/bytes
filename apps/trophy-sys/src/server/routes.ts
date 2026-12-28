@@ -1,4 +1,4 @@
-import type { Settings } from '../shared/types.ts';
+import { GAME_UNKNOWN, type Settings } from '../shared/types.ts';
 import {
   ADMIN_COOKIE,
   adminConfig,
@@ -12,8 +12,14 @@ import {
   sessionVerify,
 } from './admin.ts';
 import { cacheClear, cached } from './cache.ts';
-import { newsFetch } from './news.ts';
-import { gameDetailFetch, LIBRARY_SIZE, profileFetch } from './psn.ts';
+import { newsFetch, newsScan, newsVisible } from './news.ts';
+import {
+  gameDetailFetch,
+  GameUnknownError,
+  LIBRARY_SIZE,
+  libraryFetch,
+  profileFetch,
+} from './psn.ts';
 import {
   failureCounterMemory,
   hiddenLoad,
@@ -217,8 +223,13 @@ export const routeResolve = async (
   if (path === '/api/settings') return ok(await settingsLoad());
 
   if (path === '/api/profile') return ok(await cached('profile', profileFetch));
+  // Only the scan is memoised: a flip of the hidden list shows on the next read.
   if (path === '/api/news')
-    return ok(await cached('news', () => newsFetch({ commit: false })));
+    return ok(
+      await newsVisible(
+        await cached('news', () => newsScan({ commit: false })),
+      ),
+    );
 
   if (path === '/api/games') {
     const limit = limitParse(url.searchParams.get('limit'));
@@ -289,9 +300,22 @@ export const routeResolve = async (
     return ok(await newsFetch({ commit: true }));
   }
 
-  const gameId = path.match(GAME_PATH)?.groups?.id;
-  if (gameId)
-    return ok(await cached(`game:${ gameId }`, () => gameDetailFetch(gameId)));
+  if (path.startsWith('/api/games/')) {
+    const unknown = { body: { error: GAME_UNKNOWN }, status: 404 };
+    const gameId = path.match(GAME_PATH)?.groups?.id;
+    if (!gameId) return unknown;
+
+    try {
+      const { readAt } = await libraryFetch();
+
+      return ok(
+        await cached(`game:${ gameId }:${ readAt }`, () => gameDetailFetch(gameId)),
+      );
+    } catch (cause) {
+      if (cause instanceof GameUnknownError) return unknown;
+      throw cause;
+    }
+  }
 
   return { body: { error: 'not found' }, status: 404 };
 };
