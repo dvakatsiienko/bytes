@@ -179,11 +179,19 @@ it('presses a refused edit again without the step behind it, once a later one wa
   stop();
 });
 
-it('keeps a press another tab sent in force till the job is read again, and one thrown away there not', async () => {
+it('keeps a press another tab sent in force till the job is read again, and is sure only of one that tab says landed', async () => {
   const sender = createOutbox(undefined, locks);
   const waiting = { request: () => new Promise(() => {}) };
   const other = createOutbox(undefined, waiting as unknown as LockManager);
-  const end = other.start(() => new Promise(() => {}));
+  const sure: string[] = [];
+  const reads: (() => void)[] = [];
+  const end = other.start(({ id }, isSure) => {
+    if (isSure) sure.push(id);
+
+    return new Promise<void>((resolve) => {
+      reads.push(resolve);
+    });
+  });
   const landed = () => {
     other.lookAgain();
 
@@ -192,16 +200,16 @@ it('keeps a press another tab sent in force till the job is read again, and one 
   sender.add(press('e1', 'move', 'b1'));
   sender.add(press('e2', 'move', 'b2'));
   expect(landed()).toEqual([]);
+  // gone and with no note, as a tab with an older page leaves what it sent
   sender.throwAway(sender.read().presses[ 1 ] as Press);
-  expect(landed()).toEqual([]);
+  expect(sender.read().landed).toEqual([]);
+  expect(landed()).toEqual([ 'e2' ]);
+  reads[ 0 ]?.();
+  await vi.waitFor(() => expect(landed()).toEqual([]));
   const stop = sender.start(async () => {});
   await vi.waitFor(() => expect(sender.read().presses).toEqual([]));
   expect(landed()).toEqual([ 'e1' ]);
-  stop();
-  // a tab with an older page lets go of what it sent, and says nothing else
-  sender.add(press('e3', 'move', 'b3'));
-  landed();
-  localStorage.removeItem(`unsent-press/${ sender.read().presses[ 0 ]?.place }`);
-  expect(landed()).toEqual([ 'e1', 'e3' ]);
+  expect(sure).toEqual([ 'e1' ]);
   end();
+  stop();
 });

@@ -35,7 +35,12 @@ export const useOutbox = () =>
   useSyncExternalStore(outbox.subscribe, outbox.read);
 
 /** the page sends for as long as it is open; `onLanded` ends once the job shows the press */
-export const useSending = (onLanded: (press: Press) => Promise<unknown>) => {
+export const useSending = (
+  onLanded: (press: Press, isSure: boolean) => Promise<unknown>,
+) => {
   const handleLanded = useEffectEvent(onLanded);
-  useEffect(() => outbox.start((press) => handleLanded(press)), []);
+  useEffect(
+    () => outbox.start((press, isSure) => handleLanded(press, isSure)),
+    [],
+  );
 };

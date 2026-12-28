@@ -90,12 +90,13 @@ const jobsOptions = queryOptions({
 /** every page sends what is still unsaved; the job shows a press before the outbox lets go of it */
 export const useSendPresses = () => {
   const queryClient = useQueryClient();
-  useSending((press) => {
+  useSending((press, isSure) => {
     // the server can go away before the job is read again, and the next press must still know this one
-    queryClient.setQueryData(
-      jobOptions(press.job).queryKey,
-      (view) => view && landedIn(view, press),
-    );
+    if (isSure)
+      queryClient.setQueryData(
+        jobOptions(press.job).queryKey,
+        (view) => view && landedIn(view, press),
+      );
 
     return queryClient.invalidateQueries({ queryKey: homeKey(press.job) });
   });
