@@ -119,6 +119,7 @@ enum ChainTest {
             ("no key", seconds(EngineError.noKey), nil),
             ("no voice", seconds(EngineError.noVoice), nil),
             ("timeout", seconds(EngineError.timeout), nil),
+            ("a line that died in mid-chunk", seconds(EngineError.stalled), 60),
             ("no sound", seconds(EngineError.noSound), nil),
             ("too many asks at once", seconds(EngineError.busy), nil),
             ("a key changed meanwhile", seconds(EngineError.oldKey), nil),

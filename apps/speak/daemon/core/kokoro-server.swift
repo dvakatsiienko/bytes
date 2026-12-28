@@ -77,6 +77,15 @@ final class KokoroServer {
         }
     }
 
+    // the daemon's own start: tried a few times and then left, since a press that fails revives it
+    func warmAtStart() async {
+        for tried in 1...startTries {
+            if await warm() || isReviving || !mayStart { return }
+            if tried < startTries { try? await Task.sleep(for: retry * (1 << (tried - 1))) }
+        }
+        write("kokoro: not up after \(startTries) tries, left until a press asks for it")
+    }
+
     // it said something: a spell of failed renders is over
     func rendered() { (failed, isSpellRestarted) = (0, false) }
 
@@ -213,6 +222,9 @@ final class KokoroServer {
 
     private func isReady() async -> Bool { (try? await net.whole(Kokoro.readyRequest()))?.status == 200 }
 }
+
+// 2, 4, 8 and 16 s apart, each up to a minute of waiting for its page
+private let startTries = 5
 
 // seconds of cpu a server at rest stays under between two looks: it used 0.01 in 5 s, one short render ~0.1 (22 Dec)
 private let restingCpu = 0.05

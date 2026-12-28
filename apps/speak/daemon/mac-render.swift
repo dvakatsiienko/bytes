@@ -57,9 +57,7 @@ struct MacRender: MacVoices {
 private func systemVoice(for lang: Lang, _ settings: EngineConfig) -> AVSpeechSynthesisVoice? {
     if let named = settings.voice(for: lang).flatMap(AVSpeechSynthesisVoice.init(identifier:)) { return named }
     guard lang != .en else { return nil }
-    return AVSpeechSynthesisVoice.speechVoices()
-        .filter { $0.language.hasPrefix(lang.rawValue) }
-        .max { $0.quality.rawValue < $1.quality.rawValue }
+    return bestInstalled(AVSpeechSynthesisVoice.speechVoices().filter { $0.language.hasPrefix(lang.rawValue) }) { ($0.gender == .female, $0.quality.rawValue) }
 }
 
 // the voice's word markers until a piece takes them. a marker's offset is in bytes of the voice's own format: 48 kHz

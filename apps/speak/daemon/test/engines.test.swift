@@ -4,7 +4,7 @@ import Foundation
 @MainActor
 enum EnginesTest {
     static func failures() async -> Int {
-        await requestFailures() + renderFailures() + SpeechifyTest.failures() + ElevenLabsTest.failures() + balanceFailures() + holdFailures() + playFailures() + cacheFailures() + voicesFailures()
+        await requestFailures() + renderFailures() + SpeechifyTest.failures() + ElevenLabsTest.failures() + balanceFailures() + holdFailures() + playFailures() + cacheFailures() + voicesFailures() + bestInstalledFailures()
     }
 
     static func engine(_ id: Engine, _ net: any Net) -> any VoiceEngine { id.type.init(EngineParts(net: net, mac: PlantedMac())) }
@@ -205,6 +205,25 @@ enum EnginesTest {
             line.yield(pcm)
             line.finish()
         }, "sound gain 2.0 | heard")
+        // pieces so many ms apart, then a line left open or ended, on a voice that may stall for 60 ms
+        for (name, waits, ends, want) in [
+            ("a line that goes silent in the middle is dead soon", [0], false, "1 sounds, stalled"),
+            ("a slow one that lives is waited for", [0, 25, 25, 25, 25], true, "5 sounds, whole"),
+        ] {
+            let player = Player(device: EndingAudio(), settling: .seconds(60), log: { _ in })
+            let (pieces, line) = Pieces.makeStream()
+            let feed = Task {
+                for wait in waits { try? await Task.sleep(for: .milliseconds(wait)); line.yield(pcm) }
+                if ends { line.finish() }
+            }
+            // no row waits for good
+            let limit = Task { try await Task.sleep(for: .seconds(1)); line.finish() }
+            defer { limit.cancel() }
+            var end = "whole"
+            do { try await play(pieces, of: Chunk(lang: .en, text: "Hi"), into: player, settings: { EngineConfig() }, deadline: nil, stall: .milliseconds(60)) {} } catch { end = "\(error)" }
+            await feed.value
+            rows.append((name, "\(Int((player.sound * 24000).rounded())) sounds, \(end)", want))
+        }
         return check("play", rows) + (await seamFailures())
     }
 
@@ -534,6 +553,17 @@ final class PlantedNet: Net, @unchecked Sendable {
             throw error
         }
     }
+}
+
+@MainActor
+func bestInstalledFailures() -> Int {
+    let pick = { (voices: [(String, Bool, Int)]) in bestInstalled(voices) { ($0.1, $0.2) }?.0 ?? "none" }
+    return check("best installed", [
+        ("a female one before a better male one", pick([("Yuri", false, 3), ("Milena", true, 1)]), "Milena"),
+        ("the best of the female ones", pick([("Milena", true, 1), ("Katya", true, 2), ("Yuri", false, 3)]), "Katya"),
+        ("a male one alone", pick([("Yuri", false, 1)]), "Yuri"),
+        ("none", pick([]), "none"),
+    ])
 }
 
 struct PlantedMac: MacVoices {

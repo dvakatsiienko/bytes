@@ -154,12 +154,15 @@
   - then the settings file reads meterFlowMs 55, the slider moves to 55, and the daemon reloads
   - glide: how long a bar takes to reach a new level (0 jumps). flow: how long the wave holds before moving one bar outward
   - decision: a slider, not a fixed number — dima tuned it by feel over six rounds (70 → 1 ms)
+- ⬜ an app that hangs freezes nothing of speak
+  - given a front app that hangs, when F4 is pressed, then F5, ⇧F4 and the pill's ■ answer within a second and a half, and the selection is asked for by ⌘C, for 5 s at most
 - ⬜ a voice that hangs or breaks off hands over once, and no sentence is read twice
   - given kokoro, or a cloud voice that began the read, answers nothing while nothing plays, then after 3 s the next voice of the chain reads the sentence, a cloud one on what its sentence has left of the first audio budget; the last of a chain is waited for
   - given a voice was late, then a text no other voice of the chain can speak waits for kokoro as long as it takes
   - given a cloud voice that did not begin the read gets a sentence while another plays, then its first audio budget runs from the moment nothing plays, one budget for every cloud voice of that sentence
   - given a cloud voice refuses one sentence (a 400 or a 422), or answers it with no sound, then the next voice reads on, and the next press asks the refuser again
   - given a voice breaks off in the middle of a sentence, then the read goes on with the next sentence, and no other voice starts that one again
+  - given a cloud voice's line goes silent in the middle of a sentence, then 3 s after nothing plays it counts as broken off and rests a minute, and the next voice reads the next sentence; a slow line that still sends is waited for
   - given the daemon's main thread stuck for over a minute, then `status` no longer says speaking, so relaunch, rollback and try are open
 - ⬜ kokoro stays: a slow answer costs that sentence alone, and a cover voice reads it
   - given kokoro is late on one sentence, the first, a middle or the last, then another voice reads that whole sentence, kokoro is asked for the next one while the cover plays, and the next press starts on kokoro
@@ -184,6 +187,7 @@
   - given a cyrillic part, then its own letters tell the language (і ї є ґ, or ы э ъ ё); one with none of them takes the language of the told part before it, else after it, else ukrainian
   - given a read that opens in english, then kokoro is asked first with nothing before it
 - ⬜ kokoro's server comes back by itself
+  - given its start with the daemon fails, then it is tried again after 2, 4, 8 and 16 s; after the fifth try the log says «not up after 5 tries» once, and the next press that misses it tries on
   - given its server is killed in a read, then the read goes on in another voice, the server is started again once, and the first press after it answers is kokoro's; until then one voice stands in, asked ahead as a lead is; a read that began while it was down keeps the voice that began it
   - given it is stuck, then it is stopped and started once, and the log says so: stuck is three asks in a row silent, its cpu at rest while each waits and still at rest 10 s after the third, even when its health page answers, the asks of a server that is being brought back among them; never twice within a minute
   - not held: a server that hangs before it opens its port is never seen as stuck, so nothing stops it; the log then repeats «server not answering yet» about once a minute with no «stuck» line after it, and the card stays on «restarting». the log read a week after the relaunch looks for it

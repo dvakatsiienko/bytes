@@ -72,7 +72,7 @@ final class App {
         kokoro.onRestart = { [weak speaker] in speaker?.serverRestarted(of: .kokoro) }
         kokoro.onBroken = { [weak speaker] in speaker?.serverIsBroken(of: .kokoro) }
         audio.onLevels = { [panel] levels, spacing in panel.model.push(levels, spacing: spacing) }
-        panel.position = { [player] in player.played.position }
+        panel.position = { [player] in player.head }
         let saves = PillSaves(configStore)
         panel.model.onSet = saves.set
         audio.setVolume(configStore.current.volume / 100)
@@ -106,10 +106,10 @@ final class App {
         Task {
             let speaker = speaker
             // the one voice that needs no net waits for none
-            async let warm = kokoro.warm()
+            async let warm: Void = kokoro.warmAtStart()
             await keys.load()
             await speaker.probeQuota()
-            _ = await warm
+            await warm
         }
         let registered = hotkeys.register()
         // written by main's own loop, so a main that never runs leaves none

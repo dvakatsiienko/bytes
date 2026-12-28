@@ -38,6 +38,8 @@ enum EngineError: Error {
     case noKey, noVoice, noSound, status(Int), timeout
     // it rendered, and the mac's sound output would not start
     case noOutput
+    // its line went silent in the middle of a chunk
+    case stalled
     // refused with a key that was changed while it was asked
     case oldKey
     // too many asks at once: a wait, never an empty balance
@@ -282,7 +284,8 @@ func serverFailure(_ error: Error) -> ServerFailure {
 }
 
 // a cloud engine: quota or auth → an hour off; 5xx or offline → a minute off. a refused text costs only this chunk; a
-// slow start and a missing key only this press: benching on a slow start turned one miss into a minute of kokoro (dima,
+// line that died in mid-chunk, a minute: the next sentence would wait on it again. a slow start and a missing key only
+// this press: benching on a slow start turned one miss into a minute of kokoro (dima,
 // 2026-09-29). a local server is never off for being slow (FRM-774): it sits out once it is gone, or broke three times
 // in a row, `breaks` with this one
 func bench(for error: Error, from engine: Engine, breaks: Int = 1) -> BenchDecision {

@@ -1,11 +1,12 @@
 // plays one chunk's pieces, whichever engine renders them
 import Foundation
 
-// the first piece within the deadline, which runs from the moment nothing plays: audio or a timeout, never both. the
-// settings at the first sound hold for the chunk. answers the pieces that sounded, once it has them all
+// the first piece within the deadline, which runs from the moment nothing plays: audio or a timeout, never both. a later
+// one within `stall` of that moment, or its line counts as dead. the settings at the first sound hold for the chunk.
+// answers the pieces that sounded, once it has them all
 @MainActor
 @discardableResult
-func play(_ pieces: Pieces, of chunk: Chunk, into player: Player, settings: () -> EngineConfig, deadline: Duration?, onMarks: ([Mark]) -> Void = { _ in }, onAudio: () -> Void) async throws -> [Rendered] {
+func play(_ pieces: Pieces, of chunk: Chunk, into player: Player, settings: () -> EngineConfig, deadline: Duration?, stall: Duration? = nil, onMarks: ([Mark]) -> Void = { _ in }, onAudio: () -> Void) async throws -> [Rendered] {
     let line = PieceLine(pieces)
     var next = try await answer(of: Task { try await line.next() }, within: deadline, after: { await player.drained() })
     var held: EngineConfig?
@@ -29,7 +30,13 @@ func play(_ pieces: Pieces, of chunk: Chunk, into player: Player, settings: () -
         if !piece.marks.isEmpty { onMarks(piece.marks) }
         held = settings
         sound.append(piece)
-        next = try await line.next()
+        if let stall {
+            do {
+                next = try await answer(of: Task { try await line.next() }, within: stall, after: { await player.drained() })
+            } catch EngineError.timeout { throw EngineError.stalled }
+        } else {
+            next = try await line.next()
+        }
     }
     // a cancelled line ends like a whole one
     try Task.checkCancellation()
@@ -93,7 +100,7 @@ extension Rendered {
     }
 }
 
-// one reader at a time: the first piece is waited for in a task of its own, the rest on main
+// one reader at a time: a piece with a deadline is waited for in a task of its own, the rest on main
 private final class PieceLine: @unchecked Sendable {
     private var pieces: Pieces.AsyncIterator
 

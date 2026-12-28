@@ -67,7 +67,7 @@ final class Voices: ChunkVoices {
             try await play(pieces, of: chunk, into: player, settings: settings, deadline: deadline, onMarks: onMarks) { onAudio(true) }
         } else if let pieces = try opened?.pieces ?? engines[engine]?.render(chunk, asked, key: apiKey) {
             do {
-                let sound = try await play(pieces, of: chunk, into: player, settings: settings, deadline: deadline, onMarks: onMarks) { onAudio(false) }
+                let sound = try await play(pieces, of: chunk, into: player, settings: settings, deadline: deadline, stall: engine.isCloud ? cloudStall : nil, onMarks: onMarks) { onAudio(false) }
                 cache.keep(sound, as: key)
                 loudness.rendered(sound, by: engine, chunk.lang, asked)
                 keys.wasAccepted(engine)
@@ -79,3 +79,7 @@ final class Voices: ChunkVoices {
         }
     }
 }
+
+// how long a cloud voice may say nothing in the middle of a chunk while nothing plays. a slow line sends its next piece
+// sooner; a dead one was silent for the request's own minute
+private let cloudStall = FirstAudioWait.hang

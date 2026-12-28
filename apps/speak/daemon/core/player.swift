@@ -75,11 +75,13 @@ final class Player {
     // seconds heard, and seconds into the sound, since the read began
     var played: (heard: Double, position: Double) { clock.reading(at: now()) }
 
+    // where the read is in its sound, a stretch the device dropped counted as past: what a sentence's start is held against
+    var head: Double { dropped.reduce(played.position) { $0 + $1.upperBound - $1.lowerBound } }
+
     // how far the read is, 0 to 1: the sound past so far over the whole read's sound, the chunks not rendered yet guessed
     // from the seconds each letter took so far. a cut-off stretch counts as past
     var heardShare: Double? {
         guard sound > 0 else { return nil }
-        let head = dropped.reduce(played.position) { $0 + $1.upperBound - $1.lowerBound }
         let perLetter = letters.done > 0 ? soundDone / Double(letters.done) : firstSecondsPerLetter
         // a chunk still streaming in is at least as long as its letters say
         let stillComing = coming.map { max(0, Double($0.letters) * perLetter - (sound - $0.from)) } ?? 0
@@ -191,7 +193,7 @@ final class Player {
         generation += 1
         device.stop()
         clock.holds(at: now())
-        let head = dropped.reduce(played.position) { $0 + $1.upperBound - $1.lowerBound }
+        let head = self.head
         if head < sound { dropped.append(head..<sound) }
         speeds = []
         dryAt = nil

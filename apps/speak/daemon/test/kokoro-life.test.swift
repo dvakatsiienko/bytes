@@ -286,6 +286,21 @@ enum KokoroLifeTest {
         await row("one that answers again by itself is not started", { _ in }, "warm")
         await row("one that hangs on its word is stuck: stopped and started", { $0.hangsAt = 1; $0.timesOut = true }, "stuck restarted warm")
         await row("one whose health page hangs too", { $0.hangsAt = 1; $0.timesOut = true; $0.isMute = true }, "stuck restarted warm")
+        for (name, refusals, isBroken, want) in [
+            ("at the daemon's start: up at once", 0, false, "started 1, ended 0; warm, 0 left"),
+            ("up at its third try", 2, false, "started 1, ended 0; warm, 0 left"),
+            ("never up: five tries, then one line", 99, false, "started 0, ended 0; cold, 1 left"),
+            ("up and saying nothing: five words asked, then one line", 0, true, "started 1, ended 0; cold, 1 left"),
+        ] {
+            let machine = PlantedMachine()
+            machine.dies()
+            machine.refusals = refusals
+            if isBroken { machine.breaks = .always }
+            var lines: [String] = []
+            let kokoro = KokoroServer(machine, net: machine, settings: { EngineConfig() }, mayStart: true, pause: .milliseconds(1), retry: .milliseconds(1), log: { lines.append($0) })
+            await kokoro.warmAtStart()
+            rows.append((name, "\(machine.told); \(lines.contains("kokoro: warm") ? "warm" : "cold"), \(lines.filter { $0.contains("not up after 5 tries") }.count) left", want))
+        }
         return check("kokoro revived", rows)
     }
 }

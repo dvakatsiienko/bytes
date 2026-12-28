@@ -78,6 +78,8 @@ enum SpeakerTest {
         } }
         await row("a chunk names its engine, once it spoke", named([:]), { $0.read("Hello. Bye.") },
                   "pill 1 | «read 1: chunk 1/2 (1 word)» | kokoro Hello. in 3000 | start | «first audio: kokoro N ms» | «read 1: chunk 1/2 → kokoro» | «read 1: chunk 2/2» | kokoro Bye. in 3000 | «read 1: chunk 2/2 → kokoro» | drop ahead | rest | pill -")
+        await row("a cloud line that died in mid-chunk: the next voice reads on at once", { $0.chain = [.fish, .elevenlabs, .system]; $0.voices.script[.fish] = [.failsMidChunk(EngineError.stalled)]; $0.namesEngines = true }, { $0.read("One. Two.") },
+                  "pill 1 | «read 1: chunk 1/2 (1 word)» | fish One. in 900 | start | «first audio: fish N ms» | ahead fish Two. | «read 1: chunk 1/2 → fish, cut off» | «fish skipped: stalled, off for 60 s» | «read 1: chunk 2/2» | elevenlabs Two. in 900 | «read 1: chunk 2/2 → elevenlabs» | drop ahead | rest | pill -")
         await row("a chunk that was cut off is one voice's, and no other's", named([.kokoro: [.failsMidChunk(EngineError.status(500))]]), { $0.read("Hello.") },
                   "pill 1 | «read 1: chunk 1/1 (1 word)» | kokoro Hello. in 3000 | start | «first audio: kokoro N ms» | «read 1: chunk 1/1 → kokoro, cut off» | «kokoro skipped: status(500)» | drop ahead | rest | pill -")
         await row("a chunk stopped in its sound names its engine too", named([.kokoro: [.soundsOn]]), { stage in
@@ -725,6 +727,7 @@ enum SpeakerTest {
         }
         rows.append(("the device gone: what it had", words(0), "2"))
         rows.append(("the one on its way, by half", words(2), "4"))
+        rows.append(("the pill stands where the voice is, the lost stretch past", String(format: "%.1f", player.head), "22.0"))
         rows.append(("the one on its way, whole", words(4), "6"))
         try? player.schedule(Data(count: 8 * 48000), EngineConfig())
         tally.ended(end: player.sound)

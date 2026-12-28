@@ -3,9 +3,17 @@ import Carbon.HIToolbox
 
 @MainActor
 final class Grab: SelectionGrab {
+    // seconds one call to the front app may take. a grab asks nothing more past half of it, so an app that hangs holds
+    // main for one and a half of these at most
+    private static let askLimit = 1.0
+
     private let copyOnlyApps: () -> Set<String>
 
-    init(copyOnlyApps: @escaping () -> Set<String>) { self.copyOnlyApps = copyOnlyApps }
+    init(copyOnlyApps: @escaping () -> Set<String>) {
+        self.copyOnlyApps = copyOnlyApps
+        // macos waits ~6 s for an app that hangs, on main; on the system-wide element the limit is the whole process's
+        AXUIElementSetMessagingTimeout(AXUIElementCreateSystemWide(), Float(Self.askLimit))
+    }
 
     var app: String? { NSWorkspace.shared.frontmostApplication?.bundleIdentifier }
     var isTrusted: Bool { AXIsProcessTrusted() }
@@ -17,6 +25,7 @@ final class Grab: SelectionGrab {
         if let id = NSWorkspace.shared.frontmostApplication?.bundleIdentifier, copyOnlyApps().contains(id) {
             return (await copy(), "⌘C", nil)
         }
+        let isLate = { [began = ContinuousClock.now] in .now - began > .seconds(Self.askLimit / 2) }
         // electron and chromium build their accessibility tree only when asked; the flag is per app and idempotent
         if let pid = NSWorkspace.shared.frontmostApplication?.processIdentifier {
             AXUIElementSetAttributeValue(AXUIElementCreateApplication(pid), "AXManualAccessibility" as CFString, kCFBooleanTrue)
@@ -24,26 +33,31 @@ final class Grab: SelectionGrab {
         // the app's own focused element first: electron's system-wide focus query fails (-25204) where the app's answers
         var focused: CFTypeRef?
         let front = NSWorkspace.shared.frontmostApplication.map { AXUIElementCreateApplication($0.processIdentifier) }
-        if !(front.map { AXUIElementCopyAttributeValue($0, kAXFocusedUIElementAttribute as CFString, &focused) == .success } ?? false) {
+        if !isLate(), !(front.map { AXUIElementCopyAttributeValue($0, kAXFocusedUIElementAttribute as CFString, &focused) == .success } ?? false), !isLate() {
             _ = AXUIElementCopyAttributeValue(AXUIElementCreateSystemWide(), kAXFocusedUIElementAttribute as CFString, &focused)
         }
-        if let focused, CFGetTypeID(focused) == AXUIElementGetTypeID() {
+        if let focused, !isLate(), CFGetTypeID(focused) == AXUIElementGetTypeID() {
             let element = focused as! AXUIElement
             var selected: CFTypeRef?
             switch AXUIElementCopyAttributeValue(element, kAXSelectedTextAttribute as CFString, &selected) {
             case .success:
                 let text = (selected as? String).flatMap { $0.isEmpty ? nil : $0 }
-                return (text, "ax", text.flatMap { _ in markerBeforeEnd(of: ElementPlaces(element: element)) })
+                return (text, "ax", text.flatMap { _ in markerBeforeEnd(of: ElementPlaces(element: element, isLate: isLate)) })
             // the element keeps selected text and has none right now: nothing is selected, no ⌘C wait
             case .noValue: return (nil, "ax", nil)
             default: break
             }
         }
-        return (await copy(), "⌘C", nil)
+        return (await copy(within: isLate() ? .seconds(5) : .milliseconds(300)), "⌘C", nil)
     }
 
     // the clipboard comes back whole, every type of every item, once the copy has been read
-    func copy() async -> String? {
+    func copy() async -> String? { await copy(within: .milliseconds(300)) }
+
+    // an app that hung hears the ⌘C once it wakes: it is waited for longer, main free, or its copy would stay on the
+    // clipboard. with another app in front the next copy may be his own
+    private func copy(within limit: Duration) async -> String? {
+        let front = NSWorkspace.shared.frontmostApplication?.processIdentifier
         let board = NSPasteboard.general
         let saved = board.pasteboardItems?.map { item in item.types.compactMap { type in item.data(forType: type).map { (type, $0) } } } ?? []
         let before = board.changeCount
@@ -53,7 +67,8 @@ final class Grab: SelectionGrab {
             event?.flags = .maskCommand
             event?.post(tap: .cghidEventTap)
         }
-        for _ in 0..<60 where board.changeCount == before { try? await Task.sleep(for: .milliseconds(5)) }
+        let ends = ContinuousClock.now + limit
+        while board.changeCount == before, .now < ends, NSWorkspace.shared.frontmostApplication?.processIdentifier == front { try? await Task.sleep(for: .milliseconds(5)) }
         guard board.changeCount != before else { return nil }
         let text = board.string(forType: .string)
         board.clearContents()
@@ -69,6 +84,8 @@ final class Grab: SelectionGrab {
 // chromium and webkit alone answer a selection's places, as text markers
 private struct ElementPlaces: SelectionPlaces {
     let element: AXUIElement
+    // past it nothing more is asked: the text is here, a list marker is not worth a wait
+    let isLate: () -> Bool
 
     func ends() -> (CFTypeRef, CFTypeRef)? {
         guard let range = value(of: element, "AXSelectedTextMarkerRange"), CFGetTypeID(range) == AXTextMarkerRangeGetTypeID() else { return nil }
@@ -89,11 +106,13 @@ private struct ElementPlaces: SelectionPlaces {
     }
 
     private func value(of element: AXUIElement, _ name: String) -> CFTypeRef? {
+        guard !isLate() else { return nil }
         var value: CFTypeRef?
         return AXUIElementCopyAttributeValue(element, name as CFString, &value) == .success ? value : nil
     }
 
     private func answer(_ name: String, _ question: CFTypeRef) -> CFTypeRef? {
+        guard !isLate() else { return nil }
         var value: CFTypeRef?
         return AXUIElementCopyParameterizedAttributeValue(element, name as CFString, question, &value) == .success ? value : nil
     }
