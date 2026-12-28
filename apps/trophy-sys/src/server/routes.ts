@@ -12,7 +12,7 @@ import {
   sessionVerify,
 } from './admin.ts';
 import { cacheClear, cached } from './cache.ts';
-import { newsFetch } from './news.ts';
+import { newsFetch, newsScan, newsVisible } from './news.ts';
 import { gameDetailFetch, LIBRARY_SIZE, profileFetch } from './psn.ts';
 import {
   failureCounterMemory,
@@ -217,8 +217,13 @@ export const routeResolve = async (
   if (path === '/api/settings') return ok(await settingsLoad());
 
   if (path === '/api/profile') return ok(await cached('profile', profileFetch));
+  // Only the scan is memoised: a flip of the hidden list shows on the next read.
   if (path === '/api/news')
-    return ok(await cached('news', () => newsFetch({ commit: false })));
+    return ok(
+      await newsVisible(
+        await cached('news', () => newsScan({ commit: false })),
+      ),
+    );
 
   if (path === '/api/games') {
     const limit = limitParse(url.searchParams.get('limit'));

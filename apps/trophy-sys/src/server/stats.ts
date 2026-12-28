@@ -6,10 +6,11 @@ import type {
 } from '../shared/types.ts';
 import { cached } from './cache.ts';
 import { errorLog, messageOf, tokensStrip } from './error-log.ts';
-import type { TrophySet } from './psn.ts';
+import { hiddenIds } from './hidden.ts';
+import type { Library, TrophySet } from './psn.ts';
 import { libraryFetch, trophiesFetch } from './psn.ts';
 import type { StoredArchive } from './state.ts';
-import { hiddenLoad, isAutoWriteSafe, statsLoad, statsSave } from './state.ts';
+import { isAutoWriteSafe, statsLoad, statsSave } from './state.ts';
 
 /** PSN is rate-limited, so this many titles are read at once and no more. */
 const LANES = 5;
@@ -141,7 +142,7 @@ interface ArchiveRead {
  */
 const archiveVisible = (
   { stamps: _stamps, ...archive }: StoredArchive,
-  hidden: Set<string>,
+  hidden: ReadonlySet<string>,
 ): TrophyArchive => {
   if (hidden.size === 0) return archive;
 
@@ -178,18 +179,22 @@ const archiveVisible = (
  * without paying for the full fan-out.
  */
 export const statsFetch = async () => {
-  // Only the archive is memoised. The hidden list is read every time, so a flip
-  // shows on the next read.
-  const [ read, hidden ] = await Promise.all([
-    cached('stats', archiveRead),
-    hiddenLoad(),
-  ]);
+  const { archive, games, refresh } = await cached('stats', archiveRead);
 
-  return { ...read, archive: archiveVisible(read.archive, new Set(hidden)) };
+  return { archive: archiveVisible(archive, await hiddenIds(games)), refresh };
 };
 
-const archiveRead = async (): Promise<ArchiveRead> => {
+/** With the library's games, for the names the hidden rule reads; none when PSN and the store gave none. */
+const archiveRead = async (): Promise<ArchiveRead & { games: Game[] }> => {
   const archive = storedPick(await statsLoad());
+  // Before the library is waited for: a scan that ends meanwhile has newer rows.
+  const isScanning = scanInFlight !== null;
+  const library = await libraryFetch().catch((cause: unknown) => {
+    errorLog('archive not refreshed', cause);
+
+    return null;
+  });
+  const games = library?.games ?? [];
 
   // No refresh while a full scan is mid-flight: that scan is about to replace
   // every row, and its answer has to be the one kept.
@@ -197,13 +202,18 @@ const archiveRead = async (): Promise<ArchiveRead> => {
   // A read serves the archive even when PSN does not answer. Failing the whole
   // route because the cheap refresh could not run would make /log worse than it
   // was before the refresh existed.
-  if (scanInFlight) return { archive, refresh: 'none' };
+  if (isScanning) return { archive, games, refresh: 'none' };
+  if (!library) return { archive, games, refresh: 'failed' };
 
-  return deltaSync(archive).catch((cause: unknown): ArchiveRead => {
-    errorLog('archive not refreshed', cause);
+  const read = await deltaSync(archive, library).catch(
+    (cause: unknown): ArchiveRead => {
+      errorLog('archive not refreshed', cause);
 
-    return { archive, refresh: 'failed' };
-  });
+      return { archive, refresh: 'failed' };
+    },
+  );
+
+  return { ...read, games };
 };
 
 /**
@@ -216,8 +226,10 @@ const archiveRead = async (): Promise<ArchiveRead> => {
  * call and already cached, so the whole comparison is free and only the titles
  * that actually moved are re-read, at two PSN calls each, rather than all 79.
  */
-const deltaRun = async (archive: StoredArchive): Promise<ArchiveRead> => {
-  const library = await libraryFetch();
+const deltaRun = async (
+  archive: StoredArchive,
+  library: Library,
+): Promise<ArchiveRead> => {
   const checked = { ...archive, checkedAt: library.readAt };
 
   // The last list PSN gave, not today's: it can say nothing new, and the titles
@@ -452,8 +464,11 @@ const backgroundKeep = (): BackgroundKeep | null => {
  */
 let deltaInFlight: Promise<ArchiveRead> | null = null;
 
-const deltaSync = (archive: StoredArchive): Promise<ArchiveRead> => {
-  deltaInFlight ??= deltaRun(archive).finally(() => {
+const deltaSync = (
+  archive: StoredArchive,
+  library: Library,
+): Promise<ArchiveRead> => {
+  deltaInFlight ??= deltaRun(archive, library).finally(() => {
     deltaInFlight = null;
   });
 
@@ -465,7 +480,7 @@ const deltaSync = (archive: StoredArchive): Promise<ArchiveRead> => {
  * a refresh somebody asked for this one, so a run that read nothing and a store
  * that will not take the result are both errors.
  */
-const scanRun = async (): Promise<StoredArchive> => {
+const scanRun = async () => {
   const library = await libraryFetch();
   const games = library.games.filter((game) => earnedCount(game) > 0);
   const stored = storedPick(await statsLoad());
@@ -478,7 +493,7 @@ const scanRun = async (): Promise<StoredArchive> => {
 
   await statsSave(merged);
 
-  return merged;
+  return { archive: merged, games: library.games };
 };
 
 /**
@@ -490,7 +505,7 @@ const scanRun = async (): Promise<StoredArchive> => {
  * lock in the shared store, which is worth it only once something other than a
  * human button can start a scan.
  */
-let scanInFlight: Promise<StoredArchive> | null = null;
+let scanInFlight: ReturnType<typeof scanRun> | null = null;
 
 export const statsSync = async (): Promise<TrophyArchive> => {
   scanInFlight ??= scanRun().finally(() => {
@@ -499,7 +514,7 @@ export const statsSync = async (): Promise<TrophyArchive> => {
 
   // The scan saves the whole archive and answers the visible view of it, so the
   // rescan button and the next `/api/stats` read cannot report different totals.
-  const [ archive, hidden ] = await Promise.all([ scanInFlight, hiddenLoad() ]);
+  const { archive, games } = await scanInFlight;
 
-  return archiveVisible(archive, new Set(hidden));
+  return archiveVisible(archive, await hiddenIds(games));
 };

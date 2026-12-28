@@ -85,7 +85,8 @@ with nothing written for it — that is the whole point. The stores hold only *d
 `trophy-sys:hidden` the ids the rule would show, `trophy-sys:shown` the ids it would hide. So
 `hidden = isNonGame(name) ? !shown.has(id) : hidden.has(id)`, and an unhide survives every later
 sync. The write route takes an intent (`{ ids, hide }`), not a finished set: with a rule in play,
-leaving a rule-hidden id out of a set is indistinguishable from asking to show it.
+leaving a rule-hidden id out of a set is indistinguishable from asking to show it. Every reader (the
+library, the archive, the news) asks `hiddenIds` in `src/server/hidden.ts`; what is stored stays whole.
 
 ⚠️ The rule matches on the name, so it will one day claim a real game whose title contains
 `soundtrack` or `artbook`. That is why the admin row says `[x] auto` rather than `[x] hidden`, and

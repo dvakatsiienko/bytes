@@ -1,5 +1,6 @@
 import { beforeEach, expect, test, vi } from 'vitest';
 
+import type { GameTrophy, NewsFeed, TrophyArchive } from '../shared/types.ts';
 import type * as state from './state.ts';
 
 /**
@@ -16,13 +17,17 @@ const sony = vi.hoisted(() => ({
   ownedPages:     null as number | null,
   /** How many titles of its two Sony sends, and how many it says there are. */
   sent:           2,
+  titles:         [ 'Sifu', 'Stray' ],
   total:          2,
 }));
 
 const store = vi.hoisted(() => ({
-  hidden:  [] as string[],
-  isDown:  false,
-  library: null as state.StoredLibrary | null,
+  archive:  null as state.StoredArchive | null,
+  baseline: {} as state.TrophyState,
+  hidden:   [] as string[],
+  isDown:   false,
+  library:  null as state.StoredLibrary | null,
+  shown:    [] as string[],
 }));
 
 const title = vi.hoisted(() => (name: string, id: string) => ({
@@ -61,6 +66,16 @@ vi.mock('psn-api', () => ({
       },
     };
   },
+  getTitleTrophies: async () => ({
+    trophies:         [{ trophyId: 1, trophyName: 'first', trophyType: 'bronze' }],
+    trophySetVersion: '01.00',
+  }),
+  getTitleTrophyGroups:          async () => ({ trophyGroups: [] }),
+  getUserTrophiesEarnedForTitle: async () => ({
+    trophies: [
+      { earned: true, earnedDateTime: '2026-01-01T00:00:00Z', trophyId: 1 },
+    ],
+  }),
   getUserPlayedGames: () =>
     sony.isPlaytimeDown
       ? Promise.reject(new Error('html, not json'))
@@ -79,10 +94,9 @@ vi.mock('psn-api', () => ({
       ? Promise.reject(new Error('html, not json'))
       : Promise.resolve({
           totalItemCount: sony.total,
-          trophyTitles:   [
-            title('Sifu', 'NPWR1_00'),
-            title('Stray', 'NPWR2_00'),
-          ].slice(0, sony.sent),
+          trophyTitles:   sony.titles
+            .map((name, index) => title(name, `NPWR${ index + 1 }_00`))
+            .slice(0, sony.sent),
         }),
   ),
 }));
@@ -107,8 +121,18 @@ vi.mock('./state.ts', async (original) => ({
   librarySave: async (library: state.StoredLibrary) => {
     store.library = library;
   },
-  shownLoad: async () => [],
-  shownSave: async () => undefined,
+  shownLoad: async () => store.shown,
+  shownSave: async (ids: string[]) => {
+    store.shown = ids;
+  },
+  stateLoad: async () => ({ ...store.baseline }),
+  stateSave: async (baseline: state.TrophyState) => {
+    store.baseline = baseline;
+  },
+  statsLoad: async () => store.archive,
+  statsSave: async (archive: state.StoredArchive) => {
+    store.archive = archive;
+  },
 }));
 
 process.env.ADMIN_EMAIL = 'owner@example.com';
@@ -129,7 +153,11 @@ beforeEach(() => {
   sony.isOwnedEmpty = false;
   sony.ownedPages = null;
   sony.sent = 2;
+  sony.titles = [ 'Sifu', 'Stray' ];
   sony.total = 2;
+  store.archive = null;
+  store.baseline = {};
+  store.shown = [];
   store.hidden = [];
   store.isDown = false;
   store.library = null;
@@ -256,4 +284,73 @@ test('a hide saved while another waits for Sony is not lost', async () => {
   await first;
 
   expect(store.hidden.toSorted()).toStrictEqual([ 'NPWR1_00', 'NPWR2_00' ]);
+});
+
+/** The games each reader shows, by id. */
+const shownBy = async () => {
+  const idsOf = (rows: { gameId: string }[]) =>
+    [ ...new Set(rows.map((row) => row.gameId)) ].toSorted();
+  const answer = async <T>(path: string) => (await ask(path)).body as T;
+  const { remaining, trophies } = await answer<TrophyArchive>('/api/stats');
+  const news = await answer<NewsFeed>('/api/news');
+
+  return {
+    games: (await answer<{ id: string }[]>('/api/games'))
+      .map((game) => game.id)
+      .toSorted(),
+    news:  idsOf(news.trophies as GameTrophy[]),
+    stats: idsOf([ ...remaining, ...trophies ]),
+  };
+};
+
+test('every reader hides the same games: by hand, by the name, not the one he unhid', async () => {
+  sony.titles = [ 'Sifu', 'Stray', 'Nier Soundtrack', 'Hades Artbook' ];
+  sony.sent = 4;
+  sony.total = 4;
+  store.hidden = [ 'NPWR2_00' ];
+  store.shown = [ 'NPWR4_00' ];
+  // Known before, with nothing earned in it: all four count as news.
+  store.baseline = { old: { defined: 1, trophies: [], version: '' } };
+  const seen = [ 'NPWR1_00', 'NPWR4_00' ];
+  expect(await shownBy()).toStrictEqual({
+    games: seen,
+    news:  seen,
+    stats: seen,
+  });
+
+  // Inside the minute the reads are remembered: the lists are not.
+  store.hidden = [];
+  store.shown = [ 'NPWR3_00' ];
+  const flipped = [ 'NPWR1_00', 'NPWR2_00', 'NPWR3_00' ];
+  expect(await shownBy()).toStrictEqual({
+    games: flipped,
+    news:  flipped,
+    stats: flipped,
+  });
+
+  store.shown = [];
+  const scan = (await ask('/api/stats/sync', {})).body as TrophyArchive;
+  expect(scan.games).toBe(2);
+  const news = (await ask('/api/snapshot', {})).body as NewsFeed;
+  expect(news.trophies.map((trophy) => trophy.gameId)).not.toContain(
+    'NPWR3_00',
+  );
+  // What is written stays whole.
+  expect(Object.keys(store.baseline)).toContain('NPWR3_00');
+  expect(store.archive?.games).toBe(4);
+});
+
+test('with no library to name the games, the archive goes by the stored ids', async () => {
+  await ask('/api/stats');
+  cacheClear();
+  store.library = null;
+  store.hidden = [ 'NPWR2_00' ];
+  sony.isDown = true;
+
+  const { body, headers, status } = await ask('/api/stats');
+  expect(status).toBe(200);
+  expect(headers?.[ 'x-archive-refresh' ]).toBe('failed');
+  expect(
+    (body as TrophyArchive).trophies.map((row) => row.gameId),
+  ).toStrictEqual([ 'NPWR1_00' ]);
 });
