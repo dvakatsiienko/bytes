@@ -36,4 +36,4 @@ Web conventions: routing, theme, kit wiring, chrome. `charts/` nests below with 
 
 📌 **Only the profile and the library poll; everything else follows the library's read** (`libraryFollow`
 in `hooks/queries.ts`). A second query on a clock of its own drifts out of the server's 60 s memo and
-reads PSN's lists again: the stats on their own `refetchInterval` cost 84 calls in a quiet hour, against 48.
+reads PSN's lists again; the archive only after a change or a trophy of the last hour: the stats on their own `refetchInterval` cost 84 calls in a quiet hour, against 48.

@@ -486,6 +486,12 @@ const tabOpen = (now = Date.now()) => {
   return {
     asked,
     client,
+    seen: () => ({
+      game: client
+        .getQueryData(gameOptions('NPWR1_00').queryKey)
+        ?.trophies.filter((trophy) => trophy.earned).length,
+      stats: client.getQueryData(statsOptions.queryKey)?.trophies.length,
+    }),
     /** The library's next answers wait for it. */
     hold:  (until: Promise<void>) => (held = until),
     watch: () => {
@@ -534,8 +540,36 @@ test('a tab left open for a quiet hour asks Sony for no more than its header doe
 
   expect(header.calls).toBeGreaterThan(0);
   expect(all.calls).toBe(header.calls);
-  expect(all.asked.filter((path) => path === '/api/stats')).toHaveLength(12);
+  expect(all.asked).not.toContain('/api/stats');
   expect(all.asked).not.toContain('/api/stats/sync');
+});
+
+test('a title Sony never sends whole costs a quiet hour nothing more', async () => {
+  sony.hasNew = sony.isListBehind = true;
+  const tab = tabOpen(Date.parse('2026-01-03T00:00:00Z'));
+  tab.watchHeader();
+  await vi.advanceTimersByTimeAsync(2 * MINUTE);
+  tab.watch();
+  await vi.advanceTimersByTimeAsync(5 * MINUTE);
+
+  sony.calls = 0;
+  await vi.advanceTimersByTimeAsync(60 * MINUTE);
+  expect(sony.calls).toBe(48);
+});
+
+test('what the library shows on a focus, the archive and the open game show too', async () => {
+  const tab = tabOpen();
+  tab.watchHeader();
+  await vi.advanceTimersByTimeAsync(30_000);
+  tab.watch();
+  await vi.advanceTimersByTimeAsync(5000);
+
+  sony.hasNew = true;
+  focusManager.setFocused(false);
+  await vi.advanceTimersByTimeAsync(30_000);
+  focusManager.setFocused(true);
+  await vi.advanceTimersByTimeAsync(2000);
+  expect(tab.seen()).toStrictEqual({ game: 2, stats: 4 });
 });
 
 test('a new trophy reaches the archive and the open game while the tab is only looked at', async () => {
@@ -543,34 +577,24 @@ test('a new trophy reaches the archive and the open game while the tab is only l
   tab.watchHeader();
   tab.watch();
   await vi.advanceTimersByTimeAsync(2 * MINUTE);
-  const seen = () => ({
-    game: tab.client
-      .getQueryData(gameOptions('NPWR1_00').queryKey)
-      ?.trophies.filter((trophy) => trophy.earned).length,
-    stats: tab.client.getQueryData(statsOptions.queryKey)?.trophies.length,
-  });
-  expect(seen()).toStrictEqual({ game: 1, stats: 2 });
+  expect(tab.seen()).toStrictEqual({ game: 1, stats: 2 });
 
   sony.hasNew = true;
   await vi.advanceTimersByTimeAsync(4 * MINUTE);
-  expect(seen()).toStrictEqual({ game: 2, stats: 4 });
+  expect(tab.seen()).toStrictEqual({ game: 2, stats: 4 });
 });
 
-test('a trophy counted before its list has it still reaches the open game', async () => {
+test('a trophy counted before its list has it still reaches the archive and the open game', async () => {
   const tab = tabOpen(Date.parse('2026-01-02T00:00:00Z'));
   tab.watchHeader();
   tab.watch();
-  const earned = () =>
-    tab.client
-      .getQueryData(gameOptions('NPWR1_00').queryKey)
-      ?.trophies.filter((trophy) => trophy.earned).length;
   sony.hasNew = sony.isListBehind = true;
   await vi.advanceTimersByTimeAsync(6 * MINUTE);
-  expect(earned()).toBe(1);
+  expect(tab.seen()).toStrictEqual({ game: 1, stats: 2 });
 
   sony.isListBehind = false;
   await vi.advanceTimersByTimeAsync(5 * MINUTE);
-  expect(earned()).toBe(2);
+  expect(tab.seen()).toStrictEqual({ game: 2, stats: 4 });
 
   // One that never agrees is let go after an hour.
   sony.isListBehind = true;

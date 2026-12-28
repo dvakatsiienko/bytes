@@ -39,6 +39,8 @@ import { countTotal } from '../helpers/stats.ts';
  * retry replays the full PSN scan against a rate-limited API.
  */
 export const queryClientCreate = () => {
+  /** An equal answer keeps its object, so another object is a change. */
+  let lastGames: unknown;
   const client: QueryClient = new QueryClient({
     defaultOptions: {
       queries: {
@@ -62,7 +64,10 @@ export const queryClientCreate = () => {
         const key = String(query.queryKey[ 0 ]);
         if (PSN_KEYS.has(key))
           client.invalidateQueries({ predicate: isNpssoDead });
-        if (key === 'games') libraryFollow(client, data as Game[]);
+        if (key !== 'games') return;
+        const hasChanged = query.state.data !== lastGames;
+        lastGames = query.state.data;
+        libraryFollow(client, data as Game[], hasChanged);
       },
     }),
   });
@@ -98,17 +103,27 @@ export const focusListen = (target: EventTarget) => {
  * library the server still remembers the list, and the archive's refresh compares
  * with it for free; on a clock of their own it would ask PSN for the list again.
  *
+ * The archive is asked for only after a change or a trophy of the last hour: a
+ * title PSN never sends whole costs it two calls at every read, for good.
+ *
  * The open game costs three PSN calls a read, so only a change of its own row
  * asks for it.
  */
-const libraryFollow = (client: QueryClient, games: Game[]) => {
+const libraryFollow = (
+  client: QueryClient,
+  games: Game[],
+  hasChanged: boolean,
+) => {
   // A read that began before the tab was hidden may end after it.
   if (!focusManager.isFocused()) return;
+
+  const isStatsDue = hasChanged || games.some(isFresh);
 
   client.refetchQueries({
     predicate: ({ queryKey: [ key, id ], state }) => {
       if (state.fetchStatus !== 'idle') return false;
-      if (key === 'stats') return Date.now() - state.dataUpdatedAt > STALE_MS;
+      if (key === 'stats')
+        return isStatsDue && Date.now() - state.dataUpdatedAt > STALE_MS;
       if (key !== 'game') return false;
 
       const open = state.data as GameDetail | undefined;
@@ -141,8 +156,12 @@ const trophySign = ({
  * PSN counts a new trophy before its list has it, so the row alone would call
  * the game read. Asked for again within the hour only: some lists never agree.
  */
-const isListBehind = ({ earned, lastPlayedAt, trophies }: GameDetail) =>
-  trophies.filter((trophy) => trophy.earned).length < countTotal(earned) &&
+const isListBehind = (game: GameDetail) =>
+  game.trophies.filter((trophy) => trophy.earned).length <
+    countTotal(game.earned) && isFresh(game);
+
+/** PSN's own lists settle well within it. */
+const isFresh = ({ lastPlayedAt }: Game) =>
   Date.now() - Date.parse(lastPlayedAt) < 3_600_000;
 
 const STALE_MS = 10_000;

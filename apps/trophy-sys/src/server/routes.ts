@@ -17,6 +17,7 @@ import {
   gameDetailFetch,
   GameUnknownError,
   LIBRARY_SIZE,
+  libraryFetch,
   profileFetch,
 } from './psn.ts';
 import {
@@ -305,7 +306,11 @@ export const routeResolve = async (
     if (!gameId) return unknown;
 
     try {
-      return ok(await cached(`game:${ gameId }`, () => gameDetailFetch(gameId)));
+      const { readAt } = await libraryFetch();
+
+      return ok(
+        await cached(`game:${ gameId }:${ readAt }`, () => gameDetailFetch(gameId)),
+      );
     } catch (cause) {
       if (cause instanceof GameUnknownError) return unknown;
       throw cause;

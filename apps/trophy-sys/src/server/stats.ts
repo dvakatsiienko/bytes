@@ -179,21 +179,27 @@ const archiveVisible = (
  * without paying for the full fan-out.
  */
 export const statsFetch = async () => {
-  const { archive, games, refresh } = await cached('stats', archiveRead);
-
-  return { archive: archiveVisible(archive, await hiddenIds(games)), refresh };
-};
-
-/** With the library's games, for the names the hidden rule reads; none when PSN and the store gave none. */
-const archiveRead = async (): Promise<ArchiveRead & { games: Game[] }> => {
-  const archive = storedPick(await statsLoad());
-  // Before the library is waited for: a scan that ends meanwhile has newer rows.
-  const isScanning = scanInFlight !== null;
+  // Kept no longer than the library it was compared with, or a page that saw a
+  // new trophy there would get an archive from before it.
   const library = await libraryFetch().catch((cause: unknown) => {
     errorLog('archive not refreshed', cause);
 
     return null;
   });
+  const { archive, games, refresh } = await cached(
+    `stats:${ library?.readAt }`,
+    () => archiveRead(library),
+  );
+
+  return { archive: archiveVisible(archive, await hiddenIds(games)), refresh };
+};
+
+/** With the library's games, for the names the hidden rule reads; none when PSN and the store gave none. */
+const archiveRead = async (
+  library: Library | null,
+): Promise<ArchiveRead & { games: Game[] }> => {
+  const archive = storedPick(await statsLoad());
+  const isScanning = scanInFlight !== null;
   const games = library?.games ?? [];
 
   // No refresh while a full scan is mid-flight: that scan is about to replace

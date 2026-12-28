@@ -126,6 +126,10 @@ test('the journal left open shows a trophy earned since, with no reload', async 
   await expect.poll(bodyText).toContain('every trophy you have earned');
   expect(bodyText()).not.toContain('2027');
 
+  answers[ 'GET /games' ] = () => [
+    { ...first, lastPlayedAt: '2027-03-05T12:00:00Z' },
+    ...games.slice(1),
+  ];
   answers[ 'GET /stats' ] = () => ({
     ...archiveFixture,
     trophies: [
