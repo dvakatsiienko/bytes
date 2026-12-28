@@ -31,6 +31,7 @@
   - given two asks, comments or screens
   - when dima goes from one to the other, by a key, a press, the minimap or `tab`
   - then one less than a window's width away glides there, and one farther fades over where it is: no frame shows a screen that lies between
+  - and a scroll that still coasts from before he asked leaves the trip alone; a scroll begun after it, a pinch and `⌘` with the wheel move the view at once
   - and with reduced motion both are there at once
 - ✅ an ask whose spot is gone says so
   - given an ask whose pin is gone from its screen

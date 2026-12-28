@@ -76,9 +76,10 @@ them needs a fresh `start`.
 - `$K pins` — **a moved target says so**, and what goes away under him, about 25 s: a pin, a question, a cleared round, a screen and its file, a half-written
   `asks.json`, a browser with no room. It starts and stops its own server
   - red: `server/store/design-view.ts` `threads.locked.has(thread)` → `false` → `🐞 an answer whose pin went away`; `src/http/index.ts` `response.status >= 500` → `response.status >= 504` → `🐞 a press on a half-written asks.json waits`
-- `$K still` — **the view in every frame**, about 20 s: a refresh on an ask, where he panned to and on a comment, a design's bare link, and a trip far, near and with reduced motion
+- `$K still` — **the view in every frame**, about 20 s: a refresh on an ask, where he panned to and on a comment, a design's bare link, and a trip far, near, with reduced motion and with a scroll that coasts through it
   - red: `src/surface/surface.tsx` `const view = kept?.view ?? framedIn(size);` → `const view = framedIn(size);` → `🐞 a refresh on an ask`;
-    `src/surface/surface.tsx` `!isFarTrip(from, view, sizeOf(wrapper))` → `true` → `🐞 a far screen fades over`
+    `src/surface/surface.tsx` `!isFarTrip(from, view, sizeOf(wrapper))` → `true` → `🐞 a far screen fades over`;
+    `if (!isZoom && run.began < askedAtRef.current) return;` taken out → `🐞 a scroll that coasts through a far trip`
 - `$K first-pick` — **the first pick holds**, about 40 s: twenty refreshes over two tabs, each with another option picked at once; the news a second late and out of order
   - red: `src/outbox/outbox.ts` `...leaving.map((press) => ({ at: nextStep(), press })),` taken out → both `🐞`, all of the 20
 - `$K line` — **the line from the panel to the spot**, about 25 s: read after every paint of a pinch, a drag, two glides and a scroll, at

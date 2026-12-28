@@ -2,6 +2,7 @@
 import { spawnSync } from 'node:child_process';
 import { join } from 'node:path';
 
+import { connect } from './chrome.mjs';
 import { app, drive, fromKit } from './drive.mjs';
 
 const { design, port, session } = fromKit('all');
@@ -170,6 +171,76 @@ check(
     ),
   { asked: asked.all.at(-1), quick },
 );
+// a scroll whose coast runs on through a trip he asks for, a step a frame, and one of his own once it is over
+await trip(screenPath(SCREENS.at(-1)));
+const chrome = await connect(ab('get', 'cdp-url'), (url) =>
+  url.startsWith(page),
+);
+/** by the clock, as a trackpad does: the page is busy with the trip, and its answers would slow the coast */
+const scroll = async (steps, px) => {
+  const from = Date.now();
+  const sent = [];
+
+  for (let step = 0; step < steps; step += 1) {
+    sent.push(
+      chrome.send('Input.dispatchMouseEvent', {
+        deltaX: 0,
+        deltaY: Math.max(1, Math.round(px * (1 - step / steps))),
+        type:   'mouseWheel',
+        x:      500,
+        y:      400,
+      }),
+    );
+    await rest(Math.max(0, from + (step + 1) * 16 - Date.now()));
+  }
+  await Promise.all(sent);
+};
+js(
+  (to) => {
+    window.wheels = [];
+    window.addEventListener(
+      'wheel',
+      ({ timeStamp }) => window.wheels.push(timeStamp),
+      { capture: true, passive: true },
+    );
+    setTimeout(() => {
+      window.trip = performance.now();
+      history.pushState(null, '', to);
+      window.dispatchEvent(new PopStateEvent('popstate'));
+    }, 900);
+  },
+  new URL(`${ page }${ screenPath(SCREENS[ 0 ]) }`).pathname,
+);
+await rest(500);
+await scroll(110, 40);
+await rest(600);
+const ended = (await moves()).at(-1);
+const coast = js(() => {
+  const { trip, wheels } = window;
+
+  return {
+    after:  wheels.filter((at) => at > trip).length,
+    before: wheels.filter((at) => at < trip).length,
+    gap:    Math.max(...wheels.slice(1).map((at, index) => at - wheels[ index ])),
+  };
+});
+check(
+  'a scroll that coasts through a far trip leaves it alone',
+  coast.before > 5 &&
+    coast.after > 20 &&
+    [ 0, 1, 2 ].every(
+      (axis) => Math.abs(ended[ axis ] - asked.all.at(-1)[ axis ]) < 0.1,
+    ),
+  { asked: asked.all.at(-1), coast, ended },
+);
+await scroll(10, 40);
+await rest(300);
+const own = (await moves()).at(-1);
+check('and a scroll of his after it moves the view', own[ 2 ] < ended[ 2 ] - 50, {
+  ended,
+  own,
+});
+chrome.close();
 await trip(screenPath(SCREENS.at(-1)));
 ab('set', 'media', 'light', 'reduced-motion');
 const cut = await trip(screenPath(SCREENS[ 0 ]));
