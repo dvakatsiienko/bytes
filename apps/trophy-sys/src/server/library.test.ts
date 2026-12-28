@@ -26,6 +26,8 @@ const sony = vi.hoisted(() => ({
   calls:          0,
   /** A second trophy earned in every game. */
   hasNew:         false,
+  /** The new trophy is counted, and not in the game's list yet. */
+  isListBehind:   false,
   isDown:         false,
   isOwnedDown:    false,
   isPlaytimeDown: false,
@@ -102,7 +104,7 @@ vi.mock('psn-api', () => ({
   getUserTrophiesEarnedForTitle: async () => ({
     trophies: [
       { earned: true, earnedDateTime: '2026-01-01T00:00:00Z', trophyId: 1 },
-      ...(sony.hasNew
+      ...(sony.hasNew && !sony.isListBehind
         ? [
             {
               earned:         true,
@@ -192,6 +194,7 @@ beforeEach(() => {
   cacheClear();
   sony.hasNew = false;
   sony.isDown = false;
+  sony.isListBehind = false;
   sony.isOwnedDown = false;
   sony.isPlaytimeDown = false;
   sony.isOwnedEmpty = false;
@@ -278,6 +281,7 @@ test('with Sony down the last whole library is served, with its date', async () 
     ...whole,
     hasEveryGame: false,
     isStale:      true,
+    rowIds:       new Map(),
   });
 });
 
@@ -410,6 +414,34 @@ test('a link to a game nobody has is a 404, one of his opens', async () => {
     });
 });
 
+test('a link to a bought game still opens once he has started it', async () => {
+  sony.titles = [ 'Stray' ];
+  sony.sent = sony.total = 1;
+  expect((await ask('/api/games/PPSA0')).body).toMatchObject({ id: 'PPSA0' });
+
+  cacheClear();
+  sony.titles = [ 'Stray', 'Sifu' ];
+  sony.sent = sony.total = 2;
+  expect(await ask('/api/games/PPSA0')).toMatchObject({
+    body:   { id: 'NPWR2_00', name: 'Sifu', source: 'psn' },
+    status: 200,
+  });
+});
+
+test('a bought game says when its hours were not read', async () => {
+  sony.titles = [ 'Stray' ];
+  sony.sent = sony.total = 1;
+  expect((await ask('/api/games/PPSA0')).body).not.toHaveProperty(
+    'isPlaytimeMissing',
+  );
+
+  cacheClear();
+  sony.isPlaytimeDown = true;
+  expect((await ask('/api/games/PPSA0')).body).toMatchObject({
+    isPlaytimeMissing: true,
+  });
+});
+
 test.each([
   [ 'the owned games fail', { isOwnedDown: true }],
   [ 'the owned games come empty', { isOwnedEmpty: true }],
@@ -431,14 +463,16 @@ test("with Sony down and nothing stored, a game link answers Sony's failure", as
 });
 
 /** The page's own queries over the real routes, as an open tab has them. */
-const tabOpen = () => {
+const tabOpen = (now = Date.now()) => {
   const asked: string[] = [];
-  vi.useFakeTimers();
+  let held: Promise<void> | undefined;
+  vi.useFakeTimers({ now });
   // With no window it takes node for a server, and polls nothing.
   environmentManager.setIsServer(() => false);
   focusManager.setFocused(true);
   vi.stubGlobal('fetch', async (path: string, init?: RequestInit) => {
     asked.push(path);
+    if (path === '/api/games') await held;
     const { body, status } = await routeResolve(
       new URL(path, 'https://example.com'),
       init?.method ?? 'GET',
@@ -452,6 +486,8 @@ const tabOpen = () => {
   return {
     asked,
     client,
+    /** The library's next answers wait for it. */
+    hold:  (until: Promise<void>) => (held = until),
     watch: () => {
       const all = [
         new QueryObserver(client, statsOptions),
@@ -518,6 +554,71 @@ test('a new trophy reaches the archive and the open game while the tab is only l
   sony.hasNew = true;
   await vi.advanceTimersByTimeAsync(4 * MINUTE);
   expect(seen()).toStrictEqual({ game: 2, stats: 4 });
+});
+
+test('a trophy counted before its list has it still reaches the open game', async () => {
+  const tab = tabOpen(Date.parse('2026-01-02T00:00:00Z'));
+  tab.watchHeader();
+  tab.watch();
+  const earned = () =>
+    tab.client
+      .getQueryData(gameOptions('NPWR1_00').queryKey)
+      ?.trophies.filter((trophy) => trophy.earned).length;
+  sony.hasNew = sony.isListBehind = true;
+  await vi.advanceTimersByTimeAsync(6 * MINUTE);
+  expect(earned()).toBe(1);
+
+  sony.isListBehind = false;
+  await vi.advanceTimersByTimeAsync(5 * MINUTE);
+  expect(earned()).toBe(2);
+
+  // One that never agrees is let go after an hour.
+  sony.isListBehind = true;
+  tab.client.setQueryData(
+    gameOptions('NPWR1_00').queryKey,
+    (game) => game && { ...game, trophies: game.trophies.slice(0, 1) },
+  );
+  await vi.advanceTimersByTimeAsync(60 * MINUTE);
+  tab.asked.length = 0;
+  await vi.advanceTimersByTimeAsync(30 * MINUTE);
+  expect(tab.asked).not.toContain('/api/games/NPWR1_00');
+});
+
+test('a tab open on a bought game, or on one not known yet, finds it once the list has it', async () => {
+  sony.titles = [ 'Stray' ];
+  sony.sent = sony.total = 1;
+  const tab = tabOpen();
+  tab.watchHeader();
+  const open = [ 'PPSA0', 'NPWR2_00' ].map(
+    (id) => new QueryObserver(tab.client, gameOptions(id)),
+  );
+
+  for (const one of open) one.subscribe(() => undefined);
+  await vi.advanceTimersByTimeAsync(MINUTE);
+  const ids = () => open.map((one) => one.getCurrentResult().data?.id);
+  expect(ids()).toStrictEqual([ 'PPSA0', undefined ]);
+
+  sony.titles = [ 'Stray', 'Sifu' ];
+  sony.sent = sony.total = 2;
+  await vi.advanceTimersByTimeAsync(5 * MINUTE);
+  expect(ids()).toStrictEqual([ 'NPWR2_00', 'NPWR2_00' ]);
+});
+
+test('a library read that ends in a hidden tab asks for nothing more', async () => {
+  const tab = tabOpen();
+  tab.watchHeader();
+  tab.watch();
+  await vi.advanceTimersByTimeAsync(4 * MINUTE);
+
+  const { promise, resolve } = Promise.withResolvers<void>();
+  tab.hold(promise);
+  tab.asked.length = 0;
+  await vi.advanceTimersByTimeAsync(2 * MINUTE);
+  expect(tab.asked).toContain('/api/games');
+  focusManager.setFocused(false);
+  resolve();
+  await vi.advanceTimersByTimeAsync(MINUTE);
+  expect(tab.asked).not.toContain('/api/stats');
 });
 
 test('a hidden tab asks for nothing', async () => {

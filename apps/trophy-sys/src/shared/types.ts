@@ -82,8 +82,10 @@ export interface TrophyGroup {
 }
 
 export interface GameDetail extends Game {
-  groups:   TrophyGroup[];
-  trophies: Trophy[];
+  groups:             TrophyGroup[];
+  /** PSN did not give the hours, so having none does not say «never played». */
+  isPlaytimeMissing?: boolean;
+  trophies:           Trophy[];
 }
 
 /** A trophy lifted out of its title, for the cross-library feeds. */

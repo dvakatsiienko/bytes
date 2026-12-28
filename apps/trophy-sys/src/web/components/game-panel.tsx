@@ -65,6 +65,7 @@ export const GamePanel = (props: GamePanelProps) => {
   // PSN has no trophy record before a first launch, so its zeros mean «unknown».
   const isNeverStarted =
     props.game.source === 'psn-purchased' &&
+    !props.game.isPlaytimeMissing &&
     !props.game.playSeconds &&
     !props.game.playedAt;
 

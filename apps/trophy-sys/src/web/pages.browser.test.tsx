@@ -204,6 +204,7 @@ test('a trophy filter stays with its game, through a refresh too', async () => {
 test.each([
   [ 'bought and never started', {}, 'not started' ],
   [ 'bought and played', { playSeconds: 60 }, '0/0 trophies' ],
+  [ 'bought, its hours not read', { isPlaytimeMissing: true }, '0/0 trophies' ],
   [
     'bought and opened once',
     { playSeconds: 0, playedAt: '2026-01-02T00:00:00Z' },

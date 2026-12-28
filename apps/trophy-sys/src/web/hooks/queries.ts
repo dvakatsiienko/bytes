@@ -112,9 +112,12 @@ const libraryFollow = (client: QueryClient, games: Game[]) => {
       if (key !== 'game') return false;
 
       const open = state.data as GameDetail | undefined;
-      const row = games.find((game) => game.id === id);
+      const row = games.find((game) => game.id === (open?.id ?? id));
+      if (!open) return Boolean(row) && isGameUnknown(state.error);
+      // A first launch gives a bought game a row under another id. Asking for one with no trophies costs PSN nothing.
+      if (!row) return open.source === 'psn-purchased';
 
-      return Boolean(open && row && trophySign(open) !== trophySign(row));
+      return trophySign(open) !== trophySign(row) || isListBehind(open);
     },
     type: 'active',
   });
@@ -133,6 +136,14 @@ const trophySign = ({
     lastPlayedAt,
     source === 'psn-purchased' ? playedAt : source,
   ]);
+
+/**
+ * PSN counts a new trophy before its list has it, so the row alone would call
+ * the game read. Asked for again within the hour only: some lists never agree.
+ */
+const isListBehind = ({ earned, lastPlayedAt, trophies }: GameDetail) =>
+  trophies.filter((trophy) => trophy.earned).length < countTotal(earned) &&
+  Date.now() - Date.parse(lastPlayedAt) < 3_600_000;
 
 const STALE_MS = 10_000;
 
