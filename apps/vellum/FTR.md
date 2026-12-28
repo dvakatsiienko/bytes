@@ -126,7 +126,7 @@
   - and no send takes a note with no tick, whichever press makes it; one left on an answer the designer has takes that answer back, and the designer hears «taken back» without the words
   - and with no room in the browser for them the line says so in red, «a reload loses them», and the page asks before a reload
   - and with one job open in two tabs, each shows the words last typed in the other, and the newest stay whatever is typed or closed after
-  - and words that an older build kept in its other store stand in their line; where the line has other words already, the newer ones stand in it and the others beside it, next in the line once it is empty
+  - and words that an older build kept in its other store stand in their line; where the line has other words already, the newer ones stand in it and the others beside it, next in the line once it is empty; a known limit: with not one letter of room left in the browser, those he saved can stand in the line again after a reload
   - and words that wait under one ask keep the round here when he ticks the last other one
   - and a note he gave stands as text, whole, with its links, and «edit» puts it in the line; the old words stand until he ticks the new ones, «keep the old words» leaves them with an undo, and the page says which of the two counts; Esc before he changed a word closes it
   - and the designer reads the change once, «note, changed, before it was «…»», or «note taken away: «…»»; the file keeps every word he gave it
@@ -781,7 +781,7 @@
   - given a block copied with its numbers
   - then the one that reads as it did last round keeps them and the other gets its own; when nobody can tell the two apart, both get new ones
   - given the designer saves a board in that very moment
-  - then the save stays and gets its numbers; a board that is saved all the time is named and the round goes out
+  - then the save stays and gets its numbers; a known limit: one that stops half way for longer than 150 ms, in place, is taken as it stands, and what comes after that is lost; a board that is saved all the time is named and the round goes out
   - given vellum is killed in the middle of a board
   - then the board's file is whole, as it was or with its numbers
   - decision: `vellum clear` leaves the last round's copies, or the next round could put nothing back (tilde, 2026-12-22)

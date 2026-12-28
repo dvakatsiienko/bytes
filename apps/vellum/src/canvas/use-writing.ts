@@ -80,7 +80,10 @@ export const useWriting = (home: string, canWrite: boolean) => {
     /** its words are an edit by now, or he let them go; one the browser has no room for keeps them here till it is `kept` */
     end: () => {
       if (line === undefined) return;
-      if (!partDraftOf(line) || isTyped(line)) drop(line);
+      const now = partDraftOf(line);
+      // other words of the line took their place: they are not done with
+      if (now && now.key !== draft?.key) letGoOfPartDraft(line);
+      else if (!now || isTyped(line)) drop(line);
       setLine(undefined);
     },
     /** what to do once the edit with these words has its place */
@@ -88,8 +91,12 @@ export const useWriting = (home: string, canWrite: boolean) => {
       if (line !== undefined && partDraftOf(line)?.key === key) drop(line);
     },
     line,
-    /** the draft as it is this moment, in whichever render he left it */
-    now:  () => (line === undefined ? undefined : partDraftOf(line)),
+    /** the draft as it is this moment, in whichever render he left it; none once other words are in the line */
+    now: () => {
+      const now = line === undefined ? undefined : partDraftOf(line);
+
+      return now?.key === draft?.key ? now : undefined;
+    },
     /** what it stands on: the levels round it stay open meanwhile */
     spot: draft && spotOf(draft),
   };

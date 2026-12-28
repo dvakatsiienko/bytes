@@ -417,6 +417,43 @@ const lost = async () => {
       (await wordsOf(box)) === `${ before }, and no room`,
     { before, full, is: await wordsOf(box), still },
   );
+
+  // words of an older build beside the ones in the line
+  const first = await wordsOf(box);
+  await double(middle((await settled()).parts[ box ]));
+  await type(', first');
+  await hand.js(() => {
+    const all = JSON.parse(localStorage.getItem('unsaved-parts'));
+
+    for (const draft of Object.values(all))
+      draft.beside = { ...draft, key: 'other', text: 'the other words' };
+
+    localStorage.setItem('unsaved-parts', JSON.stringify(all));
+  });
+  await open();
+  const both = await hand.js(
+    () => document.querySelector('[data-beside]')?.innerText ?? '',
+  );
+  await tap('Escape');
+  const other = await until(line, (is) => is?.text === 'the other words');
+  const saved = await until(
+    () => wordsOf(box),
+    (is) => is !== first,
+  );
+  await pressIn('keep mine');
+  const last = await until(
+    () => wordsOf(box),
+    (is) => is === 'the other words',
+  );
+  check(
+    'two texts for one part: the other one stands under the line, and is in it once the first is saved; each lands by his key alone',
+    both.includes('the other words') &&
+      saved === `${ first }, first` &&
+      other?.text === 'the other words' &&
+      other.asks.includes('changed while you typed') &&
+      last === 'the other words',
+    { both, last, other, saved },
+  );
 };
 
 const refused = async () => {

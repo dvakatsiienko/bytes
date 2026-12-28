@@ -26,5 +26,5 @@ export const appendLines = async (path: string, lines: readonly object[]) => {
   }
 };
 
-export const linesOf = (lines: readonly object[]) =>
+const linesOf = (lines: readonly object[]) =>
   lines.map((line) => `${ JSON.stringify(line) }\n`).join('');

@@ -132,9 +132,11 @@ export const useSaveAnswer = (
     const name = draftKey(jobName, ask);
     const edited = editedIn(ask, draftOf(name));
     // opened to change and left as it was: there is nothing new in it
-    if (edited && !hasWords(ask)) dropDraft(name);
-    const draft = typedOn(ask);
-    const inLine = draftOf(name);
+    const isAsGiven = edited !== undefined && !hasWords(ask);
+    if (isAsGiven) dropDraft(name);
+    // what is in the line after that was not when he ticked
+    const draft = isAsGiven ? undefined : typedOn(ask);
+    const inLine = isAsGiven ? undefined : draftOf(name);
     const isSaid =
       hasChoice(ask) ||
       lineOf(ask, inLine).trim() !== '' ||

@@ -57,8 +57,9 @@ const reload = async () => {
   ab('reload');
   await isThere();
 };
-const fill = () =>
-  js(() => {
+/** all but so many letters */
+const fill = (left = 0) =>
+  js((but) => {
     let size = 1 << 20;
     let count = Object.keys(localStorage).length;
 
@@ -70,7 +71,12 @@ const fill = () =>
         size >>= 1;
       }
     }
-  });
+
+    const [ first ] = Object.keys(localStorage).filter((name) =>
+      name.startsWith('fill'),
+    );
+    localStorage.setItem(first, localStorage.getItem(first).slice(but));
+  }, left);
 const free = () =>
   js(() => {
     for (const name of Object.keys(localStorage))
@@ -297,16 +303,26 @@ if (part === 'old') {
     box(),
   );
 
-  await plant(undefined, { at: 3000, text: 'and no room for them' });
-  fill();
+  const long = `and no room for them${ ' at all'.repeat(40) }`;
+  await plant(undefined, { at: 3000, text: long });
+  fill(200);
   await reload();
   check(
     'no room for them here: they stand in the line, and a red line says that a reload loses them',
-    (await boxIs('and no room for them')) === 'and no room for them' &&
-      (await until(isRed, Boolean)),
+    (await boxIs(long)) === long && (await until(isRed, Boolean)),
     box(),
     panel().slice(-300),
   );
+  const many = (await view()).asks[ 0 ].answer?.notes.length ?? 0;
+  focus();
+  key('Enter');
+  await until(
+    async () => (await view()).asks[ 0 ].answer?.notes.length,
+    (now) => now > many,
+  );
+  await open(1);
+  await rest(700);
+  check('ticked from there, they do not come back', box() === '', box());
   free();
 
   js(() => sessionStorage.setItem('disk', 'silent'));

@@ -550,7 +550,6 @@ export const createCanvasStore = ({
           between,
         );
       }),
-    /** no number up to these is given here */
     /** puts a kept drawing into the file; what stood there is kept, so this can be taken back too */
     giveBack: (name: string): Promise<GivenBack> =>
       inTurn(async () => {

@@ -1,10 +1,11 @@
+import { randomUUID } from 'node:crypto';
 import { readFileSync, realpathSync } from 'node:fs';
 import { mkdir, readdir, readFile, unlink, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 
 import type { NumberedBoards } from '../../wire/index.ts';
 import { inJobs } from '../inside.ts';
-import { swapIf } from '../write-whole.ts';
+import { besideOf, swapIf } from '../write-whole.ts';
 import { copiesOf, inCopies, isBoard } from './copies.ts';
 import { numberBoard } from './number-board.ts';
 
@@ -56,6 +57,8 @@ export const writeNumbers = async (
   change: (text: string) => string,
 ) => {
   const file = realpathSync(path);
+  // two boards may be one file, by a link
+  const beside = `${ besideOf(file) }.${ randomUUID() }`;
 
   for (let tries = 0; tries < TRIES; tries += 1) {
     const bytes = await readFile(file);
@@ -75,7 +78,7 @@ export const writeNumbers = async (
       // a program that opened it to write empties it first, and fills it in parts
       await later(LATE_MS);
       if (text !== '' && isStill()) return { isChanged: false, text };
-    } else if (await swapIf(file, next, isStill, () => later(LATE_MS)))
+    } else if (await swapIf(file, next, isStill, () => later(LATE_MS), beside))
       return { isChanged: true, text: next };
   }
 

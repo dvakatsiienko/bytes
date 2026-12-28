@@ -32,5 +32,19 @@ it('keeps the words another tab typed when this one writes', () => {
   expect(Object.keys(JSON.parse(stored.get('lines') ?? '')).toSorted()).toEqual(
     [ 'five', 'four', 'one', 'three', 'two' ],
   );
+
+  // another tab stores newer words of a line that lives here alone: both are there
+  isFull = true;
+  here.set('one', { key: '6', text: 'here alone' });
+  isFull = false;
+  vi.spyOn(Date, 'now').mockReturnValue(Date.now() + 1000);
+  there.set('one', { key: '7', text: 'there' });
+  here.drop('nothing');
+  expect(JSON.parse(stored.get('lines') ?? '')).toMatchObject({
+    one: { beside: { key: '6', text: 'here alone' }, key: '7', text: 'there' },
+  });
+  here.drop('one');
+  expect(here.get('one')).toMatchObject({ key: '6', text: 'here alone' });
+  vi.restoreAllMocks();
   vi.unstubAllGlobals();
 });

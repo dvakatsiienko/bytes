@@ -14,11 +14,19 @@ export const createDrafts = <Draft extends Words>(storeKey: string) => {
   let drafts: Drafts = {};
   /** lines localStorage has no room for: they stand over what it holds, till another tab stores a newer one */
   const alone = new Map<string, Line<Stored>>();
+  /** lines taken from the old store, by what they are called there, till it is written down that they were */
+  const owed = new Map<string, string>();
+  const takenKey = `${ storeKey }-taken-in`;
   const listeners = new Set<() => void>();
 
   const show = () => {
-    for (const [ name, { at }] of alone)
-      if ((stored[ name ]?.at ?? 0) > at) alone.delete(name);
+    for (const [ name, { at, draft }] of alone) {
+      const newer = stored[ name ];
+      if (!newer?.at || newer.at <= at) continue;
+      const both = withBeside(newer, draft);
+      if (both === newer) alone.delete(name);
+      else alone.set(name, { at: newer.at, draft: both });
+    }
 
     drafts = Object.fromEntries(
       Object.entries({
@@ -58,29 +66,43 @@ export const createDrafts = <Draft extends Words>(storeKey: string) => {
   const keep = (lines: readonly [string, Line<Stored>][]) => {
     for (const [ name, line ] of lines) alone.set(name, line);
 
+    const taken = takenIn();
+
+    // another tab took it too, and what became of it there counts
+    for (const [ called, name ] of owed)
+      if (taken.includes(called)) {
+        owed.delete(called);
+        if (called.startsWith(`${ alone.get(name)?.draft?.key } `))
+          alone.delete(name);
+      }
+
     show();
-    const text = JSON.stringify(drafts);
-    try {
-      localStorage.setItem(storeKey, text);
-      raw = text;
+    // first, so no tab puts a line back that is saved here
+    const isNoted =
+      owed.size === 0 || put(takenKey, [ ...taken, ...owed.keys() ]);
+    // no room: the page says so
+    if (put(storeKey, drafts)) {
+      raw = JSON.stringify(drafts);
       stored = drafts;
       alone.clear();
-    } catch {
-      // no room: the page says so
-    }
+      if (isNoted) owed.clear();
+    } else if (owed.size > 0 && isNoted) put(takenKey, taken);
 
     for (const listener of listeners) listener();
   };
 
+  const takenIn = () => {
+    try {
+      return parsed(localStorage.getItem(takenKey), []) as string[];
+    } catch {
+      return [];
+    }
+  };
   /** what an earlier build put into its other store. It stays there for that build, so what was taken is written down */
-  const takeInOld = async () => {
+  const takeOldWords = async () => {
     const found = (await oldWords()).filter(([[ of ]]) => of === storeKey);
     load();
-    const takenKey = `${ storeKey }-taken-in`;
-    const taken = new Set(
-      parsed(localStorage.getItem(takenKey), []) as string[],
-    );
-    const fresh: string[] = [];
+    const taken = takenIn();
     const lines = found.flatMap(([[ , name ], old ]): [string, Line<Stored>][] => {
       const there = old as Old<Stored>;
       const now = drafts[ name ];
@@ -91,16 +113,17 @@ export const createDrafts = <Draft extends Words>(storeKey: string) => {
           : [];
       // a part's line keeps its key while he types
       const called = `${ there.key } ${ there.at }`;
-      if (taken.has(called)) return [];
-      fresh.push(called);
-      const draft = now ? bothOf(there, now) : there;
+      if (taken.includes(called)) return [];
+      owed.set(called, name);
+      const isNewer = (there.at ?? 0) > (now?.at ?? 0);
+      const draft = isNewer
+        ? withBeside(there, now)
+        : withBeside(now ?? there, now && there);
       const at = Math.max(Date.now(), now?.at ?? 0, there.at ?? 0) + 1;
 
       return [[ name, { at, draft: { ...draft, at } }]];
     });
     if (lines.length > 0) keep(lines);
-    if (fresh.length > 0 && alone.size === 0)
-      localStorage.setItem(takenKey, JSON.stringify([ ...taken, ...fresh ]));
   };
 
   const subscribe = (listener: () => void) => {
@@ -128,7 +151,7 @@ export const createDrafts = <Draft extends Words>(storeKey: string) => {
   load();
   if ('indexedDB' in globalThis) {
     // a store that can't be read now is read by the next page
-    takeInOld().catch(() => {});
+    takeOldWords().catch(() => {});
     window.addEventListener('beforeunload', (event) => {
       if (!isKept()) event.preventDefault();
     });
@@ -167,6 +190,16 @@ export const createDrafts = <Draft extends Words>(storeKey: string) => {
 export const NOT_KEPT =
   'your browser has no room to keep these words: a reload loses them. Save them with Enter, or copy them';
 
+const put = (key: string, value: object) => {
+  try {
+    localStorage.setItem(key, JSON.stringify(value));
+
+    return true;
+  } catch {
+    return false;
+  }
+};
+
 const parsed = (text: string | null, none: object): object => {
   try {
     const value: unknown = JSON.parse(text ?? '');
@@ -190,27 +223,26 @@ const joined = <Draft extends Words>(first: Draft, second: Draft): Draft => ({
   text: `${ first.text }\n${ second.text }`.trim(),
 });
 
-/** two states of one line: the newer one stands in it, and the other beside it when it has something of its own */
-const bothOf = <Stored extends Kept<Words>>(
-  there: Stored,
-  now: Stored,
+/** `first` stands in the line, and what `other` has of its own stands behind all that waits beside it already */
+const withBeside = <Stored extends Kept<Words>>(
+  first: Stored,
+  other: Stored | undefined,
 ): Stored => {
-  const isNewer = (there.at ?? 0) > (now.at ?? 0);
-  const [ first, other ] = isNewer ? [ there, now ] : [ now, there ];
+  if (!other) return first;
   const hasAll =
     first.text.includes(other.text.trim()) &&
     (other.pictures ?? []).every((one) => first.pictures?.includes(one));
-  if (hasAll) return { ...first, beside: now.beside };
+  if (hasAll) return withBeside(first, other.beside as Stored | undefined);
+  if (first.beside) {
+    const beside = withBeside(first.beside, other);
 
-  return {
-    ...first,
-    beside: {
-      ...other,
-      beside: now.beside,
-      // a key is saved once, and these are other words
-      key:    other.key === first.key ? crypto.randomUUID() : other.key,
-    },
-  };
+    return beside === first.beside ? first : { ...first, beside };
+  }
+
+  // a key is saved once, and these are other words
+  const key = other.key === first.key ? crypto.randomUUID() : other.key;
+
+  return { ...first, beside: { ...other, key } };
 };
 
 export interface Words {
