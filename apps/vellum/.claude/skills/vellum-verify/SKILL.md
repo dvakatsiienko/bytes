@@ -49,7 +49,7 @@ them needs a fresh `start`.
 - `$K typed <port> <design> <pid>` — **typed words**: a half-typed line through a reload, another ask, a press on
   the desk, Enter, a dead server the tick outlives, and a reused ask id, and an open page through a restart. It stops the server `<pid>` and starts its own, whose
   pid it prints: `stop` that one. It answers asks, so it wants a fresh `start`.
-  - red: `src/drafts/index.ts` `localStorage.setItem(key, JSON.stringify(value));` taken out → `🐞 typed words, a reload — «»`
+  - red: `src/drafts/index.ts` `localStorage.setItem(key, text);` taken out → `🐞 typed words, a reload — «»`
 - `$K ticks <port> <design>` — **the question list by real presses**: pick and unpick, the tick, the hold, the last
   tick with words half typed in a second tab, an answer taken back, a long question whole at two widths. It adds three
   asks to the design, so it wants a fresh `start`.
@@ -98,7 +98,7 @@ them needs a fresh `start`.
 - `$K sitting [old app] [design]` — **«your words must never get lost»**, about a minute: one long sitting with two tabs, a second server,
   two restarts, a late picture and an agent that asks twice, every word he typed looked for at its end, in the log or in sight. `old app`, the `apps/vellum` of the build that is live,
   adds what that build left in the browser, opened by this one. `design`: over a copy of it, dima's own cv design as well. Run with both before a build goes live
-  - red: `src/outbox/outbox.ts` `localStorage.setItem(PREFIX + press.place, JSON.stringify(press))` taken out → all five; `src/pictures/kept.ts` `takeInHand(name, file);` → `inHand.set(name, file);` → `🐞 a word and a send wait out a dead server, and a large picture`
+  - red: `src/outbox/outbox.ts` `localStorage.setItem( PREFIX + press.place, inOldNames(JSON.stringify(press)), );` taken out → all five; `src/pictures/kept.ts` `takeInHand(name, file);` → `inHand.set(name, file);` → `🐞 a word and a send wait out a dead server, and a large picture`
 - `$K edit` — **a note he gave, changed**, about 30 s: before and after the designer read it, half changed over a reload, rubbed out,
   «keep the old words», a note alone and «you decide», a long one, words pasted just after the tick and too late
   - red: `src/tick/late-words.ts` `if (performance.now() - ticked.at > LATE_MS) return;` taken out → `🐞 after five seconds a paste`; `src/asks/ask-order.ts` `isOwnAnswer` → `false` → `🐞 a note with no option, ticked`
@@ -140,7 +140,7 @@ them needs a fresh `start`.
 - `$K presses` — **a press is never lost**, about 45 s: a dead server and a closed page, two tabs, a server killed five times
   while thirty presses go out, a lost reply, a browser with no room, a frozen server, a frozen tab, a design that changed meanwhile. It starts and
   stops two servers of its own.
-  - red: `src/outbox/outbox.ts` `localStorage.setItem(PREFIX + press.place, JSON.stringify(press))` taken out → `🐞 four presses to a dead server`;
+  - red: `src/outbox/outbox.ts` `localStorage.setItem( PREFIX + press.place, inOldNames(JSON.stringify(press)), );` taken out → `🐞 four presses to a dead server`;
     `!isStopped(later) &&` → `false &&` → `🐞 his options turned round`
 - `$K server` — **the server nobody starts** on two designs of its own, one with a space in its name: a
   tree with no designs folder, two commands at once, the list of designs, a line left by the logo, a tab in the

@@ -11,6 +11,9 @@ import { homedir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 
+import { firstThere } from '../server/first-there.ts';
+import { DESIGN_FOLDERS } from '../wire/index.ts';
+
 const usage = `lens:fixture [--if-missing] [<take project dir>] — the test design, made from real screens
 
   copies a studio take's screens into fixtures/speak/screens (gitignored) and plants the pins
@@ -18,7 +21,7 @@ const usage = `lens:fixture [--if-missing] [<take project dir>] — the test des
   says that its spot is gone. the studio files are never touched. it also clears replies/, so
   every run starts from three open asks. with --if-missing it leaves screens that are there alone.
 
-  default dir: ~/projects/studio/jobs/speak/takes/merge/project`;
+  default dir: speak/takes/merge/project in the studio's folder of designs, under either of its names`;
 
 /** [screen, the exact markup to find, the pin to plant on it] */
 const pins = [
@@ -42,8 +45,10 @@ const screens = join(design, 'screens');
 if (values[ 'if-missing' ] && existsSync(screens)) process.exit(0);
 
 const [ arg ] = positionals;
+const takesIn = (folder: string) =>
+  join(homedir(), 'projects/studio', folder, 'speak/takes/merge/project');
 const source = resolve(
-  arg ?? join(homedir(), 'projects/studio/jobs/speak/takes/merge/project'),
+  arg ?? firstThere([ takesIn(DESIGN_FOLDERS[ 0 ]), takesIn(DESIGN_FOLDERS[ 1 ]) ]),
 );
 if (!existsSync(join(source, 'canvas.json'))) {
   console.error(`lens:fixture: no canvas.json in ${ source }`);
