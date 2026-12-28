@@ -62,7 +62,7 @@ final class PressSequencer {
     // false: nothing selected to read
     private func grabAndRead(isPlay: Bool) async -> Bool {
         let pressed = ContinuousClock.now
-        let order = target.takeOrder()
+        let order = target.takeOrder(), wasPaused = target.isPaused
         let app = grab.app
         refreshSettings()
         guard grab.isTrusted else {
@@ -82,8 +82,11 @@ final class PressSequencer {
         let took = elapsed(pressed)
         let parts = toChunks(text ?? "", marker)
         guard !parts.isEmpty else {
-            write("press: nothing selected (grab \(via) \(took))\(ends(of: text))\(target.isSpeaking ? " → pause / resume" : "")")
+            // a hung app answers after seconds: a pause he pressed meanwhile stays
+            let isOwn = target.isPaused == wasPaused
+            write("press: nothing selected (grab \(via) \(took))\(ends(of: text))\(target.isSpeaking ? isOwn ? " → pause / resume" : " → left as he set it meanwhile" : "")")
             if isPlay { return false }
+            guard isOwn else { return true }
             target.togglePause()
             return true
         }

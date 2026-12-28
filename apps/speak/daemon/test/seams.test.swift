@@ -319,6 +319,12 @@ enum SeamsTest {
                   "grab | silence | ended | " + dropped)
         await row("⇧F4 inside the grab pauses what plays, the grab goes on", { _, read in read.isSpeaking = true }, { presses, grab, _ in await press(presses); presses.pausePressed(); await grab.ends("One.") },
                   "grab | «press: ⇧F4 → pause» | toggle | ended | «press: grab ax N ms, normalize N ms, 1 chunks, 4 characters «One.»» | read One.")
+        await row("a pause pressed inside the grab stays when F4 finds nothing", { _, read in read.isSpeaking = true }, { presses, grab, read in
+            await press(presses)
+            presses.pausePressed()
+            read.isPaused = true
+            await grab.ends(nil)
+        }, "grab | «press: ⇧F4 → pause» | toggle | ended | «press: nothing selected (grab ax N ms) → left as he set it meanwhile»")
         await row("a press with no grant takes its order too", { grab, _ in grab.isTrusted = false }, { presses, _, read in await press(presses); read.calls.append("\(read.order)") },
                   "«press: accessibility missing — grant \(CommandLine.arguments[0]) in Privacy & Security» | 1")
         return check("overtaken press", rows)

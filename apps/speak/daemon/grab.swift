@@ -61,7 +61,7 @@ final class Grab: SelectionGrab {
             event?.post(tap: .cghidEventTap)
         }
         let ends = ContinuousClock.now + (isHung ? .seconds(5) : .milliseconds(300))
-        while board.changeCount == before, .now < ends, NSWorkspace.shared.frontmostApplication?.processIdentifier == front { try? await Task.sleep(for: .milliseconds(5)) }
+        while board.changeCount == before, .now < ends, !isHung || NSWorkspace.shared.frontmostApplication?.processIdentifier == front { try? await Task.sleep(for: .milliseconds(5)) }
         guard board.changeCount != before else {
             if isHung { unheard = (front, before) }
             return nil

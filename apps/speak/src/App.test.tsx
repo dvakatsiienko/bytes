@@ -1,13 +1,22 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { afterEach, beforeEach, expect, test, vi } from 'vitest';
+import {
+  afterEach,
+  beforeEach,
+  expect,
+  onTestFinished,
+  test,
+  vi,
+} from 'vitest';
 import { render } from 'vitest-browser-react';
 import { page, userEvent } from 'vitest/browser';
 
 import live from '../fake-daemon.json';
 import {
+  type Answer,
   api,
   type Config,
   type EngineEntry,
+  type Lang,
   type Saved,
   type Settings,
   type Status,
@@ -157,6 +166,67 @@ test('an edit taken back while its save is on the way stays an edit', async () =
 
   await expect.element(screen.getByText('unsaved')).toBeVisible();
   await expect.element(speed).toHaveValue('1.00');
+});
+
+test('a refused save over an edit taken back leaves no edit, and the page follows the file again', async () => {
+  const daemon = stub({ isUp: true });
+  let answer: (refused: Answer<Saved>) => void = () => undefined;
+  vi.spyOn(api, 'save').mockReturnValue(
+    new Promise((resolve) => {
+      answer = resolve;
+    }),
+  );
+  const screen = await mount();
+  const speed = screen.getByRole('spinbutton', { name: 'kokoro speed' });
+  await userEvent.tripleClick(speed);
+  await userEvent.keyboard('2{Enter}');
+  await userEvent.click(screen.getByRole('button', { name: 'save' }));
+  await userEvent.tripleClick(speed);
+  await userEvent.keyboard('1{Enter}');
+  await userEvent.tab();
+  answer({ error: 'the settings changed since' });
+
+  daemon.config.mockResolvedValue(settingsAt(1.4));
+  await vi.advanceTimersByTimeAsync(6000);
+  await expect.element(speed).toHaveValue('1.40');
+});
+
+test('browser back in the middle of a drag: neither language gets an order from it', async () => {
+  vi.useRealTimers();
+  stub({ isUp: true });
+  const at = location.pathname;
+  const goTo = (path: string) => {
+    history.replaceState(null, '', path);
+    dispatchEvent(new PopStateEvent('popstate'));
+  };
+  // without the copy dnd-kit puts where the held card came from
+  const orderOf = (lang: Lang) =>
+    [ ...document.querySelectorAll(`#col-${ lang } ol [data-engine]`) ]
+      .filter((card) => !card.closest('[data-dnd-placeholder]'))
+      .map((card) => card.getAttribute('data-engine'));
+  const held = () => document.querySelector('[data-dnd-dragging]');
+  const { en, uk } = settingsAt(1).config.chain;
+  onTestFinished(() => goTo(at));
+
+  const screen = await mount();
+  await expect.poll(() => orderOf('en')).toEqual(en);
+  // its card stands in both languages, so the drag goes on under the other page
+  const handle = screen.getByRole('button', { name: /^drag .*mac/iu });
+  (handle.element() as HTMLElement).focus();
+  await userEvent.keyboard(' ');
+  await expect.poll(held).not.toBeNull();
+  await userEvent.keyboard('{ArrowUp}');
+  await expect.poll(() => orderOf('en')).not.toEqual(en);
+
+  goTo('/uk');
+  await expect.poll(() => orderOf('uk')).toEqual(uk);
+  await userEvent.keyboard('{ArrowUp}');
+  await userEvent.keyboard(' ');
+  await expect.poll(held).toBeNull();
+  expect(orderOf('uk')).toEqual(uk);
+
+  goTo('/');
+  await expect.poll(() => orderOf('en')).toEqual(en);
 });
 
 const mount = () => {

@@ -69,7 +69,7 @@
   - decision: the handle leads the card's rail, above ↑ / ↓, the rail's full width and 44 px tall, so a drag starts wherever the pointer lands (dima, 2 Dec 18:17: «tiny drag handle is bad ux»)
 - ✅ a voice per engine and language
   - given the macOS voice card
-  - then its list holds only installed female voices of that language, «Spoken Content voice (Siri)» for en, «best installed» for uk and ru
+  - then its list holds only installed female voices of that language, «Spoken Content voice (Siri)» for en, «best installed» for uk and ru: the best female one whatever its quality, a male one only where no female one is installed
   - when its list opens, then the highlight sits on the voice that is set, scrolled into view, and the arrows go on from it; on the first row when «only ♥ favourites» hides it
 - ✅ a ♥ on each voice marks it a favourite, per engine
   - makes: a `favourites` list per engine in the settings file
@@ -119,7 +119,7 @@
   - the controls also return to ▶ when the speech ends on its own, when it never starts, and when another read takes over: the card plays exactly while the daemon names its read
 - ✅ a sample line per language, editable
 - ✅ a status badge per engine: live, benched, no key, or no quota; when a resting engine returns is its line's to say
-  - given an engine off the line that could speak, then its row wears no badge: «live» is the chain's; no key, no quota and benched are still said
+  - given an engine off the line that could speak, then its row wears no badge: «live» is the chain's; no key, no quota and benched are still said, and lock its ▶ as in the chain
 - 🧭 each provider card expresses its provider, and the controls read as part of the app
   - decision: dima, 2026-09-30 — «each card to represent the provider in a beautiful and expressive way»; the cards read heavy and the controls disconnected today. sharpened into given/when/then at the designer's pick
 - ⬜ an engine out of quota locks its ▶ and says so on the card
@@ -155,7 +155,7 @@
   - glide: how long a bar takes to reach a new level (0 jumps). flow: how long the wave holds before moving one bar outward
   - decision: a slider, not a fixed number — dima tuned it by feel over six rounds (70 → 1 ms)
 - ⬜ an app that hangs freezes nothing of speak
-  - given a front app that hangs, when F4 is pressed, then F5, ⇧F4 and the pill's ■ answer within a second and a half, and the selection is asked for by ⌘C, for 5 s at most
+  - given a front app that hangs, when F4 is pressed, then F5, ⇧F4 and the pill's ■ answer within a second and a half, and the selection is asked for by ⌘C, for 5 s at most; a pause pressed meanwhile stays, and a normal app that is left right after F4 still gives the read its words and the clipboard comes back
 - ⬜ a voice that hangs or breaks off hands over once, and no sentence is read twice
   - given kokoro, or a cloud voice that began the read, answers nothing while nothing plays, then after 3 s the next voice of the chain reads the sentence, a cloud one on what its sentence has left of the first audio budget; the last of a chain is waited for
   - given a voice was late, then a text no other voice of the chain can speak waits for kokoro as long as it takes
