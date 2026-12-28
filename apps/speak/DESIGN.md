@@ -221,7 +221,7 @@ a warm-neutral paper and a near-black night, one indigo voice, two quiet state h
 **The One Voice Rule.** indigo is the only accent. a state hue marks state and nothing else; a brand colour never
 leaks into a control.
 
-**The Brand Stays Home Rule.** a brand colour fills only the big card's field, behind its white mark and white wave;
+**The Brand Stays Home Rule.** a brand colour fills only the big card's field, behind its white mark (the macOS one keeps its colours) and white wave;
 every other card shows its brand in its 24px mark alone, and a keyless or resting card greys the mark. one brand
 colour on the page at a time.
 
@@ -326,7 +326,7 @@ below, joined to the header by two inward 16px corners. the pill is one capsule.
   picked tile takes a night-indigo line and ring, an indigo wave and a ✓.
 
 ### Engine card
-- **big card** (the first live voice, «reads the next F4»): rail, brand field with the white mark top-left and the wave
+- **big card** (the first live voice, «reads the next F4»): rail, brand field with the white mark (macOS: its own colours) top-left and the wave
   in white, the 24 / 700 name, a badge, a 48px ▶ in the page's ink.
 - **light card** (every other live voice): rail, head row (24px mark, 16 / 600 name, badge, the muted fact line, the «in
   the chain» switch), then the well: a 32px ▶, the wave, the voice, a 1px divider, speed (a slider and a number box).
