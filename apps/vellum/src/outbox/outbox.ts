@@ -46,6 +46,8 @@ export const createOutbox = (send = sendPress, locks = navigator.locks) => {
   /** the words are in the browser twice until a press is kept, or done with */
   const settles = new Map<string, () => void>();
   const held = new Map<string, string>();
+  /** thrown away on this page, also with no room to tell the others */
+  const thrownHere = new Set<string>();
   const sending = new Set<string>();
   const listeners = new Set<() => void>();
 
@@ -76,7 +78,10 @@ export const createOutbox = (send = sendPress, locks = navigator.locks) => {
       tell();
     });
   };
-  /** what another tab sent is gone here before the server's news comes: his old pick would be back till then */
+  /**
+   * What another tab sent is gone here before the server's news comes: his old pick would be back till then. That tab may
+   * run an older page, so one that is gone has landed unless somebody said that he threw it away.
+   */
   const landElsewhere = () => {
     const left = new Set(read().map(({ place }) => place));
 
@@ -84,7 +89,8 @@ export const createOutbox = (send = sendPress, locks = navigator.locks) => {
       if (
         !left.has(press.place) &&
         !landed.some(({ place }) => place === press.place) &&
-        landedLately(press.job).includes(press.place) &&
+        !thrownHere.has(press.place) &&
+        !thrownOf(press.job).includes(press.place) &&
         !isStopped(notOverLater(press))
       )
         land(press);
@@ -105,6 +111,8 @@ export const createOutbox = (send = sendPress, locks = navigator.locks) => {
     settles.delete(place);
   };
   const keep = (press: Press) => {
+    thrownHere.delete(press.place);
+    noteThrown(press, false);
     try {
       localStorage.setItem(PREFIX + press.place, JSON.stringify(press));
       unkept.delete(press.place);
@@ -121,6 +129,12 @@ export const createOutbox = (send = sendPress, locks = navigator.locks) => {
     } catch {
       // blocked: it was never in there
     }
+  };
+  /** gone, and it never lands */
+  const drop = (press: Press) => {
+    thrownHere.add(press.place);
+    noteThrown(press, true);
+    forget(press);
   };
 
   const nextOf = (job: string) =>
@@ -160,6 +174,7 @@ export const createOutbox = (send = sendPress, locks = navigator.locks) => {
       // thrown away while it was on its way
       if (!read().some(({ place }) => place === press.place)) return true;
       if (refused && !press.isQuiet) stop(refused);
+      else if (refused) drop(press);
       else forget(press);
       if (!refused) {
         // a sweep takes what stays behind
@@ -241,7 +256,7 @@ export const createOutbox = (send = sendPress, locks = navigator.locks) => {
               ? again
               : notOverLater(again, isStep(again) ? press.place : again.place),
           );
-        else forget(one);
+        else drop(one);
       }
       tell();
       wake();
@@ -288,7 +303,7 @@ export const createOutbox = (send = sendPress, locks = navigator.locks) => {
         const { behind: _behind, ...rest } = one;
         if (one.place === press.place || one.call === 'send') {
           thrown.push(one);
-          forget(one);
+          drop(one);
         } else keep(notOverLater(rest));
       }
       tell();
@@ -303,7 +318,7 @@ export const createOutbox = (send = sendPress, locks = navigator.locks) => {
     throwAway: (press: Press) => {
       const thrown = goesWith(read(), press);
 
-      for (const one of thrown) forget(one);
+      for (const one of thrown) drop(one);
       tell();
       wake();
 
@@ -347,29 +362,38 @@ const noteLanded = (press: Press) => {
 
   try {
     localStorage.setItem(LANDED + press.job, JSON.stringify(places));
-    localStorage.setItem(
-      LATELY + press.job,
-      JSON.stringify(
-        [ ...landedLately(press.job), press.place ].slice(-LATELY_MOST),
-      ),
-    );
   } catch {
     // full or blocked: an undo is then as sure as the browser lets it be
   }
 };
 const LANDED = 'landed-press/';
 
-/** the last presses that landed, from any tab; written before each is let go of, so one that is gone and not in here was thrown away */
-const landedLately = (job: string): string[] => {
+/** the last presses he threw away, in any tab; written before each is let go of, so the other tabs take none of them for landed */
+const thrownOf = (job: string): string[] => {
   try {
-    return JSON.parse(localStorage.getItem(LATELY + job) ?? '[]');
+    return JSON.parse(localStorage.getItem(THROWN + job) ?? '[]');
   } catch {
     return [];
   }
 };
-const LATELY = 'landed-lately/';
-/** more than one tab sends before the others look */
-const LATELY_MOST = 50;
+const noteThrown = ({ job, place }: Press, isThrown: boolean) => {
+  const before = thrownOf(job);
+  if (before.includes(place) === isThrown) return;
+  const others = before.filter((one) => one !== place);
+  try {
+    localStorage.setItem(
+      THROWN + job,
+      JSON.stringify(
+        isThrown ? [ ...others, place ].slice(-THROWN_MOST) : others,
+      ),
+    );
+  } catch {
+    // full or blocked: another tab shows it till it has read the job again
+  }
+};
+const THROWN = 'thrown-press/';
+/** more than he throws away before the other tabs look */
+const THROWN_MOST = 50;
 /** no part has such an id */
 const ANY_EDIT = 'any edit';
 

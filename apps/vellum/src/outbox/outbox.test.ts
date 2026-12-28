@@ -197,6 +197,11 @@ it('keeps a press another tab sent in force till the job is read again, and one 
   const stop = sender.start(async () => {});
   await vi.waitFor(() => expect(sender.read().presses).toEqual([]));
   expect(landed()).toEqual([ 'e1' ]);
-  end();
   stop();
+  // a tab with an older page lets go of what it sent, and says nothing else
+  sender.add(press('e3', 'move', 'b3'));
+  landed();
+  localStorage.removeItem(`unsent-press/${ sender.read().presses[ 0 ]?.place }`);
+  expect(landed()).toEqual([ 'e1', 'e3' ]);
+  end();
 });
