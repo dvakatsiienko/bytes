@@ -105,10 +105,18 @@ const turned = (text: string, turns: readonly Turn[]) => {
   let key: { end: number; name: string } | undefined;
 
   return namesInLists(text, here).replaceAll(
-    /"(?<said>[^"\\]*(?:\\.[^"\\]*)*)"(?<colon>\s*:\s*)?/gu,
-    (token: string, said: string, colon: string | undefined, start: number) => {
+    // a string that never ends is taken too, and left as it is: else each escaped quote in it is tried as a start of its own
+    /"(?<said>[^"\\]*(?:\\.[^"\\]*)*)(?<end>"(?<colon>\s*:\s*)?)?/gu,
+    (
+      token: string,
+      said: string,
+      end: string | undefined,
+      colon: string | undefined,
+      start: number,
+    ) => {
       const at = key?.end === start ? key.name : undefined;
       key = undefined;
+      if (end === undefined) return token;
       if (colon !== undefined) {
         key = { end: start + token.length, name: said };
 
@@ -121,10 +129,20 @@ const turned = (text: string, turns: readonly Turn[]) => {
 };
 
 /** what a hand changed in a part is told by the names of its fields, in a list */
-const namesInLists = (text: string, turns: readonly Turn[]) =>
-  text.replaceAll(/(?<="fields":\[)[^\]]*(?=\])/gu, (list) =>
-    list.replaceAll(/[a-z]+/giu, (name) => turnedAt(undefined, name, turns)),
+const namesInLists = (text: string, turns: readonly Turn[]) => {
+  // behind the last `]` no list ends, and each one there would be searched to the end of the text
+  const end = text.lastIndexOf(']') + 1;
+
+  return (
+    text
+      .slice(0, end)
+      .replaceAll(/(?<="fields":\[)[^\]]*(?=\])/gu, (list) =>
+        list.replaceAll(/[a-z]+/giu, (name) =>
+          turnedAt(undefined, name, turns),
+        ),
+      ) + text.slice(end)
   );
+};
 
 const turnedAt = (
   at: string | undefined,

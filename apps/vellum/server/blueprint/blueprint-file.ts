@@ -91,12 +91,15 @@ const partsOf = (
   // json lets a key stand twice and keeps the last: a merge does that, and a part would be gone unseen
   const keys = keysOf(text);
 
-  for (const [ index, { key, line }] of keys.entries()) {
-    const first = keys.slice(0, index).find((other) => other.key === key);
-    if (first)
+  const firstLines = new Map<string, number>();
+
+  for (const { key, line } of keys) {
+    const first = firstLines.get(key);
+    if (first !== undefined)
       return {
-        why: `${ keyIn(key) } stands twice, on lines ${ first.line } and ${ line }`,
+        why: `${ keyIn(key) } stands twice, on lines ${ first } and ${ line }`,
       };
+    firstLines.set(key, line);
   }
 
   const blueprint = new Map<string, Part>();
@@ -188,7 +191,7 @@ const keysOf = (text: string) => {
     else if (token === '}' || token === ']') depth -= 1;
     else if (depth === 1 && token.endsWith(':'))
       keys.push({
-        key: JSON.parse(token.replace(/\s*:$/u, '')) as string,
+        key: JSON.parse(token.slice(0, token.lastIndexOf('"') + 1)) as string,
         line,
       });
   }

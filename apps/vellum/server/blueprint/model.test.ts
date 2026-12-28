@@ -81,6 +81,36 @@ it('says what is wrong with a file in one line, whatever a key of it holds', () 
   }
 });
 
+// a branch can bring any file, and all drawings are read for each list
+it.each([
+  [
+    'many keys, one of them twice',
+    `{\n${ Array.from({ length: 40_000 }, (_, index) => `"${ index.toString(36) }":1,`).join('\n') }\n"7":1,\n"version": 1\n}`,
+    '"7" stands twice, on lines 9 and 40002',
+  ],
+  [
+    'many lists that never end',
+    `{\n${ '"fields":[a'.repeat(30_000) } canvas`,
+    'line 2 is no json',
+  ],
+  [
+    'a string of escaped quotes that never ends',
+    `{\n"canvas": "${ '\\"'.repeat(165_000) }`,
+    'line 2 is no json',
+  ],
+  [
+    'a key of spaces',
+    `{\n"${ ' '.repeat(330_000) }x": 1,\n"version": 1\n}`,
+    'line 2: "x" is no part id, like b4',
+  ],
+])('names a broken file of 330 kB at once: %s', (_what, text, why) => {
+  const from = performance.now();
+  const read = readBlueprint(text);
+  const took = performance.now() - from;
+  expect(read).toEqual({ is: 'broken', why });
+  expect(took).toBeLessThan(400);
+});
+
 it('changes one line of the file for any part that comes or goes', () => {
   const twelve = drawn(
     ...Array.from({ length: 12 }, (_, index) => box(`b${ index + 1 }`)),
