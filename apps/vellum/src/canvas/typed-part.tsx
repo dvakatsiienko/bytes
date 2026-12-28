@@ -8,6 +8,8 @@ import { LETTERS, lettersOf } from '../../layout/index.ts';
 import type { CanvasPart } from '../../wire/index.ts';
 import { MOST_LETTERS } from '../../wire/index.ts';
 import { NOT_KEPT } from '@/drafts';
+import type { Words } from '@/drafts';
+import { Beside } from '@/drafts/beside';
 import type { Rect } from '@/geometry';
 import { onceLeft } from '@/nav';
 
@@ -19,6 +21,7 @@ export const TypedPart = (props: TypedPartProps) => {
     text:    '',
   });
   const { h, w, x, y } = props.rect;
+  const isAlone = !props.isKept && props.text !== '';
   const [ left, top, zoom ] = useViewportStore(({ transform }) => transform);
   const lineRef = useRef<HTMLTextAreaElement>(null);
   const saveLast = useEffectEvent(() => props.onLeave(false));
@@ -91,36 +94,37 @@ export const TypedPart = (props: TypedPartProps) => {
           } }
         />
       </div>
-      { ask ? (
-        <div
-          className = 'slab absolute top-full left-0 mt-3 flex w-72 flex-col gap-2 rounded-2xl p-3 text-sm'
-          role = 'alert'>
-          <p className = 'line-clamp-6 wrap-anywhere whitespace-pre-line'>
-            { ask.says }
-          </p>
-          <div className = 'flex gap-2'>
-            <Button
-              className = 'key h-9 rounded-xl px-3'
-              variant = 'ghost'
-              onClick = { ask.onKeep }>
-              { ask.keep }
-            </Button>
-            <Button
-              className = 'h-9 rounded-xl px-3'
-              variant = 'ghost'
-              onClick = { ask.onDrop }>
-              { ask.drop }
-            </Button>
-          </div>
+      { ask || isAlone || props.beside ? (
+        <div className = 'slab absolute top-full left-0 mt-3 flex w-72 flex-col gap-2 rounded-2xl p-3 text-sm'>
+          { ask ? (
+            <div className = 'flex flex-col gap-2' role = 'alert'>
+              <p className = 'line-clamp-6 wrap-anywhere whitespace-pre-line'>
+                { ask.says }
+              </p>
+              <div className = 'flex gap-2'>
+                <Button
+                  className = 'key h-9 rounded-xl px-3'
+                  variant = 'ghost'
+                  onClick = { ask.onKeep }>
+                  { ask.keep }
+                </Button>
+                <Button
+                  className = 'h-9 rounded-xl px-3'
+                  variant = 'ghost'
+                  onClick = { ask.onDrop }>
+                  { ask.drop }
+                </Button>
+              </div>
+            </div>
+          ) : null }
+          { isAlone ? (
+            <p className = 'text-destructive' role = 'alert'>
+              { NOT_KEPT }
+            </p>
+          ) : null }
+          <Beside className = 'wrap-anywhere' words = { props.beside } />
         </div>
       ) : null }
-      { props.isKept || props.text === '' ? null : (
-        <p
-          className = 'slab absolute top-full left-0 mt-3 w-72 rounded-2xl p-3 text-sm text-destructive'
-          role = 'alert'>
-          { NOT_KEPT }
-        </p>
-      ) }
     </div>
   );
 };
@@ -159,6 +163,8 @@ interface TypedPartProps {
         says:   string;
       }
     | undefined;
+  /** other words of this line */
+  beside:  Words | undefined;
   /** false: a reload takes what he typed last */
   isKept:  boolean;
   /** it opened by itself, and his keys may be for something else: a press leads into it */

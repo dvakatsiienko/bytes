@@ -348,12 +348,7 @@ check(
   line,
 );
 
-// typed, with no tick: they go to the store that has room, and a reload finds them
-const lineIs = (text) =>
-  until(
-    () => js(() => document.querySelector('aside textarea')?.value ?? null),
-    (value) => value === text,
-  );
+// typed, with no tick
 const typeHere = async (text) => {
   js(() => {
     Storage.prototype.setItem = () => {
@@ -366,43 +361,7 @@ const typeHere = async (text) => {
 };
 const isTold = () => words().includes('your browser has no room to keep');
 await at('/ask/2');
-await typeHere('no tick yet');
-const quiet = isTold();
-ab('reload');
-const found = await lineIs('no tick yet');
-ab('reload');
-check(
-  'a browser with no room: words with no tick stand after a reload, and after one more once there is room',
-  !quiet && found === 'no tick yet' && (await lineIs(found)) === found,
-  quiet,
-  found,
-);
-// a second tab that knows of none in the other store has the line after them
-ab('tab', 'new', `${ page }/ask/2`);
-await lineIs('no tick yet');
-ab('tab', 't1');
-await typeHere('older, ');
-ab('tab', 't2');
-// it has heard what the first one typed, with the cursor behind it
-ab('focus', 'aside textarea');
-type('newer, ');
-await rest(400);
-ab('tab', 'close');
-ab('tab', 't1');
-ab('reload');
-const newest = await lineIs('older, no tick yetnewer, ');
-await rest(500);
-check(
-  'words another tab typed since are not put back to older ones by a reload',
-  newest === 'older, no tick yetnewer, ' && (await lineIs(newest)) === newest,
-  newest,
-);
-js(() => {
-  IDBFactory.prototype.open = () => {
-    throw new Error('blocked');
-  };
-});
-await typeHere(', and more');
+await typeHere('no tick, and more');
 const told = [
   isTold(),
   js(() => !dispatchEvent(new Event('beforeunload', { cancelable: true }))),

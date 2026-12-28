@@ -71,7 +71,7 @@ them needs a fresh `start`.
   - red: `src/shell/main.tsx` `guardDrops(window);` taken out → `🐞 a drop beside the line`; `src/comments/adding.ts` `addPicture(name, about, picture.name);` → `picture.kept.then(() => addPicture(name, about, picture.name));` → `🐞 Enter pressed right behind a paste`;
     `src/outbox/outbox.ts` `lacksPicture({ ...press, refused: why })` → `false` → `🐞 a server that can’t keep the picture`;
     `src/comments/adding.ts` `if (isPressed(draft.key)) return;` taken out, or `src/pictures/kept.ts` `return held.some((lock) => lock.name === lockOf(name));` → `return false;` → `🐞 a disk that keeps no picture`
-- `$K pins 5299` — **a moved target says so**, and what goes away under him, 13 checks, about 25 s: a pin, a question, a cleared round, a board and its file, a half-written
+- `$K pins 5299` — **a moved target says so**, and what goes away under him, 11 checks, about 25 s: a pin, a question, a cleared round, a board and its file, a half-written
   `asks.json`, a browser with no room. It starts and stops its own server
   - red: `server/store/job-view.ts` `threads.locked.has(thread)` → `false` → `🐞 an answer whose pin went away`; `src/http/index.ts` `response.status >= 500` → `response.status >= 504` → `🐞 a press on a half-written asks.json waits`
 - `$K still 5611` — **the view in every frame**, 7 checks, about 20 s: a refresh on an ask, where he panned to and on a comment, a job's bare link, and a trip far, near and with reduced motion
@@ -81,8 +81,8 @@ them needs a fresh `start`.
   - red: `src/outbox/outbox.ts` `    landElsewhere();` taken out → both `🐞`, 19 of the 20
 - `$K line 5299` — **the line from the panel to the spot**, 3 checks, about 25 s: read after every paint of a pinch, a drag, two glides and a scroll, at
   three zooms: one piece, ends on the ring, or on an arrow at the edge the spot lies behind. red: draw it in `requestAnimationFrame` on a move
-- `$K full 5941` — **a browser with no room left**, 23 checks, about 35 s: one job in two tabs, words an earlier or older page left on the disk, a disk that is slow or never answers
-  - red: `src/drafts/index.ts` `channel?.postMessage(` taken out → `🐞 and the first follows the second`; `isTakenBack = true` with `before.clear()` above it → `🐞 and what the disk held stands beside it`
+- `$K full 5941` — **a browser with no room left**, 15 checks in two parts side by side, about 30 s: what the page says then, and words an older build left in its other store: alone, beside other words of that line, thrown away, with no room for them
+  - red: `src/drafts/index.ts` `if (taken.has(called)) return [];` taken out → `🐞 ticked, they come back in no tab`; `const next = draft ? { ...draft, beside } : beside;` → `const next = draft;` → `🐞 the line is ticked`
 - `$K locked 5961` — **a board can't act as vellum**, 10 checks, about 40 s: its own script tries to read and to write in the loupe, in the list of jobs and in a tab, tells false
   keys and places, leads its frame away, and four boards stand over a restart. A check looks into a board with `inBoard` (`probes/drive.mjs`), never from the page.
 - `$K two-hands 5991` — **his words between two hands**, 11 checks in four parts side by side, about 50 s: a double press on the last tick, a second tab on

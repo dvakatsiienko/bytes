@@ -15,6 +15,7 @@ import {
   useIsKept,
 } from '@/comments/drafts.ts';
 import { NOT_KEPT } from '@/drafts';
+import { Beside } from '@/drafts/beside';
 import { onceLeft } from '@/nav';
 import { AddedPictures, hasFiles, pastedFiles, useFilesOver } from '@/pictures';
 import { backFromLink, isOffToLink } from '@/words';
@@ -22,7 +23,7 @@ import { backFromLink, isOffToLink } from '@/words';
 /** a line for words and pictures on a comment: Enter or leaving it saves them, and so does anything that takes the line away */
 export const WordLine = (props: WordLineProps) => {
   const { about, isFocused, name } = props;
-  const { pictures = [], text = '' } = useDrafts()[ name ] ?? {};
+  const { beside, pictures = [], text = '' } = useDrafts()[ name ] ?? {};
   const isKept = useIsKept();
   const lineRef = useRef<HTMLTextAreaElement>(null);
   const ownId = useId();
@@ -149,6 +150,7 @@ export const WordLine = (props: WordLineProps) => {
           { NOT_KEPT }
         </p>
       ) : null }
+      <Beside className = 'px-1.5' words = { beside } />
       <p
         id = { hintId }
         className = { cn(

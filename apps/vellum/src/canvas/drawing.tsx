@@ -1143,6 +1143,7 @@ export const Drawing = (props: DrawingProps) => {
             <TypedPart
               key = { writing.line }
               { ...partLine.line }
+              beside = { writing.draft?.beside }
               isKept = { isKept }
               onLeave = { partLine.leave }
               onType = { (text) => writing.change({ text }) }

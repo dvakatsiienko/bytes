@@ -1,5 +1,5 @@
 import { kindOfPicture, kindOfType, MOST_BYTES } from '../../wire/index.ts';
-import { createDisk, onWordsDisk } from '@/disk';
+import { createDisk, oldWords } from '@/disk';
 import { UnreachableError } from '@/http';
 
 /**
@@ -180,10 +180,8 @@ export const sweepPictures = async () => {
     if (key.startsWith(SIGN) && !(await isInOtherHand(key.slice(SIGN.length))))
       localStorage.removeItem(key);
   const names = await inStore('readonly', (store) => store.getAllKeys());
-  // a line can stand there alone
-  const lines = JSON.stringify(
-    await onWordsDisk('readonly', (store) => store.getAll()),
-  );
+  // the build before may be opened again, and still has its lines there
+  const lines = JSON.stringify(await oldWords());
 
   for (const name of names.map(String)) {
     const kept = (await inStore('readonly', (store) => store.get(name))) as

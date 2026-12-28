@@ -29,26 +29,13 @@ const opened = (name: string, table: string) =>
     request.addEventListener('error', () => reject(request.error));
   });
 
-/** typed words that localStorage had no room for, by their store and line. It outlives the app's name, so the name is not in it */
-export const onWordsDisk = async <T>(
-  mode: IDBTransactionMode,
-  ask: (store: IDBObjectStore) => IDBRequest<T>,
-): Promise<T> => {
-  let timer: ReturnType<typeof setTimeout> | undefined;
-  try {
-    return await Promise.race([
-      wordsDisk(mode, ask),
-      new Promise<never>((_, reject) => {
-        timer = setTimeout(
-          () => reject(new Error('the disk does not answer')),
-          ANSWER_MS,
-        );
-      }),
-    ]);
-  } finally {
-    clearTimeout(timer);
-  }
+/** typed words that an earlier build had no room for in localStorage, by their store and line: read and left as they are, for that build */
+export const oldWords = async () => {
+  const names = await inOldStore('readonly', (store) => store.getAllKeys());
+  const lines = await inOldStore('readonly', (store) => store.getAll());
+
+  return names.map(
+    (name, index) => [ name as [string, string], lines[ index ] ] as const,
+  );
 };
-const wordsDisk = createDisk('unsaved-words', 'words');
-/** a disk that says nothing for so long has not kept them, as far as he can know */
-const ANSWER_MS = 3000;
+const inOldStore = createDisk('unsaved-words', 'words');

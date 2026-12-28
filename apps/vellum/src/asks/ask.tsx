@@ -9,6 +9,7 @@ import { HAS_IT, NOT_READ } from '@/arrival';
 import { AskLink } from '@/asks/ask-link';
 import { isLocked, isOwnAnswer, isSent } from '@/asks/ask-order.ts';
 import { reopenAsk } from '@/asks/client.ts';
+import { draftKey, useDrafts } from '@/asks/drafts.ts';
 import { NoteLine } from '@/asks/note-line';
 import { clockOf } from '@/clock';
 import { handleLinkClick } from '@/nav';
@@ -17,6 +18,7 @@ import { LinkedWords, plainWords, WordCard } from '@/words';
 
 /** one ask, open: its options, its notes and what became of the answer */
 export const Ask = (props: AskProps) => {
+  const { beside } = useDrafts()[ draftKey(props.job, props.ask) ] ?? {};
   const picked = props.ask.answer?.pick ?? null;
   const lostPick = picked === null ? props.ask.answer?.picked : null;
 
@@ -158,6 +160,7 @@ export const Ask = (props: AskProps) => {
       ) : null }
       <NoteLine
         ask = { props.ask }
+        beside = { beside }
         edited = { props.edited }
         hasBoard = { props.board !== undefined }
         isLast = { props.isLast }
@@ -188,7 +191,10 @@ export const Ask = (props: AskProps) => {
   );
 };
 
-interface AskProps extends Omit<ComponentProps<typeof NoteLine>, 'hasBoard'> {
+interface AskProps extends Omit<
+  ComponentProps<typeof NoteLine>,
+  'beside' | 'hasBoard'
+> {
   /** the comments he answered it in */
   answeredIn:   readonly number[];
   board:        BoardView | undefined;

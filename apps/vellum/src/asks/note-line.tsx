@@ -12,6 +12,8 @@ import {
   useIsKept,
 } from '@/asks/drafts.ts';
 import { NOT_KEPT } from '@/drafts';
+import type { Words } from '@/drafts';
+import { Beside } from '@/drafts/beside';
 import { addPress, isPressed, noteAsComment } from '@/outbox';
 import { TickButton } from '@/tick';
 import { offerUndo } from '@/undo';
@@ -41,16 +43,21 @@ export const NoteLine = (props: NoteLineProps) => {
   // the one line for both, so a pin that comes back while he types leaves it under his hands
   const isComment = ask.isMoved && props.hasBoard;
   if (isLocked(ask) && !isComment)
-    return props.line ? (
-      <p className = 'text-sm'>
-        <span className = 'text-muted-foreground'>
-          your words, kept and not saved:
-        </span>{ ' ' }
-        <span className = 'whitespace-pre-wrap select-text'>
-          <LinkedWords>{ props.line }</LinkedWords>
-        </span>
-      </p>
-    ) : null;
+    return (
+      <>
+        { props.line ? (
+          <p className = 'text-sm'>
+            <span className = 'text-muted-foreground'>
+              your words, kept and not saved:
+            </span>{ ' ' }
+            <span className = 'whitespace-pre-wrap select-text'>
+              <LinkedWords>{ props.line }</LinkedWords>
+            </span>
+          </p>
+        ) : null }
+        <Beside words = { props.beside } />
+      </>
+    );
 
   const hint = (() => {
     if (isComment)
@@ -146,6 +153,7 @@ export const NoteLine = (props: NoteLineProps) => {
             { NOT_KEPT }
           </p>
         ) : null }
+        <Beside words = { props.beside } />
         <div className = 'flex items-center gap-3 empty:hidden'>
           { isComment ? null : (
             <TickButton
@@ -256,6 +264,8 @@ export const LeftDrafts = (props: {
 
 interface NoteLineProps {
   ask:        AskView;
+  /** other words of this line */
+  beside:     Words | undefined;
   /** its board is on the canvas */
   hasBoard:   boolean;
   /** the given note that stands in the line to be changed */
