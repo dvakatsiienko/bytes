@@ -487,7 +487,8 @@
   - given a drawing open, by mouse or by keys alone
   - then the wheel, one finger or `⇧` with an arrow key pans, a pinch, `⌘` with the wheel, `+` and `-` zoom, `f` fits it all, each arrow and its words too, a press selects a part and the arrow keys walk from part to part, `⏎` goes into a section and `esc` out of it; an empty section or level says «nothing inside», which goes once he picks something else, and the view stands still
   - and a drawing he opens anew stands whole in the middle, as large as the window has room for, up to 100 %; a level he opens comes whole into sight, beside its card too, from any zoom
-  - and the hand, `h` or its button beside «select», moves the view and no part by a drag that begins anywhere, with a hand for a cursor; a press alone still picks, `v` or `esc` puts the hand down (dima, 2026-12-26)
+  - and the hand, `h` or its button beside «select», moves the view and no part by a drag that begins anywhere; a press alone still picks, `v` or `esc` puts the hand down (dima, 2026-12-26)
+  - and the cursor says which of the two is on, from the key or the button on, with the mouse standing still too: with `h` an open hand over the desk and every part, closed from the press to the release; with `v` the plain arrow, over a part and while he drags one too; a handle, a section's rim and an arrow's grip keep their own (dima, 2026-12-28)
   - and a frame round the window says that `tab` brought him there, till he presses; a press on empty room draws none
   - and `⌘A` paints no words on it, whatever is open over it; in a line it takes all the words there
   - and `?` says the keys in plain words, all of them in sight at 1,440 × 900 with no scroll, in six groups: pick, change, copy, draw, look around, comments; the keys that only an arrow’s end hears are not in it; the four arrows are one key in one row, so every key begins at the same place (dima, 2026-12-26)

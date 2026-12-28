@@ -1001,9 +1001,13 @@ export const Drawing = (props: DrawingProps) => {
       // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex
       tabIndex = { 0 }
       style = {
-        held?.resize || held?.isCopy
+        held
           ? ({
-              '--in-hand': held.resize ? CURSORS[ held.resize.side ] : 'copy',
+              '--in-hand': held.resize
+                ? CURSORS[ held.resize.side ]
+                : held.isCopy
+                  ? 'copy'
+                  : 'default',
             } as CSSProperties)
           : undefined
       }
