@@ -12,7 +12,7 @@ import {
 } from 'lucide-react';
 
 import type { KeyGroup } from '@/keys';
-import { LISTED, useKeys } from '@/keys';
+import { listOf, useKeys } from '@/keys';
 import { dropFocus } from '@/nav';
 
 /** every key of the page, on demand: `?` or its button shows them, either, Esc or a press elsewhere puts them away */
@@ -80,7 +80,7 @@ export const Keys = (props: { shows: 'asks' | 'blueprint' | 'comments' }) => {
               props.shows === 'blueprint' &&
                 'gap-x-6 @3xl:columns-2 @5xl:columns-3',
             ) }>
-            { LISTED[ props.shows ].map((group) => {
+            { listOf(props.shows).map((group) => {
               return <Group key = { group.title } { ...group } />;
             }) }
           </div>

@@ -106,7 +106,7 @@ them needs a fresh `start`.
 - `$K notes` — **nothing under the line where he types**, about 20 s: asks with two notes, four choices and a long why, opened one after the other at two widths, and a note he adds; every button in sight is hit at its middle
   - red: `src/asks/ask-list.tsx` `restOverLine,` taken out → `🐞 at 390 px the two notes`; `src/asks/over-the-line.ts` `if (!note && isAtEnd && topOf(ask) < topOf(list))` → `if (false)` → `🐞 at 390 px no choice`
 - `$K settled` — **settled asks step aside**, about 35 s: a send, a reload, the walking keys, the switch by its key, the mouse and Space, a second tab, another design, a new round, all settled, and a long question and answer on one row at three widths
-  - red: `src/asks/away.ts` `const isAnew = before.isShown || isNewRound;` → `const isAnew = true;` → `🐞 two sent in one press`; `src/asks/use-ask-keys.ts` `shownAsks(keys.asks, keys.settled.hidden, keys.active?.id)` → `keys.asks` → `🐞 the walking keys`; `src/asks/ask-list.tsx` `'min-w-[calc(50%+7px)] flex-1 truncate text-muted-foreground'` → `'min-w-0 truncate text-muted-foreground'` → `🐞 at 1440 px a settled question`
+  - red: `src/asks/away.ts` `const isAnew = before.isShown || isNewRound;` → `const isAnew = true;` → `🐞 two sent in one press`; `src/asks/use-ask-keys.ts` `shownAsks(asks, settled.hidden, active?.id)` → `asks` → `🐞 the walking keys`; `src/asks/ask-list.tsx` `'min-w-[calc(50%+7px)] flex-1 truncate text-muted-foreground'` → `'min-w-0 truncate text-muted-foreground'` → `🐞 at 1440 px a settled question`
 - `$K undo` — **what he throws away comes back**, and the list under his hand, about 40 s: a click and a drag on a
   closed row, the panel put away and back, `r`, a comment taken back, a press thrown away, an offer that ends
   - red: `src/nav/history.ts` `getSelection()?.isCollapsed !== false` → `true` → `🐞 a drag over a closed question`;
@@ -125,7 +125,7 @@ them needs a fresh `start`.
   window is no part of it: headless draws at another speed.
   - red: `server/awake/pictures.ts` `if (isGone(screen)) return false;` taken out → `🐞 its last picture stays`; `src/theme.css` `.awake` `overflow: clip` → `hidden` → `🐞 a screen that scrolls`;
     `server/blueprint/unseen.ts` `if (was && isSameIn(field, was, now)) continue;` → `if (was) continue;` → `🐞 an id with its mark`;
-    `src/keys/who-takes.ts` `if (isAgain || !comments?.open) return undefined;` → `return undefined;` → `🐞 Enter on a comment of a closed level`;
+    `src/keys/who-takes.ts` `if (press.isAgain || !comments?.open) return undefined;` → `return undefined;` → `🐞 Enter on a comment of a closed level`;
     `src/nav/keys.ts` `if (detail > 0) currentTarget.blur();` taken out → `🐞 after «zoom in» by mouse`;
     `src/nav/history.ts` `window.addEventListener('popstate', renamePath);` taken out → `🐞 Back onto an old address`
 - `$K theme` — **light and dark**, half a minute: the gear in the head of each page, wide and narrow, his choice over two tabs and a screen's picture, the first paint with no script of the page, «by the Mac» both ways, all by keys too (`probes/theme.mjs`).

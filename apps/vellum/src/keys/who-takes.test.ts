@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
-import { LISTED } from './listed.ts';
+import type { KeyPage } from './table.ts';
+import { capsOf, hintOf, isKeyOf, listOf, TABLE } from './table.ts';
 import type { Now, Press } from './who-takes.ts';
 import { actOf } from './who-takes.ts';
 
@@ -560,10 +561,11 @@ const NAMES: Record<string, string> = {
   '⏎':    'Enter',
 };
 /** as the list writes it, `⌥ ⇧ arrows`, and as a press is said here, `⌥⇧ArrowUp` */
-const listed = (page: keyof typeof LISTED) =>
-  LISTED[ page ]
+const listed = (page: KeyPage) =>
+  listOf(page)
     .flatMap(({ rows }) => rows.map(([ press ]) => press))
     .filter((press) => !/click|drag/u.test(press))
+    .flatMap((press) => (press === '1–9' ? [ ...'123456789' ] : [ press ]))
     .map((press) =>
       press
         .split(' ')
@@ -616,14 +618,152 @@ describe('what «?» says, against the keys the page answers', () => {
     );
   });
 
-  // `use-ask-keys.test.ts` holds the rest of that list
-  it('on the asks of a design, what the page itself answers there', () => {
-    const own = listed('asks').filter((key) =>
-      [ 'c', 'Escape', 'j', 'k', 'p' ].includes(key),
+  it('on the asks of a design', () => {
+    expect(inOrder([ ...listed('asks'), '?' ])).toEqual(
+      inOrder(answered([ ASKS, { ...ASKS, pointer: { isOn: true } }])),
     );
-    expect(inOrder([ ...own, '?' ])).toEqual(
-      inOrder(answered(LENS.filter(({ comments }) => !comments?.open))),
+  });
+});
+
+const ASKS: Now = {
+  asks:    { open: 'to tick' },
+  keys:    { isOpen: false },
+  panel:   { isAway: false },
+  pointer: { isOn: false },
+  screens: { isLive: false },
+};
+/** what each key does with an ask open; one that is not here does nothing of ours */
+const ASKED = {
+  '?':      'keys.toggle()',
+  '0':      'asks.pick(you decide)',
+  '1':      'asks.pick(0)',
+  '9':      'asks.pick(8)',
+  c:        'pointer.toggle()',
+  Enter:    'asks.tick(false)',
+  j:        'asks.step(1)',
+  k:        'asks.step(-1)',
+  p:        'panel.toggle()',
+  s:        'asks.toggleSettled()',
+  '⌘Enter': 'asks.tick(true)',
+};
+const { '⌘Enter': _send, Enter: _tick, ...ANSWERED } = ASKED;
+const { '0': _none, '1': _first, '9': _last, ...STEPPED } = ANSWERED;
+
+describe('who has which key beside the asks', () => {
+  const does = (now: Now, more: Partial<Press> = {}) =>
+    Object.fromEntries(
+      [ ...KEYS, '0', '1', '9', '⇧Enter' ]
+        .map((key) => [ key, says(pressOf(key, more), now) ])
+        .filter(([ key, act ]) => act !== '·' && key !== '⇧Enter'),
     );
+
+  it.each<[string, Partial<Now>, object, Partial<Press>?]>([
+    [ 'one he can tick', {}, ASKED ],
+    [
+      'one he answered, with no new words',
+      { asks: { open: 'answered' } },
+      { ...ANSWERED, '⌘Enter': 'asks.tick(true)' },
+    ],
+    [ 'none open, or a locked one', { asks: { open: undefined } }, STEPPED ],
+    [ 'a line', {}, {}, { on: 'line' }],
+    // with the gear open his answer went out from behind it
+    [ 'a window over it', {}, {}, { on: 'dialog' }],
+    [
+      'a button or a switch has the focus',
+      {},
+      { ...ANSWERED, '⌘Enter': 'asks.tick(true)' },
+      { on: 'button' },
+    ],
+    [ 'a key held down', {}, {}, { isAgain: true }],
+    [
+      'pointing',
+      { pointer: { isOn: true } },
+      { ...ASKED, Escape: 'pointer.end()' },
+    ],
+    [
+      'a live screen, the focus beside it',
+      { screens: { isLive: true } },
+      { ...ASKED, Escape: 'screens.letGo()' },
+    ],
+    [
+      '«?» open over a live screen',
+      { keys: { isOpen: true }, screens: { isLive: true } },
+      { ...ASKED, Escape: 'keys.close()' },
+    ],
+    [
+      'the panel away, and the asks with it',
+      { asks: undefined, panel: { isAway: true } },
+      {
+        '?': 'keys.toggle()',
+        c:   'pointer.toggle()',
+        j:   'panel.toggle()',
+        k:   'panel.toggle()',
+        p:   'panel.toggle()',
+      },
+    ],
+  ])('%s', (_, now, expected, more) => {
+    expect(does({ ...ASKS, ...now }, more)).toEqual(expected);
+  });
+});
+
+describe('a key is changed in its row alone', () => {
+  const states = [
+    ...Object.values(STATES),
+    [ BY_TAB, {}] as const,
+    [ ASKS, {}] as const,
+    ...LENS.map((now) => [ now, {}] as const),
+  ];
+  /** what each state does with a press of this row */
+  const all = (act: (typeof TABLE)[ number ][ 'act' ], key?: string) =>
+    states.map(([ now, , on = 'page' ]) => {
+      const caps = capsOf(act, now.tools !== undefined);
+      const press = [ ...caps.slice(0, -1), key ?? caps.at(-1) ?? '' ]
+        .map((cap) => (cap === '1–9' ? '1' : (NAMES[ cap ] ?? cap)))
+        .join('');
+
+      return says({ ...pressOf(press, { on }), isInDrawing: true }, now);
+    });
+
+  it.each(
+    TABLE.filter(({ press }) => !/click|drag/u.test(press)).map(
+      (row) => [ row.act, row ] as const,
+    ),
+  )('%s', (act, row) => {
+    const pages = [ 'asks', 'blueprint', 'comments' ] as const;
+    const was = row.press;
+    const caps = was.split(' ');
+    const next = [ ...caps.slice(0, -1), '§' ].join(' ');
+    const before = all(act);
+    const lists = pages.map((page) => JSON.stringify(listOf(page)));
+    const event = {
+      altKey:  false,
+      code:    '',
+      ctrlKey: false,
+      key:     '§',
+      metaKey: false,
+    };
+    Object.assign(row, { press: next });
+    try {
+      // an arrow and a digit say which, and `§` can't: there the old key is what stops
+      const isOne = !/arrows|1–9/u.test(was);
+      const after = all(act, isOne ? undefined : caps.at(-1));
+      const isLine = act === 'save' || act === 'newLine';
+      expect(
+        isLine
+          ? isKeyOf({ ...event, shiftKey: act === 'newLine' }, act)
+          : before.some(
+              (one, at) => one !== '·' && (after[ at ] === one) === isOne,
+            ),
+      ).toBe(true);
+      expect(hintOf(act)).toBe(next.replaceAll(' ', ''));
+
+      for (const [ at, page ] of pages.entries())
+        expect(JSON.stringify(listOf(page)) !== lists[ at ]).toBe(
+          'on' in row && page in row.on,
+        );
+    } finally {
+      Object.assign(row, { press: was });
+    }
   });
 });
 

@@ -16,7 +16,7 @@ import {
 } from 'lucide-react';
 
 import type { Mode, Tool } from '@/keys';
-import { TOOLS } from '@/keys';
+import { hintOf, TOOLS } from '@/keys';
 import { dropFocus } from '@/nav';
 
 /** what he picks, moves the view and draws with, a letter under each; in a narrow window one button opens it, and a finger draws nothing */
@@ -31,7 +31,6 @@ export const Toolbar = (props: ToolbarProps) => {
         disabled = { !props.pointer.canPoint }
         icon = { MessageSquarePlusIcon }
         isOn = { props.pointer.isPointing }
-        letter = 'c'
         name = 'comment'
         onPress = { props.pointer.toggle }
       />
@@ -70,14 +69,13 @@ export const FoldedToolbar = (props: ToolbarProps) => {
 
 const Tools = (props: ToolbarProps & { className?: string }) => {
   const { className, onTool, pointer, tool } = props;
-  const toolListJSX = TOOLS.map(([ name, letter ]) => {
+  const toolListJSX = TOOLS.map((name) => {
     return (
       <ToolButton
         key = { name }
         className = { className }
         icon = { ICONS[ name ] }
         isOn = { tool === name }
-        letter = { letter }
         name = { name }
         onPress = { () => onTool(name) }
       />
@@ -90,7 +88,6 @@ const Tools = (props: ToolbarProps & { className?: string }) => {
         className = { className }
         icon = { MousePointer2Icon }
         isOn = { tool === undefined && !pointer.isPointing }
-        letter = 'v'
         name = 'select'
         onPress = { () => onTool(undefined) }
       />
@@ -98,7 +95,6 @@ const Tools = (props: ToolbarProps & { className?: string }) => {
         className = { className }
         icon = { HandIcon }
         isOn = { tool === 'hand' }
-        letter = 'h'
         name = 'hand'
         onPress = { () => onTool('hand') }
       />
@@ -116,14 +112,15 @@ const ICONS = {
 } as const satisfies Record<Tool, ComponentType>;
 
 const ToolButton = (props: ToolButtonProps) => {
-  const { icon: Icon, isOn, letter, name } = props;
+  const { icon: Icon, isOn, name } = props;
+  const key = hintOf(name);
 
   return (
     <Button
       aria-label = { name }
       aria-pressed = { isOn }
       disabled = { props.disabled }
-      title = { `${ name } (${ letter })` }
+      title = { `${ name } (${ key })` }
       variant = 'ghost'
       className = { cn(
         'h-12 w-9 flex-col gap-0.5 rounded-xl px-0 @3xl:w-11 aria-pressed:bg-primary aria-pressed:text-primary-foreground',
@@ -135,7 +132,7 @@ const ToolButton = (props: ToolButtonProps) => {
       } }>
       <Icon aria-hidden />
       <span aria-hidden className = 'text-xs/4 uppercase'>
-        { letter }
+        { key }
       </span>
     </Button>
   );
@@ -160,7 +157,7 @@ interface ToolButtonProps {
   disabled?:  boolean;
   icon:       ComponentType;
   isOn:       boolean;
-  letter:     string;
-  name:       string;
+  /** its words, and its row in the table of keys */
+  name:       Mode | 'comment' | 'select';
   onPress:    () => void;
 }

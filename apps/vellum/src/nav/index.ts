@@ -2,7 +2,6 @@ export {
   giveKeysToScreen,
   holdPresses,
   guardAnswers,
-  MOVES,
   onceLeft,
   takeKeysBack,
 } from './answer-guard.ts';

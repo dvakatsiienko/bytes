@@ -27,6 +27,7 @@ import {
   wheelRun,
   wheelView,
 } from '@/geometry';
+import { useKeys } from '@/keys';
 import type { Reframe } from '@/nav';
 import { isInPlace, REFRAME_EVENT } from '@/nav';
 import type { Spot } from '@/screen';
@@ -400,15 +401,10 @@ export const Surface = (props: SurfaceProps) => {
     return () => window.removeEventListener(REFRAME_EVENT, handleReframe);
   }, []);
 
-  useEffect(() => {
-    if (!liveScreen) return;
-    const handleKey = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') setLiveScreen(null);
-    };
-    window.addEventListener('keydown', handleKey);
-
-    return () => window.removeEventListener('keydown', handleKey);
-  }, [ liveScreen ]);
+  useKeys('screens', {
+    does: { letGo: () => setLiveScreen(null) },
+    is:   { isLive: liveScreen !== null },
+  });
 
   const screenListJSX = props.screens.map((screen, index) => {
     return (

@@ -6,13 +6,8 @@ import type {
   FromScreen,
   ToScreen,
 } from '../../wire/index.ts';
-import {
-  giveKeysToScreen,
-  holdPresses,
-  letterOf,
-  MOVES,
-  takeKeysBack,
-} from '@/nav';
+import { goesOutOfScreen } from '@/keys';
+import { giveKeysToScreen, holdPresses, letterOf, takeKeysBack } from '@/nav';
 import { turnFilesOver } from '@/pictures';
 import { heardFrom } from '@/screen/heard.ts';
 
@@ -76,7 +71,7 @@ export const useScreenFrame = (
     if (said.key === 'Escape') return options.onLeave();
     const key = letterOf(said);
     // half a line is open: a move would leave it, or change which ask his next key means
-    if (!MOVES.test(key) || hasHalfLine()) return;
+    if (!goesOutOfScreen(key) || hasHalfLine()) return;
     const { pathname } = location;
     window.dispatchEvent(
       new KeyboardEvent('keydown', { key, repeat: said.repeat }),

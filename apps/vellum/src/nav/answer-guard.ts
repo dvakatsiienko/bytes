@@ -1,4 +1,6 @@
 import { LED_HERE } from '../../wire/index.ts';
+// by its file: the keys' own door reads this folder
+import { goesOutOfScreen } from '@/keys/table.ts';
 import { isTyping, letterOf, UNREAD_MS } from '@/nav/keys.ts';
 
 /**
@@ -174,7 +176,7 @@ export const guardAnswers = () => {
       }
       // any key says that his hands do not rest yet
       held.at = now;
-      if (MOVES.test(letterOf(event)) || !canAnswer(event)) return;
+      if (goesOutOfScreen(letterOf(event)) || !canAnswer(event)) return;
       event.preventDefault();
       event.stopImmediatePropagation();
     },
@@ -182,8 +184,6 @@ export const guardAnswers = () => {
   );
 };
 
-/** what a key out of a screen may do: comment, step, the panel, the settled asks, the keys */
-export const MOVES = /^[cjkps?]$/u;
 const REST_MS = 1000;
 const canLeave = ({ isComposing, key, shiftKey }: KeyboardEvent) =>
   !isComposing &&

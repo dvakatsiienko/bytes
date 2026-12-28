@@ -1,3 +1,6 @@
+import { isKey, wayOf } from '@/keys/table.ts';
+import type { KeyAct, Pressed, Way } from '@/keys/table.ts';
+
 /**
  * Who has a key: the takers from the top, the first that wants it has it. None
  * says that nobody of ours does, so it stays with the element or the browser.
@@ -12,13 +15,13 @@ export const actOf = (press: Press, now: Now): Act | undefined => {
 };
 
 /** ⌘A picks all parts of the level he is in and ⌘D copies what is picked; the browser would paint the words of a drawing and keep a bookmark, so it gets neither, whatever is open over it. ⌘C, ⌘X and ⌘V are for parts where nothing else has a use for them. In a line all of them are as ever */
-const ofPicked: Taker = (
-  { hasAlt, hasCommand, hasSelection, hasShift, isAgain, key, on },
-  now,
-) => {
+const ofPicked: Taker = (press, now) => {
+  const { hasSelection, isAgain, on } = press;
   const { drawing: blueprint, keys, pointer, tools } = now;
-  if (!blueprint || !hasCommand || hasAlt || hasShift) return undefined;
-  if (!'acdvx'.includes(key) || on === 'line') return undefined;
+  if (!blueprint || press.hasAlt || press.hasShift || on === 'line')
+    return undefined;
+  const act = OF_PICKED.find((one) => isKey(press, one));
+  if (!act) return undefined;
   const isBusy =
     on === 'dialog' ||
     keys?.isOpen ||
@@ -30,17 +33,24 @@ const ofPicked: Taker = (
 
   const hasPicked =
     blueprint.picked !== undefined && blueprint.picked !== 'covered';
-  if (key === 'c' || key === 'x')
+  if (act === 'copy' || act === 'cut')
     return isBusy || !hasPicked || hasSelection || isAgain
       ? undefined
-      : [ 'drawing', key === 'c' ? 'copy' : 'cut' ];
-  if (key === 'v') return isBusy || isAgain ? undefined : [ 'drawing', 'paste' ];
+      : [ 'drawing', act ];
+  if (act === 'paste') return isBusy || isAgain ? undefined : [ 'drawing', act ];
   if (isBusy) return [ 'drawing', 'paintNothing' ];
-  if (key === 'a') return [ 'drawing', 'pickAll' ];
+  if (act === 'pickAll') return [ 'drawing', act ];
 
   // held down it would make a heap of them
-  return [ 'drawing', hasPicked && !isAgain ? 'duplicate' : 'paintNothing' ];
+  return [ 'drawing', hasPicked && !isAgain ? act : 'paintNothing' ];
 };
+const OF_PICKED = [
+  'copy',
+  'cut',
+  'duplicate',
+  'paste',
+  'pickAll',
+] as const satisfies readonly KeyAct[];
 
 const dialog: Taker = ({ on }) => (on === 'dialog' ? 'its own' : undefined);
 
@@ -49,11 +59,14 @@ const hint: Taker = ({ isUnderHint, key }) =>
   isUnderHint && key === 'Escape' ? 'its own' : undefined;
 
 /** `?` shows the keys and puts them away; Esc is for them, and for nothing under them, a line too */
-const shownKeys: Taker = ({ hasCommand, isAgain, key, on }, { keys }) => {
+const shownKeys: Taker = (press, { keys }) => {
   if (!keys) return undefined;
-  if (key === 'Escape' && keys.isOpen) return [ 'keys', 'close' ];
+  if (isKey(press, 'back') && keys.isOpen) return [ 'keys', 'close' ];
 
-  return key === '?' && on !== 'line' && !isAgain && !hasCommand
+  return isKey(press, 'keys') &&
+    press.on !== 'line' &&
+    !press.isAgain &&
+    !press.hasCommand
     ? [ 'keys', 'toggle' ]
     : undefined;
 };
@@ -62,25 +75,43 @@ const shownKeys: Taker = ({ hasCommand, isAgain, key, on }, { keys }) => {
 const line: Taker = ({ on }) => (on === 'line' ? 'its own' : undefined);
 
 /** in the panel of the picked part the arrow keys walk, and Enter picks */
-const panelOfPart: Taker = ({ hasAlt, hasCommand, key, on }) => {
-  if (on !== 'panel') return undefined;
-  if (key === 'Escape' || (key === '.' && !hasAlt && !hasCommand))
+const panelOfPart: Taker = (press) => {
+  if (press.on !== 'panel') return undefined;
+  if (
+    isKey(press, 'back') ||
+    (isKey(press, 'partPanel') && !press.hasAlt && !press.hasCommand)
+  )
     return [ 'drawing', 'leavePanel' ];
 
-  return isWay(key) || OWN.has(key) ? 'its own' : undefined;
+  return OWN.has(press.key) ? 'its own' : undefined;
 };
-const OWN = new Set([ ' ', 'Backspace', 'Delete', 'Enter', 'Tab' ]);
+/** what the browser does with a row of buttons, whatever our keys are */
+const OWN = new Set([
+  ' ',
+  'ArrowDown',
+  'ArrowLeft',
+  'ArrowRight',
+  'ArrowUp',
+  'Backspace',
+  'Delete',
+  'Enter',
+  'Tab',
+]);
 
-/** a focused button or link takes Enter as its own press */
-const button: Taker = ({ key, on }) =>
-  on === 'button' && key === 'Enter' ? 'its own' : undefined;
+/** a focused button or link takes Enter as its own press, but for the one that sends the open ask */
+const button: Taker = (press, { asks }) =>
+  press.on === 'button' &&
+  press.key === 'Enter' &&
+  !(asks?.open && isKey(press, 'send'))
+    ? 'its own'
+    : undefined;
 
 /** with ⌘ or ⌥ a key is the browser's, but for the one that sends and those that change a drawing */
 const command: Taker = (press, now) => {
-  const { hasAlt, hasCommand, isAgain, key } = press;
-  const { comments, drawing: blueprint, pointer, tools } = now;
+  const { hasAlt, hasCommand, isAgain } = press;
+  const { asks, comments, drawing: blueprint, pointer, tools } = now;
   // of a closed level ⏎ alone opens it
-  if (key === 'Enter' && hasAlt && !hasCommand && blueprint)
+  if (isKey(press, 'reword') && !hasCommand && blueprint)
     return !isAgain &&
       (blueprint.picked === 'part' || blueprint.picked === 'words') &&
       !blueprint.isAwake &&
@@ -90,44 +121,45 @@ const command: Taker = (press, now) => {
       : 'its own';
   const changes = now.drawing && changing(press, now);
   if (changes) return changes;
-  const sends = key === 'Enter' && hasCommand && !hasAlt && !isAgain;
+  const sends = isKey(press, 'send') && !hasAlt && !isAgain;
   if (sends && comments?.open === 'asks') return [ 'comments', 'tick', true ];
+  if (sends && asks?.open) return [ 'asks', 'tick', true ];
 
   return hasAlt || hasCommand ? 'its own' : undefined;
 };
 
 /** he is on an end of the picked arrow: the arrow keys move that, and Tab goes from the one to the other and on */
 const arrowEnd: Taker = (press, { drawing: blueprint }) => {
-  const { hasAlt, hasCommand, hasShift, isAgain, isInDrawing, key, on } = press;
+  const { hasAlt, hasCommand, hasShift, isAgain, isInDrawing, on } = press;
   if (!blueprint?.end || on !== 'page' || hasCommand) return undefined;
   const { end, isHolding } = blueprint;
-  if (key === 'Tab') {
+  const isBefore = isKey(press, 'fromArrow');
+  if (isBefore || isKey(press, 'toArrow')) {
     // his mouse has one, and there is no way from it; from outside of the drawing it goes through the page
     if (hasAlt || (end === 'none' && (hasShift || isHolding || !isInDrawing)))
       return undefined;
-    const next = hasShift ? BEFORE[ end ] : AFTER[ end ];
+    const next = isBefore ? BEFORE[ end ] : AFTER[ end ];
 
     return next ? [ 'drawing', 'goToEnd', next ] : 'its own';
   }
   if (end === 'none') return undefined;
-  if (isWay(key))
-    return hasAlt
-      ? [ 'drawing', 'moveEnd', hasShift ? 'toMiddle' : 'alongOutline', key ]
-      : hasShift
-        ? undefined
-        : [ 'drawing', 'moveEnd', 'toPart', key ];
+  // the keys that move a part move its end too
+  const toMiddle = wayOf(press, 'stretch');
+  if (toMiddle) return [ 'drawing', 'moveEnd', 'toMiddle', toMiddle ];
+  const along = wayOf(press, 'nudge');
+  if (along) return [ 'drawing', 'moveEnd', 'alongOutline', along ];
+  const toPart = wayOf(press, 'walk');
+  if (toPart)
+    return hasShift ? undefined : [ 'drawing', 'moveEnd', 'toPart', toPart ];
+  if (isKey(press, 'freeEnd'))
+    return isAgain ? 'its own' : [ 'drawing', 'freeEnd' ];
+  if (isKey(press, 'remove')) return 'its own';
+  if (isKey(press, 'keepEnd'))
+    return hasAlt ? undefined : isAgain ? 'its own' : [ 'drawing', 'putEnd' ];
 
-  switch (key) {
-    case 'Backspace':
-    case 'Delete':
-      return hasAlt && !isAgain ? [ 'drawing', 'freeEnd' ] : 'its own';
-    case 'Enter':
-      return hasAlt ? undefined : isAgain ? 'its own' : [ 'drawing', 'putEnd' ];
-    case 'Escape':
-      return isHolding ? undefined : [ 'drawing', 'goToEnd', 'none' ];
-    default:
-      return undefined;
-  }
+  return isKey(press, 'back') && !isHolding
+    ? [ 'drawing', 'goToEnd', 'none' ]
+    : undefined;
 };
 const AFTER = { from: 'to', none: 'from', to: undefined } as const;
 const BEFORE = { from: 'none', none: undefined, to: 'from' } as const;
@@ -135,8 +167,8 @@ const BEFORE = { from: 'none', none: undefined, to: 'from' } as const;
 /** a part is in his hand: Esc puts it back, the view goes on moving, and nothing else is to change under it */
 const holding: Taker = (press, now) => {
   if (!now.drawing?.isHolding) return undefined;
-  if (press.key === 'Escape') return [ 'drawing', 'putBack' ];
-  if (press.hasAlt && isWay(press.key))
+  if (isKey(press, 'back')) return [ 'drawing', 'putBack' ];
+  if (wayOf(press, 'nudge') || wayOf(press, 'stretch'))
     return changing(press, now) ?? 'its own';
   if (press.hasCommand || press.hasAlt) return 'its own';
   const act = drawing(press, now);
@@ -148,7 +180,7 @@ const VIEW = new Set([ 'fit', 'pan', 'zoom' ]);
 /** a shape he has not let go of: Esc drops it, and the view goes on moving */
 const shape: Taker = (press, now) => {
   if (!now.tools?.isDrawing) return undefined;
-  if (press.key === 'Escape') return [ 'tools', 'dropShape' ];
+  if (isKey(press, 'back')) return [ 'tools', 'dropShape' ];
   if (press.hasCommand || press.hasAlt) return 'its own';
   const act = drawing(press, now);
 
@@ -156,34 +188,33 @@ const shape: Taker = (press, now) => {
 };
 
 /** a tool is on: Enter draws without a mouse, Esc puts it down, the hand too */
-const tool: Taker = ({ isAgain, key }, { tools }) => {
-  if (key === 'Escape' && (tools?.tool || tools?.isHand))
+const tool: Taker = (press, { tools }) => {
+  if (isKey(press, 'back') && (tools?.tool || tools?.isHand))
     return [ 'tools', 'drop' ];
-  if (!tools?.tool) return undefined;
-  if (key !== 'Enter') return undefined;
+  if (!tools?.tool || !isKey(press, 'place')) return undefined;
 
-  return isAgain ? 'its own' : [ 'tools', 'place' ];
+  return press.isAgain ? 'its own' : [ 'tools', 'place' ];
 };
 
 /** each tool by its letter */
-const letters: Taker = ({ hasShift, isAgain, key }, { tools }) => {
-  if (!tools || isAgain || hasShift) return undefined;
-  if (key === 'v') return [ 'tools', 'select' ];
-  if (key === 'h') return [ 'tools', 'pick', 'hand' ];
-  const [ tool ] = TOOLS.find(([ , letter ]) => letter === key) ?? [];
+const letters: Taker = (press, { tools }) => {
+  if (!tools || press.isAgain || press.hasShift) return undefined;
+  if (isKey(press, 'select')) return [ 'tools', 'select' ];
+  if (isKey(press, 'hand')) return [ 'tools', 'pick', 'hand' ];
+  const tool = TOOLS.find((one) => isKey(press, one));
 
   return tool && [ 'tools', 'pick', tool ];
 };
-/** what he draws with, and the letter of each */
+/** what he draws with */
 export const TOOLS = [
-  [ 'box', 'r' ],
-  [ 'circle', 'o' ],
-  [ 'section', 's' ],
-  [ 'arrow', 'a' ],
-  [ 'line', 'l' ],
-  [ 'text', 't' ],
-] as const;
-export type Tool = (typeof TOOLS)[ number ][ 0 ];
+  'box',
+  'circle',
+  'section',
+  'arrow',
+  'line',
+  'text',
+] as const satisfies readonly KeyAct[];
+export type Tool = (typeof TOOLS)[ number ];
 /** or the hand, that moves the view and no part */
 export type Mode = Tool | 'hand';
 /** both join two parts: a line is an arrow with no head */
@@ -191,32 +222,31 @@ export type ArrowTool = Extract<Tool, 'arrow' | 'line'>;
 export const isArrowTool = (tool: Tool | undefined): tool is ArrowTool =>
   tool === 'arrow' || tool === 'line';
 
-const changing: Taker = (
-  { hasAlt, hasCommand, hasShift, isAgain, key },
-  { drawing: blueprint, pointer, tools },
-) => {
-  if (key === 'z' && hasCommand && !hasAlt)
-    return isAgain ? 'its own' : [ 'drawing', hasShift ? 'redo' : 'undo' ];
+const changing: Taker = (press, { drawing: blueprint, pointer, tools }) => {
+  const isRedo = isKey(press, 'redo');
+  if ((isRedo || isKey(press, 'undo')) && !press.hasAlt)
+    return press.isAgain ? 'its own' : [ 'drawing', isRedo ? 'redo' : 'undo' ];
+  const larger = wayOf(press, 'stretch');
+  const way = larger ?? wayOf(press, 'nudge');
 
-  return isWay(key) &&
-    hasAlt &&
-    !hasCommand &&
+  return way &&
+    !press.hasCommand &&
     blueprint?.picked &&
     blueprint.picked !== 'covered' &&
     (blueprint.isHolding || !blueprint.isAwake) &&
     !pointer?.isOn &&
     !tools?.tool &&
     // several have no one size
-    !(hasShift && blueprint.picked === 'several')
-    ? [ 'drawing', hasShift ? 'stretch' : 'nudge', key ]
+    !(larger && blueprint.picked === 'several')
+    ? [ 'drawing', larger ? 'stretch' : 'nudge', way ]
     : undefined;
 };
 
-const pointing: Taker = ({ key }, { drawing, pointer }) => {
+const pointing: Taker = (press, { drawing, pointer }) => {
   if (!pointer?.isOn) return undefined;
-  if (key === 'Escape') return [ 'pointer', 'end' ];
+  if (isKey(press, 'back')) return [ 'pointer', 'end' ];
 
-  return key === 'Enter' &&
+  return isKey(press, 'pointAtPicked') &&
     drawing?.picked !== undefined &&
     drawing.picked !== 'several'
     ? [ 'drawing', 'pointAtPicked' ]
@@ -224,41 +254,65 @@ const pointing: Taker = ({ key }, { drawing, pointer }) => {
 };
 
 /** the comment that is open, its list in sight: with the list away it is not there to be answered */
-const comment: Taker = ({ hasShift, isAgain, key }, { comments, tools }) => {
-  if (isAgain || !comments?.open) return undefined;
-  if (key === 'Enter')
+const comment: Taker = (press, { comments, tools }) => {
+  if (press.isAgain || !comments?.open) return undefined;
+  if (isKey(press, 'answer'))
     return comments.open === 'asks'
       ? [ 'comments', 'tick', false ]
       : [ 'comments', 'write' ];
-  // where he draws, the letters alone are the tools'
-  if (tools && !hasShift) return undefined;
-  if (key === 'a') return [ 'comments', 'replay' ];
+  const isDrawing = tools !== undefined;
+  if (isKey(press, 'replay', isDrawing)) return [ 'comments', 'replay' ];
 
-  return key === 'r' ? [ 'comments', 'resolve' ] : undefined;
+  return isKey(press, 'resolve', isDrawing)
+    ? [ 'comments', 'resolve' ]
+    : undefined;
 };
 
 /** a screen that runs while he is beside it */
-const awake: Taker = ({ key }, { drawing }) =>
-  key === 'Escape' && drawing?.isAwake ? [ 'drawing', 'letScreenGo' ] : undefined;
+const awake: Taker = (press, { drawing }) =>
+  isKey(press, 'back') && drawing?.isAwake
+    ? [ 'drawing', 'letScreenGo' ]
+    : undefined;
+
+/** the same in the lens, when the focus is on neither: the screen itself says its own Esc */
+const live: Taker = (press, { screens }) =>
+  isKey(press, 'back') && screens?.isLive ? [ 'screens', 'letGo' ] : undefined;
 
 /** what he cut stays where it is */
-const cut: Taker = ({ key }, { drawing }) =>
-  key === 'Escape' && drawing?.hasCut ? [ 'drawing', 'endCut' ] : undefined;
+const cut: Taker = (press, { drawing }) =>
+  isKey(press, 'back') && drawing?.hasCut ? [ 'drawing', 'endCut' ] : undefined;
 
-const list: Taker = ({ isAgain, key }, { comments, drawing, panel }) => {
+const list: Taker = (press, { asks, comments, drawing, panel }) => {
   // Esc steps out of what is picked first
-  if (key === 'Escape' && drawing && drawing.picked === undefined)
+  if (isKey(press, 'back') && drawing && drawing.picked === undefined)
     return panel && !panel.isAway ? [ 'panel', 'putAway' ] : undefined;
-  if (isAgain || (key !== 'j' && key !== 'k')) return undefined;
+  const isNext = isKey(press, 'next');
+  if (press.isAgain || !(isNext || isKey(press, 'previous'))) return undefined;
   // it steps nowhere unseen: with the panel away its keys show it first
   if (panel?.isAway) return [ 'panel', 'toggle' ];
 
-  return comments ? [ 'comments', 'step', key === 'j' ? 1 : -1 ] : undefined;
+  if (comments) return [ 'comments', 'step', isNext ? 1 : -1 ];
+
+  return asks && [ 'asks', 'step', isNext ? 1 : -1 ];
 };
 
-const drawing: Taker = ({ hasShift, isAgain, isInDrawing, key, on }, now) => {
+/** the asks beside the screens, while their list is there */
+const ask: Taker = (press, { asks }) => {
+  if (!asks || press.isAgain) return undefined;
+  if (isKey(press, 'settled')) return [ 'asks', 'toggleSettled' ];
+  if (!asks.open) return undefined;
+  if (isKey(press, 'youDecide')) return [ 'asks', 'pick', 'you decide' ];
+  if (isKey(press, 'option')) return [ 'asks', 'pick', Number(press.key) - 1 ];
+
+  return isKey(press, 'tick') && asks.open === 'to tick'
+    ? [ 'asks', 'tick', false ]
+    : undefined;
+};
+
+const drawing: Taker = (press, now) => {
   if (!now.drawing) return undefined;
-  if (key === 'Tab')
+  const { hasShift, isAgain, isInDrawing, on } = press;
+  if (isKey(press, 'toArrow'))
     // from outside of it the first one goes into the drawing, and what he picked stays picked
     return isInDrawing &&
       on === 'page' &&
@@ -269,45 +323,37 @@ const drawing: Taker = ({ hasShift, isAgain, isInDrawing, key, on }, now) => {
       !now.tools?.tool
       ? [ 'drawing', 'goToArrow' ]
       : undefined;
-  if (isWay(key)) return [ 'drawing', hasShift ? 'pan' : 'walk', key ];
+  const far = wayOf(press, 'pan');
+  if (far) return [ 'drawing', 'pan', far ];
+  const way = wayOf(press, 'walk');
+  if (way) return [ 'drawing', 'walk', way ];
+  if (isKey(press, 'zoomIn')) return [ 'drawing', 'zoom', true ];
+  if (isKey(press, 'zoomOut')) return [ 'drawing', 'zoom', false ];
+  if (isKey(press, 'fit')) return [ 'drawing', 'fit' ];
+  if (isKey(press, 'partPanel'))
+    return now.drawing.hasPanel ? [ 'drawing', 'goToPanel' ] : undefined;
+  if (isKey(press, 'closeAll')) return [ 'drawing', 'closeAll' ];
+  if (isKey(press, 'closeOne')) return [ 'drawing', 'closeOne' ];
+  if (isKey(press, 'remove'))
+    // never what he does not see or what runs, and not while a comment is what he looks at or a button has the focus
+    return !isAgain &&
+      on !== 'button' &&
+      now.drawing.picked &&
+      now.drawing.picked !== 'covered' &&
+      !now.drawing.isAwake &&
+      !now.pointer?.isOn &&
+      !now.tools?.tool &&
+      !now.comments?.open
+      ? [ 'drawing', 'remove' ]
+      : undefined;
+  if (isKey(press, 'back')) return [ 'drawing', 'stepOut' ];
 
-  switch (key) {
-    case '+':
-    case '=':
-      return [ 'drawing', 'zoom', true ];
-    case '-':
-    case '_':
-      return [ 'drawing', 'zoom', false ];
-    case 'f':
-      return [ 'drawing', 'fit' ];
-    case '.':
-      return now.drawing.hasPanel ? [ 'drawing', 'goToPanel' ] : undefined;
-    case 'x':
-      return [ 'drawing', hasShift ? 'closeAll' : 'closeOne' ];
-    case 'Backspace':
-    case 'Delete':
-      // never what he does not see or what runs, and not while a comment is what he looks at or a button has the focus
-      return !isAgain &&
-        on !== 'button' &&
-        now.drawing.picked &&
-        now.drawing.picked !== 'covered' &&
-        !now.drawing.isAwake &&
-        !now.pointer?.isOn &&
-        !now.tools?.tool &&
-        !now.comments?.open
-        ? [ 'drawing', 'remove' ]
-        : undefined;
-    case 'Escape':
-      return [ 'drawing', 'stepOut' ];
-    case 'Enter':
-      return now.drawing.picked === undefined ||
-        now.drawing.picked === 'several' ||
-        (isAgain && now.drawing.picked === 'words')
-        ? undefined
-        : [ 'drawing', ENTER[ now.drawing.picked ] ];
-    default:
-      return undefined;
-  }
+  return isKey(press, 'open') &&
+    now.drawing.picked !== undefined &&
+    now.drawing.picked !== 'several' &&
+    !(isAgain && now.drawing.picked === 'words')
+    ? [ 'drawing', ENTER[ now.drawing.picked ] ]
+    : undefined;
 };
 const ENTER = {
   screen:  'wake',
@@ -316,11 +362,11 @@ const ENTER = {
   words:   'reword',
 } as const;
 
-const page: Taker = ({ isAgain, key }, now) => {
-  if (isAgain) return undefined;
-  if (key === 'c' && now.pointer) return [ 'pointer', 'toggle' ];
+const page: Taker = (press, now) => {
+  if (press.isAgain) return undefined;
+  if (isKey(press, 'comment') && now.pointer) return [ 'pointer', 'toggle' ];
 
-  return key === 'p' && now.panel ? [ 'panel', 'toggle' ] : undefined;
+  return isKey(press, 'panel') && now.panel ? [ 'panel', 'toggle' ] : undefined;
 };
 
 /** what lies on top comes first */
@@ -340,44 +386,45 @@ const TAKERS: readonly Taker[] = [
   pointing,
   comment,
   awake,
+  live,
   cut,
   list,
+  ask,
   drawing,
   letters,
   page,
 ];
-
-export type Way = 'ArrowDown' | 'ArrowLeft' | 'ArrowRight' | 'ArrowUp';
-const isWay = (key: string): key is Way =>
-  key === 'ArrowDown' ||
-  key === 'ArrowLeft' ||
-  key === 'ArrowRight' ||
-  key === 'ArrowUp';
 
 /** what an arrow key does to an end: another part, a step along the outline, or the next of the five points */
 export type EndMove = 'alongOutline' | 'toMiddle' | 'toPart';
 
 type Taker = (press: Press, now: Now) => Act | 'its own' | undefined;
 
-export interface Press {
-  hasAlt:        boolean;
-  hasCommand:    boolean;
+export interface Press extends Pressed {
   /** words on the page are selected */
   hasSelection?: boolean;
-  hasShift:      boolean;
   /** the key is held down */
   isAgain:       boolean;
   /** the drawing itself has the focus, or something in it */
   isInDrawing?:  boolean;
   /** a link's hint is open, with its whole address */
   isUnderHint:   boolean;
-  /** a letter is small, with Shift too */
-  key:           string;
   on:            'button' | 'dialog' | 'line' | 'page' | 'panel';
 }
 
 /** each part of a page that takes keys: how it stands, which says whether a key is for it, and what it does with one */
 export interface KeyParts {
+  asks: {
+    does: {
+      /** an option by its place, from 0, or the one before the options */
+      pick:          (choice: number | 'you decide') => void;
+      step:          (direction: -1 | 1) => void;
+      tick:          (sendNow: boolean) => void;
+      toggleSettled: () => void;
+    };
+    /** the open one, when it can be answered: `to tick` has something a tick would take */
+    is: { open: 'answered' | 'to tick' | undefined };
+  };
   comments: {
     does: {
       replay:  () => void;
@@ -470,6 +517,11 @@ export interface KeyParts {
   pointer: {
     does: { end: () => void; toggle: () => void };
     is:   { isOn: boolean };
+  };
+  screens: {
+    /** the one that runs in the lens */
+    does: { letGo: () => void };
+    is:   { isLive: boolean };
   };
   tools: {
     does: {
