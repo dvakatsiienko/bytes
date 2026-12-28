@@ -1,4 +1,4 @@
-/** the loupe itself: a lens and what it holds */
+/** vellum’s own mark: a lens and what it holds */
 export const LensMark = (props: { className?: string }) => {
   return (
     <svg

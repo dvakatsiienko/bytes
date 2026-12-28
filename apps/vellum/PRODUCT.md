@@ -16,7 +16,7 @@ web
 
 ## Operating Context
 
-local only, on dima's mac: no deploy, no login. dima opens a round's link in his browser; the designer sees the page in its Code-tab Browser pane and works through the command `bun run vellum`. one server holds every design job in `~/projects/studio/jobs` and every drawing in his repos (`<repo>/vellum/<name>.canvas.json`), and a command starts it when it is down.
+local only, on dima's mac: no deploy, no login. dima opens a round's link in his browser; the designer sees the page in its Code-tab Browser pane and works through the command `bun run vellum`. one server holds every job in `~/projects/studio/jobs` and every drawing in his repos (`<repo>/vellum/<name>.canvas.json`), and a command starts it when it is down.
 
 ## Stack
 
