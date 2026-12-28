@@ -5,13 +5,20 @@ import { useEffect } from 'react';
 export const useInSight = (
   rowRef: RefObject<HTMLElement | null>,
   open: boolean | string | undefined,
+  /** what else has to be seen of it, once it is in view */
+  settle?: (row: HTMLElement) => void,
 ) => {
   useEffect(() => {
     if (open === undefined || open === false) return;
-    const show = () => rowRef.current?.scrollIntoView({ block: 'nearest' });
+    const show = () => {
+      const { current: row } = rowRef;
+      if (!row) return;
+      row.scrollIntoView({ block: 'nearest' });
+      settle?.(row);
+    };
     show();
     window.addEventListener('resize', show);
 
     return () => window.removeEventListener('resize', show);
-  }, [ open, rowRef ]);
+  }, [ open, rowRef, settle ]);
 };

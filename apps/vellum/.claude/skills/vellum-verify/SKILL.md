@@ -102,6 +102,8 @@ them needs a fresh `start`.
 - `$K edit` — **a note he gave, changed**, about 30 s: before and after the designer read it, half changed over a reload, rubbed out,
   «keep the old words», a note alone and «you decide», a long one, words pasted just after the tick and too late
   - red: `src/tick/late-words.ts` `if (performance.now() - ticked.at > LATE_MS) return;` taken out → `🐞 after five seconds a paste`; `src/asks/ask-order.ts` `isOwnAnswer` → `false` → `🐞 a note with no option, ticked`
+- `$K notes` — **nothing under the line where he types**, about 20 s: asks with two notes, four choices and a long why, opened one after the other at two widths, and a note he adds; every button in sight is hit at its middle
+  - red: `src/asks/ask-list.tsx` `restOverLine,` taken out → `🐞 at 390 px the two notes`; `src/asks/over-the-line.ts` `if (!note && isAtEnd && topOf(ask) < topOf(list))` → `if (false)` → `🐞 at 390 px no choice`
 - `$K settled` — **settled asks step aside**, about 35 s: a send, a reload, the walking keys, the switch by its key, the mouse and Space, a second tab, another design, a new round, all settled, and a long question and answer on one row at three widths
   - red: `src/asks/away.ts` `const isAnew = before.isShown || isNewRound;` → `const isAnew = true;` → `🐞 two sent in one press`; `src/asks/use-ask-keys.ts` `shownAsks(keys.asks, keys.settled.hidden, keys.active?.id)` → `keys.asks` → `🐞 the walking keys`; `src/asks/ask-list.tsx` `'min-w-[calc(50%+7px)] flex-1 truncate text-muted-foreground'` → `'min-w-0 truncate text-muted-foreground'` → `🐞 at 1440 px a settled question`
 - `$K undo` — **what he throws away comes back**, and the list under his hand, about 40 s: a click and a drag on a
