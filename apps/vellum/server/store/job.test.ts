@@ -10,7 +10,6 @@ import {
   readJob,
   reopenAsk,
   sendToDesigner,
-  takeInOld,
   writeAnswer,
 } from './index.ts';
 
@@ -294,26 +293,6 @@ describe('notes', () => {
       [{ isSent: false, text: 'or' }],
     ]);
   });
-
-  it('read an answer written as one text line as its first note', async () => {
-    writeFileSync(
-      join(job, 'answers.json'),
-      JSON.stringify({
-        'ask-1': {
-          at:   '2026-10-02T12:00:00.000Z',
-          pick: 0,
-          rev:  'abcdef12',
-          text: 'old line',
-        },
-      }),
-    );
-    expect((await readJob(job)).asks[ 0 ]?.answer?.notes).toEqual([
-      expect.objectContaining({
-        at:   '2026-10-02T12:00:00.000Z',
-        text: 'old line',
-      }),
-    ]);
-  });
 });
 
 describe('handovers', () => {
@@ -373,17 +352,6 @@ describe('handovers', () => {
     expect(await sentBy()).toEqual([ 'send to designer' ]);
   });
 
-  it('read a handover written as «send round» as «send to designer»', async () => {
-    writeFileSync(
-      join(job, 'answers.json'),
-      JSON.stringify({
-        answers: {},
-        sent:    [{ at: '2026-10-02T12:00:00.000Z', by: 'send round', round: 1 }],
-      }),
-    );
-    expect(await sentBy()).toEqual([ 'send to designer' ]);
-  });
-
   it('take «send to designer» with nothing new as done, and refuse it over answers with no tick', async () => {
     await sendToDesigner(job);
     expect(await sentBy()).toEqual([]);
@@ -415,20 +383,11 @@ describe('a moved ask', () => {
   });
 
   it('keeps an answer it had on file, out of the next send', async () => {
-    writeFileSync(
-      join(job, 'answers.json'),
-      JSON.stringify({
-        answers: {
-          'ask-3': {
-            at:    '2026-10-02T12:00:00.000Z',
-            notes: [],
-            pick:  0,
-            rev:   'abcdef12',
-          },
-        },
-        sent: [],
-      }),
-    );
+    const path = join(job, 'boards/b.dc.html');
+    const board = readFileSync(path, 'utf8');
+    writeFileSync(path, `${ board }<p id="ask-3">pinned</p>`);
+    await writeAnswer(job, { id: 'ask-3', note: '', pick: 0 });
+    writeFileSync(path, board);
     const view = await readJob(job);
     expect([ view.asks[ 2 ]?.answer?.pick, view.unsent ]).toEqual([ 0, []]);
   });
@@ -458,18 +417,6 @@ describe('claimPush', () => {
   it.each([
     [ 'a round', () => claimPush(job), { pushed: 1 }],
     [ 'a clear', () => clearRounds(job, async () => {}), {}],
-    [
-      'an import',
-      () => {
-        writeFileSync(
-          join(job, 'answers.json'),
-          JSON.stringify({ answers: {}, sent: [] }),
-        );
-
-        return takeInOld(job);
-      },
-      {},
-    ],
   ])(
     'keeps a save that comes right before the write of %s, and all fields of his own',
     async (_name, act, own) => {

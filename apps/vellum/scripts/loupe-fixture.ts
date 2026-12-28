@@ -41,9 +41,6 @@ const boards = join(job, 'boards');
 rmSync(boards, { force: true, recursive: true });
 cpSync(source, boards, { recursive: true });
 rmSync(join(job, 'replies'), { force: true, recursive: true });
-// a leftover from before the log would be imported into it
-rmSync(join(job, 'answers.json'), { force: true });
-rmSync(join(job, '.answers-imported'), { force: true });
 
 for (const [ board, anchor, id ] of pins) {
   const file = join(boards, board);

@@ -16,4 +16,3 @@ Every reply, handover, delivery, seen and applied is one line in the job's `repl
 - the order of the lines decides what came first, never their times.
 - a line a crash cut short is stepped over, and the cli names it.
 - two processes add lines at the same time; each adds its lines in one write.
-- an old `answers.json` is read once and left alone. asks its rounds had dropped come in without their question.

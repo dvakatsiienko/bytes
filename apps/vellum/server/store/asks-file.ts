@@ -27,8 +27,6 @@ const askSchema = z.object({
   recommend: z.number().int().nonnegative().optional(),
   /** the round that first asked it, stamped by `vellum round` */
   round:     z.number().int().positive().optional(),
-  /** written before the log held it; read once, by the import */
-  seen:      z.string().optional(),
   why:       z.string().optional(),
 });
 

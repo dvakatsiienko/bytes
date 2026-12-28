@@ -56,7 +56,7 @@ export const writeJobComments = (
   author: string,
   writes: readonly AskedWrite[],
 ): Promise<Written[]> =>
-  inTurn(jobDir, async () => {
+  inTurn(async () => {
     const { messages } = await readLog(commentsPath(jobDir));
     // one that landed keeps its address: its board may be gone since
     const landed = new Map(
@@ -157,7 +157,7 @@ const asAgent = async <Read extends AgentRead>(
 ) => {
   if (author === DIMA)
     throw new InputError("that is an agent's call: say which agent you are");
-  const found = await inTurn(jobDir, read);
+  const found = await inTurn(read);
   const { comments } = found;
   const dir = await boardsOf(jobDir);
   const files = [ ...new Set(comments.map(({ board }) => board)) ];

@@ -317,10 +317,6 @@ it('follows every link of a job, whatever its name, and opens nothing outside', 
   const secret = join(outside, 'secret.html');
   writeFileSync(secret, '<p id="ask-1">SECRET</p>');
   writeFileSync(join(outside, 'canvas.json'), '{"boards":{},"title":"SECRET"}');
-  writeFileSync(
-    join(outside, 'answers.json'),
-    '{"ask-1":{"at":"2026","pick":null,"rev":"","text":"SECRET"}}',
-  );
   const ask = { board: 'b.html', id: 'ask-1', kind: 'open', question: '?' };
   const box = { h: 1, w: 1, x: 0, y: 0 };
   const make = (name: string, links: Record<string, string>) => {
@@ -341,23 +337,21 @@ it('follows every link of a job, whatever its name, and opens nothing outside', 
     return dir;
   };
   const jobs = {
-    'out-answers': { 'answers.json': join(outside, 'answers.json') },
     // too long to look up in one piece, and the system follows it all the same
-    'out-long':    {
-      'answers.json': `${ './'.repeat(490) }hop`,
-      hop:            join(outside, 'made'),
+    'out-long': {
+      hop:     join(outside, 'made'),
+      replies: `${ './'.repeat(490) }hop`,
     },
-    'out-slash':  { 'answers.json': 'hop/', hop: join(outside, 'made') },
+    'out-slash':  { hop: join(outside, 'made'), replies: 'hop/' },
     'out-asks':   { 'asks.json': secret },
     'out-board':  { 'boards/b.html': secret },
     'out-canvas': { 'boards/canvas.json': join(outside, 'canvas.json') },
     // two steps, and nothing at the end: a write would make it
-    'out-dead':   { hop: join(outside, 'made'), '.answers-imported': 'hop' },
+    'out-dead':   { hop: join(outside, 'made'), replies: 'hop' },
   };
 
   for (const [ name, links ] of Object.entries(jobs)) {
     const dir = make(name, links);
-    if (name === 'out-dead') writeFileSync(join(dir, 'answers.json'), '{}');
     const read = await fetch(`${ origin }${ jobApi(name) }`);
     const text = await read.text();
     expect({ name, status: read.status, text }).toMatchObject({
@@ -369,8 +363,8 @@ it('follows every link of a job, whatever its name, and opens nothing outside', 
   }
 
   // asked of the rule itself: on linux node's own watcher stops at a circle first
-  const circle = make('out-circle', { 'answers.json': 'answers.json' });
-  expect(() => inJobs(circle, join(circle, 'answers.json'))).toThrow('ELOOP');
+  const circle = make('out-circle', { 'asks.json': 'asks.json' });
+  expect(() => inJobs(circle, join(circle, 'asks.json'))).toThrow('ELOOP');
 
   // a link that stays inside is as good as a file
   make('in-board', { 'boards/b.html': '../../cv/boards/a.dc.html' });

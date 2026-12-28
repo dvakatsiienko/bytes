@@ -106,7 +106,7 @@ case "${1:-}" in
     [ -f "${app}/.runtime/dc-runtime.js" ] || { echo "kit: no .runtime/dc-runtime.js — bun run worktree:seed copies it from the main checkout; AGENTS.md: the runtime" >&2; exit 2; }
     [ -d "${app}/fixtures/speak/boards" ] || (cd "${app}" && node scripts/loupe-fixture.ts >/dev/null)
     job=$(mktemp -d)/speak
-    rsync -a --exclude answers.json --exclude replies "${app}/fixtures/speak/" "${job}/"
+    rsync -a --exclude replies "${app}/fixtures/speak/" "${job}/"
     cd "${app}" || exit 2
     node scripts/page-build.ts --if-stale >/dev/null || { echo "kit: the page does not build" >&2; exit 1; }
     VELLUM_JOBS="$(dirname "${job}")" PORT="${port}" timeout 3600 node server/main.ts > "${job}/../dev.log" 2>&1 &
@@ -880,20 +880,21 @@ case "${1:-}" in
     unset VELLUM_URL VELLUM_JOBS
     export PORT="${port}"
     root=$(mktemp -d)
-    for name in cv 'my speak'; do rsync -a --exclude answers.json --exclude replies "${app}/fixtures/speak/" "${root}/${name}/"; done
+    for name in cv 'my speak'; do rsync -a --exclude replies "${app}/fixtures/speak/" "${root}/${name}/"; done
     vellum() { (cd "${app}" && node cli/vellum.ts "$@"); }
     listener() { lsof -nP -iTCP:"${port}" -sTCP:LISTEN -t | sort -u; }
 
-    # 🧭 nobody starts the server — a worktree with no jobs folder reads an old job and writes nothing
+    # 🧭 nobody starts the server — a worktree with no jobs folder reads any job and writes nothing
     if [ -f "${app}/../../.git" ]; then
-      echo '{"answers":{"ask-1":{"at":"2026-10-02T12:00:00.000Z","pick":0,"rev":"a"}},"sent":[]}' > "${root}/cv/answers.json"
+      mkdir "${root}/cv/replies"
+      echo '{"ask":"ask-1","at":"2026-10-02T12:00:00.000Z","author":"dima","id":"a","kind":"answer","note":"","pick":null,"question":"","ready":true,"rev":"a","round":1,"youDecide":true}' > "${root}/cv/replies/round-1.jsonl"
       before=$(ls -A "${root}/cv"; shasum "${root}/cv/asks.json")
       read=$(vellum replies "${root}/cv" 2>/dev/null)
       vellum round "${root}/cv" >/dev/null 2>&1; code=$?
       [[ "${read}" == *'ask-1, round 1'* ]] && [ "${code}" != 0 ] && [ -z "$(listener)" ] && [ "${before}" = "$(ls -A "${root}/cv"; shasum "${root}/cv/asks.json")" ] \
-        && pass 'no jobs folder: replies reads an old job, round is refused, and nothing is written or started' \
+        && pass 'no jobs folder: replies reads a job, round is refused, and nothing is written or started' \
         || fail 'no jobs folder' "exit ${code}, listener «$(listener)», «${read}», now $(ls -A "${root}/cv" | tr '\n' ' ')"
-      trash "${root}/cv/answers.json"
+      trash "${root}/cv/replies"
     fi
 
     # two commands at once on two jobs, the server down

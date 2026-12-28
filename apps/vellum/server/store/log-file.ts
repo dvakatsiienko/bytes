@@ -1,16 +1,8 @@
-import { randomUUID } from 'node:crypto';
-import {
-  mkdir,
-  readdir,
-  readFile,
-  rename,
-  rm,
-  writeFile,
-} from 'node:fs/promises';
+import { readdir, readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 
-import { inJobs, realOf } from '../inside.ts';
-import { appendLines, linesOf } from '../lines/index.ts';
+import { inJobs } from '../inside.ts';
+import { appendLines } from '../lines/index.ts';
 import { parseLog } from './log.ts';
 import type { Message } from './log.ts';
 
@@ -58,21 +50,3 @@ export const appendLog = (
   round: number,
   messages: readonly Message[],
 ) => appendLines(roundPath(jobDir, round), messages);
-
-/** starts the log with these lines, all files or none; a log another process started first stays */
-export const startLog = async (
-  jobDir: string,
-  messages: readonly Message[],
-) => {
-  const temp = inJobs(jobDir, join(jobDir, `.${ repliesDir }-${ randomUUID() }`));
-  await mkdir(temp);
-
-  for (const [ round, lines ] of Map.groupBy(messages, ({ round }) => round))
-    await writeFile(join(temp, `round-${ round }.jsonl`), linesOf(lines));
-  await rename(temp, realOf(inJobs(jobDir, join(jobDir, repliesDir)))).catch(
-    async (error: unknown) => {
-      await rm(temp, { force: true, recursive: true });
-      throw error;
-    },
-  );
-};

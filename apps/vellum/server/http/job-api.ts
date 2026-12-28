@@ -21,11 +21,10 @@ import {
   markAsks,
   markDelivered,
   readHandedOver,
-  readJob,
+  readJobAfterWrites,
   readJobComments,
   reopenAsk,
   sendToDesigner,
-  takeInOld,
   writeAnswer,
   writeJobComments,
 } from '../store/index.ts';
@@ -42,10 +41,8 @@ export const routeJob = async (
 ) => {
   switch (`${ req.method } ${ call }`) {
     case 'GET ':
-      await takeInOld(job.dir);
-
       return send(res, 200, {
-        ...(await readJob(job.dir)),
+        ...(await readJobAfterWrites(job.dir)),
         boardFiles: files(),
         listens:    job.listens(),
       });

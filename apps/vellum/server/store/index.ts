@@ -1,8 +1,7 @@
 /**
  * One job on disk: `asks.json` (the designer writes it), `replies/` (the log of
  * what was said about the asks, a file per round) and the boards folder
- * `asks.json` names, holding `canvas.json` and the `.dc.html` boards. An
- * `answers.json` from before the log is read once, into the log, and left alone.
+ * `asks.json` names, holding `canvas.json` and the `.dc.html` boards.
  */
 export { BrokenFileError, InputError } from '../errors.ts';
 export { clearedAsks, threadsOfAsks } from './ask-state.ts';
@@ -21,7 +20,7 @@ export {
   writeJobComments,
 } from './job-comments.ts';
 export { readJobLog } from './job-log.ts';
-export { readJob } from './job-view.ts';
+export { readJob, readJobAfterWrites } from './job-view.ts';
 export {
   claimPush,
   clearRounds,
@@ -29,7 +28,6 @@ export {
   markDelivered,
   reopenAsk,
   sendToDesigner,
-  takeInOld,
   writeAnswer,
 } from './job-writes.ts';
 export { repliesDir } from './log-file.ts';

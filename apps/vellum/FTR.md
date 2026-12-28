@@ -762,7 +762,7 @@
   - a known limit, where words can go: a round's file that dima deletes by hand is gone with all in it, a reply no `wait` printed too: its asks read «cleared»
   - decision: a file per round, so clearing is as easy as deleting a file; no button on the page (dima, 2026-12-22)
 - ✅ `asks.json` stays the designer's
-  - given a save of his in the very moment that `vellum round`, `vellum clear` or the import of an old job writes there
+  - given a save of his in the very moment that `vellum round` or `vellum clear` writes there
   - then his save stands, with the rounds put into it, and a field vellum knows nothing of is still there
 - ✅ boards that come late
   - given an open page and a job whose boards folder is not there yet, or is taken away and made anew

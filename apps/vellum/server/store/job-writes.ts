@@ -51,12 +51,9 @@ import type { Thread } from './log.ts';
 
 /** every change dima or the designer makes to a job; each is lines added to the log */
 
-/** a job from before the log gets one; every other write does this first by itself */
-export const takeInOld = (jobDir: string) => inTurn(jobDir, async () => {});
-
 /** what dima says about one ask: a choice, a note, a tick; a pick must name an option, a tick needs something to tick */
 export const writeAnswer = (jobDir: string, input: AnswerInput) =>
-  inTurn(jobDir, () => writeAnswerNow(jobDir, input));
+  inTurn(() => writeAnswerNow(jobDir, input));
 
 const writeAnswerNow = async (jobDir: string, input: AnswerInput) => {
   const asks = await readAsks(jobDir);
@@ -348,7 +345,7 @@ export const sendToDesigner = (
   key?: string,
   isOfHold = false,
 ) =>
-  inTurn(jobDir, async () => {
+  inTurn(async () => {
     const asks = await readAsks(jobDir);
     const log = await readJobLog(jobDir);
     const heard = log.handovers.find(({ handover }) => handover === key);
@@ -374,7 +371,7 @@ export const sendToDesigner = (
 
 /** reopening drops the pick, so the ask is open again and the designer's read / applied no longer match; its notes stay */
 export const reopenAsk = (jobDir: string, input: ReopenInput) =>
-  inTurn(jobDir, async () => {
+  inTurn(async () => {
     const { id, key } = input;
     const asks = await readAsks(jobDir);
     const log = await readJobLog(jobDir);
@@ -400,7 +397,7 @@ export const reopenAsk = (jobDir: string, input: ReopenInput) =>
 
 /** the designer's side: mark answers it was given seen, or applied in a board version; one it can't mark stops no other */
 export const markAsks = (jobDir: string, mark: Mark) =>
-  inTurn(jobDir, () => markNow(jobDir, mark));
+  inTurn(() => markNow(jobDir, mark));
 
 const markNow = async (jobDir: string, mark: Mark): Promise<Marked> => {
   const asks = await readAsks(jobDir);
@@ -463,7 +460,7 @@ export const markDelivered = (
   sent: string,
   pid: number,
   kind: 'delivered' | 'printing' = 'delivered',
-) => inTurn(jobDir, () => deliveredNow(jobDir, sent, pid, kind));
+) => inTurn(() => deliveredNow(jobDir, sent, pid, kind));
 
 const deliveredNow = async (
   jobDir: string,
@@ -497,7 +494,7 @@ const deliveredNow = async (
  * `wait` printed it, or its ask is still open. An open ask nobody answered moves on into this round.
  */
 export const clearRounds = (jobDir: string, toBin: ToBin) =>
-  inTurn(jobDir, () => clearNow(jobDir, toBin));
+  inTurn(() => clearNow(jobDir, toBin));
 
 const clearNow = async (jobDir: string, toBin: ToBin): Promise<Cleared> => {
   const log = await readJobLog(jobDir);
@@ -584,8 +581,7 @@ const lineOf = (author: 'designer' | 'dima', round: number) => ({
  * hidden numbers. A second call is refused, unless the designer has said something
  * in a comment since: then the link goes out for that alone.
  */
-export const claimPush = (jobDir: string) =>
-  inTurn(jobDir, () => claimNow(jobDir));
+export const claimPush = (jobDir: string) => inTurn(() => claimNow(jobDir));
 
 const claimNow = async (jobDir: string): Promise<Announced> => {
   const { pushed, round } = await readAsks(jobDir);

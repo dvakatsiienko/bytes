@@ -2,7 +2,6 @@ import {
   appendFileSync,
   mkdirSync,
   mkdtempSync,
-  readdirSync,
   readFileSync,
   rmSync,
   writeFileSync,
@@ -25,11 +24,10 @@ import {
   readJobLog,
   reopenAsk,
   sendToDesigner,
-  takeInOld,
   threadsOfAsks,
   writeAnswer,
 } from './index.ts';
-import { appendLog, startLog } from './log-file.ts';
+import { appendLog } from './log-file.ts';
 import { handoversFor } from './log.ts';
 
 let job: string;
@@ -735,62 +733,6 @@ describe('the log', () => {
     );
     expect((await readJobLog(job)).threads[ 0 ]?.replies).toHaveLength(40);
   });
-
-  it('takes an old answers.json in once and leaves it as it was', async () => {
-    const old = JSON.stringify({
-      answers: {
-        'ask-1': {
-          at:    '2026-10-02T12:00:00.000Z',
-          notes: [{ at: '2026-10-02T11:00:00.000Z', text: 'old note' }],
-          pick:  1,
-          rev:   'abcdef12',
-        },
-      },
-      sent: [],
-    });
-    writeFileSync(join(job, 'answers.json'), old);
-    const first = (await firstAsk())?.answer;
-    // the designer's command reads too, and it writes nothing
-    expect(readdirSync(job)).not.toContain('replies');
-    await takeInOld(job);
-    expect(readdirSync(job)).toContain('replies');
-    // a second server that saw no log yet comes to start it too
-    await startLog(job, []).catch(() => undefined);
-    expect([
-      (await firstAsk())?.answer,
-      readFileSync(join(job, 'answers.json'), 'utf8'),
-    ]).toEqual([ first, old ]);
-    expect(first).toMatchObject({ pick: 1 });
-  });
-});
-
-describe('an old answers.json', () => {
-  const importOld = (answers: object, round = 1) => {
-    writeFileSync(
-      join(job, 'answers.json'),
-      JSON.stringify({ answers, sent: [] }),
-    );
-    writeAsks(round, [
-      {
-        ...ask('ask-1', 'x or y?'),
-        applied: { at: '2026-10-02T12:00:00.000Z', in: 'v2' },
-      },
-      ask('ask-2', 'and now?'),
-    ]);
-  };
-
-  it('keeps an ask open that was applied, then reopened', async () => {
-    importOld({ 'ask-1': { notes: [], pick: null, rev: 'a' } });
-    expect((await firstAsk())?.state).toBe('open');
-  });
-
-  it('keeps an ask open that waits since before the log', async () => {
-    importOld({}, 3);
-    await takeInOld(job);
-    const file = JSON.parse(readFileSync(join(job, 'asks.json'), 'utf8'));
-    writeAsks(4, file.asks);
-    expect((await readJob(job)).asks[ 1 ]?.state).toBe('open');
-  });
 });
 
 describe('clearing', () => {
@@ -906,23 +848,6 @@ describe('clearing', () => {
     writeAsks(2, file.asks);
     await clear();
     expect(await states()).toEqual([ 'open', 'open' ]);
-  });
-
-  it('by hand never brings an old answers.json back', async () => {
-    writeFileSync(
-      join(job, 'answers.json'),
-      JSON.stringify({
-        answers: {
-          'ask-1': { at: '2026-10-02T12:00:00.000Z', pick: 0, rev: 'a' },
-        },
-        sent: [],
-      }),
-    );
-    await takeInOld(job);
-    rmSync(join(job, 'replies'), { recursive: true });
-    // the designer writes the next round from scratch, with no stamp left
-    writeAsks(2, [ ask('ask-1', 'something new?') ]);
-    expect((await readJobLog(job)).threads).toEqual([]);
   });
 });
 

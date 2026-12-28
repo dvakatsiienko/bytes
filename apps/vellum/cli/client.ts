@@ -82,7 +82,7 @@ export const post = async <T>(
   body: object = {},
 ): Promise<T> => call(await jobPath(jobDir, what), body);
 
-/** the job as the page shows it; a job from before the log has one after this */
+/** the job as the page shows it */
 export const readFromServer = async (jobDir: string): Promise<JobView> =>
   call(await jobPath(jobDir));
 

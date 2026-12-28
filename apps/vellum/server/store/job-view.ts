@@ -15,6 +15,7 @@ import {
   readCanvas,
   revisionOf,
 } from './boards.ts';
+import { inTurn } from './in-turn.ts';
 import { commentViews } from './job-comments.ts';
 import { readJobLog } from './job-log.ts';
 import { repliesDir } from './log-file.ts';
@@ -28,6 +29,13 @@ import {
   waitingThreads,
 } from './log.ts';
 import type { Log, Thread } from './log.ts';
+
+/** the job with no write half done in it: an answer and the handover it makes are two */
+export const readJobAfterWrites = async (jobDir: string) => {
+  await inTurn(async () => {});
+
+  return readJob(jobDir);
+};
 
 /** the whole job as the page shows it; throws a readable error on a shape a person must fix */
 export const readJob = async (

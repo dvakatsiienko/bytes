@@ -17,7 +17,7 @@ tree, so a run of yours answers asks in someone else's test. copy it first, with
 
 ```bash
 [ -d fixtures/speak/boards ] || bun run loupe:fixture
-S=$(mktemp -d) && rsync -a --exclude answers.json --exclude replies fixtures/speak/ "$S/speak/"
+S=$(mktemp -d) && rsync -a --exclude replies fixtures/speak/ "$S/speak/"
 P=5291
 lsof -nP -iTCP:$P -sTCP:LISTEN
 ```
