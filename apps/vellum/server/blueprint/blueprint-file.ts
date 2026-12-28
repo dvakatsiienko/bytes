@@ -10,6 +10,7 @@ import {
   partId,
   partShapes,
   slipOf,
+  stringEnd,
 } from '../../wire/index.ts';
 import type { Blueprint, BlueprintPart as Part } from '../../wire/index.ts';
 import { slipIn } from '../json-slip.ts';
@@ -175,22 +176,30 @@ const keysOf = (text: string) => {
   let last = 0;
 
   // strings are taken whole, so a brace or a colon in somebody's words counts for nothing
-  for (const { 0: token, index } of text.matchAll(
-    /"(?:[^"\\]|\\.)*"(?:\s*:)?|[[\]{}]/gu,
-  )) {
+  for (let at = 0; at < text.length;) {
+    SIGN.lastIndex = at;
+    const index = SIGN.exec(text)?.index;
+    if (index === undefined) break;
     line += text.slice(last, index).split('\n').length - 1;
     last = index;
-    if (token === '{' || token === '[') depth += 1;
-    else if (token === '}' || token === ']') depth -= 1;
-    else if (depth === 1 && token.endsWith(':'))
-      keys.push({
-        key: JSON.parse(token.slice(0, token.lastIndexOf('"') + 1)) as string,
-        line,
-      });
+    const sign = text[ index ];
+    at = sign === '"' ? stringEnd(text, index).end : index + 1;
+    if (sign === '{' || sign === '[') depth += 1;
+    else if (sign === '}' || sign === ']') depth -= 1;
+    else if (depth === 1 && isKeyBefore(text, at))
+      keys.push({ key: JSON.parse(text.slice(index, at)) as string, line });
   }
 
   return keys;
 };
+
+const SIGN = /["[\]{}]/gu;
+const isKeyBefore = (text: string, at: number) => {
+  COLON.lastIndex = at;
+
+  return COLON.test(text);
+};
+const COLON = /\s*:/uy;
 
 const byId = (a: string, b: string) =>
   a.slice(0, 1) === b.slice(0, 1) ? numberOf(a) - numberOf(b) : a < b ? -1 : 1;

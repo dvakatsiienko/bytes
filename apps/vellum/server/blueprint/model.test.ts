@@ -111,6 +111,21 @@ it.each([
   expect(took).toBeLessThan(400);
 });
 
+// a pattern runs out of stack on these, and one such file took the whole list of blueprints away
+it.each([
+  [ 'letters', 'a'.repeat(9_000_000) ],
+  [ 'letters and an old name', `canvas${ 'a'.repeat(9_000_000) }` ],
+  [ 'escapes and an old name', `canvas${ '\\"'.repeat(4_500_000) }` ],
+])('names a file with one text of 9 MB, of %s', (_what, text) => {
+  const read = readBlueprint(
+    `{\n"b1": ${ BOX.replace('""', `"${ text }"`) },\n"version": 1\n}`,
+  );
+  expect(read.is === 'broken' && read.why).toMatch(
+    /^line 2: b1 text: Too big/u,
+  );
+});
+const BOX = '{"at": [0, 0], "size": [100, 60], "text": ""}';
+
 it.each([
   [ 'cut after a whole part', '{\n"b1": {"at": [0, 0]},\n', 'line 2 is no json' ],
   [ 'a sign behind its end', '{\n"version": 1\n}\n}', 'line 4 is no json' ],

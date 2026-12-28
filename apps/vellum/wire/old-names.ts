@@ -6,6 +6,8 @@
  * Only names of ours are turned, never his own words.
  */
 
+import { stringEnd } from './string-end.ts';
+
 /** which words the code says in their new form by now */
 const isSwapped = { board: true, canvas: true, job: true };
 
@@ -102,31 +104,41 @@ const turned = (text: string, turns: readonly Turn[]) => {
   if (!turns.some(({ from }) => text.includes(from))) return text;
   const isDrawing = text.includes('"spot":');
   const here = turns.filter(({ isOfDrawing }) => isDrawing || !isOfDrawing);
+  const listed = namesInLists(text, here);
+  const said: string[] = [];
   let key: { end: number; name: string } | undefined;
+  let done = 0;
 
-  return namesInLists(text, here).replaceAll(
-    // a string that never ends is taken too, and left as it is: else each escaped quote in it is tried as a start of its own
-    /"(?<said>[^"\\]*(?:\\.[^"\\]*)*)(?<end>"(?<colon>\s*:\s*)?)?/gu,
-    (
-      token: string,
-      said: string,
-      end: string | undefined,
-      colon: string | undefined,
-      start: number,
-    ) => {
-      const at = key?.end === start ? key.name : undefined;
-      key = undefined;
-      if (end === undefined) return token;
-      if (colon !== undefined) {
-        key = { end: start + token.length, name: said };
+  for (
+    let start = listed.indexOf('"');
+    start >= 0;
+    start = listed.indexOf('"', done)
+  ) {
+    const { end, isClosed } = stringEnd(listed, start);
+    said.push(listed.slice(done, start));
+    done = end;
+    const words = listed.slice(start + 1, end - 1);
+    COLON.lastIndex = end;
+    const colon = isClosed ? COLON.exec(listed)?.[ 0 ] : undefined;
+    if (!isClosed) said.push(listed.slice(start, end));
+    else if (colon !== undefined) {
+      said.push(`"${ turnedAt(undefined, words, here) }"${ colon }`);
+      done = end + colon.length;
+      key = { end: done, name: words };
+      continue;
+    } else
+      said.push(
+        key?.end === start
+          ? `"${ turnedAt(key.name, words, here) }"`
+          : listed.slice(start, end),
+      );
+    key = undefined;
+  }
+  said.push(listed.slice(done));
 
-        return `"${ turnedAt(undefined, said, here) }"${ colon }`;
-      }
-
-      return at === undefined ? token : `"${ turnedAt(at, said, here) }"`;
-    },
-  );
+  return said.join('');
 };
+const COLON = /\s*:\s*/uy;
 
 /** what a hand changed in a part is told by the names of its fields, in a list */
 const namesInLists = (text: string, turns: readonly Turn[]) => {
