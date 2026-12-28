@@ -8,6 +8,7 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
+import { serveCanvas } from './canvas-server.mjs';
 import { app, drive } from './drive.mjs';
 
 const port = Number(process.argv[ 2 ]);
@@ -156,6 +157,8 @@ const lie = ({ parts }) => {
   );
 };
 let TOP = [];
+
+const server = await serveCanvas(env);
 
 try {
   const drawn = await vellum([ 'map', 'draw', 'frame', '-' ], MAP);
@@ -805,11 +808,7 @@ try {
     list.slice(0, 300),
   );
 } finally {
-  const { pid } = await fetch(`${ url }/api/health`).then(
-    (answer) => answer.json(),
-    () => ({}),
-  );
-  if (pid) process.kill(pid, 'SIGKILL');
+  server.kill('SIGKILL');
   ab('close');
   rmSync(root, { force: true, recursive: true });
 }

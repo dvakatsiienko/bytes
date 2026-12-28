@@ -54,6 +54,16 @@ export const handOn = async (ab, url) => {
       y,
       ...more,
     });
+  /** `type`: keyDown or keyUp; `modifiers`: 1 ⌥, 4 ⌘, 8 ⇧ */
+  const key = (type, name, modifiers = 0, more = {}) =>
+    send('Input.dispatchKeyEvent', {
+      code:                  name,
+      key:                   name,
+      modifiers,
+      type,
+      windowsVirtualKeyCode: CODES[ name ] ?? 0,
+      ...more,
+    });
   let at = [ 0, 0 ];
   const down = async (place, clickCount = 1) => {
     at = place;
@@ -84,16 +94,30 @@ export const handOn = async (ab, url) => {
     frame,
     go,
     js,
-    /** `type`: keyDown or keyUp; `modifiers`: 1 ⌥, 4 ⌘, 8 ⇧ */
-    key: (type, key, modifiers = 0, more = {}) =>
-      send('Input.dispatchKeyEvent', {
-        code:                  key,
-        key,
-        modifiers,
-        type,
-        windowsVirtualKeyCode: CODES[ key ] ?? 0,
-        ...more,
-      }),
+    /** an arrow key held for so many steps of the grid: how far a repeat goes is by the clock, so the page's stands still meanwhile */
+    hold: async (name, modifiers = 0, times = 1) => {
+      await js(() => {
+        const now = performance.now();
+        performance.now = () => now;
+      });
+
+      for (let count = 0; count < times; count += 1)
+        await key('keyDown', name, modifiers, { autoRepeat: count > 0 });
+      await js(() => {
+        delete performance.now;
+      });
+    },
+    /** nothing he does reaches the server until it is over; what he pressed goes then */
+    isAway: async (offline) => {
+      await send('Network.enable');
+      await send('Network.emulateNetworkConditions', {
+        downloadThroughput: -1,
+        latency:            0,
+        offline,
+        uploadThroughput:   -1,
+      });
+    },
+    key,
     mouse,
     /** into the line that has the focus */
     type:  (text) => send('Input.insertText', { text }),

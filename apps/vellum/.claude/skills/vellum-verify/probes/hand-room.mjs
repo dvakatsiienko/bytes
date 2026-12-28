@@ -44,7 +44,7 @@ export const openHandRoom = async (port, name, draw = DRAW) => {
   );
   const url = `http://localhost:${ port }`;
   const file = join(root, 'frame/vellum/map.canvas.json');
-  const { ab, check, rest, tally } = drive(
+  const { ab, check, rest, tally, until } = drive(
     port,
     join(root, 'jobs/none'),
     `canvas-${ name }-${ port }`,
@@ -279,6 +279,7 @@ export const openHandRoom = async (port, name, draw = DRAW) => {
       settled,
       tally,
       told,
+      until,
       url,
     };
   } catch (error) {

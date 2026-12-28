@@ -43,9 +43,9 @@ export const drive = (port, job, session) => {
     new Promise((resolve) => {
       setTimeout(resolve, ms);
     });
-  /** the value once it is as wanted, or the last one after 5 s */
-  const until = async (read, isWanted) => {
-    for (let tries = 0; tries < 25; tries += 1) {
+  /** the value once it is as wanted, or the last one after so long */
+  const until = async (read, isWanted, forMs = 5000) => {
+    for (let tries = 0; tries < forMs / 200; tries += 1) {
       const value = await read();
       if (isWanted(value)) return value;
       await rest(200);

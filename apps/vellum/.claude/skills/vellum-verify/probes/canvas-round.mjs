@@ -26,6 +26,7 @@ const {
   rest,
   settled,
   tally,
+  until,
 } = await openHandRoom(port, `round-${ part }`);
 const [ ALT, COMMAND, SHIFT ] = [ 1, 4, 8 ];
 const tap = async (key, modifiers = 0) => {
@@ -229,9 +230,12 @@ const round = async (ids) => {
   const was = await filed();
   const [ from, to ] = roundOf(now.parts, [ one, two ]);
   await tap('s');
+  // the agent is at the server first
+  await hand.isAway(true);
   await hand.drag(from, to);
   await edit({ at: [ 1200, 1400 ], does: 'move', in: null, part: two });
-  await rest(300);
+  await hand.isAway(false);
+  await until(look, ({ unsent }) => unsent === 0, 20_000);
   shoot('round-taken-away');
   const mid = await look();
   await tap('Escape');

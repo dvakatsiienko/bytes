@@ -447,8 +447,7 @@ const keys = async () => {
   const was = await arrowNow();
   const edits = hisEdits();
   const press = async (key, modifiers = 0, times = 1) => {
-    for (let one = 0; one < times; one += 1)
-      await hand.key('keyDown', key, modifiers, { autoRepeat: one > 0 });
+    await hand.hold(key, modifiers, times);
     await hand.key('keyUp', key, modifiers);
     await hand.frame();
 

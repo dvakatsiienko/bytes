@@ -65,8 +65,7 @@ const handles = () =>
 const says = () =>
   hand.js(() => document.querySelector('output')?.innerText ?? '');
 const tap = async (key, modifiers, times = 1) => {
-  for (let count = 0; count < times; count += 1)
-    await hand.key('keyDown', key, modifiers, { autoRepeat: count > 0 });
+  await hand.hold(key, modifiers, times);
   await hand.frame();
   const mid = await look();
   await hand.key('keyUp', key, modifiers);

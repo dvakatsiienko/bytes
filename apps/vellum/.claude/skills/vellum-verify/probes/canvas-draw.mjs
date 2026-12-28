@@ -19,7 +19,7 @@ import { join } from 'node:path';
 
 import { rectsOf } from '../../../../layout/index.ts';
 import { readCanvas } from '../../../../server/canvas/canvas-file.ts';
-import { serveCanvas } from './canvas-server.mjs';
+import { isFree, serveCanvas } from './canvas-server.mjs';
 import { app, drive } from './drive.mjs';
 
 const port = Number(process.argv[ 2 ]);
@@ -27,6 +27,8 @@ if (!port) {
   console.error('canvas-draw: <port>');
   process.exit(2);
 }
+// `stop` ends whatever answers there, so nobody else may from the start
+if (!(await isFree(port))) throw new Error(`port ${ port } is taken`);
 const root = mkdtempSync(join(tmpdir(), 'vellum-canvas-draw-'));
 
 for (const dir of [ 'frame', 'bytes', 'jobs' ]) mkdirSync(join(root, dir));

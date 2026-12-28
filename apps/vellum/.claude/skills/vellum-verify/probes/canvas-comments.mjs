@@ -70,10 +70,9 @@ const wait = () => {
 };
 const listens = async () => (await (await fetch(url)).json()).listens;
 const times = (text, words) => text.split(words).length - 1;
-let server;
+const server = await serveCanvas(env);
 
 try {
-  server = await serveCanvas(env);
   await vellum(
     [ 'draw', 'frame', '-' ],
     'section home: home\n  box log: the log\nbox you\nlog -> you: told',

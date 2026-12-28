@@ -57,8 +57,7 @@ const WORDS = {
   [ save ]: 'a button to save',
 };
 const press = async (key, times, modifiers = ALT) => {
-  for (let step = 0; step < times; step += 1)
-    await hand.key('keyDown', key, modifiers, { autoRepeat: step > 0 });
+  await hand.hold(key, modifiers, times);
   await hand.key('keyUp', key, modifiers);
 
   return settled();

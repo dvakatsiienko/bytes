@@ -8,6 +8,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
+import { serveCanvas } from './canvas-server.mjs';
 import { app, drive } from './drive.mjs';
 
 const port = Number(process.argv[ 2 ]);
@@ -104,6 +105,8 @@ const isApart = ({ card, picked }) =>
   card.box[ 2 ] <= picked.box[ 0 ] ||
   card.box[ 1 ] >= picked.box[ 3 ] ||
   card.box[ 3 ] <= picked.box[ 1 ];
+
+const server = await serveCanvas(env);
 
 try {
   const said = execFileSync(
@@ -522,11 +525,7 @@ try {
   ab('screenshot', join(tmpdir(), `vellum-about-dark-${ port }.png`));
   console.log(`   ${ join(tmpdir(), `vellum-about*-${ port }.png`) }`);
 } finally {
-  const { pid } = await fetch(`${ url }/api/health`).then(
-    (answer) => answer.json(),
-    () => ({}),
-  );
-  if (pid) process.kill(pid, 'SIGKILL');
+  server.kill('SIGKILL');
   ab('close');
   rmSync(root, { force: true, recursive: true });
 }

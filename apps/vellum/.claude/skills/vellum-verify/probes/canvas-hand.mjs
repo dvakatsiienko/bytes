@@ -643,8 +643,7 @@ try {
 
   if (part === 'keys') {
     const tap = async (key, modifiers, times = 1) => {
-      for (let count = 0; count < times; count += 1)
-        await hand.key('keyDown', key, modifiers, { autoRepeat: count > 0 });
+      await hand.hold(key, modifiers, times);
       await hand.frame();
       const held = await look();
       await hand.key('keyUp', key, modifiers);
@@ -962,8 +961,7 @@ try {
 
     // by keys alone: sow, water, eat again, from wherever the keys come in
     const tap = async (key, modifiers = 0, times = 1) => {
-      for (let count = 0; count < times; count += 1)
-        await hand.key('keyDown', key, modifiers, { autoRepeat: count > 0 });
+      await hand.hold(key, modifiers, times);
       await hand.key('keyUp', key, modifiers);
 
       return settled();

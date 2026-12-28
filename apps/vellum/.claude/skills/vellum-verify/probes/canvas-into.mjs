@@ -203,8 +203,7 @@ try {
     const press = async (key, times) => {
       const count = hisEdits();
 
-      for (let step = 0; step < times; step += 1)
-        await hand.key('keyDown', key, ALT, { autoRepeat: step > 0 });
+      await hand.hold(key, ALT, times);
       await hand.frame();
       const into = await marked();
       const mid = await look();
