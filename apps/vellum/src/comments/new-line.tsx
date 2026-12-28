@@ -5,7 +5,7 @@ import { WordLine } from '@/comments/word-line';
 
 /** the line a click with the comment pointer opens, beside what was clicked */
 export const NewLine = (props: NewLineProps) => {
-  const name = lineName(props.job, 'open', props.id);
+  const name = lineName(props.design, 'open', props.id);
   const called = calledIn(props.to);
   const save = () => props.write.saveTyped(name);
 
@@ -18,7 +18,7 @@ export const NewLine = (props: NewLineProps) => {
       </p>
       <WordLine
         isFocused
-        about = {{ job: props.job, kind: 'open', to: props.to }}
+        about = {{ design: props.design, kind: 'open', to: props.to }}
         hint = 'Enter saves it, Shift Enter starts a new line'
         label = { `comment on ${ called }` }
         name = { name }
@@ -36,7 +36,7 @@ export const NewLine = (props: NewLineProps) => {
 interface NewLineProps {
   /** one line of its own, until it is a comment with a number */
   id:      string;
-  job:     string;
+  design:  string;
   onClose: () => void;
   to:      NewPlace;
   write:   ReturnType<typeof useWriteComment>;

@@ -47,7 +47,7 @@ export const Bubbles = (props: BubblesProps) => {
       <Bubble
         key = { comment.number }
         comment = { comment }
-        home = { props.job }
+        home = { props.design }
         isOpen = { comment.number === props.openComment }
         style = {{
           left: `calc(${ corner.x / zoom }px + ${ spot.x - corner.x }px / var(--zoom, 1))`,
@@ -64,7 +64,7 @@ export const Bubbles = (props: BubblesProps) => {
           aria-label = { `${ placed.length } comments on ${ screen.title }` }
           className = 'lens-crowd absolute z-10 flex items-center gap-1 rounded-full border-2 border-card bg-primary px-2 text-xs font-semibold text-primary-foreground tabular-nums shadow-[0_3px_8px_-2px_rgb(0_0_0/0.35)]'
           draggable = { false }
-          href = { screenPath(props.job, screen.name) }
+          href = { screenPath(props.design, screen.name) }
           style = {{ height: BUBBLE_PX, left: '50%', top: '50%' }}
           tabIndex = { -1 }
           title = { `${ placed.length } comments` }
@@ -85,7 +85,7 @@ interface BubblesProps {
   screen:      ScreenView;
   boxes:       ReadonlyMap<number, ElementBox>;
   comments:    readonly CommentView[];
-  job:         string;
+  design:      string;
   openComment: number | undefined;
   /** near the zoom of the moment: it decides which bubbles would touch */
   zoom:        number;

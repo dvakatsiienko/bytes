@@ -586,7 +586,7 @@ const lookPart = async () => {
     ),
   );
   check(
-    'the list has both canvases and the way to the jobs',
+    'the list has both canvases and the way to the designs',
     [ '/', '/canvas/map', '/canvas/nest' ].every((path) => list.includes(path)),
     list,
   );

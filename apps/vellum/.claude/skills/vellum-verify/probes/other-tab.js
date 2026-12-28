@@ -2,7 +2,7 @@
 (() => {
   const draft = {
     ask:      'ask-5',
-    job:      'speak',
+    design:   'speak',
     key:      crypto.randomUUID(),
     question: 'what else?',
     text:     'half a thought',

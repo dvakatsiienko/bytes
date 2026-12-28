@@ -289,7 +289,7 @@ const PART =
   /^(?<kind>[a-z]+) +(?<name>[^\s:]+)(?: +(?<more>[^:]+?))?(?:: *(?<words>.*))?$/u;
 
 const NO_SCREEN =
-  'a screen says which one it shows: «screen name job/file.dc.html: its words»';
+  'a screen says which one it shows: «screen name design/file.dc.html: its words»';
 
 /** what stands behind a part's name, each word at most once of its kind; or the word that says nothing */
 const wornIn = (more: string): Worn | string => {

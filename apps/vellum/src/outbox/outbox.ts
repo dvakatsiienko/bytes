@@ -95,19 +95,19 @@ export const createOutbox = (
         !isStopped(press),
     );
     gone = [
-      ...gone.filter(({ at, press }) => at > reads.last(press.job)),
+      ...gone.filter(({ at, press }) => at > reads.last(press.design)),
       ...leaving.map((press) => ({ at: nextStep(), press })),
     ];
 
     // nothing is left there that anybody could hold up: another tab sent it, or he threw it away
-    for (const job of held.keys()) if (!nextOf(job)) held.delete(job);
+    for (const design of held.keys()) if (!nextOf(design)) held.delete(design);
 
     now = look();
 
     for (const listener of listeners) listener();
 
-    for (const job of new Set(leaving.map((press) => press.job)))
-      reads.again(job).catch(() => {});
+    for (const design of new Set(leaving.map((press) => press.design)))
+      reads.again(design).catch(() => {});
   };
 
   const settle = (place: string) => {
@@ -147,8 +147,8 @@ export const createOutbox = (
     tell();
   };
 
-  const nextOf = (job: string) =>
-    read().find((press) => press.job === job && !isStopped(press));
+  const nextOf = (design: string) =>
+    read().find((press) => press.design === design && !isStopped(press));
 
   /** a refused press stops the ones behind it that lean on it: they were pressed by somebody who thought it had landed */
   const stop = ({ isEmpty, press, why }: Refusal) => {
@@ -174,12 +174,12 @@ export const createOutbox = (
   };
 
   /** the oldest one, in this tab's turn; false when nobody answered */
-  const sendNext = async (job: string) => {
-    const press = nextOf(job);
+  const sendNext = async (design: string) => {
+    const press = nextOf(design);
     if (!press) return true;
     try {
       const refused = await send(press);
-      held.delete(job);
+      held.delete(design);
       if (!refused) noteLanded(press);
       // thrown away while it was on its way
       if (!read().some(({ place }) => place === press.place)) return true;
@@ -194,7 +194,7 @@ export const createOutbox = (
       return true;
     } catch (error) {
       if (!isUnreachable(error)) throw error;
-      held.set(job, String((error as Error).message));
+      held.set(design, String((error as Error).message));
 
       return false;
     } finally {
@@ -203,36 +203,39 @@ export const createOutbox = (
   };
 
   /** a tab that was frozen in its turn must not hold the others for ever */
-  const inTurn = async (job: string) => {
-    const name = `vellum/outbox/${ job }`;
+  const inTurn = async (design: string) => {
+    const name = `vellum/outbox/${ design }`;
     const wait = AbortSignal.timeout(TURN_MS);
     try {
-      return await locks.request(name, { signal: wait }, () => sendNext(job));
+      return await locks.request(name, { signal: wait }, () =>
+        sendNext(design),
+      );
     } catch (error) {
       if (!wait.aborted) throw error;
 
-      return locks.request(name, { steal: true }, () => sendNext(job));
+      return locks.request(name, { steal: true }, () => sendNext(design));
     }
   };
 
-  const sendAll = async (job: string) => {
-    if (sending.has(job)) return;
-    sending.add(job);
+  const sendAll = async (design: string) => {
+    if (sending.has(design)) return;
+    sending.add(design);
 
-    while (isStarted && nextOf(job)) {
+    while (isStarted && nextOf(design)) {
       // another tab took the turn: this one waits for its next
-      const isHeard = await inTurn(job).catch(() => false);
+      const isHeard = await inTurn(design).catch(() => false);
       if (!isHeard)
         await new Promise((resolve) => {
           setTimeout(resolve, RETRY_MS);
         });
     }
-    sending.delete(job);
+    sending.delete(design);
   };
   const wake = () => {
     if (!isStarted) return;
 
-    for (const job of new Set(read().map((press) => press.job))) sendAll(job);
+    for (const design of new Set(read().map((press) => press.design)))
+      sendAll(design);
   };
 
   return {
@@ -359,7 +362,7 @@ const RETRY_MS = 2000;
 const TURN_MS = 15_000;
 
 /** the newest press that landed on each ask and comment, from any tab: one thrown away must not come back on top of it */
-const landedOf = (job: string): Record<string, string> => {
+const landedOf = (design: string): Record<string, string> => {
   try {
     const landed: Record<string, string> = {};
 
@@ -367,7 +370,7 @@ const landedOf = (job: string): Record<string, string> => {
     for (const key of Object.keys(localStorage))
       if (
         key.startsWith(LANDED) &&
-        nameInOurs(key.slice(LANDED.length)) === job
+        nameInOurs(key.slice(LANDED.length)) === design
       )
         for (const [ subject, place ] of Object.entries<string>(
           JSON.parse(localStorage.getItem(key) ?? '{}'),
@@ -381,7 +384,7 @@ const landedOf = (job: string): Record<string, string> => {
 };
 /** only the tab whose turn it is writes here */
 const noteLanded = (press: Press) => {
-  const places = landedOf(press.job);
+  const places = landedOf(press.design);
 
   for (const subject of press.call === 'edit'
     ? [ ...subjectsOf(press), ANY_EDIT ]
@@ -389,7 +392,7 @@ const noteLanded = (press: Press) => {
     if ((places[ subject ] ?? '') < press.place) places[ subject ] = press.place;
 
   try {
-    localStorage.setItem(LANDED + press.job, JSON.stringify(places));
+    localStorage.setItem(LANDED + press.design, JSON.stringify(places));
   } catch {
     // full or blocked: an undo is then as sure as the browser lets it be
   }
@@ -403,7 +406,7 @@ const ANY_EDIT = 'any edit';
 const notOverLater = (press: Press, since = press.place): Press =>
   // a step would go to the later edit, whatever that was about
   (isStep(press) ? [ ANY_EDIT ] : subjectsOf(press)).some(
-    (subject) => (landedOf(press.job)[ subject ] ?? '') > since,
+    (subject) => (landedOf(press.design)[ subject ] ?? '') > since,
   )
     ? { ...press, refused: 'what you pressed there later is saved already' }
     : press;
@@ -439,7 +442,7 @@ const sendPictures = async (press: Press) => {
   for (const name of picturesOf(press)) {
     try {
       const picture = await readPicture(name);
-      if (picture) await put(addedPicture(press.job, name), picture);
+      if (picture) await put(addedPicture(press.design, name), picture);
       // the tab that has the other one needs no more of this page
       if (isOnlyHere(name)) letFall(name);
     } catch (error) {
@@ -490,7 +493,7 @@ const sendPress = async (press: Press): Promise<Refusal | undefined> => {
     const missing = await sendPictures(press);
     if (missing)
       return { press: { ...press, lost: missing.lost }, why: missing.why };
-    const answer = await post(homeApi(press.job, press.call), press.body);
+    const answer = await post(homeApi(press.design, press.call), press.body);
     if (press.call === 'edit') {
       const landed = answer as Landed;
       // a death came between, and the same edit sent again is told once the file can be read
@@ -523,9 +526,10 @@ const sendPress = async (press: Press): Promise<Refusal | undefined> => {
 };
 
 /** what he pressed in the same place after this one, and goes out still */
-const waitingAfter = ({ job, place }: Press, presses: readonly Press[]) =>
+const waitingAfter = ({ design, place }: Press, presses: readonly Press[]) =>
   presses.filter(
-    (later) => later.place > place && later.job === job && !isStopped(later),
+    (later) =>
+      later.place > place && later.design === design && !isStopped(later),
   );
 
 /** a stopped press and the ones that wait behind it */
@@ -621,8 +625,8 @@ export type NewPress = Call & {
   id:       string;
   /** nothing he pressed himself, so it is neither counted nor asked about */
   isQuiet?: true;
-  /** the job, or the home of a canvas */
-  job:      string;
+  /** the design, or the home of a canvas */
+  design:   string;
   /** what he pressed, in words */
   says:     string;
   /** his own words in it */
@@ -661,7 +665,7 @@ interface Refusal {
 
 export interface Outbox {
   gone:    readonly Gone[];
-  /** why nothing goes out, by job */
+  /** why nothing goes out, by design */
   held:    ReadonlyMap<string, string>;
   /** a closed page loses none of them */
   isKept:  boolean;

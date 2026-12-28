@@ -1,7 +1,7 @@
 import { useState } from 'react';
 
-import type { JobView } from '../../wire/index.ts';
-import { jobPath } from '../../wire/index.ts';
+import type { DesignView } from '../../wire/index.ts';
+import { designPath } from '../../wire/index.ts';
 import type { Away } from '@/asks/away.ts';
 import { awayAfter, isSettled } from '@/asks/away.ts';
 import { draftKey, isUnticked, useDrafts } from '@/asks/drafts.ts';
@@ -10,17 +10,17 @@ import { createRemembered } from '@/remembered';
 
 /** held above the list, which goes with its tab and with the panel */
 export const useSettled = (
-  job: JobView,
+  design: DesignView,
   openAsk: string | undefined,
 ): SettledAsks => {
   const drafts = useDrafts();
-  const isShown = switches.useText(job.name) === SHOWN;
+  const isShown = switches.useText(design.name) === SHOWN;
   const settled = new Set(
-    job.asks
+    design.asks
       .filter(
         (ask) =>
-          isSettled(ask, job.comments, job.round) &&
-          !isUnticked(ask, drafts[ draftKey(job.name, ask) ]),
+          isSettled(ask, design.comments, design.round) &&
+          !isUnticked(ask, drafts[ draftKey(design.name, ask) ]),
       )
       .map(({ id }) => id),
   );
@@ -28,9 +28,9 @@ export const useSettled = (
     hasLine: settled.size > 0,
     ids:     settled,
     isShown,
-    round:   job.round,
+    round:   design.round,
   });
-  const next = awayAfter(away, { isShown, round: job.round, settled });
+  const next = awayAfter(away, { isShown, round: design.round, settled });
   if (
     next.isShown !== away.isShown ||
     next.round !== away.round ||
@@ -45,11 +45,11 @@ export const useSettled = (
     hidden:  isShown ? NONE : next.ids,
     isShown,
     toggle:  () => {
-      const isOff = switches.read(job.name) === SHOWN;
-      switches.remember(job.name, isOff ? HIDDEN : SHOWN);
+      const isOff = switches.read(design.name) === SHOWN;
+      switches.remember(design.name, isOff ? HIDDEN : SHOWN);
       // it would stand alone in the list he just made short
       if (isOff && openAsk !== undefined && settled.has(openAsk))
-        navigate(jobPath(job.name));
+        navigate(designPath(design.name));
     },
   };
 };

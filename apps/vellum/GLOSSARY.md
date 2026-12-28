@@ -5,19 +5,19 @@ Where the designer's questions reach dima, each one pinned to an element on a li
 ## Language
 
 **Lens**:
-The mode of vellum for design work: a job's screens with the designer's asks beside them.
+The mode of vellum for design work: a design's screens with the designer's asks beside them.
 _Avoid_: the app (that is vellum)
 
-**Job**:
-One app being designed in studio (`studio/jobs/<app>/`); its screens and asks belong to it. Every link and every call names its job.
+**Design**:
+One app being designed in studio (`studio/jobs/<app>/`); its screens and asks belong to it. Every link and every call names its design.
 _Avoid_: project, canvas (that is a drawing)
 
-**Jobs folder**:
-The one folder whose jobs a server holds: studio's for the main checkout, a folder of copies for a worktree or a test.
+**Designs folder**:
+The one folder whose designs a server holds: studio's for the main checkout, a folder of copies for a worktree or a test.
 _Avoid_: root, workspace
 
 **Server**:
-The one program that writes a job and tells open pages what changed. Each checkout has its own; the page and the command only talk to it.
+The one program that writes a design and tells open pages what changed. Each checkout has its own; the page and the command only talk to it.
 _Avoid_: api, backend, dev server (that is vite, for work on the page)
 
 **Take back**:
@@ -29,7 +29,7 @@ Words or a press of his that the server never got, gone from this browser. «und
 _Avoid_: discard, dismiss
 
 **Screen**:
-One artboard of a job, a `.dc.html` file, rendered live from the studio files. Locked in: its script reaches its own folder and nothing of vellum.
+One artboard of a design, a `.dc.html` file, rendered live from the studio files. Locked in: its script reaches its own folder and nothing of vellum.
 _Avoid_: frame, screen, comp
 
 **Ask**:
@@ -53,7 +53,7 @@ One thing dima said about an ask — a pick, a note, a tick, several at once, or
 _Avoid_: entry, record
 
 **Log**:
-The job's `replies/round-<n>.jsonl` files: every reply, handover, delivery and applied, one line each, only ever added to; a reply sits in the round it was said in. Everything the app shows is read from it.
+The design's `replies/round-<n>.jsonl` files: every reply, handover, delivery and applied, one line each, only ever added to; a reply sits in the round it was said in. Everything the app shows is read from it.
 _Avoid_: history, archive, database
 
 **Answer**:
@@ -93,7 +93,7 @@ Anything dima does that writes: a pick, a tick, a hold, a reopen, a send, a word
 _Avoid_: action, event, mutation
 
 **Not saved yet**:
-A press the server does not have: held up because nobody answers, or refused because the job changed since. It is kept in the browser, for all tabs, until it lands or he throws it away.
+A press the server does not have: held up because nobody answers, or refused because the design changed since. It is kept in the browser, for all tabs, until it lands or he throws it away.
 _Avoid_: pending, offline, not sent (that is a comment the designer was not given)
 
 **Staged**:
@@ -112,7 +112,7 @@ The highlight vellum draws over a pinned element when a deep link opens it; draw
 _Avoid_: focus ring, outline
 
 **Lamp**:
-The one purple mark of the panel, a dot on an ask, its number on a comment: it is on what is open, or on the first thing that waits for dima, and on a job that waits. The ring and the line to it are its light.
+The one purple mark of the panel, a dot on an ask, its number on a comment: it is on what is open, or on the first thing that waits for dima, and on a design that waits. The ring and the line to it are its light.
 _Avoid_: dot, badge, highlight
 
 **Hidden number**:
@@ -128,7 +128,7 @@ The words that opened a comment. They stand first in the list, larger than all e
 _Avoid_: title, subject
 
 **Comment**:
-Words on one element of a screen, or on a part or an empty spot of a canvas, by dima or an agent, with the answers under it. It has a number of its own in the job or the canvas, `#5`, never given out again, and it outlives the round.
+Words on one element of a screen, or on a part or an empty spot of a canvas, by dima or an agent, with the answers under it. It has a number of its own in the design or the canvas, `#5`, never given out again, and it outlives the round.
 _Avoid_: ask (that is the designer's question with options), note, thread
 
 **Comment that asks**:
@@ -164,7 +164,7 @@ Where dima's last word on a comment is, in a word or two on its row: not sent; s
 _Avoid_: state, status
 
 **Listening**:
-A `wait` of the job or the canvas runs right now, so a handover reaches its agent within seconds; on a canvas dima makes one with «wake an agent». With none the page says «nobody listens now», or «saved» once it is sent, and the next `wait` gets it at its start.
+A `wait` of the design or the canvas runs right now, so a handover reaches its agent within seconds; on a canvas dima makes one with «wake an agent». With none the page says «nobody listens now», or «saved» once it is sent, and the next `wait` gets it at its start.
 _Avoid_: online, connected
 
 **Needs you**:
@@ -184,7 +184,7 @@ A comment whose element is not in the screen any more; on a canvas its part or s
 _Avoid_: orphan, lost
 
 **Canvas**:
-A drawing an agent makes for dima, or he himself, one file in a repo: parts and the arrows between them. It has a name of its own across all repos, and belongs to no job.
+A drawing an agent makes for dima, or he himself, one file in a repo: parts and the arrows between them. It has a name of its own across all repos, and belongs to no design.
 _Avoid_: screen (that is a designer's artboard), diagram, map
 
 **Part**:

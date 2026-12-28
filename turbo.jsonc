@@ -26,7 +26,7 @@
     // vellum: the folder of jobs its server holds (a verifier's copies), and the server its page and its command talk to;
     // the repos whose drawings it writes, and where it keeps their edits
     "VELLUM_DATA",
-    "VELLUM_JOBS",
+    "VELLUM_DESIGNS",
     "VELLUM_REPOS",
     "VELLUM_URL",
     // chords: a second daemon beside the live one — its port, its source, the build it serves (a test pair, a verifier round)

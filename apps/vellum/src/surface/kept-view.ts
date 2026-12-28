@@ -18,7 +18,7 @@ export const keepView = (kept: Omit<Kept, 'path'>) => {
 
 /** once, and only for the same screens in a window of the same size */
 export const takeView = (
-  job: string,
+  design: string,
   bounds: Rect,
   size: Size,
 ): Pick<Kept, 'isByHand' | 'view'> | undefined => {
@@ -28,7 +28,7 @@ export const takeView = (
     const { data } = kept.safeParse(JSON.parse(inOurNames(text ?? 'null')));
 
     return isSeenBefore() &&
-      data?.job === job &&
+      data?.design === design &&
       data.path === location.pathname &&
       data.size.h === size.h &&
       data.size.w === size.w &&
@@ -47,7 +47,7 @@ const kept = z.object({
   /** every screen stands from it */
   corner:   point,
   isByHand: z.boolean(),
-  job:      z.string(),
+  design:   z.string(),
   path:     z.string(),
   size:     z.object({ h: z.number(), w: z.number() }),
   view:     point.extend({ scale: z.number().positive() }),

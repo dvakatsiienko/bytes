@@ -1,7 +1,7 @@
 /**
- * A design's screen that is gone from its job, and the way from a drawing to the
- * lens: `node canvas-gone.mjs <port>`. A file taken away, a job taken away and a
- * server that never had the job, each over a restart; then all is back. A comment
+ * A design's screen that is gone from its design, and the way from a drawing to the
+ * lens: `node canvas-gone.mjs <port>`. A file taken away, a design taken away and a
+ * server that never had the design, each over a restart; then all is back. A comment
  * on a screen, and «open in the lens». All in its own temp folder. Exit 1 on a miss.
  */
 import {
@@ -38,7 +38,7 @@ const {
   until,
   url,
 } = await openRoom({
-  jobs: {
+  designs: {
     other: { 'far.dc.html': page('far.dc.html') },
     own:   {
       'low.dc.html': page('low.dc.html', 420),
@@ -46,7 +46,7 @@ const {
     },
   },
 });
-const jobs = join(root, 'jobs');
+const designs = join(root, 'designs');
 const TOKEN = 'zebra-0614';
 const open = () => {
   ab('open', `${ url }/canvas/map`);
@@ -86,7 +86,7 @@ const said = async () => call('/map/screens');
 try {
   await serve();
   await call('', {
-    draw: 'screen a own/one.dc.html: the first\nscreen b own/low.dc.html: a low one\nscreen c other/far.dc.html: of another job\na -> b\nb -> c\n',
+    draw: 'screen a own/one.dc.html: the first\nscreen b own/low.dc.html: a low one\nscreen c other/far.dc.html: of another design\na -> b\nb -> c\n',
     name: 'map',
     repo: 'frame',
   });
@@ -95,7 +95,7 @@ try {
   ab('set', 'viewport', '1440', '900');
   open();
   const first = await until(now, (seen) => all(seen, ({ picture }) => picture));
-  const before = filesIn(jobs);
+  const before = filesIn(designs);
 
   // a comment by his hand: it holds to the whole part
   js(() =>
@@ -204,15 +204,15 @@ try {
     lens.back,
     home,
   );
-  const texts = [ ...filesIn(jobs), ...filesIn(join(root, 'frame')) ];
+  const texts = [ ...filesIn(designs), ...filesIn(join(root, 'frame')) ];
   check(
-    '«open in the lens» leads to that screen there, and no job and no repo holds a new file or a word of his',
+    '«open in the lens» leads to that screen there, and no design and no repo holds a new file or a word of his',
     link === '/own/screen/one' &&
       lens.path === link &&
       drawn === 'one.dc.html' &&
-      // vellum's own folder beside copied jobs, with the key of its screens' addresses
-      filesIn(jobs)
-        .filter((file) => !file.startsWith(join(jobs, '.vellum')))
+      // vellum's own folder beside copied designs, with the key of its screens' addresses
+      filesIn(designs)
+        .filter((file) => !file.startsWith(join(designs, '.vellum')))
         .join() === before.join() &&
       filesIn(join(root, 'frame')).length === 1 &&
       !texts.some((file) => readFileSync(file, 'utf8').includes(TOKEN)),
@@ -250,9 +250,9 @@ try {
   await until(now, (seen) => all(seen, ({ picture }) => picture));
   const away = join(root, 'away');
   mkdirSync(away);
-  renameSync(join(jobs, 'own/takes/one.dc.html'), join(away, 'one'));
-  renameSync(join(jobs, 'own/takes/low.dc.html'), join(away, 'low'));
-  renameSync(join(jobs, 'other'), join(away, 'other'));
+  renameSync(join(designs, 'own/takes/one.dc.html'), join(away, 'one'));
+  renameSync(join(designs, 'own/takes/low.dc.html'), join(away, 'low'));
+  renameSync(join(designs, 'other'), join(away, 'other'));
   const isGone = ({ gone, picture }) => gone !== undefined && picture;
   const same = (seen) =>
     seen.arrows === 2 &&
@@ -262,7 +262,7 @@ try {
     );
   const gone = await until(now, (seen) => all(seen, isGone) && same(seen));
   check(
-    'two files and a job that go: each screen keeps its picture, its place, its arrows and its comment, and says since when, with no reload',
+    'two files and a design that go: each screen keeps its picture, its place, its arrows and its comment, and says since when, with no reload',
     all(gone, isGone) && same(gone),
     first,
     gone,
@@ -293,18 +293,18 @@ try {
     since,
     sinceThen,
   );
-  renameSync(join(away, 'one'), join(jobs, 'own/takes/one.dc.html'));
-  renameSync(join(away, 'low'), join(jobs, 'own/takes/low.dc.html'));
-  renameSync(join(away, 'other'), join(jobs, 'other'));
+  renameSync(join(away, 'one'), join(designs, 'own/takes/one.dc.html'));
+  renameSync(join(away, 'low'), join(designs, 'own/takes/low.dc.html'));
+  renameSync(join(away, 'other'), join(designs, 'other'));
   const isBack = ({ gone: is, picture }) => is === undefined && picture;
   const back = await until(now, (seen) => all(seen, isBack) && same(seen));
   check('each comes back by itself', all(back, isBack) && same(back), back);
   const old = (await said()).d3.pictures.light;
-  cpSync(join(jobs, 'other/takes'), join(jobs, 'other/v2'), {
+  cpSync(join(designs, 'other/takes'), join(designs, 'other/v2'), {
     recursive: true,
   });
   writeFileSync(
-    join(jobs, 'other/asks.json'),
+    join(designs, 'other/asks.json'),
     JSON.stringify({ asks: [], screens: 'v2', round: 2 }),
   );
   let moved = old;
@@ -314,13 +314,13 @@ try {
     moved = (await said()).d3.pictures.light;
   }
   check(
-    'a job that goes on in another folder gets its new picture',
+    'a design that goes on in another folder gets its new picture',
     moved > old,
   );
 
   await kill();
   await rest(300);
-  await serve({ VELLUM_JOBS: join(root, 'none') });
+  await serve({ VELLUM_DESIGNS: join(root, 'none') });
   open();
   const lacking = await until(now, (seen) => all(seen, isGone) && same(seen));
   await call('/map/edit', {
@@ -333,7 +333,7 @@ try {
     ({ pictures }) => Object.keys(pictures).length === 0,
   );
   check(
-    'a server without the jobs shows all three as gone, and one that never was there is not called so',
+    'a server without the designs shows all three as gone, and one that never was there is not called so',
     all(lacking, isGone) && same(lacking) && never?.why && !never.since,
     lacking,
     never,

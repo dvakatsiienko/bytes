@@ -7,7 +7,7 @@ import {
 } from '../server/store/index.ts';
 import type { Log, Reply, Thread } from '../server/store/index.ts';
 import { answeredIn } from '../wire/index.ts';
-import type { AskView, JobView } from '../wire/index.ts';
+import type { AskView, DesignView } from '../wire/index.ts';
 
 /** the log in the designer's words: a handover as `wait` prints it, and the replies it asks for */
 
@@ -15,7 +15,7 @@ import type { AskView, JobView } from '../wire/index.ts';
 export const describeHandover = (
   log: Log,
   parts: readonly Log[ 'handovers' ][ number ][],
-  jobDir: string,
+  designDir: string,
 ) => {
   const given = new Set(parts.flatMap((part) => part.replies));
   const at = log.handovers.findIndex(({ id }) => id === parts[ 0 ]?.id);
@@ -79,7 +79,7 @@ export const describeHandover = (
     ...answers.map(({ text }) => text),
     ...(count > 0
       ? [
-          `  once a screen shows them: bun run vellum mark ${ shellWord(jobDir) } ${ answers
+          `  once a screen shows them: bun run vellum mark ${ shellWord(designDir) } ${ answers
             .filter(({ ready }) => ready)
             .map(({ name }) => shellWord(name))
             .join(' ') } applied VERSION`,
@@ -135,7 +135,7 @@ export const describePinless = (
     comments = [],
     round = 0,
     stuck = [],
-  }: Partial<JobView>,
+  }: Partial<DesignView>,
   withOpen: boolean,
 ) => {
   const place = (ask: AskView) => {
@@ -167,7 +167,7 @@ export const describePinless = (
   ];
 };
 
-/** a job's folder can hold a space, and the line is run as it stands */
+/** a design's folder can hold a space, and the line is run as it stands */
 export const shellWord = (text: string) =>
   /^[\w./@-]+$/u.test(text)
     ? text

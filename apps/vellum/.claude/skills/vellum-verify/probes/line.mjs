@@ -1,4 +1,4 @@
-// line.mjs all <port> <job> <pid> <session> — the line from the panel to the open ask's spot, read in every frame
+// line.mjs all <port> <design> <pid> <session> — the line from the panel to the open ask's spot, read in every frame
 // while a real mouse drags the screens about, at three zooms. One `✅` or `🐞` line an ask.
 import { spawnSync } from 'node:child_process';
 import { readFileSync, writeFileSync } from 'node:fs';
@@ -6,10 +6,10 @@ import { join } from 'node:path';
 
 import { app, drive, fromKit } from './drive.mjs';
 
-const { job, port, session } = fromKit('all');
+const { design, port, session } = fromKit('all');
 const { ab, check, js, page, rest, tally, until, view } = drive(
   port,
-  job,
+  design,
   session,
 );
 
@@ -273,7 +273,7 @@ spawnSync(
   [
     'cli/vellum.ts',
     'comments',
-    job,
+    design,
     'open',
     '--as',
     'clio',
@@ -284,9 +284,9 @@ spawnSync(
   { cwd: app },
 );
 const { screens: folder } = JSON.parse(
-  readFileSync(join(job, 'asks.json'), 'utf8'),
+  readFileSync(join(design, 'asks.json'), 'utf8'),
 );
-const main = join(job, folder, 'Main.dc.html');
+const main = join(design, folder, 'Main.dc.html');
 const html = readFileSync(main, 'utf8');
 const { comments } = await view();
 const { address, number } = comments.at(-1);

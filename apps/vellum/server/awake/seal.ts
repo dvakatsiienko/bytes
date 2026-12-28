@@ -7,16 +7,16 @@ import { screenCopiesDir } from '../place.ts';
 
 /**
  * A screen has no origin, so its own files are given to any page that asks, and
- * another site in this browser is such a page. It can't make up a job's seal.
+ * another site in this browser is such a page. It can't make up a design's seal.
  * The key lies on the disk: a frame's address is good after a restart too.
  */
 export const openSeals = () => {
   let key: string | undefined;
 
-  return (job: string) => {
+  return (design: string) => {
     key ??= readKey();
 
-    return createHmac('sha256', key).update(job).digest('hex').slice(0, 32);
+    return createHmac('sha256', key).update(design).digest('hex').slice(0, 32);
   };
 };
 

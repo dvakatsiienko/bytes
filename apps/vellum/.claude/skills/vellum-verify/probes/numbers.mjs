@@ -1,4 +1,4 @@
-// the hidden numbers in a job's screens, beside the screens they were copied from:
+// the hidden numbers in a design's screens, beside the screens they were copied from:
 //   node numbers.mjs <screens> <screens before>   `<n> screens, <n> numbers`, or what is wrong with the first bad one
 //   node numbers.mjs <screens> strip <screen>     takes that screen's numbers out, as a script that writes it anew does
 import { readdirSync, readFileSync, writeFileSync } from 'node:fs';

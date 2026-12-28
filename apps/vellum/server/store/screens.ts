@@ -4,17 +4,17 @@ import { dirname, join, resolve } from 'node:path';
 import { z } from 'zod';
 
 import { InputError } from '../errors.ts';
-import { inJobs, isInside } from '../inside.ts';
+import { inDesigns, isInside } from '../inside.ts';
 import { readJson } from './json-file.ts';
 
 /** the screens folder `asks.json` names, and what is read out of a screen's text */
 
-/** it may lie in another job, and never outside their folder: all in it is served, and its screens get numbers written in */
-export const screensDirOf = (jobDir: string, asks: { screens: string }) => {
-  const dir = resolve(jobDir, asks.screens);
-  if (!isInside(dirname(resolve(jobDir)), dir))
+/** it may lie in another design, and never outside their folder: all in it is served, and its screens get numbers written in */
+export const screensDirOf = (designDir: string, asks: { screens: string }) => {
+  const dir = resolve(designDir, asks.screens);
+  if (!isInside(dirname(resolve(designDir)), dir))
     throw new InputError(
-      `asks.json: screens «${ asks.screens }» leads out of the jobs folder`,
+      `asks.json: screens «${ asks.screens }» leads out of the designs folder`,
     );
 
   return dir;
@@ -43,21 +43,24 @@ const canvasSchema = z.object({
 });
 
 /** which screens there are and where each stands on the canvas */
-export const readCanvas = async (jobDir: string, screensDir: string) =>
+export const readCanvas = async (designDir: string, screensDir: string) =>
   canvasSchema.parse(
-    await readJson(inJobs(jobDir, join(screensDir, 'canvas.json')), undefined),
+    await readJson(
+      inDesigns(designDir, join(screensDir, 'canvas.json')),
+      undefined,
+    ),
   );
 
 /** a screen's text */
-export const readScreen = async (jobDir: string, path: string) =>
+export const readScreen = async (designDir: string, path: string) =>
   (await askAgain(() =>
-    readFile(inJobs(jobDir, path), 'utf8').catch(
+    readFile(inDesigns(designDir, path), 'utf8').catch(
       (error: NodeJS.ErrnoException) => {
         if (error.code === 'ENOENT') return undefined;
         throw error;
       },
     ),
-  )) ?? readFile(inJobs(jobDir, path), 'utf8');
+  )) ?? readFile(inDesigns(designDir, path), 'utf8');
 
 /** while its numbers go in a screen has no file for an instant: that is no screen that is gone, so it is looked for again */
 export const askAgain = async <T>(look: () => Promise<T | undefined>) => {

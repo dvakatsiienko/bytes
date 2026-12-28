@@ -12,28 +12,28 @@ import { withoutNumbers } from './number-screen.ts';
  * each screen as it was when the last round went out; before a new one takes their
  * place, what they were is noted. A number that was written in is no change.
  */
-export const noteLastRound = async (jobDir: string, round: number) => {
+export const noteLastRound = async (designDir: string, round: number) => {
   // an announcement that failed half way and is made again: the copies are this round's by now
-  if ((await notedOf(jobDir))?.round === round) return;
-  const screens = Object.fromEntries(await copiedScreens(jobDir));
+  if ((await notedOf(designDir))?.round === round) return;
+  const screens = Object.fromEntries(await copiedScreens(designDir));
   await writeFile(
-    notePath(jobDir),
+    notePath(designDir),
     `${ JSON.stringify({ screens, round } satisfies z.infer<typeof note>) }\n`,
   );
 };
 
 /** in the first round, against the screens as it was announced: what the designer changed under his answers */
 export const changesOf = async (
-  jobDir: string,
+  designDir: string,
   round: number,
   screens: ReadonlyMap<string, string>,
 ) => {
-  const noted = await notedOf(jobDir);
+  const noted = await notedOf(designDir);
   const isNoted =
     noted?.round === round && Object.keys(noted.screens).length > 0;
   const before = isNoted
     ? new Map(Object.entries(noted.screens))
-    : await copiedScreens(jobDir);
+    : await copiedScreens(designDir);
   const changes = new Map<string, 'changed' | 'new'>();
   if (before.size === 0) return changes;
 
@@ -46,18 +46,18 @@ export const changesOf = async (
   return changes;
 };
 
-const notedOf = async (jobDir: string) => {
+const notedOf = async (designDir: string) => {
   try {
     return note.parse(
-      JSON.parse(inOurNames(await readFile(notePath(jobDir), 'utf8'))),
+      JSON.parse(inOurNames(await readFile(notePath(designDir), 'utf8'))),
     );
   } catch {
     return undefined;
   }
 };
 
-const copiedScreens = async (jobDir: string) => {
-  const dir = copiesOf(jobDir);
+const copiedScreens = async (designDir: string) => {
+  const dir = copiesOf(designDir);
   const names = await readdir(dir).catch(() => []);
 
   return new Map(
@@ -76,14 +76,14 @@ const copiedScreens = async (jobDir: string) => {
     ),
   );
 };
-/** the page asks for a job again and again, and its copies change once a round */
+/** the page asks for a design again and again, and its copies change once a round */
 const read = new Map<string, { hash: string; stamp: string }>();
 
 const bareHash = (html: string) =>
   createHash('sha1').update(withoutNumbers(html)).digest('hex').slice(0, 12);
 
-const notePath = (jobDir: string) =>
-  inCopies(join(copiesOf(jobDir), 'last-round.json'));
+const notePath = (designDir: string) =>
+  inCopies(join(copiesOf(designDir), 'last-round.json'));
 const note = z.object({
   screens: z.record(z.string(), z.string()),
   round:   z.number(),

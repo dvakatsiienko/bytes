@@ -215,10 +215,10 @@ export const ScreenBar = (props: ScreenBarProps) => {
       { screen && 'file' in screen && !isAwake ? (
         <a
           className = 'flex h-9 items-center rounded-xl px-3 whitespace-nowrap text-muted-foreground outline-none hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring max-md:h-11'
-          href = { screenPath(screen.job, screenNameOf(screen.file)) }
+          href = { screenPath(screen.design, screenNameOf(screen.file)) }
           title = 'where its elements take comments, and the asks are'
           onClick = { (event) => {
-            rememberDrawing({ ...props.from, job: screen.job });
+            rememberDrawing({ ...props.from, design: screen.design });
             handleLinkClick(event);
           } }>
           open in the lens

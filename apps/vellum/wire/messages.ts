@@ -154,7 +154,7 @@ export interface ScreenView {
   y:       number;
 }
 
-export interface JobView {
+export interface DesignView {
   asks:           AskView[];
   /** where its screens are served, locked in */
   screenFiles:    string;
@@ -171,7 +171,7 @@ export interface JobView {
   movedAt:        string;
   name:           string;
   round:          number;
-  /** his last sends, by the id of the press: one the server has is not laid over the job again */
+  /** his last sends, by the id of the press: one the server has is not laid over the design again */
   sends?:         readonly string[] | undefined;
   /** every handover so far, oldest first */
   sent: {
@@ -204,8 +204,8 @@ export interface Health {
   page?:    string;
   /** a hash of the server's source as it was at the start; another one on disk means a restart is due */
   code:     string;
-  /** the folder that holds the jobs */
-  jobs:     string;
+  /** the folder that holds the designs */
+  designs:  string;
   pid:      number;
   started:  string;
 }

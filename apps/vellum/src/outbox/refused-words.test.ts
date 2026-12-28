@@ -7,7 +7,7 @@ const press = (place: number, body: object, more: object = {}) =>
   ({
     body,
     call:    'edit',
-    job:     'canvas/map',
+    design:  'canvas/map',
     place:   String(place),
     refused: 'no',
     ...more,
@@ -60,7 +60,7 @@ it('gives his last words back over what he saw first, once all he wrote there is
   expect(
     of(press(1, reword('x', '', 'b5'), { refused: undefined }), one)?.gone,
   ).toBe('1');
-  expect(of(press(1, reword('B', 'A'), { job: 'canvas/other' }))).toBe(
+  expect(of(press(1, reword('B', 'A'), { design: 'canvas/other' }))).toBe(
     undefined,
   );
 });

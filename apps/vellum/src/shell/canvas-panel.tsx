@@ -9,7 +9,7 @@ import { pressSend, UnsavedPresses, WAKE } from '@/outbox';
 import { FoldButton } from '@/shell/fold';
 import { UndoLines } from '@/undo';
 
-/** what is said on a canvas, beside it: the same list and the same turns as on a job's screens, with no asks and no round */
+/** what is said on a canvas, beside it: the same list and the same turns as on a design's screens, with no asks and no round */
 export const CanvasPanel = (props: CanvasPanelProps) => {
   const { home } = props;
 
@@ -20,8 +20,8 @@ export const CanvasPanel = (props: CanvasPanelProps) => {
         <FoldButton onFold = { props.onFold } />
       </header>
       <CommentPanel
+        design = { home }
         isMoved = { ({ place }) => place.is === 'moved' }
-        job = { home }
         openComment = { props.openComment }
         withResolved = { props.withResolved }
         write = { props.write }
@@ -31,8 +31,8 @@ export const CanvasPanel = (props: CanvasPanelProps) => {
       <UndoLines />
       <UnsavedPresses
         isBesideDrawing
+        design = { home.name }
         isServerGone = { props.isServerGone }
-        job = { home.name }
       />
       <CallBar
         arrival = { props.arrival }

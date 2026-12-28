@@ -41,7 +41,7 @@ export const put = async (path: string, body: Blob) => {
     headers: { 'content-type': body.type },
     method:  'PUT',
   });
-  // it has the job and can't keep this one, a full disk perhaps: what waits behind it must not wait for that
+  // it has the design and can't keep this one, a full disk perhaps: what waits behind it must not wait for that
   if (response.status === 500) throw new Error('vellum’s server can’t keep it');
 
   return heard(response);
@@ -50,7 +50,7 @@ export const put = async (path: string, body: Blob) => {
 /** what became of a write */
 const heard = async <T>(response: Response): Promise<T> => {
   const answer: unknown = await response.json().catch(notHeard);
-  // a file somebody is writing right now, a full disk, a job folder that is away: nothing was refused
+  // a file somebody is writing right now, a full disk, a design folder that is away: nothing was refused
   if (response.status >= 500 || response.status === 404)
     throw new UnreachableError(errorOf(answer, response.status));
   if (!response.ok) throw new Error(errorOf(answer, response.status));
@@ -85,7 +85,7 @@ class ToldError extends Error {}
 /** no answer yet, and there may be one in a moment */
 export class UnreachableError extends Error {}
 
-/** the server has no such job, as opposed to one it cannot read */
+/** the server has no such design, as opposed to one it cannot read */
 export const isMissing = (error: unknown) => error instanceof MissingError;
 
 /** the reason is about what is read, and not about this page */

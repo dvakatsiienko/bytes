@@ -95,7 +95,7 @@ export const openPictures = (awake: ReturnType<typeof openAwake>) => {
             times: failed?.of === of ? failed.times + 1 : 1,
           };
           console.error(
-            `vellum: ${ one.screen.job }/${ one.screen.file }: ${ error instanceof Error ? error.message : String(error) }`,
+            `vellum: ${ one.screen.design }/${ one.screen.file }: ${ error instanceof Error ? error.message : String(error) }`,
           );
         })
         .finally(() => {

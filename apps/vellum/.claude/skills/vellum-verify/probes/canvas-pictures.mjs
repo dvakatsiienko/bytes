@@ -52,11 +52,11 @@ const {
   until,
   url,
 } = await openRoom({
-  jobs: { own: { ...screens, 'low.dc.html': [ 1440, 420, page('low') ] } },
+  designs: { own: { ...screens, 'low.dc.html': [ 1440, 420, page('low') ] } },
 });
 const browser = 'agent-browser';
 const canvas = `${ url }/api/canvases/map`;
-const takes = join(root, 'jobs/own/takes');
+const takes = join(root, 'designs/own/takes');
 writeFileSync(join(takes, 'shared.css'), 'p{color:red}');
 const now = async () => {
   const said = await call('/map/screens');
@@ -88,7 +88,7 @@ try {
     name: 'map',
     repo: 'frame',
   });
-  const before = readdirSync(join(root, 'jobs/own'), {
+  const before = readdirSync(join(root, 'designs/own'), {
     recursive: true,
   }).length;
   const all = await now();
@@ -190,8 +190,8 @@ try {
     !(await png(id, 'light')).equals(await png(id, 'dark')),
   );
   check(
-    'nothing is written in the job or the repo',
-    readdirSync(join(root, 'jobs/own'), { recursive: true }).length ===
+    'nothing is written in the design or the repo',
+    readdirSync(join(root, 'designs/own'), { recursive: true }).length ===
       before + 1 &&
       readdirSync(join(root, 'frame'), { recursive: true }).length === 2,
     readdirSync(join(root, 'frame'), { recursive: true }),

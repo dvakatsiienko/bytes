@@ -1,11 +1,11 @@
-// still.mjs all <port> <job> <pid> <session> — the view in every frame: a refresh opens in place, and a trip shows nothing between. One `✅` or `🐞` line a check.
+// still.mjs all <port> <design> <pid> <session> — the view in every frame: a refresh opens in place, and a trip shows nothing between. One `✅` or `🐞` line a check.
 import { spawnSync } from 'node:child_process';
 import { join } from 'node:path';
 
 import { app, drive, fromKit } from './drive.mjs';
 
-const { job, port, session } = fromKit('all');
-const { ab, check, js, move, page, rest, tally } = drive(port, job, session);
+const { design, port, session } = fromKit('all');
+const { ab, check, js, move, page, rest, tally } = drive(port, design, session);
 
 const moves = () => js(() => window.moves);
 const isRung = () => js(() => !!document.querySelector('[data-ring]'));
@@ -44,7 +44,7 @@ spawnSync(
   [
     'cli/vellum.ts',
     'comments',
-    job,
+    design,
     'open',
     '--as',
     'clio',
@@ -94,7 +94,7 @@ ab('open', page);
 ab('wait', '[data-ring]');
 const [ first ] = await moves();
 check(
-  'a job’s bare link begins at its first ask, not at all the screens',
+  'a design’s bare link begins at its first ask, not at all the screens',
   first[ 0 ] > 0.3,
   first,
 );

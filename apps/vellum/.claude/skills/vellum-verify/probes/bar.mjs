@@ -1,11 +1,11 @@
-// bar.mjs all <port> <job> <pid> <session> — who listens, where each comment stands, what is not sent and a dead server, one
+// bar.mjs all <port> <design> <pid> <session> — who listens, where each comment stands, what is not sent and a dead server, one
 // `✅` or `🐞` line a check. It stops <pid> and starts a server of its own, whose pid it prints.
 import { spawn, spawnSync } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 
 import { app, drive, fromKit } from './drive.mjs';
 
-const { job, pid, port, session } = fromKit('all');
+const { design, pid, port, session } = fromKit('all');
 const {
   ab,
   button,
@@ -23,7 +23,7 @@ const {
   until,
   view,
   write,
-} = drive(port, job, session);
+} = drive(port, design, session);
 
 let server = pid;
 let waiter;
@@ -33,7 +33,7 @@ process.once('exit', () => {
 });
 let said = '';
 const wait = () => {
-  waiter = spawn('node', [ 'cli/vellum.ts', 'wait', job ], { cwd: app });
+  waiter = spawn('node', [ 'cli/vellum.ts', 'wait', design ], { cwd: app });
   waiter.stdout.on('data', (chunk) => {
     said += chunk;
   });
@@ -119,7 +119,7 @@ stands.push(
 const arrived = await until(words, (text) =>
   text.includes('the designer has it since'),
 );
-vellum('', 'comments', job, 'claim', '--as', 'clio');
+vellum('', 'comments', design, 'claim', '--as', 'clio');
 stands.push(
   await until(
     () => standing(1),
@@ -134,7 +134,7 @@ check(
 );
 
 // clio answers it, asks something of her own, and he answers that
-vellum('#1 reply how thin?\n', 'comments', job, 'answer', '--as', 'clio');
+vellum('#1 reply how thin?\n', 'comments', design, 'answer', '--as', 'clio');
 const { comments } = await view();
 await say('dima', comment('and one for the designer'));
 await write('comments', {
@@ -165,7 +165,7 @@ await until(
 );
 await rest(700);
 const waits = standing(3);
-const list = vellum('', 'comments', job, '--as', 'clio');
+const list = vellum('', 'comments', design, '--as', 'clio');
 const read = await until(
   () => standing(3),
   (word) => word === 'the designer has it',

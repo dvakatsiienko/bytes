@@ -1,5 +1,5 @@
 /**
- * One job on disk: `asks.json` (the designer writes it), `replies/` (the log of
+ * One design on disk: `asks.json` (the designer writes it), `replies/` (the log of
  * what was said about the asks, a file per round) and the screens folder
  * `asks.json` names, holding `canvas.json` and the `.dc.html` screens.
  */
@@ -13,13 +13,13 @@ export {
   readCanvas as readScreenList,
 } from './screens.ts';
 export {
-  jobCommentsToAgents,
+  designCommentsToAgents,
   readHandedOver,
-  jobPictures,
-  writeJobComments,
-} from './job-comments.ts';
-export { readJobLog } from './job-log.ts';
-export { readJob, readJobAfterWrites } from './job-view.ts';
+  designPictures,
+  writeDesignComments,
+} from './design-comments.ts';
+export { readDesignLog } from './design-log.ts';
+export { readDesign, readDesignAfterWrites } from './design-view.ts';
 export {
   claimPush,
   clearRounds,
@@ -28,7 +28,7 @@ export {
   reopenAsk,
   sendToDesigner,
   writeAnswer,
-} from './job-writes.ts';
+} from './design-writes.ts';
 export { repliesDir } from './log-file.ts';
 export {
   handoversFor,

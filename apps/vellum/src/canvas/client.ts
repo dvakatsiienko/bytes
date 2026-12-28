@@ -94,11 +94,11 @@ export const editDrawing = (
 ) => {
   addPress(
     {
-      body: { ...edit, by: DIMA, id, ...(hold === undefined ? {} : { hold }) },
-      call: 'edit',
+      body:   { ...edit, by: DIMA, id, ...(hold === undefined ? {} : { hold }) },
+      call:   'edit',
       id,
-      job:  canvasHome(name),
-      says: saysOf(edit),
+      design: canvasHome(name),
+      says:   saysOf(edit),
     },
     onKept,
   );
@@ -174,7 +174,7 @@ export const useScreens = (name: string, hasAny: boolean) =>
   useQuery({
     ...screensOptions(name),
     enabled:         hasAny,
-    // no job is watched for a drawing: one that goes or comes back is seen by a look
+    // no design is watched for a drawing: one that goes or comes back is seen by a look
     refetchInterval: LOOK_MS,
   }).data;
 const LOOK_MS = 3000;

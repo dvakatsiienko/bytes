@@ -28,7 +28,7 @@ export const noteAsComment = ({
     id,
     says: `a comment, from a note on ${ ask }`,
     text,
-  }) satisfies Omit<NewPress, 'job'>;
+  }) satisfies Omit<NewPress, 'design'>;
 
 interface LeftNote {
   ask:      string;

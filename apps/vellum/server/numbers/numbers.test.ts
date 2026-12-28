@@ -16,7 +16,7 @@ import { addressOf, resolve } from '../../wire/index.ts';
 import type { Part } from '../../wire/index.ts';
 import { copiesOf } from './copies.ts';
 import { readMarkup } from './markup.ts';
-import { numberJob, writeNumbers } from './number-job.ts';
+import { numberDesign, writeNumbers } from './number-design.ts';
 import { numberScreen } from './number-screen.ts';
 
 describe('the hidden numbers', () => {
@@ -268,7 +268,7 @@ it('writes no copy of a screen through a link that leads out of the copies', asy
   mkdirSync(copiesOf(dir), { recursive: true });
   symlinkSync(outside, join(copiesOf(dir), 'a.dc.html'));
 
-  expect(await numberJob(dir, dir)).toMatchObject({
+  expect(await numberDesign(dir, dir)).toMatchObject({
     failed: [{ screen: 'a.dc.html' }],
   });
   expect(readFileSync(outside, 'utf8')).toBe('theirs');

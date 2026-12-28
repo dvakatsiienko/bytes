@@ -71,11 +71,11 @@ export {
   picturePath,
   commentPath,
   commentsPath,
-  jobPath,
-  jobApi,
+  designPath,
+  designApi,
   parseRoute,
 } from './links.ts';
-export type { JobRoute } from './links.ts';
+export type { DesignRoute } from './links.ts';
 export {
   addressBody,
   answeredIn,
@@ -126,7 +126,7 @@ export type {
   ScreenView,
   Cleared,
   Health,
-  JobView,
+  DesignView,
   Mark,
   Marked,
   NumberedScreens,

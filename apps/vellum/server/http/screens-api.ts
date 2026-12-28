@@ -12,23 +12,23 @@ import {
   readAsks,
   screensDirOf,
 } from '../store/index.ts';
+import type { OpenDesign } from './designs.ts';
 import {
   isAskedFromElsewhere,
   isTabHost,
   pathInside,
   tabHostOf,
 } from './guards.ts';
-import type { OpenJob } from './jobs.ts';
 import { send, sendFile } from './respond.ts';
 
 /**
- * A file of a job's screens folder, `/screens/<job>/<seal>/<file>`. In a frame of
+ * A file of a design's screens folder, `/screens/<design>/<seal>/<file>`. In a frame of
  * vellum's a screen has no origin (ADR-0007). In a tab it has one, of another name
  * than vellum's. A link to a screen has no seal, so it is led to the address that has.
  */
 export const sendScreen = async (
   { dist, runtime, sealOf }: Served,
-  job: OpenJob,
+  design: OpenDesign,
   name: string,
   path: readonly string[],
   req: IncomingMessage,
@@ -69,9 +69,9 @@ export const sendScreen = async (
 
     return;
   }
-  const dir = screensDirOf(job.dir, await readAsks(job.dir));
-  // the job's own folder holds what he said in it, and a screen can read all of the folder it lies in
-  if (dirname(realOf(dir)) === realOf(dirname(job.dir)))
+  const dir = screensDirOf(design.dir, await readAsks(design.dir));
+  // the design's own folder holds what he said in it, and a screen can read all of the folder it lies in
+  if (dirname(realOf(dir)) === realOf(dirname(design.dir)))
     throw new InputError(`${ name } has no folder of its own for its screens`);
   const isSent = await askAgain(async () => {
     if (asked === IN_SCREEN)

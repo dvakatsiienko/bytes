@@ -1,12 +1,12 @@
-// asking.mjs job|canvas <port> <job> <pid> <session> — a comment that asks him: tick, replay, a next round, one `✅` or `🐞` line
-// a check, on a job's screens or on a drawing. It stops <pid> and starts servers of its own, and ends them.
+// asking.mjs design|canvas <port> <design> <pid> <session> — a comment that asks him: tick, replay, a next round, one `✅` or `🐞` line
+// a check, on a design's screens or on a drawing. It stops <pid> and starts servers of its own, and ends them.
 import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { basename, join } from 'node:path';
 
 import { drive, fromKit } from './drive.mjs';
 
-const { job, part, pid, port, session } = fromKit('job', 'canvas');
+const { design, part, pid, port, session } = fromKit('design', 'canvas');
 const root = mkdtempSync(join(tmpdir(), 'vellum-asking-'));
 mkdirSync(join(root, 'repo'));
 process.env.VELLUM_REPOS = join(root, 'repo');
@@ -26,7 +26,7 @@ const {
   until,
   isUp,
   vellumOrThrow: vellum,
-} = drive(port, job, session);
+} = drive(port, design, session);
 process.kill(pid);
 await rest(500);
 let server = serve();
@@ -45,10 +45,10 @@ await until(isUp, Boolean);
 const isCanvas = part === 'canvas';
 /** where he draws, the letter alone is a tool's */
 const ANEW = isCanvas ? '⇧a' : 'a';
-const home = isCanvas ? 'canvas/map' : basename(job);
-const api = `${ url }/api/${ isCanvas ? 'canvases/map' : `jobs/${ home }` }`;
+const home = isCanvas ? 'canvas/map' : basename(design);
+const api = `${ url }/api/${ isCanvas ? 'canvases/map' : `designs/${ home }` }`;
 const agent = isCanvas ? 'clio' : 'designer';
-const desk = isCanvas ? [ 'canvas', 'map', 'comments' ] : [ 'comments', job ];
+const desk = isCanvas ? [ 'canvas', 'map', 'comments' ] : [ 'comments', design ];
 if (isCanvas)
   vellum([
     'canvas',
@@ -242,7 +242,7 @@ check(
 js(() => document.activeElement.blur());
 await rest(700);
 const wasLeft = row(second).standing;
-// the bar under both lists of a job, and under the one of a drawing
+// the bar under both lists of a design, and under the one of a drawing
 const barNow = () =>
   js(() => document.querySelector('output:not([data-notices])').innerText);
 const goTo = async (path) => {
@@ -767,16 +767,16 @@ check(
   errorSaid(),
 );
 
-// a job with no open question opens by itself on its first comment
+// a design with no open question opens by itself on its first comment
 if (!isCanvas) {
-  const file = join(job, 'asks.json');
+  const file = join(design, 'asks.json');
   writeFileSync(
     file,
     JSON.stringify({ ...JSON.parse(readFileSync(file, 'utf8')), asks: [] }),
   );
   const waits = ask('Shall I start?', '--ask');
   ab('open', `${ url }/`);
-  const jobLink = await until(
+  const designLink = await until(
     () =>
       js((path) => {
         const found = document.querySelector(`a[href="/${ path }"]`);
@@ -802,8 +802,8 @@ if (!isCanvas) {
   await rest(500);
   const opened = Number(at?.split('/').at(-1));
   check(
-    'Enter as a job opens by itself on a comment that asks answers nothing',
-    jobLink && opened > 0 && (await of(opened)).asks?.is === 'open',
+    'Enter as a design opens by itself on a comment that asks answers nothing',
+    designLink && opened > 0 && (await of(opened)).asks?.is === 'open',
     at,
     waits,
     await of(opened),

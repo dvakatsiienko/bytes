@@ -12,7 +12,8 @@ export const tabHostOf = (host: string) =>
   isTabHost(host) ? host : `${ TAB }localhost${ /:\d+$/u.exec(host)?.[ 0 ] ?? '' }`;
 const TAB = 'screens.';
 
-const ADDED_PICTURE = /^\/api\/(?:jobs|canvases)\/[^/?]+\/pictures\/[^/?]+$/u;
+const ADDED_PICTURE =
+  /^\/api\/(?:designs|canvases)\/[^/?]+\/pictures\/[^/?]+$/u;
 
 /**
  * Any web page can send a request to localhost. A browser always sends Origin

@@ -2,7 +2,7 @@ import type {
   AskView,
   CanvasView,
   CommentView,
-  JobView,
+  DesignView,
 } from '../../wire/index.ts';
 import {
   goesWithSend,
@@ -30,28 +30,28 @@ export const isStopped = ({
 /** the presses that count: gone and not in the read with that number yet, then on their way; one that is stopped changed nothing */
 export const inForce = (
   { gone, presses }: Presses,
-  job: string,
+  design: string,
   asked = 0,
 ): Press[] => [
   ...gone.flatMap(({ at, press }) =>
-    press.job === job && at > asked ? [ press ] : [],
+    press.design === design && at > asked ? [ press ] : [],
   ),
-  ...presses.filter((press) => press.job === job && !isStopped(press)),
+  ...presses.filter((press) => press.design === design && !isStopped(press)),
 ];
 
-/** the job as it stands with all he pressed */
-export const jobInForce = (
-  { asked, ...told }: Numbered<JobView>,
+/** the design as it stands with all he pressed */
+export const designInForce = (
+  { asked, ...told }: Numbered<DesignView>,
   outbox: Presses,
-): JobInForce => {
+): DesignInForce => {
   const {
     count,
     isSending,
-    view: job,
+    view: design,
   } = layAll(told, asked, told.unsentComments, outbox);
 
   return {
-    ...withRefusedNotes(job, outbox.presses),
+    ...withRefusedNotes(design, outbox.presses),
     isSending,
     unsentComments: count,
   };
@@ -280,20 +280,23 @@ export const commentWith = (comment: CommentView, presses: readonly Press[]) =>
   );
 
 /** words the server refused are still shown where he wrote them; they changed nothing */
-const withRefusedNotes = (job: JobView, presses: readonly Press[]): JobView => {
+const withRefusedNotes = (
+  design: DesignView,
+  presses: readonly Press[],
+): DesignView => {
   const refused = presses.flatMap((press) =>
-    press.job === job.name &&
+    press.design === design.name &&
     press.call === 'answer' &&
     isStopped(press) &&
     press.body.note.trim() !== ''
       ? [ press ]
       : [],
   );
-  if (refused.length === 0) return job;
+  if (refused.length === 0) return design;
 
   return {
-    ...job,
-    asks: job.asks.map((ask) => {
+    ...design,
+    asks: design.asks.map((ask) => {
       const own = refused.filter(
         ({ body }) => body.id === ask.id && body.question === ask.question,
       );
@@ -321,15 +324,15 @@ const withRefusedNotes = (job: JobView, presses: readonly Press[]): JobView => {
   };
 };
 
-/** a job with his presses in it; `isSending`: a send of his is among them, and the server has not said that it took it */
-export type JobInForce = JobView & { isSending: boolean };
+/** a design with his presses in it; `isSending`: a send of his is among them, and the server has not said that it took it */
+export type DesignInForce = DesignView & { isSending: boolean };
 
 type Presses = Pick<Outbox, 'gone' | 'presses'>;
 
-/** a job, or a canvas, which has no questions */
+/** a design, or a canvas, which has no questions */
 interface Laid {
   asks?:             AskView[];
-  screens?:          JobView[ 'screens' ];
+  screens?:          DesignView[ 'screens' ];
   comments:          CommentView[];
   sends?:            readonly string[] | undefined;
   unsent?:           number | string[];

@@ -1,10 +1,10 @@
-// undo.mjs all <port> <job> <pid> <session> — a row that opens wherever it is clicked, the panel put away and back, `r`, and the
+// undo.mjs all <port> <design> <pid> <session> — a row that opens wherever it is clicked, the panel put away and back, `r`, and the
 // undo of what he took back or threw away, by real presses. One `✅` or `🐞` line a check, the pid of the server last.
 import { spawnSync } from 'node:child_process';
 
 import { app, drive, fromKit } from './drive.mjs';
 
-const { job, pid, port, session } = fromKit('all');
+const { design, pid, port, session } = fromKit('all');
 const {
   ab,
   check,
@@ -20,7 +20,7 @@ const {
   type,
   until,
   view,
-} = drive(port, job, session);
+} = drive(port, design, session);
 
 const path = () => js(() => location.pathname.split('/').slice(2).join('/'));
 const at = (wanted) => until(path, (now) => now === wanted);
@@ -188,7 +188,16 @@ check('and so does `j`', !isFolded() && (await path()) === 'ask/1');
 const say = (words, ...line) =>
   spawnSync(
     'node',
-    [ 'cli/vellum.ts', 'comments', job, 'open', '--as', 'clio', ...line, words ],
+    [
+      'cli/vellum.ts',
+      'comments',
+      design,
+      'open',
+      '--as',
+      'clio',
+      ...line,
+      words,
+    ],
     { cwd: app },
   );
 say('one?', 'Main', 'Jessica');

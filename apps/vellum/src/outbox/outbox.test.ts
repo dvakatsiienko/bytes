@@ -37,11 +37,11 @@ beforeEach(() => {
 const SAVED = { also: [], edit: 'x', is: 'saved' };
 const press = (id: string, does: string, part?: string) =>
   ({
-    body: { by: 'dima', does, id, ...(part ? { at: [ 0, 0 ], part } : {}) },
-    call: 'edit',
+    body:   { by: 'dima', does, id, ...(part ? { at: [ 0, 0 ], part } : {}) },
+    call:   'edit',
     id,
-    job:  'canvas/map',
-    says: does,
+    design: 'canvas/map',
+    says:   does,
   }) as unknown as NewPress;
 const locks = {
   request: async (_name: string, _how: object, turn: () => unknown) => turn(),

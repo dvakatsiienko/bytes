@@ -26,12 +26,12 @@ import { InputError } from '../store/index.ts';
 import { routeAddedPicture } from './added-picture.ts';
 import { screensOn } from './awake-api.ts';
 import type { openCanvasNews } from './canvas-news.ts';
-import type { openJobs } from './jobs.ts';
+import type { openDesigns } from './designs.ts';
 import { asked, readBody, send, sendFile } from './respond.ts';
 
 /** what can be asked of the canvases; `path` is what follows `/api/canvases`. The page and the command edit by the same call */
 export const routeCanvas = async (
-  { awake, canvases, jobs, news, pictures }: Rooms,
+  { awake, canvases, designs, news, pictures }: Rooms,
   [ name = '', ...rest ]: readonly string[],
   req: IncomingMessage,
   res: ServerResponse,
@@ -136,7 +136,7 @@ export const routeCanvas = async (
         200,
         await screensOn(
           (await store.read()).drawn ?? new Map(),
-          jobs,
+          designs,
           picturesDir,
         ),
       );
@@ -146,7 +146,7 @@ export const routeCanvas = async (
       // a caller names a part of the drawing, so nothing runs that is not drawn there
       if (!part || !('screen' in part))
         throw new InputError(`${ id } is no screen of ${ name }`);
-      const screen = await findScreen(jobs.dirOf, part.screen);
+      const screen = await findScreen(designs.dirOf, part.screen);
       if ('why' in screen) throw new InputError(screen.why);
 
       return send(res, 200, {
@@ -161,7 +161,7 @@ export const routeCanvas = async (
         ids.map(async (id) => {
           const part = drawn?.get(id);
           if (!part || !('screen' in part)) return;
-          const screen = await findScreen(jobs.dirOf, part.screen);
+          const screen = await findScreen(designs.dirOf, part.screen);
           if ('why' in screen) return;
           await pictures.inView(picturesDir, part.screen, {
             screen,
@@ -246,7 +246,7 @@ export const routeCanvas = async (
 interface Rooms {
   awake:    ReturnType<typeof openAwake>;
   canvases: ReturnType<typeof openCanvases>;
-  jobs:     ReturnType<typeof openJobs>;
+  designs:  ReturnType<typeof openDesigns>;
   news:     ReturnType<typeof openCanvasNews>;
   pictures: ReturnType<typeof openPictures>;
 }

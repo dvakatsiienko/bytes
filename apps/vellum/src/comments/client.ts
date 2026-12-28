@@ -36,7 +36,7 @@ import { offerUndo } from '@/undo';
  * press, its blur and its end, says its words once: they are the outbox's from
  * the first on.
  */
-export const useWriteComment = (job: string) => {
+export const useWriteComment = (design: string) => {
   const outbox = useOutbox();
   const write = (
     says: string,
@@ -52,7 +52,7 @@ export const useWriteComment = (job: string) => {
         body: { by: 'dima', writes },
         call: 'comments',
         id:   writes[ 0 ]?.id ?? crypto.randomUUID(),
-        job,
+        design,
         says,
         text: words.length > 0 ? words.join('\n') : undefined,
         ...(isQuiet ? { isQuiet } : {}),
@@ -101,7 +101,7 @@ export const useWriteComment = (job: string) => {
   /** words typed already go with it, as its last ones */
   const resolve = (comment: CommentView) => {
     const { number } = comment;
-    const name = replyLine(job, comment);
+    const name = replyLine(design, comment);
     const saw = sawOf(comment);
     if (!saveLine(name, 'resolve', { saw }))
       write(`resolve #${ number }`, [
@@ -118,7 +118,7 @@ export const useWriteComment = (job: string) => {
   /** his answer to one that asks: words typed already go with it, and a hold hands it over at once */
   const mark = (comment: CommentView, is: Mark, sendNow = false) => {
     const { number } = comment;
-    const name = replyLine(job, comment);
+    const name = replyLine(design, comment);
     const saw = sawOf(comment);
     // taking it back leaves the line as it is
     if (is === 'off' || !saveLine(name, 'reply', { mark: is, saw })) {
@@ -139,11 +139,11 @@ export const useWriteComment = (job: string) => {
         },
         call: 'comments',
         id,
-        job,
+        design,
         says: markSaid(is, { to: { comment: number } }),
       });
     }
-    if (sendNow) pressSend(job, 'send what was ready', true);
+    if (sendNow) pressSend(design, 'send what was ready', true);
   };
 
   const takeBack = (comment: CommentView) => {
@@ -164,7 +164,7 @@ export const useWriteComment = (job: string) => {
   return {
     /** something he pressed on it did not reach the server */
     isUnsaved: (number: number) =>
-      unsavedOf(outbox, job).some(
+      unsavedOf(outbox, design).some(
         (press) =>
           press.call === 'comments' &&
           press.body.writes.some(
@@ -180,7 +180,7 @@ export const useWriteComment = (job: string) => {
     saveTyped,
     /** his words under a comment that the server does not have */
     unsavedWordsOf: (number: number) =>
-      unsavedOf(outbox, job).flatMap((press) =>
+      unsavedOf(outbox, design).flatMap((press) =>
         // a bare tick or a taking back has words an older build reads, and he typed none of them
         press.call === 'comments' && press.text !== undefined
           ? press.body.writes.flatMap((one) =>
@@ -205,8 +205,8 @@ export const useWriteComment = (job: string) => {
 };
 
 /** the comment with every press of his in it, one the page has not drawn yet too */
-export const commentNow = (job: string, comment: CommentView) =>
-  commentWith(comment, inForce(outboxNow(), job, homeReads.last(job)));
+export const commentNow = (design: string, comment: CommentView) =>
+  commentWith(comment, inForce(outboxNow(), design, homeReads.last(design)));
 
 /** how much agents have said on it, as he sees it: the server asks him again when it is more */
 export const sawOf = ({ words }: CommentView) =>

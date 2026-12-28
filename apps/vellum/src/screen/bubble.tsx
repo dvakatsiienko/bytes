@@ -44,7 +44,7 @@ export const BUBBLE_PX = 26;
 
 interface BubbleProps {
   comment: CommentView;
-  /** the job, or the home of a canvas */
+  /** the design, or the home of a canvas */
   home:    string;
   isOpen:  boolean;
   style:   CSSProperties;

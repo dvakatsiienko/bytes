@@ -26,7 +26,7 @@ const FAR = 1_000_000;
 const length = z.number().int().min(-FAR).max(FAR);
 const side = z.number().int().min(4).max(FAR);
 export const MOST_LETTERS = 4000;
-/** the letters in the name of a design's screen, its job in front */
+/** the letters in the name of a design's screen, its design in front */
 export const MOST_SCREEN = 400;
 const words = z.string().max(MOST_LETTERS);
 
@@ -78,7 +78,7 @@ export const partShapes = {
   }),
   screen: z.strictObject({
     ...placed,
-    /** the screen of a design it shows, `<job>/<file>` */
+    /** the screen of a design it shows, `<design>/<file>` */
     screen: z.string().max(MOST_SCREEN),
   }),
   box: z.strictObject({
@@ -460,7 +460,7 @@ export interface KeptDrawing {
 
 /** which screen of a design a part of a canvas means, or why there is none */
 export type ScreenOnCanvas = (
-  | { file: string; h: number; job: string; title: string; w: number }
+  | { file: string; h: number; design: string; title: string; w: number }
   | {
       /** the first time it was missed, for one that was seen here before */
       since?: number | undefined;

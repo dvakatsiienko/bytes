@@ -16,23 +16,23 @@ import {
 import {
   claimPush,
   clearRounds,
+  designCommentsToAgents,
   InputError,
-  jobCommentsToAgents,
   markAsks,
   markDelivered,
+  readDesignAfterWrites,
   readHandedOver,
-  readJobAfterWrites,
   reopenAsk,
   sendToDesigner,
   writeAnswer,
-  writeJobComments,
+  writeDesignComments,
 } from '../store/index.ts';
-import type { OpenJob } from './jobs.ts';
+import type { OpenDesign } from './designs.ts';
 import { asked, readBody, send } from './respond.ts';
 
-/** what can be asked of one job; `files` is where its screens are served, `call` what follows its name in the path */
-export const routeJob = async (
-  job: OpenJob,
+/** what can be asked of one design; `files` is where its screens are served, `call` what follows its name in the path */
+export const routeDesign = async (
+  design: OpenDesign,
   files: () => string,
   call: string,
   req: IncomingMessage,
@@ -41,9 +41,9 @@ export const routeJob = async (
   switch (`${ req.method } ${ call }`) {
     case 'GET ':
       return send(res, 200, {
-        ...(await readJobAfterWrites(job.dir)),
+        ...(await readDesignAfterWrites(design.dir)),
         screenFiles: files(),
-        listens:     job.listens(),
+        listens:     design.listens(),
       });
     case 'POST answer': {
       const body = answerBody.safeParse(await readBody(req));
@@ -53,35 +53,35 @@ export const routeJob = async (
         throw new InputError(
           `a note holds up to ${ NOTE_LIMIT } characters, this one has ${ length }`,
         );
-      await writeAnswer(job.dir, body.data);
+      await writeAnswer(design.dir, body.data);
 
       return send(res, 200, { ok: true });
     }
     case 'POST send': {
       const { isOfHold, key } = asked(sendBody, await readBody(req));
-      await sendToDesigner(job.dir, key, isOfHold);
+      await sendToDesigner(design.dir, key, isOfHold);
 
       return send(res, 200, { ok: true });
     }
     case 'POST reopen': {
       const body = reopenBody.safeParse(await readBody(req));
       if (!body.success) throw new InputError('a reopen is {id}');
-      await reopenAsk(job.dir, body.data);
+      await reopenAsk(design.dir, body.data);
 
       return send(res, 200, { ok: true });
     }
     case 'POST round':
-      return send(res, 200, await claimPush(job.dir));
+      return send(res, 200, await claimPush(design.dir));
     case 'POST delivered': {
       const body = deliveredBody.safeParse(await readBody(req));
       if (!body.success) throw new InputError('a delivery is {sent, pid}');
-      await markDelivered(job.dir, body.data.sent, body.data.pid);
+      await markDelivered(design.dir, body.data.sent, body.data.pid);
 
       return send(res, 200, { ok: true });
     }
     case 'POST printing': {
       const { pid, sent } = asked(deliveredBody, await readBody(req));
-      await markDelivered(job.dir, sent, pid, 'printing');
+      await markDelivered(design.dir, sent, pid, 'printing');
 
       return send(res, 200, { ok: true });
     }
@@ -92,17 +92,17 @@ export const routeJob = async (
           'a mark is {asks, as, and a version for «applied»}',
         );
 
-      return send(res, 200, await markAsks(job.dir, body.data));
+      return send(res, 200, await markAsks(design.dir, body.data));
     }
     case 'POST comments': {
       const { by, writes } = asked(commentsBody, await readBody(req));
 
-      return send(res, 200, await writeJobComments(job.dir, by, writes));
+      return send(res, 200, await writeDesignComments(design.dir, by, writes));
     }
     case 'POST comments/claim': {
       const { by } = asked(claimBody, await readBody(req));
 
-      return send(res, 200, await jobCommentsToAgents(job.dir).claim(by));
+      return send(res, 200, await designCommentsToAgents(design.dir).claim(by));
     }
     case 'POST comments/read': {
       const { by, comments } = asked(readCommentsBody, await readBody(req));
@@ -110,24 +110,28 @@ export const routeJob = async (
       return send(
         res,
         200,
-        await jobCommentsToAgents(job.dir).read(by, comments),
+        await designCommentsToAgents(design.dir).read(by, comments),
       );
     }
     case 'POST comments/handed-over': {
       const { handover, isAgain } = asked(handedOverBody, await readBody(req));
 
-      return send(res, 200, await readHandedOver(job.dir, handover, isAgain));
+      return send(
+        res,
+        200,
+        await readHandedOver(design.dir, handover, isAgain),
+      );
     }
     case 'POST clear':
       return send(
         res,
         200,
-        await clearRounds(job.dir, async (paths) => {
+        await clearRounds(design.dir, async (paths) => {
           await promisify(execFile)('trash', paths);
         }),
       );
     default:
-      return send(res, 404, { error: `a job has no ${ req.method } ${ call }` });
+      return send(res, 404, { error: `a design has no ${ req.method } ${ call }` });
   }
 };
 

@@ -1,6 +1,6 @@
-// sitting.mjs sitting|build <port> <job> <pid> <session> [old app] [job to copy] — «your words must never get lost»: one long sitting, every word he types
-// looked for at its end. sitting: two tabs, a second server on the same jobs, two restarts, a late picture, an agent that asks
-// twice. build: what the build of the old app left in the browser, opened by this one. With a job to copy it sits over that, in place of the test job.
+// sitting.mjs sitting|build <port> <design> <pid> <session> [old app] [design to copy] — «your words must never get lost»: one long sitting, every word he types
+// looked for at its end. sitting: two tabs, a second server on the same designs, two restarts, a late picture, an agent that asks
+// twice. build: what the build of the old app left in the browser, opened by this one. With a design to copy it sits over that, in place of the test design.
 import { spawn } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import {
@@ -16,14 +16,14 @@ import { basename, dirname, join } from 'node:path';
 import { app, drive, fromKit, PNG } from './drive.mjs';
 
 const {
-  job,
+  design,
   more,
   part,
   pid: first,
   port,
   session,
 } = fromKit('sitting', 'build');
-/** an older app, and a job to copy */
+/** an older app, and a design to copy */
 const [ old, from ] = more;
 if (part === 'build' && !old)
   throw new Error('sitting build: name the old app');
@@ -44,9 +44,9 @@ const {
   view,
   tabs,
   vellum,
-} = drive(port, job, session);
+} = drive(port, design, session);
 
-/** a server of a checkout; the second one takes another port over the same jobs */
+/** a server of a checkout; the second one takes another port over the same designs */
 const second = String(Number(port) + 3);
 const running = new Map();
 const isUp = (at) =>
@@ -57,7 +57,7 @@ const isUp = (at) =>
 const start = async (at = port, from = app) => {
   const child = spawn('node', [ 'server/main.ts' ], {
     cwd:   from,
-    env:   { ...process.env, PORT: at, VELLUM_JOBS: dirname(job) },
+    env:   { ...process.env, PORT: at, VELLUM_DESIGNS: dirname(design) },
     stdio: 'ignore',
   });
   running.set(at, child);
@@ -79,14 +79,14 @@ await until(
   () => isUp(port),
   (is) => !is,
 );
-if (from) cpSync(from, job, { force: true, recursive: true });
+if (from) cpSync(from, design, { force: true, recursive: true });
 
-// a round of three questions, each with a pin of its own on the screen most of the job is about
+// a round of three questions, each with a pin of its own on the screen most of the design is about
 const ASKS = [ 'ask-901', 'ask-902', 'ask-903' ];
-const asksFile = join(job, 'asks.json');
+const asksFile = join(design, 'asks.json');
 const given = JSON.parse(readFileSync(asksFile, 'utf8'));
 const { screen } = given.asks.at(-1).round ? given.asks.at(-1) : given.asks[ 0 ];
-const screenFile = join(job, given.screens, screen);
+const screenFile = join(design, given.screens, screen);
 let pins = 0;
 writeFileSync(
   screenFile,
@@ -125,17 +125,20 @@ writeFileSync(
   ),
 );
 await start(port, part === 'build' ? old : app);
-const announced = vellum([ 'round', job ]);
+const announced = vellum([ 'round', design ]);
 if (announced.code !== 0) throw new Error(`no round: ${ announced.err }`);
 ab('set', 'viewport', '1440', '900');
 
 const say = async (author, writes, at = port) =>
   (
-    await fetch(`http://localhost:${ at }/api/jobs/${ basename(job) }/comments`, {
-      body:    JSON.stringify({ by: author, writes }),
-      headers: { 'content-type': 'application/json' },
-      method:  'POST',
-    })
+    await fetch(
+      `http://localhost:${ at }/api/designs/${ basename(design) }/comments`,
+      {
+        body:    JSON.stringify({ by: author, writes }),
+        headers: { 'content-type': 'application/json' },
+        method:  'POST',
+      },
+    )
   ).json();
 let address;
 /** an agent's comment: with `asks` one that he ticks */
@@ -435,7 +438,7 @@ const parts = {
       ({ pictures }) => pictures?.length > 0,
     );
     await until(waits, (count) => count === 0);
-    const picture = join(job, 'replies/pictures', late.pictures?.[ 0 ] ?? '-');
+    const picture = join(design, 'replies/pictures', late.pictures?.[ 0 ] ?? '-');
     check(
       'a word and a send wait out a dead server, and a large picture lands whole with its words',
       waited > 0 &&
@@ -550,7 +553,7 @@ const parts = {
     enter();
     await rest(500);
     appendFileSync(
-      join(job, 'replies/comments.jsonl'),
+      join(design, 'replies/comments.jsonl'),
       `${ JSON.stringify({ asks: {}, at: new Date().toISOString(), author: 'designer', comment: refused, id: 'meanwhile', kind: 'reply', text: 'Or square?' }) }\n`,
     );
     await start(port, old);

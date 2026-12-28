@@ -21,14 +21,14 @@ export const asked = (parts) => {
 const isOf = (pid, root) =>
   execFileSync('ps', [ 'eww', '-p', String(pid), '-o', 'command=' ], {
     encoding: 'utf8',
-  }).includes(`VELLUM_JOBS=${ root }`);
+  }).includes(`VELLUM_DESIGNS=${ root }`);
 
 /**
- * A check's own temp folder: empty `repos`, a design for each of `jobs`, whose screens are `file: [ width, height, html ]`, and a
+ * A check's own temp folder: empty `repos`, a design for each of `designs`, whose screens are `file: [ width, height, html ]`, and a
  * browser on its port. `serve` starts its server; `close` leaves nothing behind.
  */
 export const openRoom = async ({
-  jobs = {},
+  designs = {},
   parts,
   repos = [ 'frame' ],
 } = {}) => {
@@ -37,10 +37,10 @@ export const openRoom = async ({
   if (!(await isFree(port))) throw new Error(`port ${ port } is taken`);
   const root = mkdtempSync(join(tmpdir(), `vellum-${ name }-`));
 
-  for (const dir of [ ...repos, 'jobs', 'none' ]) mkdirSync(join(root, dir));
+  for (const dir of [ ...repos, 'designs', 'none' ]) mkdirSync(join(root, dir));
 
-  for (const [ job, screens ] of Object.entries(jobs)) {
-    const dir = join(root, 'jobs', job);
+  for (const [ design, screens ] of Object.entries(designs)) {
+    const dir = join(root, 'designs', design);
     mkdirSync(join(dir, 'takes'), { recursive: true });
     mkdirSync(join(dir, 'replies'));
     writeFileSync(
@@ -67,10 +67,10 @@ export const openRoom = async ({
   const { VELLUM_URL: _others, ...inherited } = process.env;
   const env = {
     ...inherited,
-    PORT:         String(port),
-    VELLUM_DATA:  join(root, 'data'),
-    VELLUM_JOBS:  join(root, 'jobs'),
-    VELLUM_REPOS: repos.map((repo) => join(root, repo)).join(':'),
+    PORT:           String(port),
+    VELLUM_DATA:    join(root, 'data'),
+    VELLUM_DESIGNS: join(root, 'designs'),
+    VELLUM_REPOS:   repos.map((repo) => join(root, repo)).join(':'),
   };
   const driven = drive(port, join(root, 'none'), `${ name }-${ port }`);
   let child;
@@ -88,7 +88,7 @@ export const openRoom = async ({
 
       return gone;
     }
-    // one that a command started is no child of this script: its health says its pid, and its jobs that it is this room's
+    // one that a command started is no child of this script: its health says its pid, and its designs that it is this room's
     const { pid } = await fetch(`${ url }/api/health`, {
       signal: AbortSignal.timeout(5000),
     })

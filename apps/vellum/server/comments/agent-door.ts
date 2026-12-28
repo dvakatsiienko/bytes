@@ -5,7 +5,7 @@ import type { createTurns } from '../turns.ts';
 import { claimComments, readComments, readHandover } from './comment-file.ts';
 import type { CommentPictures } from './comment-pictures.ts';
 
-/** what an agent takes and reads of one file of comments, on a job and on a canvas alike */
+/** what an agent takes and reads of one file of comments, on a design and on a canvas alike */
 export const openToAgents = ({
   inTurn,
   pathOf,

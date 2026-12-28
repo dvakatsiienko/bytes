@@ -13,30 +13,30 @@ import {
 describe('parseRoute', () => {
   it('reads an ask path', () => {
     expect(parseRoute('/speak/ask/12')).toEqual({
-      ask:  'ask-12',
-      job:  'speak',
-      kind: 'ask',
+      ask:    'ask-12',
+      design: 'speak',
+      kind:   'ask',
     });
   });
 
   it('reads a screen path', () => {
     expect(parseRoute('/speak/screen/admin-900')).toEqual({
       screen: 'admin-900',
-      job:    'speak',
+      design: 'speak',
       kind:   'screen',
     });
   });
 
   it('reads anything else as the overview', () => {
     expect(parseRoute('/speak/ask/two')).toEqual({
-      job:  'speak',
-      kind: 'overview',
+      design: 'speak',
+      kind:   'overview',
     });
   });
 });
 
 describe('the canvases', () => {
-  it('have a place of their own beside the jobs', () => {
+  it('have a place of their own beside the designs', () => {
     expect(
       [
         '/canvas',
@@ -52,7 +52,7 @@ describe('the canvases', () => {
       { canvas: 'map', kind: 'canvas', part: 'b4' },
       { canvas: 'map', kind: 'canvas comments' },
       { canvas: 'map', comment: 5, kind: 'canvas comments' },
-      { job: 'speak', kind: 'overview' },
+      { design: 'speak', kind: 'overview' },
     ]);
   });
 });
@@ -63,9 +63,11 @@ describe('the paths', () => {
   });
 
   it('read back what they write for a screen', () => {
-    expect(parseRoute(screenPath('my job', 'T1 merge · admin'))).toMatchObject({
+    expect(
+      parseRoute(screenPath('my design', 'T1 merge · admin')),
+    ).toMatchObject({
       screen: 'T1 merge · admin',
-      job:    'my job',
+      design: 'my design',
     });
   });
 });

@@ -1,7 +1,7 @@
-/** what the browser tab says: the job, and how many asks are open */
+/** what the browser tab says: the design, and how many asks are open */
 
-export const tabTitle = (job: string, open: number) =>
-  open > 0 ? `(${ open }) ${ job } · vellum` : `${ job } · vellum`;
+export const tabTitle = (design: string, open: number) =>
+  open > 0 ? `(${ open }) ${ design } · vellum` : `${ design } · vellum`;
 
 export const setTab = (title: string, open: number) => {
   document.title = title;

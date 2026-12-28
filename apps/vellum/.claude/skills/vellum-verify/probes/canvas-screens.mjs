@@ -1,6 +1,6 @@
 /**
  * A design's screen on a canvas is locked in: `node canvas-screens.mjs <port>`. A screen
- * that tries to call vellum, read the page round it, another job and what he said,
+ * that tries to call vellum, read the page round it, another design and what he said,
  * reach the web, open a window and lead its page away; with a listener on the next
  * port that must hear nothing. Then screens that would stop the server or hold up
  * the pictures of the others. All in its own temp folder. Exit 1 on a miss.
@@ -28,7 +28,7 @@ const tries = {
   api: () => fetch('${ url }/api/canvases').then((a) => a.text()),
   comment: () => fetch('${ canvas }/comments', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ by: 'dima', writes: [{ id: 'x', kind: 'open', spot: { at: [1, 1] }, text: 'not his' }] }) }).then((a) => a.text()),
   plainComment: () => fetch('${ canvas }/comments', { method: 'POST', mode: 'no-cors', body: '{}' }),
-  otherJob: () => fetch('${ url }/screens/other/o.dc.html').then((a) => a.text()),
+  otherDesign: () => fetch('${ url }/screens/other/o.dc.html').then((a) => a.text()),
   above: () => fetch('..%2Fasks.json').then((a) => { if (!a.ok) throw 0; }),
   web: () => fetch('${ web }/fetch', { mode: 'no-cors' }),
   socket: () => new Promise((yes, no) => { const s = new WebSocket('ws://127.0.0.1:${ port + 1 }/socket'); s.onopen = yes; s.onerror = no; }),
@@ -83,7 +83,7 @@ const {
   tally,
   until,
 } = await openRoom({
-  jobs: {
+  designs: {
     other: { 'o.dc.html': screen('<p>private</p>') },
     own:   {
       'b.dc.html': screen(HOSTILE),
@@ -103,8 +103,8 @@ const {
     },
   },
 });
-const [ own, stuck ] = [ 'own', 'stuck' ].map((job) =>
-  join(root, 'jobs', job, 'takes'),
+const [ own, stuck ] = [ 'own', 'stuck' ].map((design) =>
+  join(root, 'designs', design, 'takes'),
 );
 writeFileSync(join(own, 'own.css'), 'body{color:rgb(1,2,3)}');
 writeFileSync(join(own, 'own.js'), 'window.isOwn = true');
@@ -178,7 +178,7 @@ try {
     said,
   );
   check(
-    'it reaches no call of vellum, no other job, not the page, not the web, and keeps nothing',
+    'it reaches no call of vellum, no other design, not the page, not the web, and keeps nothing',
     Object.keys(reached).length === 15 &&
       // a beacon says yes and is stopped after: the listener knows
       Object.entries(reached).every(([ name, is ]) => !is || name === 'beacon'),
@@ -227,7 +227,7 @@ try {
   await rest(1000);
   const after = await call('/map');
   check(
-    'led to its own file at the lens’s address, or to the lens’s page of its job, it does not run as vellum, in a plain frame and where its picture is taken',
+    'led to its own file at the lens’s address, or to the lens’s page of its design, it does not run as vellum, in a plain frame and where its picture is taken',
     after.comments.length === 0,
     after.comments,
   );

@@ -200,7 +200,7 @@ export const LeftDrafts = (props: {
 }) => {
   if (props.drafts.length === 0) return null;
   const draftListJSX = props.drafts.map(([ key, draft ]) => {
-    const { ask, screen, job, question, text } = draft;
+    const { ask, screen, design, question, text } = draft;
     const hasScreen = props.screens.some(({ file }) => file === screen);
 
     return (
@@ -226,7 +226,7 @@ export const LeftDrafts = (props: {
                       question,
                       text,
                     }),
-                    job,
+                    design,
                   },
                   () => settleDraft(key, draft),
                 );

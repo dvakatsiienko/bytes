@@ -4,15 +4,15 @@ import {
   handoversFor,
   leftOf,
   readAsks,
-  readJobLog,
+  readDesignLog,
   repliesDir,
   threadsOfAsks,
 } from '../server/store/index.ts';
 import type { Log } from '../server/store/index.ts';
-import type { HandedOver, JobView } from '../wire/index.ts';
+import type { DesignView, HandedOver } from '../wire/index.ts';
 import { isAnswerToOther } from '../wire/index.ts';
-import { follow, jobPath, post, readFromServer } from './client.ts';
-import { describeHandedOver, jobCall } from './comment-words.ts';
+import { designPath, follow, post, readFromServer } from './client.ts';
+import { describeHandedOver, designCall } from './comment-words.ts';
 import { hands, isRunning } from './hands.ts';
 import { waitOn } from './wait-core.ts';
 import type { Block, WaitSource } from './wait-core.ts';
@@ -24,43 +24,46 @@ import {
 } from './words.ts';
 
 /** one block per handover, until stopped */
-export const wait = async (jobDir: string) => {
-  // a job or a server that is not there is said now, not after his first answer
-  const { name } = await readFromServer(jobDir);
+export const wait = async (designDir: string) => {
+  // a design or a server that is not there is said now, not after his first answer
+  const { name } = await readFromServer(designDir);
   console.error(`vellum: waiting on the next handover for ${ name }`);
-  await waitOn(sourceOf(jobDir), hands);
+  await waitOn(sourceOf(designDir), hands);
 };
 
-/** a job tells by its files, so his words are heard while no server runs */
-const sourceOf = (jobDir: string): WaitSource => {
+/** a design tells by its files, so his words are heard while no server runs */
+const sourceOf = (designDir: string): WaitSource => {
   let before: ReadonlySet<string> | undefined;
 
   return {
-    begin:  (sent) => post(jobDir, 'printing', { pid: process.pid, sent }),
+    begin:  (sent) => post(designDir, 'printing', { pid: process.pid, sent }),
     // the lines say nothing new here, the files are watched
-    follow: async () => follow(await jobPath(jobDir, 'events?wait'), () => {}),
-    mark:   (sent) => post(jobDir, 'delivered', { pid: process.pid, sent }),
-    read:   async (printed) => {
-      const log = await readJobLog(jobDir);
+    follow: async () =>
+      follow(await designPath(designDir, 'events?wait'), () => {}),
+    mark: (sent) => post(designDir, 'delivered', { pid: process.pid, sent }),
+    read: async (printed) => {
+      const log = await readDesignLog(designDir);
       warnBroken(log.broken);
       const next = handoversFor(log, { before, printed }, isRunning);
       const { fresh, shared, taken } = next;
       // both parts tell from one list, the newer one first, so a comment that is in both is printed once
       const told = new Set<number>();
-      const news = await blocksOf(log, { fresh, shared }, jobDir, told);
-      const again = await blocksOf(log, { shared: taken }, jobDir, told);
+      const news = await blocksOf(log, { fresh, shared }, designDir, told);
+      const again = await blocksOf(log, { shared: taken }, designDir, told);
       const isStart = before === undefined;
       const isTold = again.length + news.length > 0;
-      const job: Partial<JobView> =
-        isStart || isTold ? await readFromServer(jobDir) : {};
+      const design: Partial<DesignView> =
+        isStart || isTold ? await readFromServer(designDir) : {};
       const head = [
-        ...describePinless(job, isTold),
-        ...(isStart ? await leftBefore(log, taken, jobDir, job, told) : []),
+        ...describePinless(design, isTold),
+        ...(isStart
+          ? await leftBefore(log, taken, designDir, design, told)
+          : []),
       ];
       ({ before } = next);
 
       return {
-        again:  printAgain(jobDir, [ ...taken, ...shared, ...fresh ]),
+        again:  printAgain(designDir, [ ...taken, ...shared, ...fresh ]),
         blocks: [
           ...again.map((block) => ({
             ...block,
@@ -72,7 +75,7 @@ const sourceOf = (jobDir: string): WaitSource => {
       };
     },
     watch: (look) => {
-      watch(jobDir, { recursive: true }, (_event, name) => {
+      watch(designDir, { recursive: true }, (_event, name) => {
         if (name === 'asks.json' || name?.startsWith(repliesDir)) look();
       });
     },
@@ -83,15 +86,15 @@ const sourceOf = (jobDir: string): WaitSource => {
 const leftBefore = async (
   log: Log,
   taken: Log[ 'handovers' ],
-  jobDir: string,
-  { comments = [] }: Partial<JobView>,
+  designDir: string,
+  { comments = [] }: Partial<DesignView>,
   told: ReadonlySet<number>,
 ) => {
   // those are printed whole beside this line
   const again = new Set(taken.flatMap(({ replies }) => replies));
   const asks = leftOf(
     log,
-    threadsOfAsks(await readAsks(jobDir), log, new Set()),
+    threadsOfAsks(await readAsks(designDir), log, new Set()),
   ).flatMap(({ name, thread }) =>
     thread.replies.some(({ id }) => again.has(id)) ? [] : [ name ],
   );
@@ -105,11 +108,11 @@ const leftBefore = async (
       : [],
   );
   if (asks.length + numbers.length === 0) return [];
-  const job = shellWord(jobDir);
+  const design = shellWord(designDir);
   const calls = [
-    ...(asks.length > 0 ? [ `bun run vellum replies ${ job } --new` ] : []),
+    ...(asks.length > 0 ? [ `bun run vellum replies ${ design } --new` ] : []),
     ...(numbers.length > 0
-      ? [ `bun run vellum comments ${ job } --as designer ${ numbers.join(' ') }` ]
+      ? [ `bun run vellum comments ${ design } --as designer ${ numbers.join(' ') }` ]
       : []),
   ];
 
@@ -125,7 +128,7 @@ const blocksOf = async (
     fresh = [],
     shared,
   }: { fresh?: Log[ 'handovers' ]; shared: Log[ 'handovers' ] },
-  jobDir: string,
+  designDir: string,
   told: Set<number>,
 ) => {
   const blocks: Block[] = [];
@@ -134,7 +137,10 @@ const blocksOf = async (
   for (const [ handover, own ] of [
     ...Map.groupBy([ ...shared, ...fresh ], ({ handover: id }) => id),
   ].toReversed()) {
-    const { answered, comments, resolved } = await handedOver(jobDir, handover);
+    const { answered, comments, resolved } = await handedOver(
+      designDir,
+      handover,
+    );
     const taken = {
       answered: answered ?? [],
       comments: comments.filter(({ number }) => !told.has(number)),
@@ -148,8 +154,8 @@ const blocksOf = async (
       begun: idsOf(fresh).flatMap((id) => log.printing.get(id) ?? []),
       fresh: idsOf(fresh),
       items: [
-        ...describeHandover(log, own, jobDir),
-        ...describeHandedOver(taken, jobCall(jobDir)),
+        ...describeHandover(log, own, designDir),
+        ...describeHandedOver(taken, designCall(designDir)),
       ],
       shared: idsOf(shared),
     });
@@ -159,23 +165,25 @@ const blocksOf = async (
 };
 
 const handedOver = async (
-  jobDir: string,
+  designDir: string,
   handover: string,
 ): Promise<HandedOver> => {
   try {
-    return await post<HandedOver>(jobDir, 'comments/handed-over', { handover });
+    return await post<HandedOver>(designDir, 'comments/handed-over', {
+      handover,
+    });
   } catch (error) {
     // a server older than this command has no comments and no such call: his answers go out all the same
-    const job: Partial<JobView> = await readFromServer(jobDir);
-    if (job.comments) throw error;
+    const design: Partial<DesignView> = await readFromServer(designDir);
+    if (design.comments) throw error;
 
     return { comments: [], resolved: [] };
   }
 };
 
-const printAgain = (jobDir: string, parts: Log[ 'handovers' ]) => {
+const printAgain = (designDir: string, parts: Log[ 'handovers' ]) => {
   if (parts.length === 0) return undefined;
   const names = new Set(parts.map(({ handover }) => handover.slice(0, 8)));
 
-  return `all of it again, and nothing is marked by it: bun run vellum replies ${ shellWord(jobDir) } ${ [ ...names ].map((name) => `--handover ${ shellWord(name) }`).join(' ') }`;
+  return `all of it again, and nothing is marked by it: bun run vellum replies ${ shellWord(designDir) } ${ [ ...names ].map((name) => `--handover ${ shellWord(name) }`).join(' ') }`;
 };

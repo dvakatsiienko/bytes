@@ -1,5 +1,5 @@
-// pins.mjs all <port> <job> <pid> <session> — an ask whose pin, question or screen goes away under him, one `✅` or `🐞`
-// line a check, by real presses and the real command. It adds asks to the job and drops one of its screens.
+// pins.mjs all <port> <design> <pid> <session> — an ask whose pin, question or screen goes away under him, one `✅` or `🐞`
+// line a check, by real presses and the real command. It adds asks to the design and drops one of its screens.
 import {
   existsSync,
   readFileSync,
@@ -11,7 +11,7 @@ import { join } from 'node:path';
 
 import { drive, fromKit } from './drive.mjs';
 
-const { job, port, session } = fromKit('all');
+const { design, port, session } = fromKit('all');
 const {
   ab,
   button,
@@ -29,11 +29,11 @@ const {
   view,
   startWait,
   vellum,
-} = drive(port, job, session);
+} = drive(port, design, session);
 
-const asksPath = join(job, 'asks.json');
+const asksPath = join(design, 'asks.json');
 const readAsks = () => JSON.parse(readFileSync(asksPath, 'utf8'));
-const screens = join(job, readAsks().screens);
+const screens = join(design, readAsks().screens);
 const edit = (path, change) =>
   writeFileSync(path, change(readFileSync(path, 'utf8')));
 const editAsks = (change) => {
@@ -42,7 +42,7 @@ const editAsks = (change) => {
   writeFileSync(asksPath, JSON.stringify(asks));
 };
 const round = () => {
-  const path = join(job, 'replies/round-1.jsonl');
+  const path = join(design, 'replies/round-1.jsonl');
 
   return existsSync(path)
     ? readFileSync(path, 'utf8')
@@ -93,7 +93,7 @@ key('1');
 key('Enter');
 await until(sends, (many) => many === 1);
 await until(waiter.said, (text) => text.includes('handed over'));
-const announced = vellum([ 'round', job ]).said;
+const announced = vellum([ 'round', design ]).said;
 check(
   'an answer whose pin went away: the bar, the handover and `round` name it, and it goes with the next send once the pin is back',
   waits.includes('1 waits for its pin') &&
@@ -144,7 +144,10 @@ editAsks(({ asks }) => {
 await until(words, (text) => text.includes('the question is gone'));
 const offered = button('make it a comment on its screen') !== null;
 await pressButton('make it a comment on its screen');
-const { comments } = await until(view, (job) => job.comments.length === 1);
+const { comments } = await until(
+  view,
+  (design) => design.comments.length === 1,
+);
 check(
   'a note whose question changed goes as a comment on the same element with one press, its question with it',
   offered &&
@@ -169,7 +172,7 @@ await until(words, (text) => text.includes('not done:'));
 const refused = words();
 const useless = [ button('press it again'), button('save the words alone') ];
 await pressButton('make it a comment on its screen');
-const two = await until(view, (job) => job.comments.length === 2);
+const two = await until(view, (design) => design.comments.length === 2);
 check(
   'a press on a half-written asks.json waits; refused since the question changed, it offers only what can work, and its words land as a comment',
   held.includes('asks.json is not valid json') &&
@@ -229,8 +232,8 @@ await at('/ask/9');
 ab('focus', 'aside [data-open] textarea');
 type('one more step');
 await rest(200);
-const replies = join(job, 'replies/round-1.jsonl');
-renameSync(replies, join(job, 'round-1.binned'));
+const replies = join(design, 'replies/round-1.jsonl');
+renameSync(replies, join(design, 'round-1.binned'));
 editAsks((file) => {
   file.round = 2;
 
@@ -247,8 +250,8 @@ const thrown = kept();
 await pressButton('undo');
 const put = await until(kept, (many) => many === 1);
 await pressButton('make it a comment on its screen');
-const three = await until(view, (job) =>
-  job.comments.some((one) => one.words[ 0 ].text.includes('one more step')),
+const three = await until(view, (design) =>
+  design.comments.some((one) => one.words[ 0 ].text.includes('one more step')),
 );
 check(
   'words under a question of a cleared round: thrown away, back by undo, and made a comment on its element',
@@ -264,7 +267,7 @@ check(
   three.comments.at(-1),
   words().slice(0, 500),
 );
-renameSync(join(job, 'round-1.binned'), replies);
+renameSync(join(design, 'round-1.binned'), replies);
 editAsks((file) => {
   file.round = 1;
 });

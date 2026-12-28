@@ -147,9 +147,9 @@ const NEXT = {
   ticked: 'do it, then resolve it',
 };
 
-/** the command that reads and answers the comments of a job */
-export const jobCall = (jobDir: string) =>
-  `bun run vellum comments ${ shellWord(jobDir) }`;
+/** the command that reads and answers the comments of a design */
+export const designCall = (designDir: string) =>
+  `bun run vellum comments ${ shellWord(designDir) }`;
 
 /** how to answer, with the numbers to answer: the line is run as it stands */
 export const describeAnswering = (

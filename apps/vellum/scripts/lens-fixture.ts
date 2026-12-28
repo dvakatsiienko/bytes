@@ -11,7 +11,7 @@ import { homedir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 
-const usage = `lens:fixture [--if-missing] [<take project dir>] — the test job, made from real screens
+const usage = `lens:fixture [--if-missing] [<take project dir>] — the test design, made from real screens
 
   copies a studio take's screens into fixtures/speak/screens (gitignored) and plants the pins
   fixtures/speak/asks.json points at: ask-1 and ask-2 get an element, ask-3 gets none, so it
@@ -37,8 +37,8 @@ if (values.help) {
   console.log(usage);
   process.exit(0);
 }
-const job = resolve(import.meta.dirname, '../fixtures/speak');
-const screens = join(job, 'screens');
+const design = resolve(import.meta.dirname, '../fixtures/speak');
+const screens = join(design, 'screens');
 if (values[ 'if-missing' ] && existsSync(screens)) process.exit(0);
 
 const [ arg ] = positionals;
@@ -80,7 +80,7 @@ try {
   // another run made them meanwhile
   if (!values[ 'if-missing' ] || !existsSync(screens)) throw error;
 }
-rmSync(join(job, 'replies'), { force: true, recursive: true });
+rmSync(join(design, 'replies'), { force: true, recursive: true });
 console.log(
   `lens:fixture: ${ screens } — ${ pins.length } pins planted, answers cleared`,
 );

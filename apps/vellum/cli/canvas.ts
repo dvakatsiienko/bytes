@@ -63,7 +63,7 @@ export const canvasUsage = `  ${ CANVAS }                           the drawings
                                                                      of the top; .centre aims at the true middle
                                      box list green large: its words a colour, ${ COLOURS.join(', ') }, and letters, ${ LETTER_SIZES.join(' or ') },
                                                                      behind the name of any but a screen; you -> list red: an arrow's
-                                   box, card, pill, circle, text, section, and screen <name> <job>/<file>
+                                   box, card, pill, circle, text, section, and screen <name> <design>/<file>
                                      level store: the store          a section that opens and closes: closed it is one
                                                                      tile that says how much it holds
                                      about you: more words           shown beside the drawing once you is picked
@@ -93,7 +93,7 @@ export const canvasUsage = `  ${ CANVAS }                           the drawings
                                    with the part alone the layout picks the end; a change to the part it is on
                                    already leaves its place, and free <id> takes that off
   ${ CANVAS } <name> change <id> [words]
-                                   and for add and change: --size w,h; --look card|pill for a box; --screen <job>/<file>
+                                   and for add and change: --size w,h; --look card|pill for a box; --screen <design>/<file>
                                    for a screen; --about "more words" for any but an arrow; --level yes for a section
                                    that opens and closes; --line dashed|plain|two-way for an arrow; --colour ${ COLOURS.join('|') }
                                    for any but a screen; --letters ${ LETTER_SIZES.join('|') } for any but a screen and an arrow, and the
@@ -109,7 +109,7 @@ export const canvasUsage = `  ${ CANVAS }                           the drawings
   ${ CANVAS } <name> comments --as <name> [5 7]
                                    what is said on it, every open comment or these; and claim, answer (lines on the
                                    standard input) and open <id|x,y> <words>, your question
-                                   first, --ask or --pick when he can tick it, as with comments <job>
+                                   first, --ask or --pick when he can tick it, as with comments <design>
   ${ CANVAS } <name> wait --as <name>   a block each time dima calls an agent, until stopped; run it under Monitor
   ${ CANVAS } <name> kept               the drawings a checkout or a hand replaced, and what gives one back
   ${ CANVAS } <name> give-back <n>      that one again

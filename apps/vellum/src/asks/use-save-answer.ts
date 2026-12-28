@@ -1,4 +1,4 @@
-import type { AnswerInput, AskView, JobView } from '../../wire/index.ts';
+import type { AnswerInput, AskView, DesignView } from '../../wire/index.ts';
 import { askPath } from '../../wire/index.ts';
 import {
   hasChoice,
@@ -26,11 +26,11 @@ import { useJustPressed } from '@/tick';
 
 /** every way an ask is saved: a pick, a tick, and for one with no pin a comment. The words of the line go with the tick alone */
 export const useSaveAnswer = (
-  job: JobView,
+  design: DesignView,
   onTicked: (ask: AskView, note: string | undefined) => void,
 ) => {
-  const jobName = job.name;
-  const readAsks = useReadAsks(jobName);
+  const designName = design.name;
+  const readAsks = useReadAsks(designName);
 
   const save = (ask: AskView, change: Change, draft?: Draft) => {
     // locked, it takes no answer
@@ -56,19 +56,19 @@ export const useSaveAnswer = (
           sawApplied: ask.applied?.in ?? '',
           sendNow,
         },
-        call: 'answer',
+        call:   'answer',
         id,
-        job:  jobName,
-        says: saidOf(ask, change, option),
-        text: note || undefined,
+        design: designName,
+        says:   saidOf(ask, change, option),
+        text:   note || undefined,
       },
-      draft && (() => settleDraft(draftKey(jobName, ask), draft)),
+      draft && (() => settleDraft(draftKey(designName, ask), draft)),
     );
   };
 
   /** the words he typed there, unless a press has them already */
   const typedOn = (ask: AskView) => {
-    const draft = draftOf(draftKey(jobName, ask));
+    const draft = draftOf(draftKey(designName, ask));
 
     return draft && !isPressed(draft.key) ? draft : undefined;
   };
@@ -78,7 +78,7 @@ export const useSaveAnswer = (
     const draft = typedOn(ask);
     if (
       !draft?.text.trim() ||
-      !job.screens.some(({ file }) => file === ask.screen)
+      !design.screens.some(({ file }) => file === ask.screen)
     )
       return;
     addPress(
@@ -88,20 +88,20 @@ export const useSaveAnswer = (
           screen:   ask.screen,
           id:       draft.key,
           question: ask.question,
-          round:    job.round,
+          round:    design.round,
           text:     draft.text,
         }),
-        job: jobName,
+        design: designName,
       },
-      () => emptyDraft(draftKey(jobName, ask), draft, ask),
+      () => emptyDraft(draftKey(designName, ask), draft, ask),
     );
   };
 
   /** words that wait for his tick */
   const hasWords = (ask: AskView) =>
-    isUnticked(ask, draftOf(draftKey(jobName, ask)));
+    isUnticked(ask, draftOf(draftKey(designName, ask)));
 
-  const isLast = (ask: AskView) => isLastOpen(job.asks, ask, hasWords);
+  const isLast = (ask: AskView) => isLastOpen(design.asks, ask, hasWords);
 
   /** the ask with every press before this one in it; asked anew under the same id, it is another ask */
   const standing = (ask: AskView) =>
@@ -116,7 +116,7 @@ export const useSaveAnswer = (
     if (isResting(ask.id)) return;
     const now = standing(ask);
     // his note lit it: taken back, the ask is open and the note stays
-    const inLine = draftOf(draftKey(jobName, now));
+    const inLine = draftOf(draftKey(designName, now));
     const isRubbedOut =
       lineOf(now, inLine).trim() === '' &&
       notesBeside(now, inLine).length === 0;
@@ -129,7 +129,7 @@ export const useSaveAnswer = (
   const tick = (pressed: AskView, sendNow: boolean) => {
     const ask = standing(pressed);
     const asks = readAsks();
-    const name = draftKey(jobName, ask);
+    const name = draftKey(designName, ask);
     const edited = editedIn(ask, draftOf(name));
     // opened to change and left as it was: there is nothing new in it
     const isAsGiven = edited !== undefined && !hasWords(ask);
@@ -169,7 +169,7 @@ export const useSaveAnswer = (
     const next = nextOpenAsk(readAsks(), ask.id);
     if (!next) return;
     rest(next);
-    navigate(askPath(jobName, next));
+    navigate(askPath(designName, next));
   };
 
   const untick = (ask: AskView) => {

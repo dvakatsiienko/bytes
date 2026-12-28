@@ -40,7 +40,7 @@ export const useScreenFrame = (
   /** the one of this moment: a question can wait over a new revision */
   const frameRef = useRef(frame);
   const say = (message: ToScreen) =>
-    // it has no origin to name; only its own job's words are in it
+    // it has no origin to name; only its own design's words are in it
     frameRef.current?.contentWindow?.postMessage(message, '*');
   const watch = () => {
     watchRef.current += 1;

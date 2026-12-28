@@ -610,14 +610,14 @@ describe('what «?» says, against the keys the page answers', () => {
     );
   });
 
-  it('on the comments of a job', () => {
+  it('on the comments of a design', () => {
     expect(inOrder([ ...listed('comments'), '?' ])).toEqual(
       inOrder(answered(LENS)),
     );
   });
 
   // `use-ask-keys.test.ts` holds the rest of that list
-  it('on the asks of a job, what the page itself answers there', () => {
+  it('on the asks of a design, what the page itself answers there', () => {
     const own = listed('asks').filter((key) =>
       [ 'c', 'Escape', 'j', 'k', 'p' ].includes(key),
     );

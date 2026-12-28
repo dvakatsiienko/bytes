@@ -43,7 +43,7 @@ const {
   until,
   url,
 } = await openRoom({
-  jobs: {
+  designs: {
     own: {
       'a.dc.html':     [ 1440, 900, page('a') ],
       'b.dc.html':     [ 900, 1200, page('b') ],
@@ -51,7 +51,7 @@ const {
     },
   },
 });
-const takes = join(root, 'jobs/own/takes');
+const takes = join(root, 'designs/own/takes');
 /** how the drawing lies, what is awake and what was heard from it */
 const now = () =>
   js(() => {

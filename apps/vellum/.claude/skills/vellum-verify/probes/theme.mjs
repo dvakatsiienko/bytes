@@ -169,7 +169,7 @@ const run = async () => {
   );
 
   for (const [ name, path ] of [
-    [ 'jobs', '/' ],
+    [ 'designs', '/' ],
     [ 'canvases', '/canvas' ],
     [ 'lens', '/own' ],
   ])

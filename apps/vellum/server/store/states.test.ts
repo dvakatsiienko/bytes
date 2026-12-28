@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { expect, it } from 'vitest';
 
-import { jobInForce } from '../../src/outbox/in-force.ts';
+import { designInForce } from '../../src/outbox/in-force.ts';
 import type { Press } from '../../src/outbox/outbox.ts';
 import { foldComments, viewOf, withWrite } from '../../wire/index.ts';
 import type {
@@ -12,15 +12,15 @@ import type {
   CommentWrite,
 } from '../../wire/index.ts';
 import {
-  jobCommentsToAgents,
+  designCommentsToAgents,
   markAsks,
   markDelivered,
-  readJob,
-  readJobLog,
+  readDesign,
+  readDesignLog,
   reopenAsk,
   sendToDesigner,
   writeAnswer,
-  writeJobComments,
+  writeDesignComments,
 } from './index.ts';
 
 /**
@@ -165,7 +165,7 @@ const ON_A_DRAWING = [
   ],
 ] as const;
 
-const askSays = ({ asks: [ ask ], unsent }: Job) => {
+const askSays = ({ asks: [ ask ], unsent }: Design) => {
   if (ask?.isMoved) return 'locked';
   const goes = ask !== undefined && unsent.includes(ask.id);
   // the count and the state are told apart in the view, and have to agree
@@ -173,7 +173,7 @@ const askSays = ({ asks: [ ask ], unsent }: Job) => {
 
   return ask?.stand;
 };
-const commentSays = ({ comments: [ comment ], unsentComments }: Job) =>
+const commentSays = ({ comments: [ comment ], unsentComments }: Design) =>
   `${ comment?.stand ?? 'gone' }, ${ unsentComments }`;
 
 it.each([
@@ -181,10 +181,10 @@ it.each([
   ...COMMENTS.map((row) => [ ...row, commentSays ] as const),
 ])('%s: %s', async (said, should, says) => {
   const steps = said === '' ? [] : said.split(', ');
-  const all = newJob();
+  const all = newDesign();
 
   for (const step of steps) await play(all, step);
-  expect(says(await readJob(all.dir))).toBe(should);
+  expect(says(await readDesign(all.dir))).toBe(should);
 
   // his last steps wait in the browser, a send of his among them or not
   for (const isWaiting of [
@@ -198,9 +198,9 @@ const sayOnPage = async (
   steps: readonly string[],
   isWaiting: (step: string) => boolean,
   should: string,
-  says: (job: Job) => string | undefined,
+  says: (design: Design) => string | undefined,
 ) => {
-  const early = newJob();
+  const early = newDesign();
   const mine = steps.findLastIndex((step) => !isWaiting(step)) + 1;
 
   for (const step of steps.slice(0, mine)) await play(early, step);
@@ -208,31 +208,31 @@ const sayOnPage = async (
 
   for (const step of steps.slice(mine)) await play(early, step, presses);
   const read = async () => ({
-    ...(await readJob(early.dir)),
+    ...(await readDesign(early.dir)),
     asked:       1,
     screenFiles: '',
-    name:        'job',
+    name:        'design',
   });
   const kept = await read();
-  const waiting = jobInForce(kept, { gone: [], presses });
+  const waiting = designInForce(kept, { gone: [], presses });
   const gone = presses.map((press) => ({ at: 2, press }));
   expect(says(waiting)).toBe(should);
 
-  // landed one by one, and the job not read back
+  // landed one by one, and the design not read back
   for (const [ index, press ] of presses.entries()) {
     await land(early.dir, press);
     const on = {
       gone:    gone.slice(0, index + 1),
       presses: presses.slice(index + 1),
     };
-    expect(says(jobInForce(kept, on))).toBe(should);
+    expect(says(designInForce(kept, on))).toBe(should);
     // read back before the page saw it leave: said once, and what comes behind it stays as it is
-    expect(says(jobInForce(await read(), on))).toBe(should);
+    expect(says(designInForce(await read(), on))).toBe(should);
   }
 
   const both = await read();
   expect(notesOf(waiting)).toEqual(notesOf(both));
-  const again = jobInForce(both, { gone, presses: [] });
+  const again = designInForce(both, { gone, presses: [] });
   expect(says(again)).toBe(should);
   expect(notesOf(again)).toEqual(notesOf(both));
 };
@@ -291,45 +291,48 @@ it.each(ON_A_DRAWING)('on a drawing, %s: %s', (said, should) => {
   ).toMatchObject({ saidThen: 'told by the server alone', stand: should });
 });
 
-const notesOf = ({ asks: [ ask ] }: Job) =>
+const notesOf = ({ asks: [ ask ] }: Design) =>
   ask?.answer?.notes.map(({ isSent, text }) => [ isSent, text ]);
 
 it('leaves a question whose screen has no file out of the round and out of a send', async () => {
-  const at = newJob();
+  const at = newDesign();
   await play(at, 'pick');
   await play(at, 'tick');
   await play(at, 'no file');
   await sendToDesigner(at.dir);
-  expect((await readJobLog(at.dir)).handovers).toEqual([]);
+  expect((await readDesignLog(at.dir)).handovers).toEqual([]);
   // the last one that can be answered closes the round without it
   await writeAnswer(at.dir, { id: 'ask-2', isReady: true, note: '', pick: 0 });
-  expect((await readJobLog(at.dir)).handovers).toMatchObject([
+  expect((await readDesignLog(at.dir)).handovers).toMatchObject([
     { by: 'all answered', replies: [ expect.any(String) ] },
   ]);
-  expect(await readJob(at.dir)).toMatchObject({ stuck: [ 'ask-1' ], unsent: [] });
+  expect(await readDesign(at.dir)).toMatchObject({
+    stuck:  [ 'ask-1' ],
+    unsent: [],
+  });
 });
 
 it('sends nothing by a pick that brings back what the designer has', async () => {
-  const at = newJob();
+  const at = newDesign();
 
   for (const step of [ 'pick', 'tick', 'send', 'other' ]) await play(at, step);
   await writeAnswer(at.dir, { id: 'ask-2', isReady: true, note: '', pick: 0 });
   const view = {
-    ...(await readJob(at.dir)),
+    ...(await readDesign(at.dir)),
     asked:       1,
     screenFiles: '',
-    name:        'job',
+    name:        'design',
   };
   const presses: Press[] = [];
   await play(at, 'pick', presses);
-  expect(jobInForce(view, { gone: [], presses })).toMatchObject({
+  expect(designInForce(view, { gone: [], presses })).toMatchObject({
     isSending: false,
     unsent:    [ 'ask-2' ],
   });
 
   for (const press of presses) await land(at.dir, press);
-  expect(await readJob(at.dir)).toMatchObject({ unsent: [ 'ask-2' ] });
-  expect((await readJobLog(at.dir)).handovers).toHaveLength(1);
+  expect(await readDesign(at.dir)).toMatchObject({ unsent: [ 'ask-2' ] });
+  expect((await readDesignLog(at.dir)).handovers).toHaveLength(1);
 });
 
 let ids = 0;
@@ -339,7 +342,7 @@ const newId = () => {
   return `s${ ids }`;
 };
 
-const newJob = (): At => {
+const newDesign = (): At => {
   const dir = mkdtempSync(join(tmpdir(), 'vellum-states-'));
   const box = { h: 1, w: 1, x: 0, y: 0 };
   mkdirSync(join(dir, 'screens'));
@@ -376,7 +379,7 @@ const land = async (dir: string, { body, call }: Press) => {
   if (call === 'reopen') await reopenAsk(dir, body);
   if (call === 'send') await sendToDesigner(dir, body.key);
   if (call === 'comments')
-    await writeJobComments(dir, 'dima', body.writes as CommentWrite[]);
+    await writeDesignComments(dir, 'dima', body.writes as CommentWrite[]);
 };
 
 const isHis = (step: string) =>
@@ -391,11 +394,11 @@ const play = async (at: At, step: string, waiting?: Press[]) => {
   const press = (call: Pick<Press, 'body' | 'call'>) => {
     waiting?.push({
       ...call,
-      at:    new Date().toISOString(),
+      at:     new Date().toISOString(),
       id,
-      job:   'job',
-      place: id,
-      says:  step,
+      design: 'design',
+      place:  id,
+      says:   step,
     } as Press);
 
     return waiting !== undefined;
@@ -415,8 +418,8 @@ const play = async (at: At, step: string, waiting?: Press[]) => {
     const writes = [ { comment: 1, id, ...one } as CommentWrite ];
     if (by === 'dima' && press({ body: { by, writes }, call: 'comments' }))
       return;
-    if (by !== 'dima') await jobCommentsToAgents(dir).read(by, [ 1 ]);
-    expect(await writeJobComments(dir, by, writes)).toEqual([
+    if (by !== 'dima') await designCommentsToAgents(dir).read(by, [ 1 ]);
+    expect(await writeDesignComments(dir, by, writes)).toEqual([
       { comment: 1, id },
     ]);
     if (by !== 'dima') at.saw += 1;
@@ -451,11 +454,11 @@ const play = async (at: At, step: string, waiting?: Press[]) => {
     other: () => answer({ option: 'y', pick: 1 }),
     pick:  () => answer({ option: 'x', pick: 0 }),
     print: async () => {
-      for (const sent of (await readJobLog(dir)).handovers)
+      for (const sent of (await readDesignLog(dir)).handovers)
         await markDelivered(dir, sent.id, 1);
     },
     'you decide': () => answer({ pick: 'you decide' }),
-    reads:        () => jobCommentsToAgents(dir).read(by),
+    reads:        () => designCommentsToAgents(dir).read(by),
     reopen:       async () => {
       const body = { id: 'ask-1', key: id };
       if (!press({ body, call: 'reopen' })) await reopenAsk(dir, body);
@@ -524,8 +527,8 @@ const address = {
   twins:   1,
 };
 
-type Job = Pick<
-  Awaited<ReturnType<typeof readJob>>,
+type Design = Pick<
+  Awaited<ReturnType<typeof readDesign>>,
   'asks' | 'comments' | 'unsent' | 'unsentComments'
 >;
 

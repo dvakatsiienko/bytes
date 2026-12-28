@@ -11,14 +11,14 @@ import {
   withOurLine,
 } from '../awake/index.ts';
 import type { FoundScreen, openAwake } from '../awake/index.ts';
+import type { openDesigns } from './designs.ts';
 import { decoded } from './guards.ts';
-import type { openJobs } from './jobs.ts';
 import { send, sendFile } from './respond.ts';
 
 /** each screen part of a drawing: the screen it means, or why there is none */
 export const screensOn = async (
   parts: ReadonlyMap<string, CanvasPart>,
-  jobs: Jobs,
+  designs: Designs,
   picturesDir: string,
 ): Promise<Record<string, ScreenOnCanvas>> =>
   Object.fromEntries(
@@ -27,7 +27,7 @@ export const screensOn = async (
         'screen' in part
           ? [
               Promise.all([
-                findScreen(jobs.dirOf, part.screen),
+                findScreen(designs.dirOf, part.screen),
                 picturesOf(picturesDir, part.screen),
               ]).then(async ([ found, pictures ]) => {
                 // one with no picture was never seen here, so it is not gone
@@ -53,10 +53,10 @@ export const screensOn = async (
   );
 
 /** where a disk path is no page's business */
-const shownOf = ({ file, h, job, title, w }: FoundScreen) => ({
+const shownOf = ({ file, h, design, title, w }: FoundScreen) => ({
   file,
   h,
-  job,
+  design,
   title,
   w,
 });
@@ -106,4 +106,4 @@ export const sendAwake = async (
   send(res, 404, { error: 'no such file of a screen that is awake' });
 };
 
-type Jobs = ReturnType<typeof openJobs>;
+type Designs = ReturnType<typeof openDesigns>;

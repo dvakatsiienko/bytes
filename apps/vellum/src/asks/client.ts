@@ -1,7 +1,7 @@
 import { queryOptions, useQueries, useQuery } from '@tanstack/react-query';
 
-import type { AskView, JobView } from '../../wire/index.ts';
-import { jobApi } from '../../wire/index.ts';
+import type { AskView, DesignView } from '../../wire/index.ts';
+import { designApi } from '../../wire/index.ts';
 import { nextLapse } from '@/clock';
 import {
   api,
@@ -15,87 +15,92 @@ import {
 } from '@/http';
 import {
   addPress,
-  jobInForce,
+  designInForce,
   outboxNow,
   pressSend,
   unsavedOf,
   useOutbox,
 } from '@/outbox';
 
-const jobOptions = (job: string) =>
+const designOptions = (design: string) =>
   queryOptions({
-    enabled:     job !== '',
+    enabled:     design !== '',
     // the server is this mac: a dropped wifi changes nothing
     networkMode: 'always',
-    queryFn:     () => numbered(() => api<JobView>(jobApi(job))),
-    queryKey:    homeKey(job),
-    // once more for a half-written file, then say it: the next write to the job asks again anyway
+    queryFn:     () => numbered(() => api<DesignView>(designApi(design))),
+    queryKey:    homeKey(design),
+    // once more for a half-written file, then say it: the next write to the design asks again anyway
     retry:       (count, error) =>
       count < 1 && !isMissing(error) && !isUnreachable(error),
     refetchIntervalInBackground: true,
   });
 
-/** the job, fetched again whenever the server sees one of its files change */
-export const useJob = (job: string) => {
+/** the design, fetched again whenever the server sees one of its files change */
+export const useDesign = (design: string) => {
   const isHidden = useFollow(
-    job === '' ? undefined : jobApi(job, 'events'),
-    () => queryClient.invalidateQueries({ queryKey: homeKey(job) }),
+    design === '' ? undefined : designApi(design, 'events'),
+    () => queryClient.invalidateQueries({ queryKey: homeKey(design) }),
   );
 
   const outbox = useOutbox();
 
   return useQuery({
-    ...jobOptions(job),
+    ...designOptions(design),
     // a tab in the background has no channel, and its title still counts the open asks
     refetchInterval: ({ state }) =>
       isHidden ? HIDDEN_MS : nextLapse(state.data?.comments ?? []),
-    select: (view) => jobInForce(view, outbox),
+    select: (view) => designInForce(view, outbox),
   });
 };
 
-/** many jobs read once, for a glance at each: no channel of their own, so a list of them stays cheap */
-export const useJobGlances = (jobs: readonly string[]) => {
+/** many designs read once, for a glance at each: no channel of their own, so a list of them stays cheap */
+export const useDesignGlances = (designs: readonly string[]) => {
   const outbox = useOutbox();
 
   return useQueries({
     combine: (reads) => ({
-      pending: new Set(jobs.filter((_job, index) => reads[ index ]?.isPending)),
-      views:   new Map(
+      pending: new Set(
+        designs.filter((_design, index) => reads[ index ]?.isPending),
+      ),
+      views: new Map(
         reads.map(({ data }, index) => {
-          const job = jobs[ index ] ?? '';
+          const design = designs[ index ] ?? '';
 
-          return [ job, data && jobInForce(data, outbox) ];
+          return [ design, data && designInForce(data, outbox) ];
         }),
       ),
     }),
-    queries: jobs.map((job) => ({ ...jobOptions(job), staleTime: 5000 })),
+    queries: designs.map((design) => ({
+      ...designOptions(design),
+      staleTime: 5000,
+    })),
   });
 };
 
-/** the jobs this server holds, by name */
-export const useJobs = () => useQuery(jobsOptions);
+/** the designs this server holds, by name */
+export const useDesigns = () => useQuery(designsOptions);
 
-const jobsOptions = queryOptions({
+const designsOptions = queryOptions({
   networkMode: 'always',
-  queryFn:     () => api<string[]>('/api/jobs'),
-  queryKey:    [ 'jobs' ],
+  queryFn:     () => api<string[]>('/api/designs'),
+  queryKey:    [ 'designs' ],
 });
 
 /**
  * The asks as they stand this very moment, every press on its way included. A key can
  * land before the page has drawn the one before it, so a press never reads what is drawn.
  */
-export const useReadAsks = (job: string) => {
+export const useReadAsks = (design: string) => {
   return () => {
-    const view = queryClient.getQueryData(jobOptions(job).queryKey);
+    const view = queryClient.getQueryData(designOptions(design).queryKey);
 
-    return view ? jobInForce(view, outboxNow()).asks : [];
+    return view ? designInForce(view, outboxNow()).asks : [];
   };
 };
 
 /** the asks with something of his that the server does not have */
-export const useUnsavedAsks = (job: string) => {
-  const unsaved = unsavedOf(useOutbox(), job);
+export const useUnsavedAsks = (design: string) => {
+  const unsaved = unsavedOf(useOutbox(), design);
 
   return {
     asks: new Set(
@@ -110,17 +115,17 @@ export const useUnsavedAsks = (job: string) => {
 };
 
 /** takes an answer back that the designer has */
-export const reopenAsk = (job: string, ask: AskView) => {
+export const reopenAsk = (design: string, ask: AskView) => {
   const id = crypto.randomUUID();
   addPress({
     body: { id: ask.id, key: id, sawApplied: ask.applied?.in ?? '' },
     call: 'reopen',
     id,
-    job,
+    design,
     says: `reopen ${ ask.id }`,
   });
 };
 
 /** hands over what he said until now, whatever is still open */
-export const sendToDesigner = (job: string) =>
-  pressSend(job, 'send what was ready');
+export const sendToDesigner = (design: string) =>
+  pressSend(design, 'send what was ready');

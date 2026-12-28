@@ -5,14 +5,14 @@ import {
   InputError,
   leftOf,
   readAsks,
-  readJobLog,
+  readDesignLog,
   threadsOfAsks,
   unprintedOf,
 } from '../server/store/index.ts';
 import type { Log } from '../server/store/index.ts';
 import type { HandedOver } from '../wire/index.ts';
 import { post } from './client.ts';
-import { describeHandedOver, jobCall } from './comment-words.ts';
+import { describeHandedOver, designCall } from './comment-words.ts';
 import {
   describeHandover,
   describeThread,
@@ -21,7 +21,7 @@ import {
 } from './words.ts';
 
 /** what dima said, one short block an ask */
-export const replies = async (jobDir: string, filters: string[]) => {
+export const replies = async (designDir: string, filters: string[]) => {
   const { values } = parseArgs({
     args:    filters,
     options: {
@@ -36,10 +36,10 @@ export const replies = async (jobDir: string, filters: string[]) => {
   const round = values.round === undefined ? undefined : Number(values.round);
   if (round !== undefined && !Number.isInteger(round))
     throw new Error('--round takes a number');
-  const log = await readJobLog(jobDir);
+  const log = await readDesignLog(designDir);
   warnBroken(log.broken);
-  if (values.handover) return printAgain(jobDir, log, values.handover);
-  const asks = await readAsks(jobDir);
+  if (values.handover) return printAgain(designDir, log, values.handover);
+  const asks = await readAsks(designDir);
   const today = threadsOfAsks(asks, log, new Set());
   const hasFilter = Object.keys(values).length > 0;
   const threads = findThreads(log, {
@@ -70,7 +70,7 @@ export const replies = async (jobDir: string, filters: string[]) => {
 
 /** a handover as `wait` printed it, its comments too; it uses up nothing and marks nothing */
 const printAgain = async (
-  jobDir: string,
+  designDir: string,
   log: Log,
   names: readonly string[],
 ) => {
@@ -85,14 +85,14 @@ const printAgain = async (
       missing.push(name);
       continue;
     }
-    const brought = await post<HandedOver>(jobDir, 'comments/handed-over', {
+    const brought = await post<HandedOver>(designDir, 'comments/handed-over', {
       handover: first.handover,
       isAgain:  true,
     });
     console.log(
       [
-        ...describeHandover(log, parts, jobDir),
-        ...describeHandedOver(brought, jobCall(jobDir)),
+        ...describeHandover(log, parts, designDir),
+        ...describeHandedOver(brought, designCall(designDir)),
       ].join('\n'),
     );
   }

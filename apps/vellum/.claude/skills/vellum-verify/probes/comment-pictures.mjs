@@ -1,4 +1,4 @@
-// comment-pictures.mjs line|lost|late <port> <job> <pid> <session> — the pictures he adds to his words, one `✅` or `🐞` line a check.
+// comment-pictures.mjs line|lost|late <port> <design> <pid> <session> — the pictures he adds to his words, one `✅` or `🐞` line a check.
 // line: a full browser, dropped by chrome's own drag, pasted, taken out, refused, beside the line, reloaded, saved, read by an
 // agent. lost: a dead server, one killed in the middle of a picture, two tabs. late: a tick, a send and a reload right behind a
 // drop, and pictures that never get there. lost and late stop <pid>
@@ -20,7 +20,7 @@ import { join } from 'node:path';
 import { connect as toChrome } from './chrome.mjs';
 import { app, drive, fromKit, PNG } from './drive.mjs';
 
-const { job, part, pid, port, session } = fromKit('line', 'lost', 'late');
+const { design, part, pid, port, session } = fromKit('line', 'lost', 'late');
 const {
   ab,
   check,
@@ -40,7 +40,7 @@ const {
   write,
   isUp,
   tabs,
-} = drive(port, job, session);
+} = drive(port, design, session);
 
 const files = mkdtempSync(join(tmpdir(), 'vellum-added-'));
 const made = (name, bytes) => {
@@ -116,7 +116,7 @@ const wordsOf = async (number) =>
   (await view()).comments.find((one) => one.number === number)?.words ?? [];
 const lastOf = async (number, isWanted) =>
   until(async () => (await wordsOf(number)).at(-1), isWanted);
-const folder = join(job, 'replies/pictures');
+const folder = join(design, 'replies/pictures');
 const onDisk = () => (existsSync(folder) ? readdirSync(folder).toSorted() : []);
 const ask = async (text) => {
   const [{ comment }] = await write('comments', {
@@ -294,7 +294,7 @@ if (part === 'line') {
   );
   const { stdout } = spawnSync(
     'node',
-    [ 'cli/vellum.ts', 'comments', job, '--as', 'designer' ],
+    [ 'cli/vellum.ts', 'comments', design, '--as', 'designer' ],
     { cwd: app, encoding: 'utf8' },
   );
   const paths = [ ...stdout.matchAll(/picture: (.+)$/gmu) ].map(
@@ -705,7 +705,7 @@ if (part === 'lost') {
   half.on('error', () => {});
   half.write(
     [
-      `PUT ${ new URL(page).pathname.replace('/', '/api/jobs/') }/pictures/${ randomUUID() }.png HTTP/1.1`,
+      `PUT ${ new URL(page).pathname.replace('/', '/api/designs/') }/pictures/${ randomUUID() }.png HTTP/1.1`,
       `host: localhost:${ port }`,
       `origin: ${ new URL(page).origin }`,
       'content-type: image/png',
@@ -759,7 +759,7 @@ if (part === 'late') {
     return comment;
   };
   const log = () =>
-    readFileSync(join(job, 'replies/comments.jsonl'), 'utf8')
+    readFileSync(join(design, 'replies/comments.jsonl'), 'utf8')
       .split('\n')
       .flatMap((line) => (line === '' ? [] : [ JSON.parse(line) ]));
   const mine = (number) =>
@@ -832,7 +832,7 @@ if (part === 'late') {
     back,
   );
 
-  // the server has the job and can't write a picture in it
+  // the server has the design and can't write a picture in it
   const third = await asked('A picture that never gets there?');
   const other = await asked('Something else?');
   chmodSync(folder, 0o555);

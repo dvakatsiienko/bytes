@@ -26,8 +26,8 @@ const {
   until,
   url,
 } = await openRoom({
-  parts: [ 'two', 'moves', 'frame' ],
-  jobs:  {
+  parts:   [ 'two', 'moves', 'frame' ],
+  designs: {
     own: {
       'a.dc.html': [
         1440,

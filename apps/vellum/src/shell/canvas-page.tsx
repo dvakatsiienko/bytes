@@ -189,10 +189,10 @@ const Desk = (props: DeskProps) => {
       <div className = '@container relative min-w-0 flex-1 max-md:min-h-0'>
         <header className = 'slab absolute top-3 left-3 z-20 flex h-12 max-w-[calc(100%-1.5rem)] items-center gap-2.5 rounded-2xl pr-2 pl-3.5'>
           <a
-            aria-label = 'vellum, all jobs'
+            aria-label = 'vellum, all designs'
             className = 'rounded-md transition-colors hover:text-muted-foreground'
             href = '/'
-            title = 'all jobs'
+            title = 'all designs'
             onClick = { handleLinkClick }>
             <LensMark />
           </a>
@@ -260,8 +260,8 @@ const Desk = (props: DeskProps) => {
                   node: (
                     <NewLine
                       key = { spot.id }
+                      design = { home.name }
                       id = { spot.id }
-                      job = { home.name }
                       write = { write }
                       to = {{
                         called:  spokenPlace(partsNow, pointedNow),

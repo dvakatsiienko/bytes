@@ -4,21 +4,21 @@ import { mkdir, readdir, readFile, unlink, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 
 import type { NumberedScreens } from '../../wire/index.ts';
-import { inJobs } from '../inside.ts';
+import { inDesigns } from '../inside.ts';
 import { besideOf, swapIf } from '../write-whole.ts';
 import { copiesOf, inCopies, isScreen } from './copies.ts';
 import { numberScreen } from './number-screen.ts';
 
 /**
- * Every screen of a job gets its numbers, and is copied as it stands then: the
+ * Every screen of a design gets its numbers, and is copied as it stands then: the
  * next round looks there for a number its file has lost. One copy a screen, the
  * last round's. A screen that can't be numbered is named, and stops nothing.
  */
-export const numberJob = async (
-  jobDir: string,
+export const numberDesign = async (
+  designDir: string,
   screensDir: string,
 ): Promise<NumberedScreens> => {
-  const copies = copiesOf(jobDir);
+  const copies = copiesOf(designDir);
   await mkdir(copies, { recursive: true });
   const names = (await readdir(screensDir)).filter(isScreen);
   const written: string[] = [];
@@ -30,7 +30,7 @@ export const numberJob = async (
         const copy = inCopies(join(copies, name));
         const before = await readFile(copy, 'utf8').catch(() => undefined);
         const { isChanged, text } = await writeNumbers(
-          inJobs(jobDir, join(screensDir, name)),
+          inDesigns(designDir, join(screensDir, name)),
           (now) => numberScreen(now, before),
         );
         if (isChanged) written.push(name);
@@ -44,7 +44,7 @@ export const numberJob = async (
     }),
   );
 
-  // a screen that is gone from the job needs no copy
+  // a screen that is gone from the design needs no copy
   for (const name of (await readdir(copies)).filter(isScreen))
     if (!names.includes(name)) await unlink(join(copies, name));
 

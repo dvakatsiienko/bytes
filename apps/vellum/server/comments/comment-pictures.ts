@@ -54,7 +54,7 @@ export const openCommentPictures = (
 /** two tabs may send the same one at once, and both would write under its one second name */
 const inTurn = createTurns();
 
-/** one name for the folder, in a job's replies and among a canvas's own files */
+/** one name for the folder, in a design's replies and among a canvas's own files */
 export const commentPictureIn = (dir: string, name: string) =>
   join(dir, 'pictures', name);
 

@@ -199,7 +199,7 @@ export const Surface = (props: SurfaceProps) => {
       size,
     );
   };
-  // frames on a new target only: an answer refetches the job, and the view must not jump for it
+  // frames on a new target only: an answer refetches the design, and the view must not jump for it
   const frameNow = (ms = glideMs()) => {
     const wrapper = zoomRef.current?.instance.wrapperComponent;
     if (wrapper) goTo(framedIn(sizeOf(wrapper)), ms);
@@ -274,7 +274,7 @@ export const Surface = (props: SurfaceProps) => {
   const start = useEffectEvent(() => {
     if (!deskRef.current) return;
     const size = sizeOf(deskRef.current);
-    const kept = takeView(props.job, bounds, size);
+    const kept = takeView(props.design, bounds, size);
     const view = kept?.view ?? framedIn(size);
     goalRef.current = view;
     isByHandRef.current = kept?.isByHand === true;
@@ -297,7 +297,7 @@ export const Surface = (props: SurfaceProps) => {
       keepView({
         corner:   { x: bounds.x, y: bounds.y },
         isByHand: isByHandRef.current,
-        job:      props.job,
+        design:   props.design,
         size:     sizeOf(wrapper),
         view,
       });
@@ -402,10 +402,10 @@ export const Surface = (props: SurfaceProps) => {
       <Screen
         key = { screen.file }
         comments = { props.comments.filter((one) => one.screen === screen.file) }
+        design = { props.design }
         files = { props.screenFiles }
         isLive = { liveScreen === screen.name }
         isPointing = { isPointing }
-        job = { props.job }
         left = { screen.x - bounds.x }
         line = { props.line?.screen === screen.file ? props.line : undefined }
         openComment = { props.openComment }
@@ -585,7 +585,7 @@ interface Wanted {
 }
 
 interface SurfaceProps {
-  /** where the job's screens are served */
+  /** where the design's screens are served */
   screenFiles: string;
   screens:     readonly ScreenView[];
   /** the ones that show a bubble */
@@ -594,7 +594,7 @@ interface SurfaceProps {
   framed:      string | undefined;
   /** a click on a screen picks an element for a comment */
   isPointing:  boolean;
-  job:         string;
+  design:      string;
   line:        (Spot & { node: ReactNode }) | undefined;
   onDrawn:     (drawn: ReadonlyMap<number, boolean>) => void;
   /** a press anywhere on the desk or a screen */

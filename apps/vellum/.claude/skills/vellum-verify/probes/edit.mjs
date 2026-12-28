@@ -1,11 +1,11 @@
-// edit.mjs given|late <port> <job> <pid> <session> — a note he gave stands as text, and «edit» puts it in the line to be changed; a note alone lights
+// edit.mjs given|late <port> <design> <pid> <session> — a note he gave stands as text, and «edit» puts it in the line to be changed; a note alone lights
 // «you decide»; words that come after the tick are not lost. By real presses, a real paste and the real `wait`.
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { drive, fromKit } from './drive.mjs';
 
-const { job, part, port, session } = fromKit('given', 'late');
+const { design, part, port, session } = fromKit('given', 'late');
 const {
   ab,
   button,
@@ -24,12 +24,12 @@ const {
   view,
   write,
   startWait,
-} = drive(port, job, session);
+} = drive(port, design, session);
 
-const asksPath = join(job, 'asks.json');
+const asksPath = join(design, 'asks.json');
 const asks = JSON.parse(readFileSync(asksPath, 'utf8'));
 const IDS = [ 10, 11, 12, 13, 14, 15 ];
-const screen = join(job, asks.screens, asks.asks[ 0 ].screen);
+const screen = join(design, asks.screens, asks.asks[ 0 ].screen);
 
 for (const id of IDS)
   asks.asks.push({
@@ -225,7 +225,7 @@ if (part === 'given') {
   await pressButton('send …');
   await heard(10, 2);
   await rest(600);
-  const file = readFileSync(join(job, 'replies/round-1.jsonl'), 'utf8');
+  const file = readFileSync(join(design, 'replies/round-1.jsonl'), 'utf8');
   check(
     'ticked, the designer reads it once, as changed, and the file keeps the old words',
     count('no, only the strip') === 1 &&

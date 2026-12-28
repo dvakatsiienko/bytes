@@ -18,7 +18,7 @@ import { LinkedWords, plainWords, WordCard } from '@/words';
 
 /** one ask, open: its options, its notes and what became of the answer */
 export const Ask = (props: AskProps) => {
-  const { beside } = useDrafts()[ draftKey(props.job, props.ask) ] ?? {};
+  const { beside } = useDrafts()[ draftKey(props.design, props.ask) ] ?? {};
   const picked = props.ask.answer?.pick ?? null;
   const lostPick = picked === null ? props.ask.answer?.picked : null;
 
@@ -94,7 +94,7 @@ export const Ask = (props: AskProps) => {
               className = 'font-medium text-foreground underline'
               href = {
                 props.screen
-                  ? screenPath(props.job, props.screen.name)
+                  ? screenPath(props.design, props.screen.name)
                   : undefined
               }
               onClick = { handleLinkClick }>
@@ -113,8 +113,8 @@ export const Ask = (props: AskProps) => {
       <AskLink
         ask = { props.ask.id }
         className = '-mt-1.5 self-start text-xs text-muted-foreground underline-offset-2 hover:text-foreground hover:underline'
-        isCurrent = { false }
-        job = { props.job }>
+        design = { props.design }
+        isCurrent = { false }>
         on { props.screen?.title ?? props.ask.screen }
       </AskLink>
       { props.ask.isMoved ? (
@@ -134,7 +134,7 @@ export const Ask = (props: AskProps) => {
           ) }
         </output>
       ) : null }
-      <AnsweredIn job = { props.job } numbers = { props.answeredIn } />
+      <AnsweredIn design = { props.design } numbers = { props.answeredIn } />
       <ol className = 'flex flex-col gap-2'>
         { optionListJSX }
         <Choice
@@ -183,7 +183,7 @@ export const Ask = (props: AskProps) => {
               className = 'ml-auto'
               size = 'sm'
               variant = 'ghost'
-              onClick = { () => reopenAsk(props.job, props.ask) }>
+              onClick = { () => reopenAsk(props.design, props.ask) }>
               reopen
             </Button>
           ) }
@@ -200,8 +200,8 @@ interface AskProps extends Omit<
   /** the comments he answered it in */
   answeredIn:   readonly number[];
   screen:       ScreenView | undefined;
-  /** the job's name, the first segment of every link */
-  job:          string;
+  /** the design's name, the first segment of every link */
+  design:       string;
   /** a note he gave goes back into the line, to be changed */
   onEdit:       (note: string) => void;
   onPick:       (choice: number | 'you decide') => void;
@@ -212,14 +212,14 @@ interface AskProps extends Omit<
 }
 
 /** he wrote it as a comment while the ask had no pin: the way to those words */
-const AnsweredIn = (props: { job: string; numbers: readonly number[] }) => {
+const AnsweredIn = (props: { design: string; numbers: readonly number[] }) => {
   if (props.numbers.length === 0) return null;
   const linkListJSX = props.numbers.map((number) => {
     return (
       <a
         key = { number }
         className = 'ml-1 rounded-sm font-medium underline underline-offset-2 outline-none hover:text-muted-foreground focus-visible:ring-2 focus-visible:ring-ring'
-        href = { commentPath(props.job, number) }
+        href = { commentPath(props.design, number) }
         onClick = { handleLinkClick }>
         #{ number }
       </a>

@@ -32,58 +32,58 @@ import {
   writeComments,
 } from '../comments/index.ts';
 import { InputError } from '../errors.ts';
-import { inJobs } from '../inside.ts';
+import { inDesigns } from '../inside.ts';
 import { addressOfPin, findInFile } from '../numbers/index.ts';
 import { readAsks } from './asks-file.ts';
 import { inTurn } from './in-turn.ts';
 import { repliesDir } from './log-file.ts';
 import { readCanvas, readScreen, screensDirOf } from './screens.ts';
 
-/** a job's comments: one file beside its rounds, since an open comment outlives a round and no clear takes it */
-const commentsPath = (jobDir: string) =>
-  inJobs(jobDir, join(jobDir, repliesDir, 'comments.jsonl'));
+/** a design's comments: one file beside its rounds, since an open comment outlives a round and no clear takes it */
+const commentsPath = (designDir: string) =>
+  inDesigns(designDir, join(designDir, repliesDir, 'comments.jsonl'));
 
-export const jobPictures = (jobDir: string) =>
+export const designPictures = (designDir: string) =>
   openCommentPictures((name) =>
-    inJobs(jobDir, commentPictureIn(join(jobDir, repliesDir), name)),
+    inDesigns(designDir, commentPictureIn(join(designDir, repliesDir), name)),
   );
 
-/** what dima or an agent says in one call; a comment can only be opened on a screen of this job */
-export const writeJobComments = (
-  jobDir: string,
+/** what dima or an agent says in one call; a comment can only be opened on a screen of this design */
+export const writeDesignComments = (
+  designDir: string,
   author: string,
   writes: readonly AskedWrite[],
 ): Promise<Written[]> =>
   inTurn(async () => {
-    const { messages } = await readLog(commentsPath(jobDir));
+    const { messages } = await readLog(commentsPath(designDir));
     const landed = landedIn(messages);
     const opened = writes.flatMap((write) =>
       'screen' in write && !landed.has(write.id) ? [ write.screen ] : [],
     );
     if (opened.length > 0) {
       const { boards: screens } = await readCanvas(
-        jobDir,
-        await screensOf(jobDir),
+        designDir,
+        await screensOf(designDir),
       );
       const stranger = opened.find((screen) => !Object.hasOwn(screens, screen));
       if (stranger !== undefined)
-        throw new InputError(`this job has no screen ${ stranger }`);
+        throw new InputError(`this design has no screen ${ stranger }`);
     }
 
     return writeComments(
-      commentsPath(jobDir),
+      commentsPath(designDir),
       author,
       await Promise.all(
         writes.map((write) =>
-          withAddress(jobDir, write, landed.get(write.id)?.address),
+          withAddress(designDir, write, landed.get(write.id)?.address),
         ),
       ),
-      jobPictures(jobDir).has,
+      designPictures(designDir).has,
     );
   });
 
 const withAddress = async (
-  jobDir: string,
+  designDir: string,
   write: AskedWrite,
   landed: Address | undefined,
 ): Promise<CommentWrite> => {
@@ -91,8 +91,8 @@ const withAddress = async (
   const { ask, screen, id, pin, text } = write;
   if (landed) return { address: landed, ask, screen, id, kind: 'open', text };
   const html = await readScreen(
-    jobDir,
-    join(await screensOf(jobDir), screen),
+    designDir,
+    join(await screensOf(designDir), screen),
   ).catch((error: NodeJS.ErrnoException) => {
     if (error.code !== 'ENOENT') throw error;
     throw new InputError(`${ screen } has no file right now`);
@@ -104,17 +104,17 @@ const withAddress = async (
 };
 
 /** what an agent takes and reads of them */
-export const jobCommentsToAgents = (jobDir: string) =>
+export const designCommentsToAgents = (designDir: string) =>
   openToAgents({
     inTurn,
-    pathOf:     () => commentsPath(jobDir),
-    pictures:   jobPictures(jobDir),
+    pathOf:     () => commentsPath(designDir),
+    pictures:   designPictures(designDir),
     withPlaces: async (comments) => {
-      const dir = await screensOf(jobDir);
+      const dir = await screensOf(designDir);
       const files = [ ...new Set(comments.map(({ screen }) => screen)) ];
       const screens = await Promise.all(
         files.map(async (file) => {
-          const html = await readScreen(jobDir, join(dir, file)).catch(
+          const html = await readScreen(designDir, join(dir, file)).catch(
             () => undefined,
           );
 
@@ -128,11 +128,11 @@ export const jobCommentsToAgents = (jobDir: string) =>
 
 /** the comments a handover took, for the `wait` that prints it, and read with that */
 export const readHandedOver = async (
-  jobDir: string,
+  designDir: string,
   handover: string,
   isAgain = false,
 ): Promise<HandedOver> => {
-  const { comments, done } = await jobCommentsToAgents(jobDir).handover(
+  const { comments, done } = await designCommentsToAgents(designDir).handover(
     DESIGNER,
     handover,
     isAgain,
@@ -146,22 +146,22 @@ export const readHandedOver = async (
 };
 
 /** inside the turn of the handover itself */
-export const sendJobComments = (jobDir: string, handover: string) =>
-  sendComments(commentsPath(jobDir), handover);
+export const sendDesignComments = (designDir: string, handover: string) =>
+  sendComments(commentsPath(designDir), handover);
 
 /** inside the turn of the round that is announced */
-export const linkJobComments = (jobDir: string) =>
-  linkComments(commentsPath(jobDir));
+export const linkDesignComments = (designDir: string) =>
+  linkComments(commentsPath(designDir));
 
-export const countUnsentComments = async (jobDir: string) =>
-  unsentOf((await readLog(commentsPath(jobDir))).comments).length;
+export const countUnsentComments = async (designDir: string) =>
+  unsentOf((await readLog(commentsPath(designDir))).comments).length;
 
 /** the comments as the page shows them; one dima took back is not there any more */
 export const commentViews = async (
-  jobDir: string,
+  designDir: string,
   screens: ReadonlyMap<string, string | undefined>,
 ) => {
-  const { broken, comments } = await readLog(commentsPath(jobDir));
+  const { broken, comments } = await readLog(commentsPath(designDir));
   const views = withPlaces(
     [ ...comments.values() ].filter(({ state }) => state !== 'taken back'),
     screens,
@@ -232,5 +232,5 @@ const placeOf = (
   return { is: 'element' in found ? 'here' : 'unsure' };
 };
 
-const screensOf = async (jobDir: string) =>
-  screensDirOf(jobDir, await readAsks(jobDir));
+const screensOf = async (designDir: string) =>
+  screensDirOf(designDir, await readAsks(designDir));

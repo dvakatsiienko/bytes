@@ -10,7 +10,7 @@ export const AskLink = (props: AskLinkProps) => {
     <a
       aria-current = { props.isCurrent ? 'true' : undefined }
       draggable = { false }
-      href = { askPath(props.job, props.ask) }
+      href = { askPath(props.design, props.ask) }
       className = { cn(
         'rounded-sm outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset',
         props.className,
@@ -30,5 +30,5 @@ interface AskLinkProps {
   children:  ReactNode;
   className: string;
   isCurrent: boolean;
-  job:       string;
+  design:    string;
 }

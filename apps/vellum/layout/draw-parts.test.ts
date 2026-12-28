@@ -91,7 +91,7 @@ it.each([
   [ 'box a green pink: b', '«pink» says nothing of a box' ],
   [ 'box a green red', '«red» says nothing of a box' ],
   [ 'screen a green: b', 'a screen says which one' ],
-  [ 'screen a green job/x.dc.html: b', 'a screen says which one' ],
+  [ 'screen a green design/x.dc.html: b', 'a screen says which one' ],
   [ 'box a\nbox b\na -> b large', '«large» is no colour: blue' ],
   [ 'constructor a: b', 'line 1, «constructor a: b»: no part' ],
   [ `text a: ${ 'x'.repeat(4001) }`, 'its words are 4001 letters' ],

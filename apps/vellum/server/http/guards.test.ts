@@ -4,13 +4,13 @@ import { isTrustedRequest, pathInside } from './guards.ts';
 
 describe('pathInside', () => {
   it('serves a file inside the screens folder', () => {
-    expect(pathInside('/job/screens', '/Main.dc.html')).toBe(
-      '/job/screens/Main.dc.html',
+    expect(pathInside('/design/screens', '/Main.dc.html')).toBe(
+      '/design/screens/Main.dc.html',
     );
   });
 
   it('refuses a path that climbs out, even encoded', () => {
-    expect(pathInside('/job/screens', '/..%2F..%2Fasks.json')).toBeNull();
+    expect(pathInside('/design/screens', '/..%2F..%2Fasks.json')).toBeNull();
   });
 });
 

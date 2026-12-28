@@ -16,12 +16,14 @@ export const dropDraft = notes.drop;
 export const settleDraft = notes.settle;
 export const restoreDraft = notes.restore;
 
-export const draftKey = (job: string, ask: { id: string; question: string }) =>
-  `${ job }/${ ask.id }/${ ask.question }`;
+export const draftKey = (
+  design: string,
+  ask: { id: string; question: string },
+) => `${ design }/${ ask.id }/${ ask.question }`;
 
 /** new words get a new key, so the server takes them even when an earlier try landed unheard */
-export const typeDraft = (job: string, ask: AskView, text: string) => {
-  const name = draftKey(job, ask);
+export const typeDraft = (design: string, ask: AskView, text: string) => {
+  const name = draftKey(design, ask);
   const before = draftOf(name);
   const over = before ? before.over : inLine(ask).map(({ id }) => id);
   // the words he had back and rubbed out must not come again
@@ -30,7 +32,7 @@ export const typeDraft = (job: string, ask: AskView, text: string) => {
     notes.set(name, {
       ask:      ask.id,
       screen:   ask.screen,
-      job,
+      design,
       key:      crypto.randomUUID(),
       ...(over?.length ? { over } : {}),
       ...(before?.edits ? { edits: before.edits } : {}),
@@ -63,20 +65,20 @@ export const editedIn = (ask: AskView, draft: Draft | undefined) =>
 
 /** a note he gave comes back into the line, before what he typed there already; what he gave stands until his tick. False when that note is no more */
 export const editNote = (
-  job: string,
+  design: string,
   ask: AskView,
   id: string,
-  more = lineOf(ask, draftOf(draftKey(job, ask))),
+  more = lineOf(ask, draftOf(draftKey(design, ask))),
 ) => {
   const note = ask.answer?.notes.find((one) => one.id === id);
   if (!note) return false;
   // what stands in the line already keeps the notes it began as
   const over =
-    draftOf(draftKey(job, ask))?.over ?? inLine(ask).map((one) => one.id);
-  notes.set(draftKey(job, ask), {
+    draftOf(draftKey(design, ask))?.over ?? inLine(ask).map((one) => one.id);
+  notes.set(draftKey(design, ask), {
     ask:      ask.id,
     screen:   ask.screen,
-    job,
+    design,
     key:      crypto.randomUUID(),
     edits:    id,
     over:     [ ...new Set([ id, ...over ]) ],
@@ -119,7 +121,7 @@ export interface Draft {
   screen?:  string;
   /** the note he gave and pressed «edit» on */
   edits?:   string;
-  job:      string;
+  design:   string;
   /** the id the saved line will carry */
   key:      string;
   /** the notes that these words began as */

@@ -5,12 +5,12 @@ import {
   askPath,
   commentPath,
   commentsPath,
-  jobPath,
+  designPath,
 } from '../../wire/index.ts';
 import { looseCommentsOf, nextOpenAsk, openCountOf, RoundBar } from '@/asks';
 import { LeftNote, needsYou, useUntickedWords } from '@/comments';
 import { handleLinkClick, openInPlace } from '@/nav';
-import type { JobInForce } from '@/outbox';
+import type { DesignInForce } from '@/outbox';
 import { UnsavedPresses } from '@/outbox';
 import { FoldButton } from '@/shell/fold';
 import { Keys } from '@/shell/keys';
@@ -18,11 +18,11 @@ import { LensMark } from '@/shell/lens-mark';
 import { Settings } from '@/shell/settings';
 import { UndoLines } from '@/undo';
 
-/** the panel's frame: the job's name, the way between asks and comments, the round's bar and the keys */
+/** the panel's frame: the design's name, the way between asks and comments, the round's bar and the keys */
 export const Panel = (props: PanelProps) => {
-  const ask = nextOpenAsk(props.job.asks);
+  const ask = nextOpenAsk(props.design.asks);
   const { nextComment: comment } = props;
-  const worded = useUntickedWords(props.job);
+  const worded = useUntickedWords(props.design);
 
   return (
     <div className = 'flex h-full min-h-0 flex-col'>
@@ -36,21 +36,21 @@ export const Panel = (props: PanelProps) => {
         </a>
         <span
           className = '-ml-1 shrink-0 text-sm text-muted-foreground'
-          title = 'the mode: questions and comments on a job’s screens'>
+          title = 'the mode: questions and comments on a design’s screens'>
           lens
         </span>
         <h1
           className = 'min-w-0 truncate text-sm font-normal text-muted-foreground'
-          title = { props.job.title }>
+          title = { props.design.title }>
           <a
             className = 'block truncate rounded-sm outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset'
-            href = { jobPath(props.job.name) }
+            href = { designPath(props.design.name) }
             onClick = { handleLinkClick }>
-            { props.job.title }
+            { props.design.title }
           </a>
         </h1>
         <span className = 'shrink-0 text-xs text-muted-foreground tabular-nums'>
-          round { props.job.round }
+          round { props.design.round }
         </span>
         <Keys shows = { props.shows } />
         <Settings />
@@ -60,42 +60,48 @@ export const Panel = (props: PanelProps) => {
         aria-label = 'asks and comments'
         className = 'well mx-3.5 flex gap-1 rounded-xl p-1'>
         <Tab
-          count = { openCountOf(props.job.asks) }
-          href = { ask ? askPath(props.job.name, ask) : jobPath(props.job.name) }
+          count = { openCountOf(props.design.asks) }
           isCurrent = { props.shows === 'asks' }
-          isPlace = { ask !== undefined }>
+          isPlace = { ask !== undefined }
+          href = {
+            ask
+              ? askPath(props.design.name, ask)
+              : designPath(props.design.name)
+          }>
           asks
         </Tab>
         <Tab
-          count = { needsYou(props.job.comments) + looseCommentsOf(props.job) }
           isCurrent = { props.shows === 'comments' }
           isPlace = { comment !== undefined }
-          news = { props.job.comments.filter(({ isNew }) => isNew).length }
+          news = { props.design.comments.filter(({ isNew }) => isNew).length }
+          count = {
+            needsYou(props.design.comments) + looseCommentsOf(props.design)
+          }
           href = {
             comment === undefined
-              ? commentsPath(props.job.name)
-              : commentPath(props.job.name, comment)
+              ? commentsPath(props.design.name)
+              : commentPath(props.design.name, comment)
           }>
           comments
         </Tab>
       </nav>
-      { props.job.brokenReplies.length > 0 ? (
+      { props.design.brokenReplies.length > 0 ? (
         <p className = 'px-5.5 pt-3 text-sm text-destructive' role = 'alert'>
           a line of what was said cannot be read:{ ' ' }
-          { props.job.brokenReplies.join(', ') }
+          { props.design.brokenReplies.join(', ') }
         </p>
       ) : null }
       { props.children }
       { props.shows === 'asks' ? (
-        <LeftNote job = { props.job } writingNow = { props.writingNow } />
+        <LeftNote design = { props.design } writingNow = { props.writingNow } />
       ) : null }
       <UndoLines />
       <UnsavedPresses
+        design = { props.design.name }
         isServerGone = { props.isServerGone }
-        job = { props.job.name }
-        round = { props.job.round }
+        round = { props.design.round }
         placeOf = { ({ id, question }) => {
-          const ask = props.job.asks.find(
+          const ask = props.design.asks.find(
             (one) =>
               one.id === id &&
               (question === undefined || question === one.question),
@@ -106,8 +112,8 @@ export const Panel = (props: PanelProps) => {
         } }
       />
       <RoundBar
+        design = { props.design }
         isServerGone = { props.isServerGone }
-        job = { props.job }
         shows = { props.shows }
         worded = { worded }
       />
@@ -160,7 +166,7 @@ interface TabProps {
 interface PanelProps {
   children:     ReactNode;
   isServerGone: boolean;
-  job:          JobInForce;
+  design:       DesignInForce;
   /** the first that waits for his word */
   nextComment:  number | undefined;
   onFold:       () => void;

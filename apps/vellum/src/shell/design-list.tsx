@@ -1,8 +1,13 @@
 import { useEffect, useState } from 'react';
 
-import type { JobView } from '../../wire/index.ts';
-import { jobPath } from '../../wire/index.ts';
-import { looseCommentsOf, openCountOf, useJobGlances, useJobs } from '@/asks';
+import type { DesignView } from '../../wire/index.ts';
+import { designPath } from '../../wire/index.ts';
+import {
+  looseCommentsOf,
+  openCountOf,
+  useDesignGlances,
+  useDesigns,
+} from '@/asks';
 import { timeOf } from '@/clock';
 import { needsYou } from '@/comments';
 import { handleLinkClick } from '@/nav';
@@ -13,23 +18,23 @@ import { useReadError } from '@/shell/new-build';
 import { setTab } from '@/shell/tab.ts';
 import { UndoLines } from '@/undo';
 
-/** the app's root: every job this server holds, also where a link to a job that is not there lands */
-export const JobList = (props: { missing?: string }) => {
-  const jobs = useJobs();
-  const why = useReadError(jobs.error);
+/** the app's root: every design this server holds, also where a link to a design that is not there lands */
+export const DesignList = (props: { missing?: string }) => {
+  const designs = useDesigns();
+  const why = useReadError(designs.error);
   const outbox = useOutbox();
   useEffect(() => {
     setTab('vellum', 0);
   }, []);
 
-  // a job that is gone, or not heard of while the server is down, has no line to say it on
-  const unlistedJobs = new Set(
-    outbox.presses.flatMap(({ job }) =>
-      jobs.data?.includes(job) ? [] : [ job ],
+  // a design that is gone, or not heard of while the server is down, has no line to say it on
+  const unlistedDesigns = new Set(
+    outbox.presses.flatMap(({ design }) =>
+      designs.data?.includes(design) ? [] : [ design ],
     ),
   );
-  const names = jobs.data ?? [];
-  const { pending, views } = useJobGlances(names);
+  const names = designs.data ?? [];
+  const { pending, views } = useDesignGlances(names);
   const isPending = pending.size > 0;
   // drawn once all are read, so none moves under his pointer, and one that hangs holds back no other for long
   const [ isLate, setIsLate ] = useState(false);
@@ -45,31 +50,31 @@ export const JobList = (props: { missing?: string }) => {
     isPending && !isLate
       ? []
       : names
-          .map((job) => {
-            const view = views.get(job);
+          .map((design) => {
+            const view = views.get(design);
 
-            return { job, view, waits: view ? waitsOf(view) : '' };
+            return { design, view, waits: view ? waitsOf(view) : '' };
           })
           .toSorted(
             (a, b) =>
               Number(b.waits !== '') - Number(a.waits !== '') ||
               (b.view?.movedAt ?? '').localeCompare(a.view?.movedAt ?? ''),
           );
-  const jobListJSX = order.map(({ job, view, waits }) => {
-    const isReading = pending.has(job);
-    const unsaved = unsavedOf(outbox, job).length;
+  const designListJSX = order.map(({ design, view, waits }) => {
+    const isReading = pending.has(design);
+    const unsaved = unsavedOf(outbox, design).length;
 
     return (
       <li
-        key = { job }
+        key = { design }
         className = 'tile group relative flex flex-col gap-3 rounded-3xl p-3 transition-[translate] duration-150 ease-out hover:-translate-y-0.5 has-focus-visible:-translate-y-0.5'>
-        <JobPicture job = { job } view = { view } />
+        <DesignPicture design = { design } view = { view } />
         <div className = 'flex flex-col gap-0.5 px-2 pb-1.5'>
           <a
             className = 'self-start rounded-sm text-[17px]/6 font-semibold tracking-[-0.01em] outline-none after:absolute after:inset-0 after:rounded-3xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring focus-visible:outline-solid'
-            href = { jobPath(job) }
+            href = { designPath(design) }
             onClick = { handleLinkClick }>
-            { job }
+            { design }
           </a>
           { view ? (
             <span className = 'absolute right-5 text-xs/6 text-muted-foreground tabular-nums'>
@@ -112,35 +117,35 @@ export const JobList = (props: { missing?: string }) => {
 
   return (
     <main
-      aria-busy = { jobs.isPending || isPending }
+      aria-busy = { designs.isPending || isPending }
       className = 'lens-desk flex min-h-dvh flex-col items-center px-6 py-[12vh] max-md:py-8'>
       <div className = 'flex w-full max-w-4xl flex-col gap-6'>
-        <ListHead shows = 'jobs' />
+        <ListHead shows = 'designs' />
         { props.missing === undefined ? null : (
           <p
             className = 'slab self-start rounded-2xl px-4 py-3 text-sm'
             role = 'alert'>
-            no job named «{ props.missing }»
+            no design named «{ props.missing }»
           </p>
         ) }
-        { jobs.error ? (
+        { designs.error ? (
           <p
             className = 'slab self-start rounded-2xl px-4 py-3 text-sm text-destructive'
             role = 'alert'>
             { why }
           </p>
         ) : null }
-        { jobs.data?.length === 0 ? (
+        { designs.data?.length === 0 ? (
           <p className = 'text-sm text-desk-ink'>
-            none yet: a job is a folder with an asks.json
+            none yet: a design is a folder with an asks.json
           </p>
         ) : null }
         <ul className = 'grid grid-cols-[repeat(auto-fill,minmax(250px,1fr))] gap-4'>
-          { jobListJSX }
+          { designListJSX }
         </ul>
         <UndoLines />
-        { [ ...unlistedJobs ].map((job) => {
-          return <UnsavedPresses key = { job } isNamed job = { job } />;
+        { [ ...unlistedDesigns ].map((design) => {
+          return <UnsavedPresses key = { design } isNamed design = { design } />;
         }) }
       </div>
     </main>
@@ -149,8 +154,11 @@ export const JobList = (props: { missing?: string }) => {
 
 const LATE_MS = 800;
 
-/** the screen that waits for him, in front of the next one: a job is known by its picture before its name is read */
-const JobPicture = (props: { job: string; view: JobView | undefined }) => {
+/** the screen that waits for him, in front of the next one: a design is known by its picture before its name is read */
+const DesignPicture = (props: {
+  design: string;
+  view:   DesignView | undefined;
+}) => {
   const screens = props.view ? sheetsOf(props.view) : [];
   const sheetListJSX = screens.map((screen, index) => {
     return (
@@ -182,8 +190,8 @@ const JobPicture = (props: { job: string; view: JobView | undefined }) => {
 /** the front sheet, and how far the one behind it looks out, in px */
 const SHEET = { h: 200, lift: 14, shift: 22, w: 236, x: 16, y: 32 };
 
-/** two are enough to know a job by, and a list of jobs stays light */
-const sheetsOf = ({ asks, screens, comments }: JobView) => {
+/** two are enough to know a design by, and a list of designs stays light */
+const sheetsOf = ({ asks, screens, comments }: DesignView) => {
   const first =
     asks.find((ask) => ask.state === 'open' && !ask.isMoved)?.screen ??
     comments.find(({ turn }) => turn === 'dima')?.screen;
@@ -194,8 +202,8 @@ const sheetsOf = ({ asks, screens, comments }: JobView) => {
     : [];
 };
 
-/** what waits for him in a job, in words; nothing when nothing does */
-const waitsOf = (view: JobView) => {
+/** what waits for him in a design, in words; nothing when nothing does */
+const waitsOf = (view: DesignView) => {
   const asks = openCountOf(view.asks);
   const comments = needsYou(view.comments) + looseCommentsOf(view);
 

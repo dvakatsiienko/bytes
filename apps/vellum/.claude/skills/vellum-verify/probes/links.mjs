@@ -1,11 +1,11 @@
-// links.mjs all <port> <job> <pid> <session> — the links an agent gets for dima, and a page that is older than the one the
+// links.mjs all <port> <design> <pid> <session> — the links an agent gets for dima, and a page that is older than the one the
 // server hands out, one `✅` or `🐞` line a check. The newer build is faked in the browser, so other runs keep their page.
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { app, drive, fromKit } from './drive.mjs';
 
-const { job, port, session } = fromKit('all');
+const { design, port, session } = fromKit('all');
 const {
   ab,
   check,
@@ -21,21 +21,21 @@ const {
   view,
   tabs,
   vellum,
-} = drive(port, job, session);
+} = drive(port, design, session);
 const comment = (by, words) =>
-  vellum([ 'comments', job, 'open', '--as', by, 'Main', 'ask-1', words ]).out;
+  vellum([ 'comments', design, 'open', '--as', by, 'Main', 'ask-1', words ]).out;
 
 const opened = comment('clio', 'which font?');
-const asks = vellum([ 'round', job ]);
+const asks = vellum([ 'round', design ]);
 comment('designer', 'is it too wide?');
-const one = vellum([ 'round', job ]);
-const none = vellum([ 'round', job ]);
+const one = vellum([ 'round', design ]);
+const none = vellum([ 'round', design ]);
 comment('designer', 'and this?');
 const said = vellum(
-  [ 'comments', job, 'answer', '--as', 'designer' ],
+  [ 'comments', design, 'answer', '--as', 'designer' ],
   '#2 reply or too high?\n',
 ).out;
-const two = vellum([ 'round', job ]);
+const two = vellum([ 'round', design ]);
 check(
   "an agent's comment and answer print their link; `round` tells of the asks once, then of the designer's comments no link told of, one link for all, and is refused with nothing new",
   // a hint about `--ask` may stand under it
@@ -53,7 +53,7 @@ check(
   two,
 );
 
-const path = join(job, 'asks.json');
+const path = join(design, 'asks.json');
 const { asks: given } = JSON.parse(readFileSync(path, 'utf8'));
 writeFileSync(
   path,
@@ -64,7 +64,7 @@ writeFileSync(
   }),
 );
 comment('designer', 'a new round, no asks');
-const alone = vellum([ 'round', job ]);
+const alone = vellum([ 'round', design ]);
 check(
   'a round with a comment and no asks goes out',
   alone.code === 0 &&
@@ -163,12 +163,12 @@ js(() => {
       .objectStore('words')
       .put(
         {
-          ask:  'ask-1',
-          at:   1,
-          job:  'speak',
-          key:  'old',
+          ask:    'ask-1',
+          at:     1,
+          design: 'speak',
+          key:    'old',
           question,
-          text: 'from before',
+          text:   'from before',
         },
         [ 'unsaved-notes', `speak/ask-1/${ question }` ],
       );
@@ -217,7 +217,7 @@ js(() => {
   notes[ 'speak/ask-9/gone?' ] = {
     ask:      'ask-9',
     at:       1,
-    job:      'speak',
+    design:   'speak',
     key:      'gone',
     question: 'gone?',
     text:     'thrown away',
@@ -253,7 +253,7 @@ const garble = () =>
   js(() => {
     const real = window.fetch;
     window.fetch = async (url, init) =>
-      String(url).includes('/api/jobs/')
+      String(url).includes('/api/designs/')
         ? new Response('{"asks": 5}')
         : real(url, init);
   });
@@ -276,7 +276,7 @@ check(
 // its words wait for his tick; a plain comment's go once he leaves the line
 const [ , asking ] = vellum([
   'comments',
-  job,
+  design,
   'open',
   '--as',
   'clio',

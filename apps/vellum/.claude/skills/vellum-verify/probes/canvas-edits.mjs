@@ -32,13 +32,13 @@ const presses = (id, body) =>
       const place = `${ String(Date.now()).padStart(15, '0') }-${ name }`;
       const key = `unsent-press/${ place }`;
       const text = JSON.stringify({
-        at:   new Date().toISOString(),
-        body: { ...edit, by: 'dima', id: name },
-        call: 'edit',
-        id:   name,
-        job:  'canvas/map',
+        at:     new Date().toISOString(),
+        body:   { ...edit, by: 'dima', id: name },
+        call:   'edit',
+        id:     name,
+        design: 'canvas/map',
         place,
-        says: `move ${ edit.part }`,
+        says:   `move ${ edit.part }`,
       });
       localStorage.setItem(key, text);
       dispatchEvent(new StorageEvent('storage', { key, newValue: text }));

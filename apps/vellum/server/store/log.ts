@@ -12,7 +12,7 @@ import {
 import { parseLines } from '../lines/index.ts';
 
 /**
- * The log as plain functions: one line per thing said about a job, in the order
+ * The log as plain functions: one line per thing said about a design, in the order
  * it was said, a file per round. Lines are only ever added, so an answer, its
  * older versions and what the designer was given are all read back from here. A
  * finished round's file can go, so no line needs another file to make sense. No
@@ -469,7 +469,7 @@ export const versionsOf = (log: Log, ask: string) => {
   return versions;
 };
 
-/** what the thread alone says; a cleared round is told by its missing file, in `job.ts` */
+/** what the thread alone says; a cleared round is told by its missing file, in `design.ts` */
 export const stateOf = (log: Log, thread: Thread | undefined): AskState =>
   thread ? stateOfStand(standOf(log, thread)) : 'open';
 

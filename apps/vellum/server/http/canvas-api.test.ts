@@ -24,7 +24,7 @@ const vellumOn = (data: string | undefined) =>
   createVellum({
     canvases: { data, repos },
     dist:     '',
-    health:   { app: 'vellum', code: '', jobs: root, pid: 0, started: '' },
+    health:   { app: 'vellum', code: '', designs: root, pid: 0, started: '' },
     runtime:  '',
   });
 const server = createServer(vellumOn(join(root, 'data')).handle);
@@ -741,14 +741,14 @@ it('runs a design’s screen under a key of its own, with the files of its folde
       typeof said === 'string' ? said : JSON.stringify(said),
     );
 
-  for (const [ job, screens ] of [
+  for (const [ design, screens ] of [
     [ 'one', 'takes' ],
     [ 'bare', '.' ],
   ] as const) {
-    mkdirSync(join(root, job, screens), { recursive: true });
-    put(`${ job }/asks.json`, { ...asks, screens });
-    put(`${ job }/${ screens }/canvas.json`, list);
-    put(`${ job }/${ screens }/a.dc.html`, '<head></head>a');
+    mkdirSync(join(root, design, screens), { recursive: true });
+    put(`${ design }/asks.json`, { ...asks, screens });
+    put(`${ design }/${ screens }/canvas.json`, list);
+    put(`${ design }/${ screens }/a.dc.html`, '<head></head>a');
   }
   symlinkSync(join(root, 'one/asks.json'), join(root, 'one/takes/linked.json'));
   await call('/api/canvases', {
@@ -767,7 +767,7 @@ it('runs a design’s screen under a key of its own, with the files of its folde
     d1: {
       file:     'a.dc.html',
       h:        9,
-      job:      'one',
+      design:   'one',
       title:    'a.dc.html',
       w:        9,
       pictures: {},
@@ -775,7 +775,7 @@ it('runs a design’s screen under a key of its own, with the files of its folde
     d2: { why: 'one has no screen gone.dc.html', pictures: {} },
     // his answers lie there too
     d3: { why: 'bare has no folder of its own for its screens', pictures: {} },
-    d4: { why: 'there is no job nowhere here', pictures: {} },
+    d4: { why: 'there is no design nowhere here', pictures: {} },
   });
 
   for (const id of [ 'd2', 'd3', 'd4', 'b1' ])

@@ -1,4 +1,4 @@
-// comments.mjs talk|screens <port> <job> <pid> <session> — comments both ways, by real presses and the real command, one
+// comments.mjs talk|screens <port> <design> <pid> <session> — comments both ways, by real presses and the real command, one
 // `✅` or `🐞` line a check. talk: twenty comments, the batch, the handover, words taken back. screens: forty on one screen,
 // an element that goes and comes back, a server that is down: it stops <pid> and starts one, whose pid it prints.
 import { randomUUID } from 'node:crypto';
@@ -7,7 +7,7 @@ import { basename, join } from 'node:path';
 
 import { app, drive, fromKit } from './drive.mjs';
 
-const { job, part, pid, port, session } = fromKit('talk', 'screens');
+const { design, part, pid, port, session } = fromKit('talk', 'screens');
 const {
   ab,
   button,
@@ -29,12 +29,14 @@ const {
   write: post,
   startWait,
   vellum,
-} = drive(port, job, session);
+} = drive(port, design, session);
 
 const answers = (by, ...lines) =>
-  vellum([ 'comments', job, 'answer', '--as', by ], `${ lines.join('\n') }\n`);
+  vellum([ 'comments', design, 'answer', '--as', by ], `${ lines.join('\n') }\n`);
 const lines = () =>
-  readFileSync(join(job, 'replies/comments.jsonl'), 'utf8').trim().split('\n');
+  readFileSync(join(design, 'replies/comments.jsonl'), 'utf8')
+    .trim()
+    .split('\n');
 
 const go = async (path, ready) => {
   ab('open', `${ page }${ path }`);
@@ -169,7 +171,7 @@ const talk = async () => {
       if (!(away < 45)) lost.push([ one.words, away, one.ring, at ]);
     }
   }
-  const listed = vellum([ 'comments', job, '--as', 'clio' ]);
+  const listed = vellum([ 'comments', design, '--as', 'clio' ]);
   check(
     '7 twenty comments by hand on four screens: after a reload each bubble sits on the element that was framed',
     comments.length === 20 && lost.length === 0,
@@ -189,8 +191,8 @@ const talk = async () => {
 
   // line 8 and 10c: a batch of twenty while he looks at the list
   await go('/comments', '[data-comment]');
-  const claimed = vellum([ 'comments', job, 'claim', '--as', 'clio' ]);
-  const second = vellum([ 'comments', job, 'claim', '--as', 'designer' ]);
+  const claimed = vellum([ 'comments', design, 'claim', '--as', 'clio' ]);
+  const second = vellum([ 'comments', design, 'claim', '--as', 'designer' ]);
   const isShown = await until(panel, (said) => said.includes('clio is on it'));
   const batch = comments.map(({ number }, index) =>
     index < 2
@@ -276,7 +278,7 @@ const talk = async () => {
   );
   let now = await until(view, ({ unsentComments }) => unsentComments === 2);
   const reopened = now.comments.find(({ number }) => number === done[ 1 ]);
-  vellum([ 'comments', job, '--as', 'clio' ]);
+  vellum([ 'comments', design, '--as', 'clio' ]);
   const { unsentComments } = await view();
   await post('answer', {
     id:      'ask-1',
@@ -318,7 +320,7 @@ const talk = async () => {
   wait = startWait();
   await until(wait.said, Boolean);
   await rest(300);
-  const open = vellum([ 'comments', job, '--as', 'designer' ]).said;
+  const open = vellum([ 'comments', design, '--as', 'designer' ]).said;
   check(
     '10b a second `wait` says in one line what is still to do, and the list still has all that is open',
     /^given before, not applied or answered yet: ask-1@1, #1, #\d+ — .*\n$/.test(
@@ -333,7 +335,7 @@ const talk = async () => {
   const byAgent = () =>
     vellum([
       'comments',
-      job,
+      design,
       'open',
       '--as',
       'designer',
@@ -438,7 +440,7 @@ const talk = async () => {
   await rest(200);
   js(() => document.activeElement.select());
   type('make it ');
-  vellum([ 'comments', job, '--as', 'clio', String(read1) ]);
+  vellum([ 'comments', design, '--as', 'clio', String(read1) ]);
   await until(panel, (text) => text.includes('an agent has read it'));
   await rest(300);
   type('red');
@@ -469,7 +471,7 @@ const talk = async () => {
   const before = lines().length;
   const theyRead = vellum([
     'comments',
-    job,
+    design,
     '--as',
     'clio',
     String(fresh),
@@ -485,7 +487,7 @@ const talk = async () => {
     (one) => !one,
   );
   const late = answers('clio', `#${ fresh } reply on it`);
-  const told = vellum([ 'comments', job, '--as', 'clio' ]).said;
+  const told = vellum([ 'comments', design, '--as', 'clio' ]).said;
   check(
     '10d reworded before anyone read it, the agent gets the new words alone; read, it can only be taken back; a late answer and the list say so',
     reworded.words.length === 1 &&
@@ -508,7 +510,7 @@ const talk = async () => {
 const onScreens = async () => {
   // line 10f and 9: forty on one screen, three on one element, one click each
   const file = 'admin-900.dc.html';
-  const path = join(job, 'screens', file);
+  const path = join(design, 'screens', file);
   const html = readFileSync(path, 'utf8');
   const { addressOf, partsIn } = await import(join(app, 'wire/index.ts')).then(
     async (wire) => ({
@@ -563,7 +565,8 @@ const onScreens = async () => {
   for (const [ number, { at }] of drawn) {
     press(at);
     await rest(100);
-    if (!isOpenLine(`/${ basename(job) }/comment/${ number }`)) missed.push(number);
+    if (!isOpenLine(`/${ basename(design) }/comment/${ number }`))
+      missed.push(number);
   }
   const ended = viewAt();
   // one at the lower edge: a link in the list would bring it to the middle, a press on the mark leaves the view alone
@@ -701,7 +704,7 @@ const onScreens = async () => {
     isNoted,
     isListed,
     // seen red once in 30 runs, «said to nobody» there twice: the ids and what the browser still held tell where the second came from
-    readFileSync(join(job, 'replies/comments.jsonl'), 'utf8')
+    readFileSync(join(design, 'replies/comments.jsonl'), 'utf8')
       .split('\n')
       .slice(-4),
     js(() => ({ ...localStorage })),

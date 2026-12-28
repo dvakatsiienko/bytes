@@ -5,9 +5,9 @@ import { basename, join, resolve } from 'node:path';
 import { within } from '../inside.ts';
 import { screenCopiesDir } from '../place.ts';
 
-/** outside the job, so the designer's folder and its git hold only the screens */
-export const copiesOf = (jobDir: string) => {
-  const path = realpathSync(jobDir);
+/** outside the design, so the designer's folder and its git hold only the screens */
+export const copiesOf = (designDir: string) => {
+  const path = realpathSync(designDir);
   const hash = createHash('sha1').update(path).digest('hex').slice(0, 8);
 
   return inCopies(join(screenCopiesDir(), `${ basename(path) }-${ hash }`));
@@ -15,9 +15,10 @@ export const copiesOf = (jobDir: string) => {
 
 /** a file among the copies, read and written there alone */
 export const inCopies = (path: string) => {
-  const jobs = process.env.VELLUM_JOBS;
-  // beside copied jobs they lie in the jobs folder, where a link may stand in their way too
-  if (jobs) within(resolve(jobs), screenCopiesDir(), 'the jobs folder');
+  const designs = process.env.VELLUM_DESIGNS;
+  // beside copied designs they lie in the designs folder, where a link may stand in their way too
+  if (designs)
+    within(resolve(designs), screenCopiesDir(), 'the designs folder');
 
   return within(screenCopiesDir(), path, 'the kept screens');
 };

@@ -11,11 +11,13 @@ import {
   openSeals,
 } from '../awake/index.ts';
 import { openCanvases } from '../canvas/index.ts';
-import { jobPictures } from '../store/index.ts';
+import { designPictures } from '../store/index.ts';
 import { routeAddedPicture } from './added-picture.ts';
 import { sendAwake } from './awake-api.ts';
 import { routeCanvas } from './canvas-api.ts';
 import { openCanvasNews } from './canvas-news.ts';
+import { routeDesign } from './design-api.ts';
+import { openDesigns, streamChanges } from './designs.ts';
 import {
   decoded,
   isAskedFromElsewhere,
@@ -23,8 +25,6 @@ import {
   isTrustedRequest,
   pathInside,
 } from './guards.ts';
-import { routeJob } from './job-api.ts';
-import { openJobs, streamChanges } from './jobs.ts';
 import { send, sendError, sendFile } from './respond.ts';
 import { sendScreen } from './screens-api.ts';
 
@@ -32,30 +32,30 @@ import { sendScreen } from './screens-api.ts';
  * vellum's server, as one request handler:
  *
  *   GET  /api/health                 which server this is, which code it runs, and which build of the page it hands out
- *   GET  /api/jobs                   the names of the jobs
- *   GET  /api/jobs/<job>             the job: screens, asks, answers, states
- *   GET  /api/jobs/<job>/events      a line each time the job changes; `?wait` says that a `vellum wait` follows it
- *   POST /api/jobs/<job>/answer      {id, pick, note, …} — dima's answer, or a note saved on leaving the line
- *   POST /api/jobs/<job>/reopen      {id} — drops the answer
- *   POST /api/jobs/<job>/send        {} — «send to designer»: hands the round's answers to the designer
- *   POST /api/jobs/<job>/round       {} — the designer's round is announced, its new asks stamped
- *   POST /api/jobs/<job>/printing    {sent, pid} — a `wait` begins to print that handover
- *   POST /api/jobs/<job>/delivered   {sent, pid} — a `wait` printed that handover
- *   POST /api/jobs/<job>/mark        {asks, as, version} — answers are seen, or applied; says which it could not mark
- *   POST /api/jobs/<job>/comments    {by, writes} — what dima or an agent says about elements; says which it could not take
- *   POST /api/jobs/<job>/comments/claim        {by} — an agent takes on all that wait for one
- *   POST /api/jobs/<job>/comments/read         {by, comments?} — an agent reads them, all open ones or the named
- *   POST /api/jobs/<job>/comments/handed-over  {handover} — a `wait` asks for the comments of that handover
- *   POST /api/jobs/<job>/clear       {} — the finished rounds go to the Trash
+ *   GET  /api/designs                   the names of the designs
+ *   GET  /api/designs/<design>             the design: screens, asks, answers, states
+ *   GET  /api/designs/<design>/events      a line each time the design changes; `?wait` says that a `vellum wait` follows it
+ *   POST /api/designs/<design>/answer      {id, pick, note, …} — dima's answer, or a note saved on leaving the line
+ *   POST /api/designs/<design>/reopen      {id} — drops the answer
+ *   POST /api/designs/<design>/send        {} — «send to designer»: hands the round's answers to the designer
+ *   POST /api/designs/<design>/round       {} — the designer's round is announced, its new asks stamped
+ *   POST /api/designs/<design>/printing    {sent, pid} — a `wait` begins to print that handover
+ *   POST /api/designs/<design>/delivered   {sent, pid} — a `wait` printed that handover
+ *   POST /api/designs/<design>/mark        {asks, as, version} — answers are seen, or applied; says which it could not mark
+ *   POST /api/designs/<design>/comments    {by, writes} — what dima or an agent says about elements; says which it could not take
+ *   POST /api/designs/<design>/comments/claim        {by} — an agent takes on all that wait for one
+ *   POST /api/designs/<design>/comments/read         {by, comments?} — an agent reads them, all open ones or the named
+ *   POST /api/designs/<design>/comments/handed-over  {handover} — a `wait` asks for the comments of that handover
+ *   POST /api/designs/<design>/clear       {} — the finished rounds go to the Trash
  *   GET  /api/canvases               the canvases, by name and repo
- *   PUT  /api/jobs/<job>/pictures/<id>.<kind>   a picture dima adds to his words, before the words; GET hands it back
+ *   PUT  /api/designs/<design>/pictures/<id>.<kind>   a picture dima adds to his words, before the words; GET hands it back
  *   POST /api/canvases               {name, repo} — a new, empty one
  *   GET  /api/canvases/<name>        its parts, and what is wrong with its file
  *   GET  /api/canvases/<name>/events  a line each time its file changes, comes or goes
  *   POST /api/canvases/<name>/edit   one change; says whether it is saved, refused or not known
  *   GET  /api/canvases/<name>/kept   the drawings git or a hand replaced
  *   POST /api/canvases/<name>/give-back  {name} — one of them again
- *   POST /api/canvases/<name>/comments, comments/claim, comments/read, PUT and GET pictures/<id>.<kind>   as a job's
+ *   POST /api/canvases/<name>/comments, comments/claim, comments/read, PUT and GET pictures/<id>.<kind>   as a design's
  *   POST /api/canvases/<name>/send           {key} — wakes the agent that waits
  *   POST /api/canvases/<name>/handovers, printed   a `wait` asks for what it has not printed, and says that it did
  *   GET  /api/canvases/<name>/screens         the screen of a design each screen part means, or why there is none
@@ -65,19 +65,19 @@ import { sendScreen } from './screens-api.ts';
  *   GET  /api/canvases/<name>/screens/<id>/<theme>.png   a screen's picture
  *   GET  /awake/<key>/               the page a picture of it is taken in
  *   GET  /awake/<key>/<file>         a file of a screen that runs on a canvas, locked: `awake/awake.ts`
- *   GET  /screens/<job>/<seal>/<file>  a screen file, its assets, `support.js` (the runtime) and our script, all locked: `screens-api.ts`; a link with no seal leads there, in a tab to `screens.localhost`
+ *   GET  /screens/<design>/<seal>/<file>  a screen file, its assets, `support.js` (the runtime) and our script, all locked: `screens-api.ts`; a link with no seal leads there, in a tab to `screens.localhost`
  *   GET  anything else               the built page
  *
- * Trust: the jobs folder comes from the server's own env, a job is one the
+ * Trust: the designs folder comes from the server's own env, a design is one the
  * folder lists, and a file must stay inside the folder it is asked from. The
  * repos come from the env too, and a canvas is a name in them, never a path.
  */
 export const createVellum = (options: VellumOptions) => {
-  const jobs = openJobs(options.health.jobs);
+  const designs = openDesigns(options.health.designs);
   const canvases = openCanvases({
     ...options.canvases,
     shapeOf: async (says) => {
-      const screen = await findScreen(jobs.dirOf, says);
+      const screen = await findScreen(designs.dirOf, says);
 
       return 'why' in screen ? undefined : [ screen.w, screen.h ];
     },
@@ -106,18 +106,18 @@ export const createVellum = (options: VellumOptions) => {
           () => '',
         ),
       });
-    if (area === 'api' && kind === 'jobs') {
-      if (name === '') return send(res, 200, await jobs.names());
-      const job = await jobs.find(decoded(name));
-      if (!job) return send(res, 404, { error: noJob(name) });
+    if (area === 'api' && kind === 'designs') {
+      if (name === '') return send(res, 200, await designs.names());
+      const design = await designs.find(decoded(name));
+      if (!design) return send(res, 404, { error: noDesign(name) });
 
       // `events` is followed by a `wait` and by any page alike, and only the first is the designer
       if (rest.join('/') === 'events' && req.method === 'GET')
-        return streamChanges(job, res, isWait);
+        return streamChanges(design, res, isWait);
 
       if (
         await routeAddedPicture(
-          jobPictures(job.dir),
+          designPictures(design.dir),
           rest.map(decoded),
           req,
           res,
@@ -125,8 +125,8 @@ export const createVellum = (options: VellumOptions) => {
       )
         return;
 
-      return routeJob(
-        job,
+      return routeDesign(
+        design,
         () => screenFiles(decoded(name), sealOf(decoded(name))),
         rest.join('/'),
         req,
@@ -139,7 +139,7 @@ export const createVellum = (options: VellumOptions) => {
         return news.listen(canvas.data, res, isWait);
 
       return routeCanvas(
-        { awake, canvases, jobs, news, pictures },
+        { awake, canvases, designs, news, pictures },
         [ name, ...rest ].map(decoded),
         req,
         res,
@@ -158,12 +158,12 @@ export const createVellum = (options: VellumOptions) => {
         res,
       );
     if (area === 'screens') {
-      const job = await jobs.find(decoded(kind ?? ''));
-      if (!job) return send(res, 404, { error: noJob(kind ?? '') });
+      const design = await designs.find(decoded(kind ?? ''));
+      if (!design) return send(res, 404, { error: noDesign(kind ?? '') });
 
       return sendScreen(
         { ...options, sealOf },
-        job,
+        design,
         decoded(kind ?? ''),
         [ name, ...rest ],
         req,
@@ -189,14 +189,14 @@ export const createVellum = (options: VellumOptions) => {
     /** once it listens: a second server finds the port taken, and must not have touched a drawing before */
     start: canvases.start,
     stop:  () => {
-      jobs.stop();
+      designs.stop();
       news.stop();
       pictures.stop();
     },
   };
 };
 
-const noJob = (name: string) => `no job named ${ decoded(name) }`;
+const noDesign = (name: string) => `no design named ${ decoded(name) }`;
 
 /** a path with no file behind it is a place in the page */
 const sendPage = async (

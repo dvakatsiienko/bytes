@@ -196,7 +196,7 @@ the desk belongs to the screens, so vellum draws as little as it can on it: a ti
 warm stone and warm ink; the two hues are signals, never decoration.
 
 ### Primary
-- **Lamp Purple** (`lens` / `lens-dark`): the lamp of the open ask, or of the next one when none is open; the line to its spot; the tick that sends the round, and «send all» when no other tick is left to send the round; a job that waits. a purple on the red side, since the screens may carry a blue one of their own. on a tile it holds 7.1:1 in light and 6.2:1 in dark.
+- **Lamp Purple** (`lens` / `lens-dark`): the lamp of the open ask, or of the next one when none is open; the line to its spot; the tick that sends the round, and «send all» when no other tick is left to send the round; a design that waits. a purple on the red side, since the screens may carry a blue one of their own. on a tile it holds 7.1:1 in light and 6.2:1 in dark.
 - **Lamp Ink** (`lens-ink` / `lens-ink-dark`): the words on a lit key.
 - **Ring Purple** (`ring-line`): the ring on the screen and the bubble of the open comment. one value in both themes.
 
@@ -215,7 +215,7 @@ warm stone and warm ink; the two hues are signals, never decoration.
 - **Destructive** (`destructive`): words about what is not saved or cannot be read. text only, never a fill.
 
 ### Named Rules
-**The One Lamp Rule.** purple means «waits for you» and is the only lamp: the dot of the open or next ask, the number's mark of the open or next comment, the hairline to its spot, the ring, the tick that sends the round, a job that waits. three named exceptions are just vellum's own colour: the favicon, the caret and the text selection. nothing else is purple.
+**The One Lamp Rule.** purple means «waits for you» and is the only lamp: the dot of the open or next ask, the number's mark of the open or next comment, the hairline to its spot, the ring, the tick that sends the round, a design that waits. three named exceptions are just vellum's own colour: the favicon, the caret and the text selection. nothing else is purple.
 
 **The No Orange Rule.** there is no orange anywhere, in no mark, state or icon.
 
@@ -233,9 +233,9 @@ warm stone and warm ink; the two hues are signals, never decoration.
 **Character:** one plain grotesk. the open question is the one large thing in the panel; the rest is told apart by weight and muted ink.
 
 ### Hierarchy
-- **Display** (600, 30px, -0.03em): the title of the jobs page.
+- **Display** (600, 30px, -0.03em): the title of the designs page.
 - **Headline** (600, 20px): the headings of the full-page errors.
-- **Title** (600, 17px on 24px, -0.01em): the open question, the opening words of a comment, open or not, the summary with no ask open, a job's name.
+- **Title** (600, 17px on 24px, -0.01em): the open question, the opening words of a comment, open or not, the summary with no ask open, a design's name.
 - **Wordmark** (600, 16px): «vellum» in the panel's head, «lens», the mode, beside it in quiet ink, the title of the «about» card, and the heading of a part that stopped drawing.
 - **Body** (400, 14px): the other questions, the why, notes, the round's status, screen titles on the desk.
 - **Body Strong** (500, 14px): keys, tabs, his answer in an answered line.
@@ -257,7 +257,7 @@ in the slab, text starts at 22px. a tile is 8px in from the slab and 14px inside
 
 under 768px the slab becomes the lower two thirds of the window, full width, with only its top corners round. the map and the line to the spot go away; the ring stays.
 
-the jobs page is a centred column up to 896px, with cards at least 250px wide and 16px apart. jobs that wait come first.
+the designs page is a centred column up to 896px, with cards at least 250px wide and 16px apart. designs that wait come first.
 
 ### Named Rules
 **The One Line When Answered Rule.** an answered ask is one 36px line: its mark, its id, the question, his answer in ink. his answer stands whole and the question gives way, cut short; only a long answer wraps to a second line.
@@ -272,9 +272,9 @@ every ceramic part and the desk carry the same fine grain, a 180px tile drawn at
 
 ### Shadow Vocabulary
 - **Slab** (`0 2px 4px rgb(var(--cast) / 0.1), 0 24px 48px -14px rgb(var(--cast) / var(--cast-slab))`): the panel, the map, notices on the desk, the new comment's line, the «about» card.
-- **Tile** (`0 1px 2px rgb(var(--cast) / 0.12), 0 10px 22px -10px rgb(var(--cast) / calc(var(--cast-slab) * 0.7))`): the open ask or comment, the current tab, a job card, the keys list.
+- **Tile** (`0 1px 2px rgb(var(--cast) / 0.12), 0 10px 22px -10px rgb(var(--cast) / calc(var(--cast-slab) * 0.7))`): the open ask or comment, the current tab, a design card, the keys list.
 - **Key** (`0 0 0 1px var(--edge-dark), 0 2px 4px -1px rgb(var(--cast) / var(--cast-key))`): low, about the height of a real key.
-- **Well** (`inset 0 1px 2px var(--sink)`, with a thin inner edge): a note line, the tabs' groove, a job's picture, a notice in the panel.
+- **Well** (`inset 0 1px 2px var(--sink)`, with a thin inner edge): a note line, the tabs' groove, a design's picture, a notice in the panel.
 - **Part** (`0 0 0 1px var(--edge-dark), 0 2px 0 1px rgb(var(--cast) / calc(var(--cast-key) * 0.4))`): a part of a drawing. it has no blur and no grain, because thousands may be in sight and a blur is drawn anew at every step of a zoom.
 - **Sheet**: a screen on the desk, a thin edge and one soft shadow, zoom-proof.
 
@@ -287,7 +287,7 @@ every ceramic part and the desk carry the same fine grain, a 180px tile drawn at
 
 ## Shapes
 
-soft and generous, and tighter the smaller the part: slab and job card 22px, tile 18px, keys and wells 14px, key caps 6px. lamps, marks and counts are round. screens are square: they are his work, not part of the tool.
+soft and generous, and tighter the smaller the part: slab and design card 22px, tile 18px, keys and wells 14px, key caps 6px. lamps, marks and counts are round. screens are square: they are his work, not part of the tool.
 
 the ring takes the corner of the element it marks plus its 5px gap. a comment's bubble is a round drop with one sharp corner, bottom left, and that tip stands on the element's corner. the comment cursor is the same drop with a longer tip, Ring Purple with a white and a dark edge.
 
@@ -303,7 +303,7 @@ motion is short and one-shot: a press 120ms, what opens rises 4px in 160ms, the 
 **The Always Tied Rule.** the line from the panel always ends on its ring, in every frame of a drag, a glide or a zoom. it goes round a screen that lies between, through the free gap; with no gap in the window it goes over it. over any screen, its own too, it is thin and quiet, and takes the shortest side. a ring out of sight has a small arrow at the edge it lies behind.
 
 ### The Lamp (signature)
-- an 8px purple dot with a 3px glow at 20%; for a comment, its number's mark instead. one in the panel at a time: on what is open, or on what is next. on the jobs page, one on each job that waits.
+- an 8px purple dot with a 3px glow at 20%; for a comment, its number's mark instead. one in the panel at a time: on what is open, or on what is next. on the designs page, one on each design that waits.
 
 ### The Line
 - a 1.25px hairline out of the lamp, through the gaps between the screens, to a 3px dot on the ring; over a screen it is 1px at 55 %. its turns are cut at 6px. with the lamp's row scrolled away it leaves the slab at that end of the list.
@@ -336,7 +336,7 @@ motion is short and one-shot: a press 120ms, what opens rises 4px in 160ms, the 
 ### Comment
 - the same tile and the same flat row. its mark is the small drop with its number, drawn as on the screen, at the start of its first line: the ring's purple when it is open or next, dark when it is his turn, a pale outline otherwise. on the screen, a waiting one is filled with primary, the others are pale with a dark edge, the open one takes the ring's purple. a screen too small for its bubbles shows one count. one that asks has tick and replay as one pair side by side under its note line, 36px high, in the same look.
 
-### Job Card
+### Design Card
 - a tile with a well for its picture: the screen that waits, in front of the next one. under it the name, then a lamp and what waits, or «nothing waits for you».
 
 ### Map

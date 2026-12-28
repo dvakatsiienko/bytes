@@ -3,7 +3,7 @@ import { expect, it, vi } from 'vitest';
 import { lookerOf } from './wait-core.ts';
 import type { Block, WaitSource } from './wait-core.ts';
 
-/** one send that waits, as a job or a canvas tells of it: new until it is printed or marked */
+/** one send that waits, as a design or a canvas tells of it: new until it is printed or marked */
 const newWait = (block: Partial<Block> = {}) => {
   const out: string[] = [];
   const marked: string[] = [];

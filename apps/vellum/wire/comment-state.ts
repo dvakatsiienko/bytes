@@ -305,7 +305,7 @@ const change = (
             (one) => one !== line.author,
           );
         }
-        // all that heard of the tick know that he took it back; on a job the designer hears that by a send
+        // all that heard of the tick know that he took it back; on a design the designer hears that by a send
         if (
           !line.stale &&
           comment.asks &&

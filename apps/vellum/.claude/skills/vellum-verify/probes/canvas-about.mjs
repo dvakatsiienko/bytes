@@ -24,7 +24,7 @@ const {
   vellum,
 } = await openRoom({
   // far taller than the window
-  jobs: {
+  designs: {
     own: { 'a.dc.html': [ 1440, 2160, '<!doctype html><body>a page</body>' ] },
   },
   repos: [ 'frame', 'bytes' ],

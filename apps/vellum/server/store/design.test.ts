@@ -7,7 +7,7 @@ import {
   claimPush,
   clearRounds,
   markAsks,
-  readJob,
+  readDesign,
   reopenAsk,
   sendToDesigner,
   writeAnswer,
@@ -35,32 +35,32 @@ vi.mock(import('../write-whole.ts'), async (importOriginal) => {
   };
 });
 
-let job: string;
+let design: string;
 const shortHash = /^[0-9a-f]{8}$/u;
 
 beforeEach(() => {
-  job = mkdtempSync(join(tmpdir(), 'lens-job-'));
-  mkdirSync(join(job, 'screens'));
+  design = mkdtempSync(join(tmpdir(), 'lens-design-'));
+  mkdirSync(join(design, 'screens'));
   writeFileSync(
-    join(job, 'screens/canvas.json'),
+    join(design, 'screens/canvas.json'),
     JSON.stringify({
       boards: {
         'a.dc.html': { h: 100, title: 'screen a', w: 200, x: 0, y: 0 },
         'b.dc.html': { h: 100, w: 200, x: 300, y: 0 },
       },
-      title: 'test job',
+      title: 'test design',
     }),
   );
   writeFileSync(
-    join(job, 'screens/a.dc.html'),
+    join(design, 'screens/a.dc.html'),
     '<header id="ask-1">pinned</header>',
   );
   writeFileSync(
-    join(job, 'screens/b.dc.html'),
+    join(design, 'screens/b.dc.html'),
     '<header id="ask-2">pinned</header><footer>ask-3 is not pinned</footer>',
   );
   writeFileSync(
-    join(job, 'asks.json'),
+    join(design, 'asks.json'),
     JSON.stringify({
       asks: [
         {
@@ -92,38 +92,43 @@ beforeEach(() => {
 });
 
 const stateOf = async (id: string) =>
-  (await readJob(job)).asks.find((ask) => ask.id === id)?.state;
+  (await readDesign(design)).asks.find((ask) => ask.id === id)?.state;
 
-describe('readJob', () => {
+describe('readDesign', () => {
   it('reads an ask without an answer as open', async () => {
     expect(await stateOf('ask-1')).toBe('open');
   });
 
   it('marks an ask whose pin is gone from its screen as moved', async () => {
-    const { asks } = await readJob(job);
+    const { asks } = await readDesign(design);
     expect(asks.map((ask) => ask.isMoved)).toEqual([ false, false, true ]);
   });
 
   it('reads on without a screen that is gone: its ask alone is locked, and its answer is stuck', async () => {
-    await writeAnswer(job, { id: 'ask-1', isReady: true, note: '', pick: 0 });
-    const asks = JSON.parse(readFileSync(join(job, 'asks.json'), 'utf8'));
+    await writeAnswer(design, {
+      id:      'ask-1',
+      isReady: true,
+      note:    '',
+      pick:    0,
+    });
+    const asks = JSON.parse(readFileSync(join(design, 'asks.json'), 'utf8'));
     asks.asks[ 0 ].screen = 'gone.dc.html';
-    writeFileSync(join(job, 'asks.json'), JSON.stringify(asks));
-    const view = await readJob(job);
+    writeFileSync(join(design, 'asks.json'), JSON.stringify(asks));
+    const view = await readDesign(design);
     expect([
       view.asks.map((ask) => ask.isMoved),
       view.stuck,
       view.unsent,
     ]).toEqual([[ true, false, true ], [ 'ask-1' ], []]);
     // named, and its file is not there
-    const canvas = join(job, 'screens/canvas.json');
+    const canvas = join(design, 'screens/canvas.json');
     const { boards: screens } = JSON.parse(readFileSync(canvas, 'utf8'));
     const [ box ] = Object.values(screens);
     writeFileSync(
       canvas,
       JSON.stringify({ boards: { ...screens, 'gone.dc.html': box } }),
     );
-    expect((await readJob(job)).screens.map(({ file }) => file)).toEqual(
+    expect((await readDesign(design)).screens.map(({ file }) => file)).toEqual(
       Object.keys(screens),
     );
   });
@@ -131,9 +136,14 @@ describe('readJob', () => {
 
 describe('writeAnswer', () => {
   it('records the pick with the screen revision', async () => {
-    await writeAnswer(job, { id: 'ask-1', isReady: true, note: '', pick: 1 });
+    await writeAnswer(design, {
+      id:      'ask-1',
+      isReady: true,
+      note:    '',
+      pick:    1,
+    });
     const line = JSON.parse(
-      readFileSync(join(job, 'replies/round-1.jsonl'), 'utf8'),
+      readFileSync(join(design, 'replies/round-1.jsonl'), 'utf8'),
     );
     expect(line).toMatchObject({
       pick: 'y',
@@ -143,27 +153,27 @@ describe('writeAnswer', () => {
 
   it('refuses an option the ask does not have', async () => {
     await expect(
-      writeAnswer(job, { id: 'ask-1', isReady: true, note: '', pick: 2 }),
+      writeAnswer(design, { id: 'ask-1', isReady: true, note: '', pick: 2 }),
     ).rejects.toThrow('has no option 3');
   });
 
   it('refuses a tick with nothing picked or written', async () => {
     await expect(
-      writeAnswer(job, { id: 'ask-1', isReady: true, note: '', pick: null }),
+      writeAnswer(design, { id: 'ask-1', isReady: true, note: '', pick: null }),
     ).rejects.toThrow('nothing to tick');
   });
 
   it('keeps every answer when answers arrive at once', async () => {
     await Promise.all([
-      writeAnswer(job, { id: 'ask-1', isReady: true, note: '', pick: 0 }),
-      writeAnswer(job, {
+      writeAnswer(design, { id: 'ask-1', isReady: true, note: '', pick: 0 }),
+      writeAnswer(design, {
         id:      'ask-2',
         isReady: true,
         note:    'ship it',
         pick:    null,
       }),
     ]);
-    const { asks } = await readJob(job);
+    const { asks } = await readDesign(design);
     expect(asks.slice(0, 2).map((ask) => ask.state)).toEqual([
       'answered',
       'answered',
@@ -173,120 +183,155 @@ describe('writeAnswer', () => {
 
 describe("an ask's life", () => {
   it('reads read once the designer marks the answer seen', async () => {
-    await writeAnswer(job, { id: 'ask-1', isReady: true, note: '', pick: 0 });
-    await sendToDesigner(job);
-    await markAsks(job, { as: 'seen', asks: [ 'ask-1' ] });
+    await writeAnswer(design, {
+      id:      'ask-1',
+      isReady: true,
+      note:    '',
+      pick:    0,
+    });
+    await sendToDesigner(design);
+    await markAsks(design, { as: 'seen', asks: [ 'ask-1' ] });
     expect(await stateOf('ask-1')).toBe('read');
   });
 
   it('reads applied once the designer marks it applied', async () => {
-    await writeAnswer(job, { id: 'ask-1', isReady: true, note: '', pick: 0 });
-    await sendToDesigner(job);
-    await markAsks(job, { as: 'applied', asks: [ 'ask-1' ], version: 'v2' });
+    await writeAnswer(design, {
+      id:      'ask-1',
+      isReady: true,
+      note:    '',
+      pick:    0,
+    });
+    await sendToDesigner(design);
+    await markAsks(design, { as: 'applied', asks: [ 'ask-1' ], version: 'v2' });
     expect(await stateOf('ask-1')).toBe('applied');
   });
 
   it('reads open again after a reopen, even when it was applied', async () => {
-    await writeAnswer(job, { id: 'ask-1', isReady: true, note: '', pick: 0 });
-    await sendToDesigner(job);
-    await markAsks(job, { as: 'applied', asks: [ 'ask-1' ], version: 'v2' });
-    await reopenAsk(job, { id: 'ask-1' });
+    await writeAnswer(design, {
+      id:      'ask-1',
+      isReady: true,
+      note:    '',
+      pick:    0,
+    });
+    await sendToDesigner(design);
+    await markAsks(design, { as: 'applied', asks: [ 'ask-1' ], version: 'v2' });
+    await reopenAsk(design, { id: 'ask-1' });
     expect(await stateOf('ask-1')).toBe('open');
   });
 
   it('reads answered for a new answer after an applied one', async () => {
-    await writeAnswer(job, { id: 'ask-1', isReady: true, note: '', pick: 0 });
-    await sendToDesigner(job);
-    await markAsks(job, { as: 'applied', asks: [ 'ask-1' ], version: 'v2' });
-    await reopenAsk(job, { id: 'ask-1' });
-    await writeAnswer(job, { id: 'ask-1', isReady: true, note: '', pick: 1 });
+    await writeAnswer(design, {
+      id:      'ask-1',
+      isReady: true,
+      note:    '',
+      pick:    0,
+    });
+    await sendToDesigner(design);
+    await markAsks(design, { as: 'applied', asks: [ 'ask-1' ], version: 'v2' });
+    await reopenAsk(design, { id: 'ask-1' });
+    await writeAnswer(design, {
+      id:      'ask-1',
+      isReady: true,
+      note:    '',
+      pick:    1,
+    });
     expect(await stateOf('ask-1')).toBe('answered');
   });
 });
 
 describe('notes', () => {
   it('keep the pick', async () => {
-    await writeAnswer(job, { id: 'ask-1', isReady: true, note: '', pick: 1 });
-    await writeAnswer(job, {
+    await writeAnswer(design, {
+      id:      'ask-1',
+      isReady: true,
+      note:    '',
+      pick:    1,
+    });
+    await writeAnswer(design, {
       id:      'ask-1',
       isReady: true,
       note:    'and make it bigger',
       pick:    null,
     });
-    expect((await readJob(job)).asks[ 0 ]?.answer?.pick).toBe(1);
+    expect((await readDesign(design)).asks[ 0 ]?.answer?.pick).toBe(1);
   });
 
   it('append, oldest first, each with its time', async () => {
-    await writeAnswer(job, {
+    await writeAnswer(design, {
       id:      'ask-1',
       isReady: true,
       note:    'first',
       pick:    null,
     });
-    await writeAnswer(job, {
+    await writeAnswer(design, {
       id:      'ask-1',
       isReady: true,
       note:    'second',
       pick:    null,
     });
-    const notes = (await readJob(job)).asks[ 0 ]?.answer?.notes ?? [];
+    const notes = (await readDesign(design)).asks[ 0 ]?.answer?.notes ?? [];
     expect(notes.map((note) => note.text)).toEqual([ 'first', 'second' ]);
   });
 
   it('survive a reopen', async () => {
-    await writeAnswer(job, {
+    await writeAnswer(design, {
       id:      'ask-1',
       isReady: true,
       note:    'keep this',
       pick:    0,
     });
-    await reopenAsk(job, { id: 'ask-1' });
-    const [ ask ] = (await readJob(job)).asks;
+    await reopenAsk(design, { id: 'ask-1' });
+    const [ ask ] = (await readDesign(design)).asks;
     expect([ ask?.state, ask?.answer?.notes.length ]).toEqual([ 'open', 1 ]);
   });
 
   it('put words he changed in the place of the old ones, one the designer has too', async () => {
-    await writeAnswer(job, {
+    await writeAnswer(design, {
       id:      'ask-1',
       isReady: true,
       note:    'told',
       pick:    0,
     });
-    await sendToDesigner(job);
+    await sendToDesigner(design);
 
     for (const note of [ 'half', 'done' ])
-      await writeAnswer(job, { id: 'ask-1', note, pick: null });
+      await writeAnswer(design, { id: 'ask-1', note, pick: null });
 
-    const notes = (await readJob(job)).asks[ 0 ]?.answer?.notes ?? [];
+    const notes = (await readDesign(design)).asks[ 0 ]?.answer?.notes ?? [];
     expect(notes.map(({ isSent }) => isSent)).toEqual([ true, false, false ]);
-    await writeAnswer(job, {
+    await writeAnswer(design, {
       id:      'ask-1',
       isReady: true,
       note:    'whole',
       over:    notes.map(({ id }) => id),
       pick:    null,
     });
-    const after = (await readJob(job)).asks[ 0 ]?.answer?.notes ?? [];
+    const after = (await readDesign(design)).asks[ 0 ]?.answer?.notes ?? [];
     expect(after.map(({ text }) => text)).toEqual([ 'whole' ]);
   });
 
   it('stay his when the answer they were under is taken back and that is sent', async () => {
-    await writeAnswer(job, { id: 'ask-1', isReady: true, note: '', pick: 0 });
-    await sendToDesigner(job);
-    await writeAnswer(job, {
+    await writeAnswer(design, {
+      id:      'ask-1',
+      isReady: true,
+      note:    '',
+      pick:    0,
+    });
+    await sendToDesigner(design);
+    await writeAnswer(design, {
       id:      'ask-1',
       isReady: true,
       note:    'or',
       pick:    null,
     });
-    await writeAnswer(job, {
+    await writeAnswer(design, {
       id:      'ask-1',
       isReady: false,
       note:    '',
       pick:    null,
     });
-    await sendToDesigner(job);
-    const [ ask ] = (await readJob(job)).asks;
+    await sendToDesigner(design);
+    const [ ask ] = (await readDesign(design)).asks;
     expect([ ask?.state, ask?.stand, ask?.answer?.notes ]).toMatchObject([
       'open',
       'with him',
@@ -297,30 +342,49 @@ describe('notes', () => {
 
 describe('handovers', () => {
   const sentBy = async () =>
-    (await readJob(job)).sent.map((handover) => handover.by);
+    (await readDesign(design)).sent.map((handover) => handover.by);
 
   it('wait while an ask is still open', async () => {
-    await writeAnswer(job, { id: 'ask-1', isReady: true, note: '', pick: 0 });
+    await writeAnswer(design, {
+      id:      'ask-1',
+      isReady: true,
+      note:    '',
+      pick:    0,
+    });
     expect(await sentBy()).toEqual([]);
   });
 
   it('come once, when two tabs tick the last open ask', async () => {
-    await writeAnswer(job, { id: 'ask-1', isReady: true, note: '', pick: 0 });
-    await writeAnswer(job, { id: 'ask-2', note: 'go', pick: null });
+    await writeAnswer(design, {
+      id:      'ask-1',
+      isReady: true,
+      note:    '',
+      pick:    0,
+    });
+    await writeAnswer(design, { id: 'ask-2', note: 'go', pick: null });
     const tick = { id: 'ask-2', isReady: true, note: '', pick: null };
-    await Promise.all([ writeAnswer(job, tick), writeAnswer(job, tick) ]);
+    await Promise.all([ writeAnswer(design, tick), writeAnswer(design, tick) ]);
     expect(await sentBy()).toEqual([ 'all answered' ]);
   });
 
   it('leave a change after the last one alone until it is ticked', async () => {
-    await writeAnswer(job, { id: 'ask-1', isReady: true, note: '', pick: 0 });
-    await writeAnswer(job, {
+    await writeAnswer(design, {
+      id:      'ask-1',
+      isReady: true,
+      note:    '',
+      pick:    0,
+    });
+    await writeAnswer(design, {
       id:      'ask-2',
       isReady: true,
       note:    'go',
       pick:    null,
     });
-    await writeAnswer(job, { id: 'ask-1', note: 'one more thing', pick: null });
+    await writeAnswer(design, {
+      id:   'ask-1',
+      note: 'one more thing',
+      pick: null,
+    });
     expect([ await sentBy(), await stateOf('ask-1') ]).toEqual([
       [ 'all answered' ],
       'open',
@@ -328,8 +392,13 @@ describe('handovers', () => {
   });
 
   it('wait while words he typed under another ask are not ticked', async () => {
-    await writeAnswer(job, { id: 'ask-1', isReady: true, note: '', pick: 0 });
-    await writeAnswer(job, {
+    await writeAnswer(design, {
+      id:      'ask-1',
+      isReady: true,
+      note:    '',
+      pick:    0,
+    });
+    await writeAnswer(design, {
       id:          'ask-2',
       isReady:     true,
       isRoundKept: true,
@@ -337,7 +406,7 @@ describe('handovers', () => {
       pick:        null,
     });
     expect(await sentBy()).toEqual([]);
-    await writeAnswer(job, {
+    await writeAnswer(design, {
       id:      'ask-1',
       isReady: true,
       note:    'the rest',
@@ -347,17 +416,22 @@ describe('handovers', () => {
   });
 
   it('come early on «send to designer»', async () => {
-    await writeAnswer(job, { id: 'ask-1', isReady: true, note: '', pick: 0 });
-    await sendToDesigner(job);
+    await writeAnswer(design, {
+      id:      'ask-1',
+      isReady: true,
+      note:    '',
+      pick:    0,
+    });
+    await sendToDesigner(design);
     expect(await sentBy()).toEqual([ 'send to designer' ]);
   });
 
   it('take «send to designer» with nothing new as done, and refuse it over answers with no tick', async () => {
-    await sendToDesigner(job);
+    await sendToDesigner(design);
     expect(await sentBy()).toEqual([]);
-    await writeAnswer(job, { id: 'ask-1', note: '', pick: 0 });
-    await expect(sendToDesigner(job)).rejects.toThrow('none is ticked');
-    await sendToDesigner(job, 'hold', true);
+    await writeAnswer(design, { id: 'ask-1', note: '', pick: 0 });
+    await expect(sendToDesigner(design)).rejects.toThrow('none is ticked');
+    await sendToDesigner(design, 'hold', true);
     expect(await sentBy()).toEqual([]);
   });
 });
@@ -365,42 +439,47 @@ describe('handovers', () => {
 describe('a moved ask', () => {
   it('takes no answer', async () => {
     await expect(
-      writeAnswer(job, { id: 'ask-3', isReady: true, note: '', pick: 0 }),
+      writeAnswer(design, { id: 'ask-3', isReady: true, note: '', pick: 0 }),
     ).rejects.toThrow('locked');
   });
 
   it('holds no round back: every live ask answered hands over', async () => {
-    await writeAnswer(job, { id: 'ask-1', isReady: true, note: '', pick: 0 });
-    await writeAnswer(job, {
+    await writeAnswer(design, {
+      id:      'ask-1',
+      isReady: true,
+      note:    '',
+      pick:    0,
+    });
+    await writeAnswer(design, {
       id:      'ask-2',
       isReady: true,
       note:    'go',
       pick:    null,
     });
-    expect((await readJob(job)).sent.map((handover) => handover.by)).toEqual([
-      'all answered',
-    ]);
+    expect(
+      (await readDesign(design)).sent.map((handover) => handover.by),
+    ).toEqual([ 'all answered' ]);
   });
 
   it('keeps an answer it had on file, out of the next send', async () => {
-    const path = join(job, 'screens/b.dc.html');
+    const path = join(design, 'screens/b.dc.html');
     const screen = readFileSync(path, 'utf8');
     writeFileSync(path, `${ screen }<p id="ask-3">pinned</p>`);
-    await writeAnswer(job, { id: 'ask-3', note: '', pick: 0 });
+    await writeAnswer(design, { id: 'ask-3', note: '', pick: 0 });
     writeFileSync(path, screen);
-    const view = await readJob(job);
+    const view = await readDesign(design);
     expect([ view.asks[ 2 ]?.answer?.pick, view.unsent ]).toEqual([ 0, []]);
   });
 
   it('cannot be reopened', async () => {
-    await expect(reopenAsk(job, { id: 'ask-3' })).rejects.toThrow('locked');
+    await expect(reopenAsk(design, { id: 'ask-3' })).rejects.toThrow('locked');
   });
 });
 
 describe('claimPush', () => {
   it('keeps what the designer saves in the asks while the screens get their numbers', async () => {
-    const path = join(job, 'asks.json');
-    const claim = claimPush(job);
+    const path = join(design, 'asks.json');
+    const claim = claimPush(design);
     await new Promise((resolve) => {
       setTimeout(resolve, 40);
     });
@@ -415,12 +494,12 @@ describe('claimPush', () => {
   });
 
   it.each([
-    [ 'a round', () => claimPush(job), { pushed: 1 }],
-    [ 'a clear', () => clearRounds(job, async () => {}), {}],
+    [ 'a round', () => claimPush(design), { pushed: 1 }],
+    [ 'a clear', () => clearRounds(design, async () => {}), {}],
   ])(
     'keeps a save that comes right before the write of %s, and all fields of his own',
     async (_name, act, own) => {
-      const path = join(job, 'asks.json');
+      const path = join(design, 'asks.json');
       const file = JSON.parse(readFileSync(path, 'utf8'));
       const saved = {
         ...file,
@@ -440,7 +519,9 @@ describe('claimPush', () => {
   );
 
   it('refuses a second push for the same round', async () => {
-    await claimPush(job);
-    await expect(claimPush(job)).rejects.toThrow('round 1 was pushed already');
+    await claimPush(design);
+    await expect(claimPush(design)).rejects.toThrow(
+      'round 1 was pushed already',
+    );
   });
 });

@@ -5,16 +5,16 @@ import { join } from 'node:path';
 
 import { isInside } from '../inside.ts';
 import { openStream, SETTLE_MS, tellAll, whoListens } from './stream.ts';
-import { watchJob } from './watch-job.ts';
+import { watchDesign } from './watch-design.ts';
 
 /**
- * The jobs under one folder. A request names a job, so the name is held to what
- * the folder lists, and a link that leads out of the folder is no job.
+ * The designs under one folder. A request names a design, so the name is held to what
+ * the folder lists, and a link that leads out of the folder is no design.
  */
-export const openJobs = (root: string) => {
+export const openDesigns = (root: string) => {
   const started = Date.now();
-  /** a job is watched from the first request that names it, until the server stops */
-  const open = new Map<string, OpenJob>();
+  /** a design is watched from the first request that names it, until the server stops */
+  const open = new Map<string, OpenDesign>();
   const names = async () =>
     (await readdir(root))
       .filter(
@@ -40,8 +40,8 @@ export const openJobs = (root: string) => {
     const listeners = new Set<ServerResponse>();
     const waits = new Set<ServerResponse>();
     const tell = () => tellAll(listeners);
-    const stop = watchJob(dir, tell);
-    const job: OpenJob = {
+    const stop = watchDesign(dir, tell);
+    const design: OpenDesign = {
       dir,
       listeners,
       listens: () => whoListens(waits, started),
@@ -51,9 +51,9 @@ export const openJobs = (root: string) => {
     };
     // a page that asked too early hears who listens after all
     setTimeout(tell, Math.max(0, started + SETTLE_MS - Date.now())).unref();
-    open.set(name, job);
+    open.set(name, design);
 
-    return job;
+    return design;
   };
 
   return {
@@ -61,36 +61,36 @@ export const openJobs = (root: string) => {
     find,
     names,
     stop: () => {
-      for (const job of open.values()) drop(job);
+      for (const design of open.values()) drop(design);
       open.clear();
     },
   };
 };
 
-/** its pages are let go too, so they ask again and find the job that took its place */
-const drop = (job: OpenJob) => {
-  job.stop();
+/** its pages are let go too, so they ask again and find the design that took its place */
+const drop = (design: OpenDesign) => {
+  design.stop();
 
-  for (const listener of job.listeners) listener.end();
+  for (const listener of design.listeners) listener.end();
 };
 
-/** a page or a `wait` hears each change of the job */
+/** a page or a `wait` hears each change of the design */
 export const streamChanges = (
-  job: OpenJob,
+  design: OpenDesign,
   res: ServerResponse,
   isWait: boolean,
 ) => {
-  openStream(job.listeners, res);
+  openStream(design.listeners, res);
   if (!isWait) return;
-  job.waits.add(res);
-  job.tell();
+  design.waits.add(res);
+  design.tell();
   res.on('close', () => {
-    job.waits.delete(res);
-    job.tell();
+    design.waits.delete(res);
+    design.tell();
   });
 };
 
-export interface OpenJob {
+export interface OpenDesign {
   dir:       string;
   listeners: Set<ServerResponse>;
   /** whether a `wait` runs for the designer */

@@ -7,7 +7,7 @@ import { CanvasPage } from '@/shell/canvas-page';
 import { Lens } from '@/shell/lens';
 import { useTheme } from '@/theme/index.ts';
 
-/** the path says what is open: a drawing, the list of them, or a job in the lens */
+/** the path says what is open: a drawing, the list of them, or a design in the lens */
 export const Page = () => {
   const theme = useTheme();
   // kit themes by this class

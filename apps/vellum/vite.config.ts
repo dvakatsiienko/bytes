@@ -27,7 +27,7 @@ export default defineConfig({
     proxy: {
       '/api/canvases': toServer,
       '/api/health':   toServer,
-      '/api/jobs':     toServer,
+      '/api/designs':  toServer,
       '/awake':        toServer,
       '/screens':      toServer,
     },

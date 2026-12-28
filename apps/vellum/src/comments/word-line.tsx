@@ -137,7 +137,7 @@ export const WordLine = (props: WordLineProps) => {
         } }
       />
       <AddedPictures
-        home = { about.job }
+        home = { about.design }
         names = { pictures }
         onTakeOut = { (picture) => {
           takeOutPicture(name, picture);

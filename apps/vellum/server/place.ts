@@ -6,7 +6,7 @@ import { join, resolve } from 'node:path';
 import { PICTURE_FOLDERS } from '../wire/index.ts';
 import { firstThere } from './first-there.ts';
 
-/** where this checkout's vellum lives: its port, its jobs, and what its code is */
+/** where this checkout's vellum lives: its port, its designs, and what its code is */
 
 export const appDir = resolve(import.meta.dirname, '..');
 
@@ -26,10 +26,10 @@ const offset = () => {
 /** an explicit PORT wins, as in every bytes app */
 export const portOf = () => Number(process.env.PORT ?? 5181 + offset());
 
-/** the last round's screens; a server on copied jobs keeps them beside those, never in the real place */
+/** the last round's screens; a server on copied designs keeps them beside those, never in the real place */
 export const screenCopiesDir = () => {
-  const dir = process.env.VELLUM_JOBS
-    ? join(resolve(process.env.VELLUM_JOBS), '.vellum')
+  const dir = process.env.VELLUM_DESIGNS
+    ? join(resolve(process.env.VELLUM_DESIGNS), '.vellum')
     : join(homedir(), '.local/state/vellum');
   const [ now, other ] = PICTURE_FOLDERS;
 
@@ -37,8 +37,8 @@ export const screenCopiesDir = () => {
 };
 
 /** undefined in a worktree that was given none: code that is not merged never writes a real round */
-export const jobsRootOf = () => {
-  if (process.env.VELLUM_JOBS) return resolve(process.env.VELLUM_JOBS);
+export const designsRootOf = () => {
+  if (process.env.VELLUM_DESIGNS) return resolve(process.env.VELLUM_DESIGNS);
 
   return isWorktree() ? undefined : join(homedir(), 'projects/studio/jobs');
 };

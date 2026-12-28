@@ -21,15 +21,15 @@ import { post, readFromServer } from './client.ts';
 import {
   describeAnswering,
   describeComment,
+  designCall,
   hintOnAsking,
   hintOnTopic,
-  jobCall,
 } from './comment-words.ts';
 import { origin } from './ensure-server.ts';
 import { warnBroken } from './words.ts';
 
 /** the comments on the screens, for any agent: read them, take them on, answer them, leave one */
-export const comments = async (jobDir: string, args: string[]) => {
+export const comments = async (designDir: string, args: string[]) => {
   const { positionals, values } = parseArgs({
     allowPositionals: true,
     args,
@@ -45,25 +45,25 @@ export const comments = async (jobDir: string, args: string[]) => {
       'comments needs --as <your name>, e.g. --as clio: dima reads it under your words',
     );
 
-  return runComments(deskOf(jobDir), by, positionals, asksOf(values));
+  return runComments(deskOf(designDir), by, positionals, asksOf(values));
 };
 
-const deskOf = (jobDir: string): CommentDesk => {
+const deskOf = (designDir: string): CommentDesk => {
   const desk: CommentDesk = {
-    call: jobCall(jobDir),
+    call: designCall(designDir),
     link: (comment) => {
-      const job = basename(jobDir);
+      const design = basename(designDir);
 
-      return `${ origin }${ comment === undefined ? commentsPath(job) : commentPath(job, comment) }`;
+      return `${ origin }${ comment === undefined ? commentsPath(design) : commentPath(design, comment) }`;
     },
-    open: (by, args, asks) => open(jobDir, desk, by, args, asks),
-    post: (call, body) => post(jobDir, call, body),
+    open: (by, args, asks) => open(designDir, desk, by, args, asks),
+    post: (call, body) => post(designDir, call, body),
   };
 
   return desk;
 };
 
-/** what an agent does with the comments of a job or of a canvas alike */
+/** what an agent does with the comments of a design or of a canvas alike */
 export const runComments = (
   desk: CommentDesk,
   by: string,
@@ -259,7 +259,7 @@ type AnswerWrite = Extract<
 
 /** an agent's own comment, on the element it means: by its hidden number, its id, or words on it */
 const open = async (
-  jobDir: string,
+  designDir: string,
   desk: CommentDesk,
   by: string,
   args: string[],
@@ -269,9 +269,9 @@ const open = async (
   const text = said.join(' ').trim();
   if (!screenName || !element || text === '')
     throw new Error(
-      'comments <job> open --as <name> <screen> <element> <your words>',
+      'comments <design> open --as <name> <screen> <element> <your words>',
     );
-  const { screens, comments: known } = await readFromServer(jobDir);
+  const { screens, comments: known } = await readFromServer(designDir);
   const screen = screens.find(({ file, name }) =>
     [ file, name ].includes(screenName),
   );
@@ -280,8 +280,8 @@ const open = async (
       `no screen ${ screenName }; there are ${ screens.map(({ name }) => name).join(', ') }`,
     );
   const html = await readScreen(
-    jobDir,
-    join(screensDirOf(jobDir, await readAsks(jobDir)), screen.file),
+    designDir,
+    join(screensDirOf(designDir, await readAsks(designDir)), screen.file),
   );
   const found = findElements(html, element);
   const [ only ] = found;

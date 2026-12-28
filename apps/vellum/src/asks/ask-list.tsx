@@ -2,7 +2,7 @@ import { useRef } from 'react';
 import { cn } from 'cn';
 import { CheckIcon } from 'lucide-react';
 
-import type { AskView, JobView } from '../../wire/index.ts';
+import type { AskView, DesignView } from '../../wire/index.ts';
 import { answeredIn, askPath } from '../../wire/index.ts';
 import { HAS_IT, NOT_READ } from '@/arrival';
 import { Ask } from '@/asks/ask';
@@ -47,38 +47,38 @@ import { LinkedWords, plainWords } from '@/words';
  */
 export const AskList = (props: AskListProps) => {
   const drafts = useDrafts();
-  const { active, job, settled } = props;
-  const jobName = job.name;
+  const { active, design, settled } = props;
+  const designName = design.name;
   const lateWords = useLateWords<TickedAsk>((ticked, words) =>
-    addLateWords(jobName, job.asks, ticked, words),
+    addLateWords(designName, design.asks, ticked, words),
   );
   const { comment, hasWords, isLast, pick, tick, untick } = useSaveAnswer(
-    job,
+    design,
     (ask, note) => lateWords({ ask, note }),
   );
-  const unsaved = useUnsavedAsks(jobName);
-  useAskKeys({ hasWords, jobName, pick, settled, tick });
+  const unsaved = useUnsavedAsks(designName);
+  useAskKeys({ hasWords, designName, pick, settled, tick });
 
   // the whole questions make a long list: an ask opened by a key shows its tick too, and stays when others come over it
   const activeRef = useRef<HTMLLIElement>(null);
   useInSight(activeRef, active && `${ active.id } ${ settled.isShown }`);
 
   // with none open the lamp shows where to begin
-  const next = active ? undefined : nextOpenAsk(job.asks);
+  const next = active ? undefined : nextOpenAsk(design.asks);
 
-  const shown = shownAsks(job.asks, settled.hidden, active?.id);
+  const shown = shownAsks(design.asks, settled.hidden, active?.id);
   const askListJSX = shown.map((ask) => {
     const isActive = ask.id === active?.id;
     // under a cleared one they stand above the list, with what he can do with them
     const draft =
-      ask.state === 'cleared' ? undefined : drafts[ draftKey(jobName, ask) ];
+      ask.state === 'cleared' ? undefined : drafts[ draftKey(designName, ask) ];
     const line = lineOf(ask, draft);
-    const said = answeredIn(ask, job);
+    const said = answeredIn(ask, design);
     const word = wordOf(
       ask,
       said,
-      job.screens.some(({ file }) => file === ask.screen),
-      ask.state === 'open' && job.unsent.includes(ask.id),
+      design.screens.some(({ file }) => file === ask.screen),
+      ask.state === 'open' && design.unsent.includes(ask.id),
     );
     // done with: one line, his answer beside the question
     const isBrief =
@@ -102,12 +102,12 @@ export const AskList = (props: AskListProps) => {
         onClick = {
           isActive
             ? undefined
-            : (event) => handleRowClick(event, askPath(jobName, ask.id))
+            : (event) => handleRowClick(event, askPath(designName, ask.id))
         }>
         <AskLink
           ask = { ask.id }
+          design = { design.name }
           isCurrent = { isActive }
-          job = { job.name }
           className = { cn(
             'flex items-center gap-2 px-3.5 text-xs text-muted-foreground hover:text-foreground',
             isBrief
@@ -175,31 +175,31 @@ export const AskList = (props: AskListProps) => {
           <Ask
             answeredIn = { said }
             ask = { ask }
+            design = { design.name }
             edited = { editedIn(ask, draft) }
             isLast = { isLast(ask) }
             isUnsaved = { unsaved.asks.has(ask.id) }
             isUnticked = { isUnticked(ask, draft) }
-            job = { job.name }
             line = { line }
             notes = { notesBeside(ask, draft) }
-            screen = { job.screens.find((screen) => screen.file === ask.screen) }
+            screen = { design.screens.find((screen) => screen.file === ask.screen) }
             unsavedNotes = { unsaved.ids }
             onComment = { () => comment(ask) }
             onEdit = { (note) => {
-              editNote(jobName, ask, note);
+              editNote(designName, ask, note);
               focusLineOf(ask.id);
             } }
             onPick = { (choice) => pick(ask, choice) }
             onPutBack = { () => {
               if (!draft) return;
-              dropDraft(draftKey(jobName, ask));
+              dropDraft(draftKey(designName, ask));
               if (!isUnticked(ask, draft)) return;
               offerUndo(`your change on ${ ask.id } is thrown away`, () =>
-                restoreDraft(draftKey(jobName, ask), draft, isPressed),
+                restoreDraft(draftKey(designName, ask), draft, isPressed),
               );
             } }
             onTick = { (sendNow) => tick(ask, sendNow) }
-            onType = { (text) => typeDraft(jobName, ask, text) }
+            onType = { (text) => typeDraft(designName, ask, text) }
             onUntick = { () => untick(ask) }
           />
         ) : null }
@@ -210,14 +210,14 @@ export const AskList = (props: AskListProps) => {
   return (
     <>
       <LeftDrafts
-        screens = { job.screens }
+        screens = { design.screens }
         drafts = { Object.entries(drafts).filter(
           ([ key, draft ]) =>
-            draft.job === jobName &&
+            draft.design === designName &&
             draft.text.trim() !== '' &&
-            !job.asks.some(
+            !design.asks.some(
               (ask) =>
-                ask.state !== 'cleared' && draftKey(jobName, ask) === key,
+                ask.state !== 'cleared' && draftKey(designName, ask) === key,
             ),
         ) }
       />
@@ -323,6 +323,6 @@ const notedOf = ({ answer }: AskView) => {
 
 interface AskListProps {
   active:  AskView | undefined;
-  job:     JobView;
+  design:  DesignView;
   settled: SettledAsks;
 }

@@ -4,7 +4,7 @@ import type { Address } from './address.ts';
 import { agentName, isArrow, kindOf, partId, sectionId } from './canvas.ts';
 import type { Part } from './canvas.ts';
 import type { Comment } from './comment-state.ts';
-import type { JobView } from './messages.ts';
+import type { DesignView } from './messages.ts';
 import { whereTheyPart } from './one-line.ts';
 import { pictureName } from './pictures.ts';
 
@@ -417,7 +417,7 @@ export const saySaidThen = (
   return `${ then === '' ? 'it had no words then' : `it said «${ then }» then` }${ withToday ? today : '' }`;
 };
 
-/** the ask a comment was written from is this one, in the round the job is in now */
+/** the ask a comment was written from is this one, in the round the design is in now */
 export const isSaidOn = (
   about: AskSaidOn | undefined,
   ask: { id: string; question: string },
@@ -433,7 +433,7 @@ export const isSameQuestion = (
 /** the comments that answer this ask, by number */
 export const answeredIn = (
   ask: { id: string; question: string },
-  { comments, round }: Pick<JobView, 'comments' | 'round'>,
+  { comments, round }: Pick<DesignView, 'comments' | 'round'>,
 ) =>
   comments.flatMap(({ ask: about, number }) =>
     isSaidOn(about, ask, round) ? [ number ] : [],

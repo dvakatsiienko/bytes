@@ -10,24 +10,26 @@ import { isTyping, letterOf, navigate } from '@/nav';
 /** `1`–`9` pick an option, `0` leaves it to the designer, Enter ticks, ⌘Enter sends now, `j` / `k` move between the asks in the list, `s` shows or hides the settled ones */
 export const useAskKeys = ({
   hasWords,
-  jobName,
+  designName,
   pick,
   settled,
   tick,
 }: AskKeys) => {
-  const readAsks = useReadAsks(jobName);
+  const readAsks = useReadAsks(designName);
   /** what the press means now, not what is drawn: `2` and Enter, or `j` and Enter, can come faster than the page draws */
   const read = () => {
     const asks = readAsks();
     const route = parseRoute(location.pathname);
     const askId =
-      'job' in route && route.job === jobName ? askIdOf(route) : undefined;
+      'design' in route && route.design === designName
+        ? askIdOf(route)
+        : undefined;
 
     return {
       active: asks.find((ask) => ask.id === askId),
       asks,
       hasWords,
-      job:    jobName,
+      design: designName,
       pick,
       settled,
       tick,
@@ -65,7 +67,7 @@ export const takeAskKey = (event: KeyboardEvent, keys: AsksNow) => {
       keys.active?.id,
       letter === 'j' ? 1 : -1,
     );
-    if (next) navigate(askPath(keys.job, next));
+    if (next) navigate(askPath(keys.design, next));
 
     return;
   }
@@ -100,14 +102,14 @@ const isControl = (target: EventTarget | null) =>
 
 interface AskKeys {
   /** words in its line that no tick took yet */
-  hasWords: (ask: AskView) => boolean;
-  jobName:  string;
-  pick:     (ask: AskView, choice: number | 'you decide') => void;
-  settled:  SettledAsks;
-  tick:     (ask: AskView, sendNow: boolean) => void;
+  hasWords:   (ask: AskView) => boolean;
+  designName: string;
+  pick:       (ask: AskView, choice: number | 'you decide') => void;
+  settled:    SettledAsks;
+  tick:       (ask: AskView, sendNow: boolean) => void;
 }
-type AsksNow = Omit<AskKeys, 'jobName'> & {
+type AsksNow = Omit<AskKeys, 'designName'> & {
   active: AskView | undefined;
   asks:   readonly AskView[];
-  job:    string;
+  design: string;
 };

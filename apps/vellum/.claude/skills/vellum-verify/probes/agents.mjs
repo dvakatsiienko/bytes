@@ -1,4 +1,4 @@
-// agents.mjs all <port> <job> <pid> <session> — the agents' side when the server goes away under it, on a job and on a drawing, and a
+// agents.mjs all <port> <design> <pid> <session> — the agents' side when the server goes away under it, on a design and on a drawing, and a
 // long print with an error behind it. The command itself, through a door that drops one call. No browser.
 import { spawn, spawnSync } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
@@ -10,16 +10,16 @@ import { basename, dirname, join } from 'node:path';
 import { serveCanvas } from './canvas-server.mjs';
 import { app, drive, fromKit } from './drive.mjs';
 
-const { job, pid, port, session } = fromKit('all');
-const { check, rest, tally, until, isUp } = drive(port, job, session);
+const { design, pid, port, session } = fromKit('all');
+const { check, rest, tally, until, isUp } = drive(port, design, session);
 const root = mkdtempSync(join(tmpdir(), 'vellum-agents-'));
 mkdirSync(join(root, 'repo'));
 const env = {
   ...process.env,
-  PORT:         port,
-  VELLUM_DATA:  join(root, 'data'),
-  VELLUM_JOBS:  dirname(job),
-  VELLUM_REPOS: join(root, 'repo'),
+  PORT:           port,
+  VELLUM_DATA:    join(root, 'data'),
+  VELLUM_DESIGNS: dirname(design),
+  VELLUM_REPOS:   join(root, 'repo'),
 };
 process.kill(pid);
 await until(isUp, (is) => !is);
@@ -99,7 +99,7 @@ const post = async (path, body) =>
   ).json();
 
 vellum([ 'canvas', 'map', 'draw', 'repo', 'layout/samples/two-sections.parts' ]);
-const jobAt = `jobs/${ basename(job) }`;
+const designAt = `designs/${ basename(design) }`;
 const sources = {
   'a drawing': {
     call: '/printed',
@@ -115,10 +115,10 @@ const sources = {
     },
     wait: [ 'canvas', 'map', 'wait', '--as', 'clio' ],
   },
-  'a job': {
+  'a design': {
     call: '/delivered',
     say:  (note) =>
-      post(`${ jobAt }/answer`, {
+      post(`${ designAt }/answer`, {
         id:      'ask-1',
         isReady: true,
         key:     randomUUID(),
@@ -126,7 +126,7 @@ const sources = {
         pick:    0,
         sendNow: true,
       }),
-    wait: [ 'wait', job ],
+    wait: [ 'wait', design ],
   },
 };
 
@@ -202,13 +202,13 @@ const cutAt = async (args, word) => {
   return { next: next.out, one: one.out };
 };
 const countOf = (text, word) => text.split(word).length - 1;
-const { 'a drawing': drawing, 'a job': jobs } = sources;
+const { 'a drawing': drawing, 'a design': designs } = sources;
 await drawing.say(long('older'));
 await drawing.say(long('newer'));
-await jobs.say(long('ticked'));
-const [ onDrawing, onJob ] = await Promise.all([
+await designs.say(long('ticked'));
+const [ onDrawing, onDesign ] = await Promise.all([
   cutAt(drawing.wait, 'newer'),
-  cutAt(jobs.wait, 'ticked'),
+  cutAt(designs.wait, 'ticked'),
 ]);
 check(
   'two long sends on a drawing, the wait stopped in the second: the first came whole and is not said again, the second comes whole',
@@ -222,16 +222,16 @@ check(
   onDrawing.next.slice(-300),
 );
 check(
-  'a wait on a job stopped while it prints: the next one prints all of it, and says that it may be a repeat',
-  countOf(onJob.one, 'ticked') < 2500 &&
-    countOf(onJob.next, 'ticked') >= 2500 &&
-    onJob.next.includes('this may be a repeat'),
-  countOf(onJob.one, 'ticked'),
-  countOf(onJob.next, 'ticked'),
-  onJob.next.slice(0, 300),
+  'a wait on a design stopped while it prints: the next one prints all of it, and says that it may be a repeat',
+  countOf(onDesign.one, 'ticked') < 2500 &&
+    countOf(onDesign.next, 'ticked') >= 2500 &&
+    onDesign.next.includes('this may be a repeat'),
+  countOf(onDesign.one, 'ticked'),
+  countOf(onDesign.next, 'ticked'),
+  onDesign.next.slice(0, 300),
 );
 
-const given = readFileSync(join(job, 'replies/round-1.jsonl'), 'utf8')
+const given = readFileSync(join(design, 'replies/round-1.jsonl'), 'utf8')
   .split('\n')
   .flatMap((line) => (line === '' ? [] : [ JSON.parse(line) ]))
   .filter(({ kind }) => kind === 'sent')
@@ -240,7 +240,7 @@ const [ first ] = given;
 const last = given.at(-1);
 const again = vellum([
   'replies',
-  job,
+  design,
   ...[ first, 'nothere', last ].flatMap((one) => [ '--handover', one ]),
 ]);
 check(
@@ -257,7 +257,7 @@ check(
 
 // 100 kB and more, and a number that is not there: through a pipe that is read late
 const words = 'a long word of his '.repeat(200);
-await post(`${ jobAt }/comments`, {
+await post(`${ designAt }/comments`, {
   by:     'clio',
   writes: Array.from({ length: 30 }, () => ({
     screen: 'Main.dc.html',
@@ -273,7 +273,7 @@ const { stderr, stdout } = spawnSync(
   [
     '-c',
     '{ node cli/vellum.ts comments "$0" --as crow "$@"; echo "exit $?" >&2; } | { sleep 1; cat; }',
-    job,
+    design,
     ...numbers,
     '999',
   ],

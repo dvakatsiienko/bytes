@@ -2,7 +2,8 @@ import { expect, it } from 'vitest';
 
 import { inParts } from './in-parts.ts';
 
-const again = 'all of it again: bun run vellum replies job --handover 1a2b3c4d';
+const again =
+  'all of it again: bun run vellum replies design --handover 1a2b3c4d';
 
 it('prints a short one as it is, in one part and with no call after it', () => {
   expect(inParts([ 'round 1', '  ask-1@1: «x»' ], again)).toEqual([

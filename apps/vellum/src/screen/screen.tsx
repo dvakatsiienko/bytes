@@ -275,7 +275,7 @@ export const Screen = (props: ScreenProps) => {
       <Bubbles
         boxes = { boxes }
         comments = { props.comments }
-        job = { props.job }
+        design = { props.design }
         openComment = { props.openComment }
         screen = { props.screen }
         zoom = { props.zoom }
@@ -347,13 +347,13 @@ interface ScreenProps {
   screen:      ScreenView;
   /** the ones to show on this screen */
   comments:    readonly CommentView[];
-  /** where the job's screens are served */
+  /** where the design's screens are served */
   files:       string;
   isLive:      boolean;
   /** a click means «comment on this», not «play» */
   isPointing:  boolean;
   /** its name, for the links of its comments */
-  job:         string;
+  design:      string;
   left:        number;
   /** where he is writing a new comment, and its line */
   line:        (Spot & { node: ReactNode }) | undefined;

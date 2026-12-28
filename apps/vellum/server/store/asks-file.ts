@@ -5,7 +5,7 @@ import { z } from 'zod';
 
 import { inOurNames } from '../../wire/index.ts';
 import { InputError } from '../errors.ts';
-import { inJobs } from '../inside.ts';
+import { inDesigns } from '../inside.ts';
 import { swapIf } from '../write-whole.ts';
 import { parseJson, readJson } from './json-file.ts';
 import { threadOf } from './log.ts';
@@ -33,17 +33,17 @@ const askSchema = z.object({
 
 const asksSchema = z.object({
   asks:    z.array(askSchema),
-  /** the screens folder, relative to the job */
+  /** the screens folder, relative to the design */
   screens: z.string(),
   /** the round `vellum round` already announced */
   pushed:  z.number().int().optional(),
   round:   z.number().int().positive(),
 });
 
-export const readAsks = async (jobDir: string) =>
+export const readAsks = async (designDir: string) =>
   asksSchema.parse(
     await readJson(
-      inJobs(jobDir, join(jobDir, 'asks.json')),
+      inDesigns(designDir, join(designDir, 'asks.json')),
       undefined,
       inOurNames,
     ),
@@ -55,10 +55,10 @@ export const readAsks = async (jobDir: string) =>
  * `stamp` is asked again over what he saved, so his save is never undone.
  */
 export const stampAsks = async (
-  jobDir: string,
+  designDir: string,
   stamp: (asks: Asks) => Promise<Asks> | Asks,
 ) => {
-  const path = inJobs(jobDir, join(jobDir, 'asks.json'));
+  const path = inDesigns(designDir, join(designDir, 'asks.json'));
 
   for (let tries = 0; tries < MOST_TRIES; tries++) {
     const text = textNow(path);
@@ -78,7 +78,7 @@ export const stampAsks = async (
       if (ask && round !== undefined) ask.round = round;
     }
     const next = `${ JSON.stringify(file, null, 2) }\n`;
-    const isStill = () => textNow(inJobs(jobDir, path)) === text;
+    const isStill = () => textNow(inDesigns(designDir, path)) === text;
     const beside = `${ path }.${ process.pid }.tmp`;
     if (await swapIf(path, next, isStill, () => {}, beside)) return;
   }

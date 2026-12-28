@@ -9,7 +9,7 @@ export const openHandRoom = async ({ draw: drawn = DRAW, parts } = {}) => {
   const blank = (high) =>
     `<!doctype html><html><body style="margin:0;height:${ high }px">a</body></html>`;
   const room = await openRoom({
-    jobs: {
+    designs: {
       own: {
         'a.dc.html':    [ 1440, 900, blank(900) ],
         'tall.dc.html': [ 390, 844, blank(844) ],

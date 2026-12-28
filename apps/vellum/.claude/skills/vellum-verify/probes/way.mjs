@@ -1,10 +1,10 @@
-// way.mjs asks|comments <port> <job> <pid> <session> — the way through a round by real presses: the next one that waits, the keys
-// after a click on a screen, where the view goes, and a job's bare link. One `✅` or `🐞` line a check.
+// way.mjs asks|comments <port> <design> <pid> <session> — the way through a round by real presses: the next one that waits, the keys
+// after a click on a screen, where the view goes, and a design's bare link. One `✅` or `🐞` line a check.
 import { spawnSync } from 'node:child_process';
 
 import { app, drive, fromKit } from './drive.mjs';
 
-const { job, part, port, session } = fromKit('asks', 'comments');
+const { design, part, port, session } = fromKit('asks', 'comments');
 const {
   ab,
   check,
@@ -19,7 +19,7 @@ const {
   type,
   until,
   view,
-} = drive(port, job, session);
+} = drive(port, design, session);
 
 const path = () => js(() => location.pathname.split('/').slice(2).join('/'));
 const at = (wanted) => until(path, (now) => now === wanted);
@@ -161,7 +161,7 @@ const throughAsks = async () => {
   move('/ask/2');
   await at('ask/2');
   key('1');
-  await until(view, (job) => job.asks[ 1 ].answer?.pick === 0);
+  await until(view, (design) => design.asks[ 1 ].answer?.pick === 0);
   move('/ask/1');
   await at('ask/1');
   await rest(500);
@@ -274,7 +274,7 @@ const throughComments = async () => {
       [
         'cli/vellum.ts',
         'comments',
-        job,
+        design,
         'open',
         '--as',
         'clio',
@@ -389,7 +389,9 @@ const throughComments = async () => {
   );
 
   await pressButton('resolve');
-  await until(view, (job) => job.comments.every(({ turn }) => turn !== 'dima'));
+  await until(view, (design) =>
+    design.comments.every(({ turn }) => turn !== 'dima'),
+  );
   await rest(500);
   const viewAt = () =>
     js(
@@ -412,10 +414,13 @@ const throughComments = async () => {
     stayed,
   );
 
-  // the overview is still there, inside the job
+  // the overview is still there, inside the design
   js(() => document.querySelector('aside h1 a').click());
   await rest(500);
-  check('the job’s title still leads to the overview', (await path()) === '');
+  check(
+    'the design’s title still leads to the overview',
+    (await path()) === '',
+  );
 
   for (const [ width, height ] of [
     [ 1024, 700 ],

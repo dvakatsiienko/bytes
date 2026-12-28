@@ -1,4 +1,4 @@
-// long.mjs all <port> <job> <pid> <session> — a send of 40 answers and one of 30 long comments, as the Monitor of the
+// long.mjs all <port> <design> <pid> <session> — a send of 40 answers and one of 30 long comments, as the Monitor of the
 // designer gets it: a print a part, cut at 500 characters a line and 3,000 in all. No browser.
 import { execSync } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
@@ -7,13 +7,13 @@ import { join } from 'node:path';
 
 import { app, drive, fromKit } from './drive.mjs';
 
-const { job, port, session } = fromKit('all');
-const { check, rest, tally, write, startWait } = drive(port, job, session);
+const { design, port, session } = fromKit('all');
+const { check, rest, tally, write, startWait } = drive(port, design, session);
 
-const path = join(job, 'asks.json');
+const path = join(design, 'asks.json');
 const asks = JSON.parse(readFileSync(path, 'utf8'));
 const [ first ] = asks.asks;
-const main = join(job, asks.screens, first.screen);
+const main = join(design, asks.screens, first.screen);
 const names = Array.from({ length: 40 }, (_, index) => `ask-${ index + 101 }`);
 asks.asks = names.map((id) => ({
   ...first,
@@ -73,7 +73,7 @@ const isWhole = (some) =>
   );
 const ledger = () =>
   [ 'round-1.jsonl', 'comments.jsonl' ].map((name) => {
-    const file = join(job, 'replies', name);
+    const file = join(design, 'replies', name);
 
     return existsSync(file) ? readFileSync(file, 'utf8') : '';
   });

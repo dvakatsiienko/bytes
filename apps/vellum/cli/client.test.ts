@@ -8,7 +8,7 @@ import { afterAll, beforeAll, expect, it, vi } from 'vitest';
 /** its health is whole, and every other answer is cut in its middle, as by a server that is stopped */
 const server = createServer((req, res) => {
   if (req.url === '/api/health') {
-    res.end(JSON.stringify({ app: 'vellum', jobs: tmpdir() }));
+    res.end(JSON.stringify({ app: 'vellum', designs: tmpdir() }));
 
     return;
   }
@@ -29,7 +29,9 @@ afterAll(() => {
 
 it('tells an answer cut in its middle as a server that went away, so a `wait` tries again', async () => {
   const { post, readFromServer } = await import('./client.ts');
-  const job = join(tmpdir(), 'job');
-  await expect(readFromServer(job)).rejects.toThrow('the server went away');
-  await expect(post(job, 'delivered')).rejects.toThrow('the server went away');
+  const design = join(tmpdir(), 'design');
+  await expect(readFromServer(design)).rejects.toThrow('the server went away');
+  await expect(post(design, 'delivered')).rejects.toThrow(
+    'the server went away',
+  );
 });

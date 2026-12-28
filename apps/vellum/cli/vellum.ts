@@ -11,16 +11,16 @@ import { replies } from './replies.ts';
 import { round } from './round.ts';
 import { wait } from './wait.ts';
 
-const usage = `vellum <verb> <job dir> — the agents' side of vellum
+const usage = `vellum <verb> <design dir> — the agents' side of vellum
 
-  round <job>                      check asks.json, announce the round, print one line with one link: write it
+  round <design>                      check asks.json, announce the round, print one line with one link: write it
                                    to dima in your chat. it goes out with comments alone too; a second call for
                                    the same round tells of your comments no link told of yet, or exits 1
-  wait <job>                       one block per handover — the last open ask ticked, or dima's
+  wait <design>                       one block per handover — the last open ask ticked, or dima's
                                    «send all» or a held tick — until stopped; run it under Monitor, the session
                                    wakes once per round, never per answer; a handover made while no
                                    wait ran is printed first
-  replies <job> [filters]          what dima answered in this round, one short block an ask, every version,
+  replies <design> [filters]          what dima answered in this round, one short block an ask, every version,
                                    newest first; a filter looks through every round:
                                      --all           the whole history
                                      --new           given to the designer, and not applied yet
@@ -29,29 +29,29 @@ const usage = `vellum <verb> <job dir> — the agents' side of vellum
                                      --search <text> in the questions, picks and notes
                                      --handover <id> one handover as wait printed it, its comments too;
                                                      the last line of a long print is this call
-  clear <job>                      move the finished rounds' files to the Trash; a round with a reply not sent
+  clear <design>                      move the finished rounds' files to the Trash; a round with a reply not sent
                                    or not printed by a wait, an ask still open, or a line that cannot be
                                    read is kept and named, exit 1
-  mark <job> <ask>… seen           the designer read these answers, any number in one call; <ask> is ask-1,
+  mark <design> <ask>… seen           the designer read these answers, any number in one call; <ask> is ask-1,
                                    or ask-1@2 as wait prints it: the version you were given
-  mark <job> <ask>… applied <v>    they landed in screen version <v> (e.g. v1.20); an ask that cannot be
+  mark <design> <ask>… applied <v>    they landed in screen version <v> (e.g. v1.20); an ask that cannot be
                                    marked is named, the others are marked, exit 1
 
-  comments <job> --as <name>       the comments on the screens, for any agent, by your own name; every open one, each
+  comments <design> --as <name>       the comments on the screens, for any agent, by your own name; every open one, each
                                    time, whole, with its element and whose word it waits for
-  comments <job> --as <name> 5 7   these, resolved ones too
+  comments <design> --as <name> 5 7   these, resolved ones too
                                    «picture: <path>» under his words is a picture he added: open it
-  comments <job> claim --as <name>
+  comments <design> claim --as <name>
                                    «process comments»: take on every one that waits for an agent, for ten
                                    minutes; one another agent is on, or that waits for dima, is left out
-  comments <job> answer --as <name>
+  comments <design> answer --as <name>
                                    many answers in one call, lines on the standard input:
                                      #5 resolve <what you did>
                                      #7 reply <your question>, and it waits for dima
                                      #7 pick <what you would take>, the next round of one opened with --ask
                                      #8 reopen
                                    the same call again adds nothing; a refused one is named, exit 1
-  comments <job> open --as <name> <screen> <element> <words>
+  comments <design> open --as <name> <screen> <element> <words>
                                    a comment of your own; <element> is its data-vellum number, its id or
                                    words on it, and one that fits several lists them. begin with your
                                    question: dima sees the first words, large, before anything else
@@ -62,11 +62,13 @@ const usage = `vellum <verb> <job dir> — the agents' side of vellum
 ${ canvasUsage }
 
   the page and every write go through vellum's server at ${ origin }, started when it is down.
-  VELLUM_URL names another server, VELLUM_JOBS another folder of jobs,
+  VELLUM_URL names another server, VELLUM_DESIGNS another folder of designs,
   VELLUM_REPOS other repos with drawings, VELLUM_DATA another place for their edits.`;
 
-const verbs: Record<string, (jobDir: string, args: string[]) => Promise<void>> =
-  { clear, comments, mark, replies, round, wait };
+const verbs: Record<
+  string,
+  (designDir: string, args: string[]) => Promise<void>
+> = { clear, comments, mark, replies, round, wait };
 
 // what he pasted or a screen holds must not steer the terminal or the session that reads it, whichever line prints it
 for (const out of [ process.stdout, process.stderr ]) {
@@ -86,7 +88,7 @@ const fail = (message: string, code = 2): never => {
   process.exit(code);
 };
 
-const [ name, jobArg, ...rest ] = process.argv.slice(2);
+const [ name, designArg, ...rest ] = process.argv.slice(2);
 if (!name || name === '--help' || name === '-h') {
   console.log(usage);
   process.exit(name ? 0 : 2);
@@ -95,11 +97,12 @@ const runVerb = async (name: string) => {
   const verb =
     (Object.hasOwn(verbs, name) ? verbs[ name ] : undefined) ??
     fail(`no verb ${ name } — vellum --help`);
-  if (!jobArg) fail(`${ name } needs a job dir — vellum --help`);
-  const jobDir = resolve(jobArg ?? '');
+  if (!designArg) fail(`${ name } needs a design dir — vellum --help`);
+  const designDir = resolve(designArg ?? '');
   await sayPlace();
-  if (!existsSync(join(jobDir, 'asks.json'))) fail(`no asks.json in ${ jobDir }`);
-  await verb(jobDir, rest);
+  if (!existsSync(join(designDir, 'asks.json')))
+    fail(`no asks.json in ${ designDir }`);
+  await verb(designDir, rest);
 };
 
 try {

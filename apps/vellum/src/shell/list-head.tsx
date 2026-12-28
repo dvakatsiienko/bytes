@@ -4,14 +4,14 @@ import { LensMark } from '@/shell/lens-mark';
 import { Settings } from '@/shell/settings';
 
 /** the head of the two lists, each with the way to the other */
-export const ListHead = (props: { shows: 'canvases' | 'jobs' }) => {
+export const ListHead = (props: { shows: 'canvases' | 'designs' }) => {
   const [ other, href ] =
-    props.shows === 'jobs' ? [ 'canvases', canvasesPath ] : [ 'jobs', '/' ];
+    props.shows === 'designs' ? [ 'canvases', canvasesPath ] : [ 'designs', '/' ];
 
   return (
     <header className = 'flex items-center gap-3'>
       <a
-        aria-label = 'vellum, all jobs'
+        aria-label = 'vellum, all designs'
         className = 'rounded-md transition-colors hover:text-muted-foreground'
         href = '/'
         onClick = { handleLinkClick }>

@@ -2,7 +2,7 @@ import { useEffect, useEffectEvent, useLayoutEffect, useState } from 'react';
 import { BuildBadge } from '@ui/kit/components/build-badge';
 import { ArrowLeftIcon } from 'lucide-react';
 
-import type { CommentView, JobRoute, JobView } from '../../wire/index.ts';
+import type { CommentView, DesignRoute, DesignView } from '../../wire/index.ts';
 import {
   askIdOf,
   askPath,
@@ -15,7 +15,7 @@ import {
   looseCommentsOf,
   nextOpenAsk,
   openCountOf,
-  useJob,
+  useDesign,
   useSettled,
 } from '@/asks';
 import {
@@ -35,11 +35,11 @@ import {
   leadOn,
   leaveLine,
 } from '@/nav';
-import type { JobInForce } from '@/outbox';
+import type { DesignInForce } from '@/outbox';
 import type { Spot } from '@/screen';
 import { CommentPointer, useCommentPointer } from '@/shell/comment-pointer';
+import { DesignList } from '@/shell/design-list';
 import { UnfoldButton, useFold } from '@/shell/fold';
-import { JobList } from '@/shell/job-list';
 import { Leader } from '@/shell/leader';
 import { OLD_PAGE, useReadError } from '@/shell/new-build';
 import { Panel } from '@/shell/panel';
@@ -48,23 +48,23 @@ import { Settings } from '@/shell/settings';
 import { setTab, tabTitle } from '@/shell/tab.ts';
 import { Surface } from '@/surface';
 
-/** the screens on the left, the asks on the right; the path says which job, and which ask is open */
-export const Lens = (props: { target: JobRoute }) => {
+/** the screens on the left, the asks on the right; the path says which design, and which ask is open */
+export const Lens = (props: { target: DesignRoute }) => {
   const { target } = props;
-  const job = useJob(target.job);
-  const isGone = isMissing(job.error);
-  const openCount = job.data ? waitingOf(job.data) : 0;
-  const why = useReadError(job.error);
+  const design = useDesign(target.design);
+  const isGone = isMissing(design.error);
+  const openCount = design.data ? waitingOf(design.data) : 0;
+  const why = useReadError(design.error);
 
   useEffect(() => {
-    if (!job.data || isGone) return;
-    setTab(tabTitle(job.data.name, openCount), openCount);
-  }, [ job.data, isGone, openCount ]);
+    if (!design.data || isGone) return;
+    setTab(tabTitle(design.data.name, openCount), openCount);
+  }, [ design.data, isGone, openCount ]);
 
-  if (target.job === '') return <JobList />;
-  if (isGone) return <JobList missing = { target.job } />;
-  if (job.isPending) return <main aria-busy className = 'lens-desk h-dvh' />;
-  if (!job.data)
+  if (target.design === '') return <DesignList />;
+  if (isGone) return <DesignList missing = { target.design } />;
+  if (design.isPending) return <main aria-busy className = 'lens-desk h-dvh' />;
+  if (!design.data)
     return (
       <main className = 'lens-desk grid h-dvh place-items-center p-6'>
         <div
@@ -72,7 +72,7 @@ export const Lens = (props: { target: JobRoute }) => {
           role = 'alert'>
           <div className = 'flex items-center justify-between gap-3'>
             <h1 className = 'text-xl font-semibold'>
-              vellum cannot read the job
+              vellum cannot read the design
             </h1>
             <Settings />
           </div>
@@ -89,46 +89,46 @@ export const Lens = (props: { target: JobRoute }) => {
     );
 
   return (
-    // a job of its own: a line left open is saved in the job it was typed in
-    <Job
-      key = { job.data.name }
-      job = { job.data }
-      problem = { job.error }
+    // a design of its own: a line left open is saved in the design it was typed in
+    <Design
+      key = { design.data.name }
+      design = { design.data }
+      problem = { design.error }
       target = { target }
     />
   );
 };
 
-const Job = (props: JobProps) => {
-  const { job, target } = props;
+const Design = (props: DesignProps) => {
+  const { design, target } = props;
   // said in the panel alone, beside what waits for it
   const isServerGone = isUnreachable(props.problem);
   const why = useReadError(props.problem);
   const askId = askIdOf(target);
-  const ask = job.asks.find((candidate) => candidate.id === askId);
+  const ask = design.asks.find((candidate) => candidate.id === askId);
   const openComment = target.kind === 'comment' ? target.comment : undefined;
-  const comment = job.comments.find(({ number }) => number === openComment);
+  const comment = design.comments.find(({ number }) => number === openComment);
   const framedFile = ask?.screen ?? comment?.screen;
   const framed =
     target.kind === 'screen'
       ? target.screen
-      : job.screens.find((screen) => screen.file === framedFile)?.name;
-  const write = useWriteComment(job.name);
-  const settled = useSettled(job, askId);
+      : design.screens.find((screen) => screen.file === framedFile)?.name;
+  const write = useWriteComment(design.name);
+  const settled = useSettled(design, askId);
   const pointer = useCommentPointer<Spot>();
   const { spot } = pointer;
-  const writingNow = spot && lineName(job.name, 'open', spot.id);
+  const writingNow = spot && lineName(design.name, 'open', spot.id);
   const [ withResolved, setWithResolved ] = useState(false);
 
-  // a job's bare link leads to the first that waits for him; inside the job the same path is the overview
+  // a design's bare link leads to the first that waits for him; inside the design the same path is the overview
   const arrive = useEffectEvent(() => {
     // a refresh of the overview stays there
     if (target.kind !== 'overview' || isSeenBefore()) return;
-    const firstAsk = nextOpenAsk(job.asks);
-    const firstComment = nextNeedsYou(job.comments);
-    if (firstAsk) leadOn(askPath(job.name, firstAsk));
+    const firstAsk = nextOpenAsk(design.asks);
+    const firstComment = nextNeedsYou(design.comments);
+    if (firstAsk) leadOn(askPath(design.name, firstAsk));
     else if (firstComment !== undefined)
-      leadOn(commentPath(job.name, firstComment));
+      leadOn(commentPath(design.name, firstComment));
   });
   // before anything is drawn: the screens begin at the place it leads to
   const [ isArrived, setIsArrived ] = useState(target.kind !== 'overview');
@@ -148,7 +148,7 @@ const Job = (props: JobProps) => {
     return askId ?? framed ?? 'overview';
   })();
   const { isFolded, toggle } = useFold(place);
-  const [ before ] = useState(() => drawingBefore(job.name));
+  const [ before ] = useState(() => drawingBefore(design.name));
 
   return (
     <main className = 'lens-desk relative flex h-dvh min-h-0 overflow-clip max-md:flex-col'>
@@ -164,23 +164,27 @@ const Job = (props: JobProps) => {
         <Section name = 'surface'>
           { isArrived ? (
             <Surface
-              comments = { shownComments(job.comments, openComment, withResolved) }
+              design = { design.name }
               framed = { framed }
               isPointing = { pointer.isPointing }
-              job = { job.name }
               openComment = { openComment }
               place = { place }
-              screenFiles = { job.screenFiles }
-              screens = { job.screens }
-              title = { job.title }
+              screenFiles = { design.screenFiles }
+              screens = { design.screens }
+              title = { design.title }
+              comments = { shownComments(
+                design.comments,
+                openComment,
+                withResolved,
+              ) }
               line = {
                 spot && {
                   ...spot,
                   node: (
                     <NewLine
                       key = { spot.id }
+                      design = { design.name }
                       id = { spot.id }
-                      job = { job.name }
                       to = {{ address: spot.address, screen: spot.screen }}
                       write = { write }
                       onClose = { () => pointer.leave(spot.id) }
@@ -225,7 +229,7 @@ const Job = (props: JobProps) => {
         </div>
         <CommentPointer pointer = { pointer }>
           { isFolded ? (
-            <UnfoldButton count = { waitingOf(job) } onUnfold = { toggle } />
+            <UnfoldButton count = { waitingOf(design) } onUnfold = { toggle } />
           ) : null }
         </CommentPointer>
       </div>
@@ -233,15 +237,15 @@ const Job = (props: JobProps) => {
         <aside className = 'slab relative z-20 m-3 flex w-[384px] shrink-0 flex-col overflow-hidden rounded-3xl max-md:m-0 max-md:h-[72dvh] max-md:w-full max-md:rounded-b-none'>
           <Section name = 'panel'>
             <Panel
+              design = { design }
               isServerGone = { isServerGone }
-              job = { job }
               writingNow = { writingNow }
               // one he answered just now waits for him no more, also before the server heard
               nextComment = {
-                nextNeedsYou(job.comments) ??
+                nextNeedsYou(design.comments) ??
                 // nothing else will send these, so they wait for his press
-                (looseCommentsOf(job) > 0
-                  ? job.comments.find(waitsForSend)?.number
+                (looseCommentsOf(design) > 0
+                  ? design.comments.find(waitsForSend)?.number
                   : undefined)
               }
               shows = {
@@ -252,8 +256,8 @@ const Job = (props: JobProps) => {
               onFold = { toggle }>
               { target.kind === 'comment' || target.kind === 'comments' ? (
                 <CommentPanel
+                  design = { design }
                   isMoved = { isMoved }
-                  job = { job }
                   openComment = { openComment }
                   withResolved = { withResolved }
                   write = { write }
@@ -261,7 +265,7 @@ const Job = (props: JobProps) => {
                   onShowResolved = { setWithResolved }
                 />
               ) : (
-                <AskPanel job = { job } settled = { settled } target = { target } />
+                <AskPanel design = { design } settled = { settled } target = { target } />
               ) }
             </Panel>
           </Section>
@@ -272,13 +276,15 @@ const Job = (props: JobProps) => {
   );
 };
 
-interface JobProps {
-  job:     JobInForce;
-  /** the job could not be read just now, and this is the last good one */
+interface DesignProps {
+  design:  DesignInForce;
+  /** the design could not be read just now, and this is the last good one */
   problem: Error | null;
-  target:  JobRoute;
+  target:  DesignRoute;
 }
 
-/** all in a job that waits for him */
-const waitingOf = (job: JobView) =>
-  openCountOf(job.asks) + needsYou(job.comments) + looseCommentsOf(job);
+/** all in a design that waits for him */
+const waitingOf = (design: DesignView) =>
+  openCountOf(design.asks) +
+  needsYou(design.comments) +
+  looseCommentsOf(design);

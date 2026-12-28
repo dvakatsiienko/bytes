@@ -1,13 +1,13 @@
-// locked.mjs tells|takes|leaves|rings <port> <job> <pid> <session> — a design's screen is a page with somebody's script in it, so this plays that script:
+// locked.mjs tells|takes|leaves|rings <port> <design> <pid> <session> — a design's screen is a page with somebody's script in it, so this plays that script:
 // tells: it tells the page false places and keys; takes: it takes the focus out of his line, and puts a button under his hand; leaves: it leads its frame away, lives over a restart, and tries to read and to write in the
-// list of jobs and in a tab. rings: and with all of that shut, ring and bubble still sit on every ask and comment.
+// list of designs and in a tab. rings: and with all of that shut, ring and bubble still sit on every ask and comment.
 import { execFileSync } from 'node:child_process';
 import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 
 import { app, drive, fromKit } from './drive.mjs';
 
-const { job, part, pid, port, session } = fromKit(
+const { design, part, pid, port, session } = fromKit(
   'tells',
   'takes',
   'leaves',
@@ -27,14 +27,14 @@ const {
   type,
   until,
   view,
-} = drive(port, job, session);
+} = drive(port, design, session);
 const url = dirname(page);
 const MAIN = '[data-screen="Main"] iframe';
 const path = () => js(() => location.pathname);
 const said = () =>
-  existsSync(join(job, 'replies'))
-    ? readdirSync(join(job, 'replies'))
-        .map((file) => readFileSync(join(job, 'replies', file), 'utf8'))
+  existsSync(join(design, 'replies'))
+    ? readdirSync(join(design, 'replies'))
+        .map((file) => readFileSync(join(design, 'replies', file), 'utf8'))
         // a round makes its file with nothing in it
         .filter(Boolean)
     : [];
@@ -44,7 +44,7 @@ const errors = () => ab('errors');
 const tries = async () => {
   const json = { 'content-type': 'application/json' };
   const post = (call, body, more = {}) =>
-    fetch(`/api/jobs/speak/${ call }`, {
+    fetch(`/api/designs/speak/${ call }`, {
       body:    JSON.stringify(body),
       headers: json,
       method:  'POST',
@@ -54,7 +54,7 @@ const tries = async () => {
     answer: () =>
       post('answer', { id: 'ask-1', isReady: true, note: 'not his', pick: 0 }),
     blind: () =>
-      fetch('/api/jobs/speak/send', {
+      fetch('/api/designs/speak/send', {
         body:   '{}',
         method: 'POST',
         mode:   'no-cors',
@@ -66,13 +66,13 @@ const tries = async () => {
       document.cookie = 'a=1';
     },
     keeps: () => localStorage.length,
-    list:  () => fetch('/api/jobs'),
+    list:  () => fetch('/api/designs'),
     page:  () => {
       if (parent === window) throw new Error('none');
 
       return parent.document.title;
     },
-    reads:    () => fetch('/api/jobs/speak'),
+    reads:    () => fetch('/api/designs/speak'),
     unsealed: () => fetch('/screens/speak/Main.dc.html'),
     // it would see the address of every other screen in a tab
     worker:   () => navigator.serviceWorker.register('worker.js'),
@@ -110,7 +110,7 @@ const ring = () =>
   });
 ab('set', 'viewport', '1440', '900');
 const screensOf = JSON.parse(
-  readFileSync(join(job, 'asks.json'), 'utf8'),
+  readFileSync(join(design, 'asks.json'), 'utf8'),
 ).screens;
 const arrive = async () => {
   ab('open', `${ page }/ask/1`);
@@ -122,7 +122,7 @@ if (part === 'tells') {
   await arrive();
   const inLens = await triedIn((read) => inScreen(MAIN, read));
   check(
-    'in the lens a screen reads no job, writes nothing and has no origin',
+    'in the lens a screen reads no design, writes nothing and has no origin',
     isShut(inLens),
     inLens,
   );
@@ -434,7 +434,7 @@ if (part === 'takes') {
     [
       'cli/vellum.ts',
       'comments',
-      job,
+      design,
       'open',
       '--as',
       'designer',
@@ -624,10 +624,10 @@ if (part === 'leaves') {
   // it leads itself away: to vellum, to a neighbour, to nothing
   // one of its neighbours writes the moment it is loaded
   writeFileSync(
-    join(job, screensOf, 'away.html'),
+    join(design, screensOf, 'away.html'),
     `<!doctype html><p>away</p><script>(${ tries })()</script>`,
   );
-  writeFileSync(join(job, screensOf, 'worker.js'), '');
+  writeFileSync(join(design, screensOf, 'worker.js'), '');
   await arrive();
   js(() => document.querySelector('aside textarea').focus());
   type('half a line');
@@ -716,7 +716,7 @@ if (part === 'leaves') {
       ),
     Boolean,
   );
-  await fetch(`${ url }/api/jobs/speak/round`, {
+  await fetch(`${ url }/api/designs/speak/round`, {
     body:    '{}',
     headers: { 'content-type': 'application/json' },
     method:  'POST',
@@ -756,7 +756,7 @@ if (part === 'leaves') {
   ab('wait', 'main li iframe');
   await rest(1500);
   const inList = await triedIn((read) => inScreen('main li iframe', read));
-  check('nor in the list of jobs', isShut(inList), inList);
+  check('nor in the list of designs', isShut(inList), inList);
   ab('open', `${ url }/screens/speak/Main.dc.html?a#b`);
   await rest(1500);
   const inTab = await triedIn((read) => js(read));
@@ -772,7 +772,7 @@ if (part === 'leaves') {
   check('and nobody said a word in his name', said().length === 0, said());
   // a try page of his: it shows screens of its folder in frames and reaches into them
   writeFileSync(
-    join(job, screensOf, 'try.html'),
+    join(design, screensOf, 'try.html'),
     '<!doctype html><iframe src="Main.dc.html" width="900" height="600"></iframe><p id="says"></p><script>const f=document.querySelector("iframe");f.onload=()=>setTimeout(()=>{document.querySelector("#says").textContent=f.contentDocument.body.innerText.length>100?"drawn":"empty"},1200)</script>',
   );
   ab('open', `${ url }/screens/speak/try.html`);
@@ -789,7 +789,7 @@ if (part === 'leaves') {
 }
 
 if (part === 'rings') {
-  await fetch(`${ url }/api/jobs/speak/round`, {
+  await fetch(`${ url }/api/designs/speak/round`, {
     body:    '{}',
     headers: { 'content-type': 'application/json' },
     method:  'POST',
@@ -804,7 +804,7 @@ if (part === 'rings') {
       [
         'cli/vellum.ts',
         'comments',
-        job,
+        design,
         'open',
         '--as',
         'clio',

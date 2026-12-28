@@ -1,16 +1,16 @@
 import { readdir, stat } from 'node:fs/promises';
 import { basename, join } from 'node:path';
 
-import type { Answer, AskView, JobView } from '../../wire/index.ts';
+import type { Answer, AskView, DesignView } from '../../wire/index.ts';
 import { screenNameOf, SENDS_TOLD } from '../../wire/index.ts';
-import { inJobs } from '../inside.ts';
+import { inDesigns } from '../inside.ts';
 import { changesOf } from '../numbers/index.ts';
 import { askStateOf, movedOf, threadsOfAsks } from './ask-state.ts';
 import { readAsks } from './asks-file.ts';
 import type { Ask } from './asks-file.ts';
+import { commentViews } from './design-comments.ts';
+import { readDesignLog } from './design-log.ts';
 import { inTurn } from './in-turn.ts';
-import { commentViews } from './job-comments.ts';
-import { readJobLog } from './job-log.ts';
 import { repliesDir } from './log-file.ts';
 import {
   lastSentOf,
@@ -30,25 +30,25 @@ import {
   screensDirOf,
 } from './screens.ts';
 
-/** the job with no write half done in it: an answer and the handover it makes are two */
-export const readJobAfterWrites = async (jobDir: string) => {
+/** the design with no write half done in it: an answer and the handover it makes are two */
+export const readDesignAfterWrites = async (designDir: string) => {
   await inTurn(async () => {});
 
-  return readJob(jobDir);
+  return readDesign(designDir);
 };
 
-/** the whole job as the page shows it; throws a readable error on a shape a person must fix */
-export const readJob = async (
-  jobDir: string,
-): Promise<Omit<JobView, 'screenFiles'>> => {
-  const asks = await readAsks(jobDir);
-  const log = await readJobLog(jobDir);
-  const screensDir = screensDirOf(jobDir, asks);
-  const canvas = await readCanvas(jobDir, screensDir);
+/** the whole design as the page shows it; throws a readable error on a shape a person must fix */
+export const readDesign = async (
+  designDir: string,
+): Promise<Omit<DesignView, 'screenFiles'>> => {
+  const asks = await readAsks(designDir);
+  const log = await readDesignLog(designDir);
+  const screensDir = screensDirOf(designDir, asks);
+  const canvas = await readCanvas(designDir, screensDir);
 
   const read = await Promise.all(
     Object.entries(canvas.boards).map(async ([ file, box ]) => {
-      const html = await readScreen(jobDir, join(screensDir, file)).catch(
+      const html = await readScreen(designDir, join(screensDir, file)).catch(
         (error: NodeJS.ErrnoException) => {
           if (error.code === 'ENOENT') return undefined;
           throw error;
@@ -96,12 +96,12 @@ export const readJob = async (
     asks.asks.map((ask) => [ threadOf(log, ask, asks.round), ask.id ]),
   );
   const changes = await changesOf(
-    jobDir,
+    designDir,
     asks.round,
     new Map(screens.map(({ file, html }) => [ file, html ])),
   );
   const { broken, comments, unsent } = await commentViews(
-    jobDir,
+    designDir,
     new Map(screens.map(({ file, html }) => [ file, html ])),
   );
 
@@ -114,15 +114,15 @@ export const readJob = async (
     brokenComments: broken,
     brokenReplies:  log.broken,
     comments,
-    movedAt:        await lastChangeOf(jobDir, [
-      join(jobDir, 'asks.json'),
+    movedAt:        await lastChangeOf(designDir, [
+      join(designDir, 'asks.json'),
       join(screensDir, 'canvas.json'),
       ...screens.map(({ file }) => join(screensDir, file)),
-      ...(await readdir(join(jobDir, repliesDir)).catch(() => [])).map((file) =>
-        join(jobDir, repliesDir, file),
+      ...(await readdir(join(designDir, repliesDir)).catch(() => [])).map(
+        (file) => join(designDir, repliesDir, file),
       ),
     ]),
-    name:  basename(jobDir),
+    name:  basename(designDir),
     round: asks.round,
     sends: log.handovers.map(({ handover }) => handover).slice(-SENDS_TOLD),
     sent:  log.handovers.map(({ at, by, id, round, versions }) => ({
@@ -137,7 +137,7 @@ export const readJob = async (
       (thread) =>
         threads.locked.has(thread) ? (current.get(thread) ?? []) : [],
     ),
-    title:            canvas.title ?? basename(jobDir),
+    title:            canvas.title ?? basename(designDir),
     unsent:           waiting.flatMap((thread) => current.get(thread) ?? []),
     unsentComments:   unsent,
     unsentFromBefore: waiting.filter((thread) => !current.has(thread)).length,
@@ -145,11 +145,11 @@ export const readJob = async (
 };
 
 /** a file that went away since it was listed counts for nothing */
-const lastChangeOf = async (jobDir: string, paths: readonly string[]) => {
+const lastChangeOf = async (designDir: string, paths: readonly string[]) => {
   const times = await Promise.all(
     paths.map(async (path) => {
       try {
-        return (await stat(inJobs(jobDir, path))).mtimeMs;
+        return (await stat(inDesigns(designDir, path))).mtimeMs;
       } catch {
         return 0;
       }

@@ -27,7 +27,7 @@ export const ScreenPicture = (props: ScreenPictureProps) => {
 
 interface ScreenPictureProps {
   screen: ScreenView;
-  /** where the job's screens are served */
+  /** where the design's screens are served */
   files:  string;
   /** how wide it is drawn, in px */
   width:  number;
