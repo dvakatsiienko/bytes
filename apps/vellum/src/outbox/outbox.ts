@@ -556,7 +556,10 @@ const subjectsOf = (press: Press): readonly (number | string)[] => {
     case 'send':
       return [];
     default:
-      return press satisfies never;
+      press satisfies never;
+
+      // of a newer page's kind, in a page that stayed open
+      return [];
   }
 };
 

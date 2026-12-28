@@ -16,6 +16,7 @@ import {
   settleDraft,
 } from '@/comments/drafts.ts';
 import { PICTURE_ALONE } from '@/comments/spoken.ts';
+import { homeReads } from '@/http';
 import {
   addPress,
   commentWith,
@@ -205,7 +206,7 @@ export const useWriteComment = (job: string) => {
 
 /** the comment with every press of his in it, one the page has not drawn yet too */
 export const commentNow = (job: string, comment: CommentView) =>
-  commentWith(comment, inForce(outboxNow(), job));
+  commentWith(comment, inForce(outboxNow(), job, homeReads.last(job)));
 
 /** how much agents have said on it, as he sees it: the server asks him again when it is more */
 export const sawOf = ({ words }: CommentView) =>

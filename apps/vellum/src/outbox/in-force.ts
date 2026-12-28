@@ -190,7 +190,9 @@ const isToldIn =
       case 'edit':
         return false;
       default:
-        return press satisfies never;
+        press satisfies never;
+
+        return false;
     }
   };
 

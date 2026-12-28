@@ -366,6 +366,26 @@ const parts = {
       );
     }
 
+    // another pick under a held tick: the hold was about the one before
+    await go('/ask/2', '[data-open] [data-tick]');
+    key('2');
+    await rest(300);
+    const tick = spotOf('[data-open] [data-tick]');
+    ab('mouse', 'move', ...tick.map(String));
+    ab('mouse', 'down');
+    await rest(300);
+    key('1');
+    await rest(1300);
+    ab('mouse', 'up');
+    await rest(500);
+    const picked = (await view()).asks.find(({ id }) => id === 'ask-2').answer;
+    check(
+      'another pick while the tick is held ends the hold: nothing is sent, and that pick stands',
+      sends() === 2 && picked?.pick === 0,
+      sends(),
+      picked,
+    );
+
     // a hold begun while the pick before it is on its way
     await go('/ask/2', '[data-open] [data-tick]');
     process.kill(pid, 'SIGSTOP');

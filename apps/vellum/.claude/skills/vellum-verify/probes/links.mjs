@@ -220,6 +220,42 @@ check(
   { after, before, isLeft, isLeftInLine, isLoaded, second: box() },
 );
 
+// words he threw away are in the undo alone
+js(() => {
+  const notes = JSON.parse(localStorage.getItem('unsaved-notes'));
+  notes[ 'speak/ask-9/gone?' ] = {
+    ask:      'ask-9',
+    at:       1,
+    job:      'speak',
+    key:      'gone',
+    question: 'gone?',
+    text:     'thrown away',
+  };
+  localStorage.setItem('unsaved-notes', JSON.stringify(notes));
+});
+ab('reload');
+await until(box, (value) => value !== null);
+pretend();
+hide(true);
+await rest(6000);
+js(() => {
+  document.activeElement?.blur();
+  [ ...document.querySelectorAll('aside button') ]
+    .find(({ innerText }) => innerText === 'throw away')
+    .click();
+});
+await rest(8000);
+const isWaiting = isOld() && isTold();
+
+for (let tries = 0; tries < 40 && isOld(); tries += 1) await rest(250);
+check(
+  'a hidden tab waits while he can still have back what he threw away, and loads the new page after',
+  isWaiting && !isOld(),
+  isWaiting,
+  isOld(),
+);
+await until(box, (value) => value !== null);
+
 // what the server says is new to this page
 const says = () => js(() => document.body.innerText);
 const garble = () =>

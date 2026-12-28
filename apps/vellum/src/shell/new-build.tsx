@@ -6,17 +6,17 @@ import type { Health } from '../../wire/index.ts';
 import { useNoteDrafts, useNotesKept } from '@/asks';
 import { usePartsKept } from '@/canvas';
 import { useLineDrafts, useLinesKept } from '@/comments';
-import { api, isUnreachable } from '@/http';
+import { api, isTold } from '@/http';
 import { useOutbox } from '@/outbox';
 import { errorText } from '@/shell/section';
 
 /**
  * The server hands out a newer page than this one. With no line open it is
  * loaded by itself, in a quiet moment; words in a line are his, so it only says so.
- * A hidden tab waits for no line whose words the browser keeps: they stand in it again.
+ * A hidden tab waits for no line whose words the browser keeps, but the one with the cursor: they stand in it again.
  */
 export const NewBuild = () => {
-  const next = useNewerPage();
+  const next = useNewerPage(healthOptions);
   const isOld = next !== undefined;
   const drafts = [
     ...Object.values(useNoteDrafts()),
@@ -42,9 +42,9 @@ export const NewBuild = () => {
       !isEditing &&
       !document.activeElement?.matches('textarea, input') &&
       // his hands in a live board are never heard out here, what he draws or points at is in no line yet, and how the rest
-      // stands aside for a part he put beside an open level is in no file
+      // stands aside for a part he put beside an open level is in no file; words he can still undo to are in this page alone
       !document.querySelector(
-        '.loupe-board-live, .loupe-pointing, [data-awake], [data-in-hand], [data-tool], [data-pointing], [data-typed], [data-stands-aside]',
+        '.loupe-board-live, .loupe-pointing, [data-awake], [data-in-hand], [data-tool], [data-pointing], [data-typed], [data-stands-aside], [data-undo] > *',
       ) &&
       Date.now() - quietSince() >= QUIET_MS;
     // once a build: a page that comes back old would load for ever
@@ -91,8 +91,8 @@ export const NewBuild = () => {
 };
 
 /** the build the server hands out, when it is not this page's own */
-const useNewerPage = () => {
-  const { data } = useQuery(healthOptions);
+const useNewerPage = (options: typeof healthOptions) => {
+  const { data } = useQuery(options);
 
   // vite's own server gives a page no code
   return OWN && data?.page && data.page !== OWN ? data.page : undefined;
@@ -100,9 +100,11 @@ const useNewerPage = () => {
 
 /** why a read failed. A page from before the server's build may not understand what it reads, and a new one does */
 export const useReadError = (error: unknown) => {
-  const isOld = useNewerPage() !== undefined;
+  // asked for by `NewBuild` alone
+  const isOld =
+    useNewerPage({ ...healthOptions, refetchInterval: false }) !== undefined;
 
-  return isOld && !isUnreachable(error) ? OLD_PAGE : errorText(error);
+  return isOld && !isTold(error) ? OLD_PAGE : errorText(error);
 };
 export const OLD_PAGE = 'this page is older than vellum, load the new one';
 

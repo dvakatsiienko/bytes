@@ -14,7 +14,7 @@ export const api = async <T>(path: string): Promise<T> => {
   const response = await reach(path);
   const body: unknown = await response.json().catch(notHeard);
   if (response.status === 404) throw new MissingError(errorOf(body, 404));
-  if (!response.ok) throw new Error(errorOf(body, response.status));
+  if (!response.ok) throw new ToldError(errorOf(body, response.status));
 
   return body as T;
 };
@@ -79,11 +79,20 @@ const errorOf = (body: unknown, status: number) =>
 
 class MissingError extends Error {}
 
+/** the server can't read it either, and says why */
+class ToldError extends Error {}
+
 /** no answer yet, and there may be one in a moment */
 export class UnreachableError extends Error {}
 
 /** the server has no such job, as opposed to one it cannot read */
 export const isMissing = (error: unknown) => error instanceof MissingError;
+
+/** the reason is about what is read, and not about this page */
+export const isTold = (error: unknown) =>
+  error instanceof ToldError ||
+  error instanceof MissingError ||
+  error instanceof UnreachableError;
 
 /** nobody answered, so nobody knows whether it was heard */
 export const isUnreachable = (error: unknown) =>

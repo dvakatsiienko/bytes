@@ -90,9 +90,9 @@ them needs a fresh `start`.
   his half sentence, a cut line of his answers, «send all» after it is all sent, another agent's question, a refused tick with an answer behind it
   - red: `src/asks/use-save-answer.ts` `if (!isResting(tickOf(ask))) save(ask, { isReady: false })` with no `if` → `🐞 a double click on the last tick`; `src/comments/client.ts` `isTypedHere(name) && saveLine(name, kind)`
     → `saveLine(name, kind)` → `🐞 a second tab that leaves by j`; `wire/comments.ts` `&& !isForAsker(comment)` taken out → `🐞 his answer to another agent`
-- `$K told 6001` — **what the page says of a tick and a send, against the server**, 14 checks in five parts side by side, about 40 s: another agent's look, a sent pick brought back,
-  a tick that landed as the server died, a tick put back with the server away, a resolve behind a refused tick, a late paste, a send the server hangs on, a hold over a press that lands, a pin that is gone, two tabs
-  - red: `wire/ask-state.ts` `isSettled({ pick, ready: true, youDecide }, said.notes, told)` → `false` → both `🐞 another option on an answer`; `src/asks/round-status.tsx` `props.job.isSending) && !canSend` → `false) && !canSend` → both `🐞 a send on its way`; the first eight on `fab682d7`. The kit serves the tree the shell stands in, so an old build is tried from its own folder
+- `$K told 6001` — **what the page says of a tick and a send, against the server**, 20 checks in five parts side by side, about 40 s: another agent's look, a sent pick brought back,
+  a tick that landed as the server died, a tick put back with the server away, a resolve behind a refused tick, a late paste, a send the server hangs on, a hold over a press that lands, another pick under a held tick, a pin that is gone, two tabs
+  - red: `src/tick/tick-button.tsx` `key = { props.holding }` taken out → `🐞 another pick while the tick is held`; `wire/ask-state.ts` `isSettled({ pick, ready: true, youDecide }, said.notes, told)` → `false` → both `🐞 another option on an answer`; `src/asks/round-status.tsx` `props.job.isSending) && !canSend` → `false) && !canSend` → both `🐞 a send on its way`; the first eight on `fab682d7`. The kit serves the tree the shell stands in, so an old build is tried from its own folder
 - `$K sitting 6051 [old app] [job]` — **«your words must never get lost»**, 5 checks, about a minute: one long sitting with two tabs, a second server,
   two restarts, a late picture and an agent that asks twice, every word he typed looked for at its end, in the log or in sight. `old app`, the `apps/vellum` of the build that is live,
   adds 3: what that build left in the browser, opened by this one. `job`: over a copy of it, dima's own cv job as well. Run with both before a build goes live
@@ -132,8 +132,8 @@ them needs a fresh `start`.
     `src/canvas/use-ends.ts` `if (grip.isHeld) setHand(handOf(grip));` taken out → `🐞 ⇧ shows five points`;
     `src/canvas/use-press.ts` `if (!isRewording && !isSecond && (!isWords || isArrowTool(tool)))` → `if (true)` → `🐞 a double press on it with the box on`;
     `src/canvas/use-flow.ts` `handles:  HANDLES,` taken out → `🐞 every arrow is drawn`
-- `$K links 5295` — **one link per round**, and a new build under an open page, 5 checks, about a minute: with words in a line of two tabs, in sight and hidden, and a page too old to read its server
-  - red: `src/shell/new-build.tsx` `(!hasWords || document.hidden) &&` → `!hasWords &&` → `🐞 words in a line of two tabs`; `isOld && !isUnreachable(error)` → `false` → `🐞 a page that can’t read`
+- `$K links 5295` — **one link per round**, and a new build under an open page, 6 checks, about 80 s: with words in a line of two tabs, in sight and hidden, with an undo on the page, and a page too old to read its server
+  - red: `src/shell/new-build.tsx` `(!hasWords || document.hidden) &&` → `!hasWords &&` → `🐞 words in a line of two tabs`; `isOld && !isTold(error)` → `false` → `🐞 a page that can’t read`; `, [data-undo] > *` taken out → `🐞 a hidden tab waits`
 - `$K presses 5297` — **a press is never lost**, 9 checks, about 45 s: a dead server and a closed page, two tabs, a server killed five times
   while thirty presses go out, a lost reply, a browser with no room, a frozen server, a frozen tab, a job that changed meanwhile. It starts and
   stops two servers of its own, on the port and the one above.
