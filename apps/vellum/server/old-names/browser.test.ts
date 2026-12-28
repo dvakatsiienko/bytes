@@ -39,6 +39,16 @@ it('has his half-typed words in their line, and once sent they stay gone', () =>
   expect(typed?.text).toBe('and lower, too');
   expect(Object.values(typed ?? {})).toContain(nameInOurs('canvas/map'));
 
+  // a tab of the build before shares this browser, and finds what is typed here by the names it knows
+  if (!typed) throw new Error('it is gone');
+  page.set(line, { ...typed, text: 'and lower, too, he typed on' });
+  const shared = JSON.parse(
+    local.getItem('unsaved-comments') as string,
+  ) as object;
+  expect(Object.keys(shared)).toContain('canvas/map/reply/1');
+  expect(JSON.stringify(shared)).toContain('"canvas/map"');
+  expect(JSON.stringify(shared)).not.toMatch(/blueprint|"design"/u);
+
   page.drop(line);
   expect(textOf(local)).not.toContain('and lower, too');
   expect(createDrafts('unsaved-comments').get(line)).toBeUndefined();
@@ -87,10 +97,14 @@ it('has the presses that were not sent, and knows what landed', async () => {
   expect(
     outbox.read().presses.find(({ id }) => id === edit.id)?.refused,
   ).toContain('saved already');
+  // that tab sends what waits here: a press with no `job` would be refused by it
+  expect(textOf(local)).toContain(String.raw`\"job\":\"canvas/map\"`);
+  expect(textOf(local)).not.toMatch(/"design|blueprint/u);
 
   const stop = outbox.start();
   await vi.waitFor(() => expect(sent).toHaveLength(1));
   expect(sent[ 0 ]).toContain('shop');
   stop();
+  expect(Object.keys(local)).toContain('landed-press/shop');
   expect(textOf(local)).not.toContain('pick «three»');
 });

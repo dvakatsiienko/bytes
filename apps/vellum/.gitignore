@@ -2,4 +2,6 @@
 .runtime/
 # made by `bun run lens:fixture` from the studio screens; answers are what a test run writes
 fixtures/*/screens/
+# as a checkout from before the rename still has them
+fixtures/*/boards/
 fixtures/*/replies/

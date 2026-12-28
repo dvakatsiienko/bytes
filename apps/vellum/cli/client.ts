@@ -1,6 +1,7 @@
-import { realpathSync } from 'node:fs';
+import { existsSync, realpathSync } from 'node:fs';
 import { basename, dirname } from 'node:path';
 
+import { designFoldersOf } from '../server/place.ts';
 import { InputError } from '../server/store/index.ts';
 import { designApi } from '../wire/index.ts';
 import type { DesignView } from '../wire/index.ts';
@@ -101,7 +102,12 @@ export const follow = async (path: string, onLine: () => void) => {
 /** the path of a call; a design the server does not hold, or a server that cannot start, fails here */
 export const designPath = async (designDir: string, what = '') => {
   const { designs } = await ensureServer();
-  if (realpathSync(dirname(designDir)) !== realpathSync(designs))
+  const folders = designFoldersOf(designs).filter(existsSync);
+  if (
+    !folders.some(
+      (folder) => realpathSync(folder) === realpathSync(dirname(designDir)),
+    )
+  )
     throw new Error(
       `${ designDir } is not one of this server's designs: ${ origin } holds ${ designs }`,
     );

@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from 'react';
 
-import { inOurNames, nameInOurs } from '../../wire/index.ts';
+import { inOldNames, inOurNames, nameInOurs } from '../../wire/index.ts';
 import { oldWords } from '../disk/index.ts';
 
 /**
@@ -142,8 +142,9 @@ export const createDrafts = <Draft extends Words>(storeKey: string) => {
       const line = drafts[ name ];
       const next = line ? { ...others, [ name ]: line } : others;
       // no room: the page says so
-      if (!put(storeKey, next)) continue;
-      raw = JSON.stringify(next);
+      const text = inOldNames(JSON.stringify(next));
+      if (!put(storeKey, text)) continue;
+      raw = text;
       stored = next;
       alone.delete(name);
     }
@@ -161,7 +162,7 @@ export const createDrafts = <Draft extends Words>(storeKey: string) => {
   const note = (took: readonly string[] = []) => {
     const list = listed();
     const isNew = took.some((called) => !list.includes(called));
-    if (isNew) put(takenKey, [ ...new Set([ ...list, ...took ]) ]);
+    if (isNew) put(takenKey, JSON.stringify([ ...new Set([ ...list, ...took ]) ]));
   };
   const listed = () => {
     try {
@@ -272,9 +273,9 @@ export const createDrafts = <Draft extends Words>(storeKey: string) => {
 export const NOT_KEPT =
   'your browser has no room to keep these words: a reload loses them. Save them with Enter, or copy them';
 
-const put = (key: string, value: object) => {
+const put = (key: string, text: string) => {
   try {
-    localStorage.setItem(key, JSON.stringify(value));
+    localStorage.setItem(key, text);
 
     return true;
   } catch {

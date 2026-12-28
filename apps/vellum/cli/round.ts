@@ -7,6 +7,7 @@ import {
   commentPath,
   commentsPath,
   NUMBER,
+  OLD_VERB,
 } from '../wire/index.ts';
 import type { Announced } from '../wire/index.ts';
 import { post, readFromServer } from './client.ts';
@@ -15,9 +16,9 @@ import { describePinless } from './words.ts';
 
 /** checks the round, announces it, and prints the one line with its link, for the chat with dima */
 export const round = async (designDir: string) => {
-  if (basename(designDir) === BLUEPRINT)
+  if ([ BLUEPRINT, OLD_VERB ].includes(basename(designDir)))
     throw new InputError(
-      `a design cannot be named ${ BLUEPRINT }: its links are the drawings'. rename the folder`,
+      `a design cannot be named ${ basename(designDir) }: its links are the drawings'. rename the folder`,
     );
   // read first: a broken file fails here, before anything is stamped
   const design = await readFromServer(designDir);

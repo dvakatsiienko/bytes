@@ -1,5 +1,6 @@
 import {
   endWord,
+  inOldNames,
   isArrow,
   isLevel,
   isPlaced,
@@ -38,7 +39,19 @@ export const goneWith = (
 
 /** the first half of a mark: the part itself */
 export const ownMark = (id: string, part: BlueprintPart) =>
-  signOf(jsonOf(id, part));
+  signOf(markedText(id, part));
+
+/** a mark an agent has, or a press that waits in a browser, may be of the build before: a mark is made of the names that one knew, in its order */
+const markedText = (id: string, part: BlueprintPart) => {
+  const now = jsonOf(id, part);
+  const old = inOldNames(now);
+  if (old === now) return now;
+  const fields = Object.entries(JSON.parse(old) as object);
+
+  return JSON.stringify(
+    Object.fromEntries(fields.toSorted(([ a ], [ b ]) => (a < b ? -1 : 1))),
+  );
+};
 
 /** the second half: what goes with it, none when nothing does */
 export const restMark = (blueprint: Blueprint, id: string) => {
@@ -53,7 +66,7 @@ export const restMark = (blueprint: Blueprint, id: string) => {
           .map((one) => {
             const part = blueprint.get(one);
 
-            return part ? `${ one }${ jsonOf(one, part) }` : one;
+            return part ? `${ one }${ markedText(one, part) }` : one;
           })
           .join('\n'),
       );

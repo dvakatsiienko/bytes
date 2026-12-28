@@ -10,6 +10,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
+import { inOurNames } from '../../wire/index.ts';
 import { openBlueprints as openDrawings } from '../blueprint/index.ts';
 import { readAsks } from '../store/index.ts';
 
@@ -179,4 +180,23 @@ it('opens neither of two files that are one drawing, and says so', async () => {
     why: expect.stringContaining('rename one') as string,
   });
   expect(drawings.list()).toHaveLength(1);
+});
+
+it('has the marks the build before gave, so an agent’s mark and a press that waits still fit', async () => {
+  const { markedId } = await import('../../layout/part-line.ts');
+  const at = [ 0, 0 ] as const;
+  const inOurs = JSON.parse(
+    inOurNames(
+      '{"at":[1,2],"in":"s1","board":"shop/Front.dc.html","pin":true,"size":[320,240],"text":"a design"}',
+    ),
+  ) as never;
+  const drawing = new Map([
+    [ 's1', { at, size: [ 900, 600 ], text: 'the shop' } as never ],
+    [ 'd1', inOurs ],
+  ]);
+  // read off the build before
+  expect([ 's1', 'd1' ].map((id) => markedId(drawing, id))).toEqual([
+    's1~vhpbkq32',
+    'd1~2djs',
+  ]);
 });

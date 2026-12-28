@@ -143,6 +143,7 @@ server/store/states.test.ts: JSON.stringify({ boards: { 'a.dc.html':
 .claude/skills/vellum-verify/probes/minimap.mjs: on the canvas
 
 # the one surface of a design
+.claude/skills/vellum-verify/SKILL.md: is a canvas: a screen
 .claude/skills/vellum-verify/probes/pins.mjs: leaves the canvas, then a
 .claude/skills/vellum-verify/probes/pins.mjs: off the canvas: its ask
 FTR.md: left the canvas, or lost
@@ -313,5 +314,6 @@ GLOSSARY.md: _Avoid_: board (its name
 GLOSSARY.md: _Avoid_: canvas (its name
 
 # the old command and the old files, till the cleanup
+.gitignore: fixtures/*/boards/
 cli/vellum.ts: now, and «board» is «screen»:
 scripts/rename-files.ts: <name>.canvas.json is <name>.blueprint.json

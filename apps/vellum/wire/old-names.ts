@@ -1,7 +1,9 @@
 /**
  * The names that files and browsers of earlier builds hold, and the ones they
- * have now: the one place that knows both. A file under either name is read;
- * nothing here writes one. Only names of ours are turned, never his own words.
+ * have now: the one place that knows both. A file under either name is read, and
+ * written under the new one. A browser is shared with tabs of the build before, so
+ * its stores are written as that one reads them, till the old names go.
+ * Only names of ours are turned, never his own words.
  */
 
 /** which words the code says in their new form by now */
@@ -26,7 +28,7 @@ const places: readonly Place[] = [
   { after: ': ', at: /^name$/u, before: '^', isOfDrawing: true, word: 'board' },
   {
     after:       ' with no words$',
-    at:          /^spoken$/u,
+    at:          /^(?:called|spoken)$/u,
     before:      '^a ',
     isOfDrawing: true,
     word:        'board',
@@ -45,14 +47,15 @@ const places: readonly Place[] = [
 ];
 
 /** a stored json, or a line of a log, with each name of ours as the code says it; everything else stays letter for letter */
-export const inOurNames = (text: string) =>
-  turned(text, (word) => isSwapped[ word ]);
+export const inOurNames = (text: string) => turned(text, toOurs);
 
 /** the same for the build before the names changed, which reads no other */
-export const inOldNames = (text: string) => turned(text, () => false);
+export const inOldNames = (text: string) => turned(text, toOld);
 
 /** a name that is a key of its own in a browser's store */
 export const nameInOurs = (name: string) => inOursAt(undefined, name);
+/** the same as the build before calls it */
+export const nameInOld = (name: string) => turnedAt(undefined, name, toOld);
 
 /** a place in the page: an old link leads to the new address for good */
 export const pathInOurs = (path: string) => inOursAt('path', path);
@@ -61,40 +64,45 @@ export const pathInOurs = (path: string) => inOursAt('path', path);
 export const kindInOurs = (kind: string) => inOursAt('kind', kind);
 
 const inOursAt = (at: string | undefined, said: string) =>
-  turnedAt(
-    at,
-    said,
-    turnsTo((word) => isSwapped[ word ]),
-  );
+  turnedAt(at, said, toOurs);
 
 /** the address of a request: a page of the build before may still send what he pressed in it, and an old link to a screen's file leads to it. What that page reads it can't show any more, so it is told that nothing is there */
 export const addressInOurs = (address: string, isRead: boolean) =>
   isRead
     ? address.replace(/^\/boards(?=\/)/u, '/screens')
     : address
-        .replace(/^\/api\/canvases(?=\/)/u, '/api/blueprints')
+        .replace(/^\/api\/canvases(?=[/?]|$)/u, '/api/blueprints')
         .replace(/^\/api\/jobs(?=\/)/u, '/api/designs');
+
+/** where the server is told of its designs, by the name of before */
+export const OLD_ENV = 'VELLUM_JOBS';
 
 /** the verb the command had for blueprints, and what stood behind it */
 export const OLD_VERB = 'canvas';
-export const argsInOurs = ([ name, verb, kind, ...rest ]: readonly string[]) =>
-  [
+export const argsInOurs = (args: readonly string[]) => {
+  const [ name, verb, kind, ...rest ] = args;
+  // behind it all is his own words
+  const flags = args.includes('--') ? args.indexOf('--') : args.length;
+
+  return [
     name,
     verb,
     verb === 'add' && kind !== undefined ? kindInOurs(kind) : kind,
     ...rest,
-  ].flatMap((arg) =>
-    arg === undefined ? [] : [ arg === '--board' ? '--screen' : arg ],
+  ].flatMap((arg, index) =>
+    arg === undefined
+      ? []
+      : [ arg === '--board' && index < flags ? '--screen' : arg ],
   );
+};
 
-const turned = (text: string, isNow: (word: Word) => boolean) => {
-  const turns = turnsTo(isNow);
+const turned = (text: string, turns: readonly Turn[]) => {
   if (!turns.some(({ from }) => text.includes(from))) return text;
   const isDrawing = text.includes('"spot":');
   const here = turns.filter(({ isOfDrawing }) => isDrawing || !isOfDrawing);
   let key: { end: number; name: string } | undefined;
 
-  return text.replaceAll(
+  return namesInLists(text, here).replaceAll(
     /"(?<said>[^"\\]*(?:\\.[^"\\]*)*)"(?<colon>\s*:\s*)?/gu,
     (token: string, said: string, colon: string | undefined, start: number) => {
       const at = key?.end === start ? key.name : undefined;
@@ -109,6 +117,12 @@ const turned = (text: string, isNow: (word: Word) => boolean) => {
     },
   );
 };
+
+/** what a hand changed in a part is told by the names of its fields, in a list */
+const namesInLists = (text: string, turns: readonly Turn[]) =>
+  text.replaceAll(/(?<="fields":\[)[^\]]*(?=\])/gu, (list) =>
+    list.replaceAll(/[a-z]+/giu, (name) => turnedAt(undefined, name, turns)),
+  );
 
 const turnedAt = (
   at: string | undefined,
@@ -133,6 +147,9 @@ const turnsTo = (isNow: (word: Word) => boolean): readonly Turn[] =>
       to,
     };
   });
+
+const toOurs = turnsTo((word) => isSwapped[ word ]);
+const toOld = turnsTo(() => false);
 
 const bothWays = (word: Word, old: string, now: string) =>
   isSwapped[ word ] ? ([ now, old ] as const) : ([ old, now ] as const);

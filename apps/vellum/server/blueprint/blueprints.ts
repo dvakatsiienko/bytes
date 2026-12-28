@@ -228,8 +228,13 @@ export const blueprintNameOf = (file: string) => {
   return ending && blueprintName.safeParse(name).success ? name : undefined;
 };
 
-const twice = (name: string, found: readonly Repo[]) =>
-  `${ name } is in ${ found.map(({ repo }) => repo).join(' and in ') }: rename one of the two files`;
+const twice = (name: string, found: readonly Repo[]) => {
+  const repos = [ ...new Set(found.map(({ repo }) => repo)) ];
+
+  return repos.length === 1
+    ? `${ name } is in ${ repos.join() } twice, as ${ DRAWING_ENDINGS.map((ending) => name + ending).join(' and ') }: rename one of the two files`
+    : `${ name } is in ${ repos.join(' and in ') }: rename one of the two files`;
+};
 
 /** its path under the name it has on disk, the old or the new one */
 const underNames = (

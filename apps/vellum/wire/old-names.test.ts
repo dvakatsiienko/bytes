@@ -47,6 +47,14 @@ const written = [
     '{"spot":{"part":"d1"},"address":{"name":"board: the board","spoken":"a board with no words"}}',
     '{"spot":{"part":"d1"},"address":{"name":"screen: the board","spoken":"a screen with no words"}}',
   ],
+  [
+    '{"kind":"past vellum","parts":[{"fields":["at","board"],"id":"d1"}]}',
+    '{"kind":"past vellum","parts":[{"fields":["at","screen"],"id":"d1"}]}',
+  ],
+  [
+    '{"spot":{"part":"d1"},"to":{"called":"a board with no words"}}',
+    '{"spot":{"part":"d1"},"to":{"called":"a screen with no words"}}',
+  ],
 ] as const;
 
 it.each(written)('reads one line under both names: %s', (old, now) => {
@@ -62,6 +70,7 @@ it('leaves his own words and everybody else’s names alone', () => {
     '{"address":{"name":"board: open","path":{"name":"board"}},"element":"x"}',
     '{"job":"canvas","path":"/shop/boards","title":"a board with no words"}',
     '{"text":"empty spot of the canvas"}',
+    '{"text":"\\"fields\\":[\\"board\\"]"}',
     '{"board',
   ];
 
@@ -105,6 +114,7 @@ it('takes a press of a page of the build before, and nothing that page asks to r
   expect(addressInOurs('/api/jobs/shop/answer', false)).toBe(
     '/api/designs/shop/answer',
   );
+  expect(addressInOurs('/api/canvases', false)).toBe('/api/blueprints');
   expect(addressInOurs('/api/jobs/shop', true)).toBe('/api/jobs/shop');
   expect(addressInOurs('/boards/shop/a.dc.html?calm', true)).toBe(
     '/screens/shop/a.dc.html?calm',
@@ -122,4 +132,6 @@ it('takes the old command as it was written, his words left alone', () => {
     'board',
   ]);
   expect(argsInOurs([])).toEqual([]);
+  const his = [ 'map', 'change', 'b1', '--', '--board' ];
+  expect(argsInOurs(his)).toEqual(his);
 });

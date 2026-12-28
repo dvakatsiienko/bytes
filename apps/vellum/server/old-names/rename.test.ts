@@ -4,6 +4,8 @@ import {
   readdirSync,
   readFileSync,
   statSync,
+  symlinkSync,
+  utimesSync,
   writeFileSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -157,7 +159,14 @@ it('gives the build before what was said and drawn since the move', async () => 
   const root = copied();
   await move(root);
   await drawSince(root);
+  const kept = 'data/blueprints/press/map/kept/1.blueprint.json';
+  utimesSync(join(root, kept), 1000, 2000);
   expect((await move(root, true)).turned).toBe(4);
+  // its time says when it was put away
+  const { mtimeMs } = statSync(
+    join(root, 'data/canvases/press/map/kept/1.canvas.json'),
+  );
+  expect(mtimeMs).toBe(2_000_000);
   const now = filesOf(root);
   const drawing = now[ 'press/vellum/map.canvas.json' ];
   expect(drawing).toContain('"board":"shop/Shelf.dc.html"');
@@ -197,14 +206,14 @@ it('has a design from the folder under either name, and says so when both hold i
   cpSync(join(root, 'jobs/shop'), join(root, 'designs/till'), {
     recursive: true,
   });
-  const names = async (folder: string) => {
+  const names = async (folder: string, of = root) => {
     const vellum = createVellum({
       blueprints: { data: undefined, repos: [] },
       dist:       '',
       health:     {
         app:     'vellum',
         code:    '',
-        designs: join(root, folder),
+        designs: join(of, folder),
         pid:     0,
         started: '',
       },
@@ -243,6 +252,13 @@ it('has a design from the folder under either name, and says so when both hold i
   });
   cpSync(join(root, 'jobs/shop'), join(root, 'designs/shop'), {
     recursive: true,
+  });
+  const linked = mkdtempSync(join(tmpdir(), 'vellum-linked-'));
+  cpSync(join(root, 'jobs'), join(linked, 'designs'), { recursive: true });
+  symlinkSync(join(linked, 'designs'), join(linked, 'jobs'));
+  expect(await names('designs', linked)).toMatchObject({
+    all:  [ 'shop' ],
+    shop: { name: 'shop' },
   });
   expect(await names('designs')).toMatchObject({
     all:  [ 'shop', 'till' ],

@@ -12,8 +12,10 @@ import type {
 import {
   addedPicture,
   homeApi,
+  inOldNames,
   inOurNames,
   kindOfPicture,
+  nameInOld,
   nameInOurs,
   partsNamedIn,
   PICTURE_GONE,
@@ -118,7 +120,10 @@ export const createOutbox = (
     if (dropped.delete(press.place))
       channel?.postMessage({ isBack: true, place: press.place });
     try {
-      localStorage.setItem(PREFIX + press.place, JSON.stringify(press));
+      localStorage.setItem(
+        PREFIX + press.place,
+        inOldNames(JSON.stringify(press)),
+      );
       unkept.delete(press.place);
       settle(press.place);
     } catch {
@@ -204,7 +209,7 @@ export const createOutbox = (
 
   /** a tab that was frozen in its turn must not hold the others for ever */
   const inTurn = async (design: string) => {
-    const name = `vellum/outbox/${ design }`;
+    const name = `vellum/outbox/${ nameInOld(design) }`;
     const wait = AbortSignal.timeout(TURN_MS);
     try {
       return await locks.request(name, { signal: wait }, () =>
@@ -392,7 +397,10 @@ const noteLanded = (press: Press) => {
     if ((places[ subject ] ?? '') < press.place) places[ subject ] = press.place;
 
   try {
-    localStorage.setItem(LANDED + press.design, JSON.stringify(places));
+    localStorage.setItem(
+      LANDED + nameInOld(press.design),
+      JSON.stringify(places),
+    );
   } catch {
     // full or blocked: an undo is then as sure as the browser lets it be
   }
