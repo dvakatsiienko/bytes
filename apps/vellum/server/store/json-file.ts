@@ -3,6 +3,7 @@ import { readFile } from 'node:fs/promises';
 import { basename } from 'node:path';
 
 import { BrokenFileError, InputError } from '../errors.ts';
+import { slipIn } from '../json-slip.ts';
 
 export const readJson = async (
   path: string,
@@ -22,8 +23,9 @@ export const parseJson = (path: string, text: string) => {
   try {
     return JSON.parse(text) as unknown;
   } catch (error) {
+    const slip = slipIn(text, error);
     throw new BrokenFileError(
-      `${ basename(path) } is not valid json: ${ error instanceof Error ? error.message : String(error) }`,
+      `${ basename(path) }${ slip ? `: ${ slip }` : ' is no json' }`,
       { cause: error },
     );
   }

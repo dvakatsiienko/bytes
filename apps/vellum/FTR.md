@@ -171,7 +171,7 @@
 - ✅ a design file that breaks keeps the page
   - given an open page
   - when `asks.json` cannot be read
-  - then the last good version stays under a small banner naming the file; a cold open says «vellum cannot read the design»
+  - then the last good version stays under a small banner naming the file and its line, «asks.json: line 5 is no json», or no line where none is known; a cold open says «vellum cannot read the design» and the same
   - given a line of his answers, or of the comments, that nobody can read
   - then the page names it by its file and its place, all the others show as before, and the file is left as it is
 - ✅ an ask's life is visible

@@ -111,6 +111,13 @@ it.each([
   expect(took).toBeLessThan(400);
 });
 
+it.each([
+  [ 'cut after a whole part', '{\n"b1": {"at": [0, 0]},\n', 'line 2 is no json' ],
+  [ 'a sign behind its end', '{\n"version": 1\n}\n}', 'line 4 is no json' ],
+])('has no words of the engine for a file %s', (_what, text, why) => {
+  expect(readBlueprint(text)).toEqual({ is: 'broken', why });
+});
+
 it('changes one line of the file for any part that comes or goes', () => {
   const twelve = drawn(
     ...Array.from({ length: 12 }, (_, index) => box(`b${ index + 1 }`)),

@@ -12,6 +12,7 @@ import {
   slipOf,
 } from '../../wire/index.ts';
 import type { Blueprint, BlueprintPart as Part } from '../../wire/index.ts';
+import { slipIn } from '../json-slip.ts';
 
 /**
  * A blueprint as the text of its file: one part a line, in id order, and the
@@ -60,7 +61,7 @@ export const readBlueprint = (written: string): BlueprintRead => {
   try {
     json = JSON.parse(text);
   } catch (error) {
-    return broken(slipIn(text, String((error as Error).message)));
+    return broken(slipIn(text, error, wrongPart) ?? 'it is no json');
   }
   if (typeof json !== 'object' || json === null || Array.isArray(json))
     return broken('it is not a blueprint');
@@ -128,20 +129,12 @@ const partsOf = (
 const keyIn = (key: string) =>
   partId.safeParse(key).success ? key : JSON.stringify(oneLine(key, 40));
 
-/** the first place where the text is no json, said the way a person looks for it */
-const slipIn = (text: string, message: string) => {
-  const lines = text.split('\n');
-  const marked = lines.findIndex((line) => MERGE_MARK.test(line));
-  if (marked >= 0) return `line ${ marked + 1 }: a merge left its marks here`;
-  // json says no place when the slip is a sign it knows; ours is one part a line
-  const wrong = lines.findIndex(
+/** json says no place when the slip is a sign it knows; ours is one part a line */
+const wrongPart = (lines: readonly string[]) =>
+  lines.findIndex(
     (line) =>
       line.startsWith('"') && !isJson(`{${ line.replace(/,\s*$/u, '') }}`),
-  );
-
-  return wrong >= 0 ? `line ${ wrong + 1 } is no json` : message;
-};
-const MERGE_MARK = /^(?:<{7}|={7}|>{7})(?: |$)/u;
+  ) + 1;
 const isJson = (text: string) => {
   try {
     JSON.parse(text);

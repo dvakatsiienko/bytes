@@ -316,3 +316,5 @@ GLOSSARY.md: _Avoid_: canvas (its name
 .gitignore: fixtures/*/boards/
 cli/vellum.ts: now, and «board» is «screen»:
 scripts/rename-files.ts: <name>.canvas.json is <name>.blueprint.json
+server/blueprint/model.test.ts: (30_000) } canvas`
+server/blueprint/model.test.ts: {\n"canvas": "${

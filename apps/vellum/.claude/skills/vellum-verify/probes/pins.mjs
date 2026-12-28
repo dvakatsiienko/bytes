@@ -175,7 +175,7 @@ await pressButton('make it a comment on its screen');
 const two = await until(view, (design) => design.comments.length === 2);
 check(
   'a press on a half-written asks.json waits; refused since the question changed, it offers only what can work, and its words land as a comment',
-  held.includes('asks.json is not valid json') &&
+  /asks\.json: line \d+ is no json/.test(held) &&
     !held.includes('not done') &&
     refused.includes('asks something else now') &&
     useless.every((one) => one === null) &&
