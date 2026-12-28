@@ -142,5 +142,18 @@ for (const [ width, height ] of [
     { more, open },
   );
 }
+const lies = () => js(() => document.querySelector('.ask-list').scrollTop);
+ab('set', 'viewport', '1440', '900');
+move('/ask/13');
+await rest(600);
+js(() => document.querySelector('.ask-list').scrollBy(0, -120));
+const [ settledAt, scrolled ] = [ lies(), await rest(300).then(lies) ];
+ab('set', 'viewport', '1440', '890');
+await rest(400);
+check(
+  'a window made a little smaller leaves the list where he scrolled it',
+  scrolled > 0 && Math.abs(lies() - scrolled) < 2,
+  { now: lies(), scrolled, settledAt },
+);
 ab('close');
 tally('notes');

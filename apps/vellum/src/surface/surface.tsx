@@ -339,7 +339,9 @@ export const Surface = (props: SurfaceProps) => {
       event.preventDefault();
       run = wheelRun(run, event.timeStamp);
       const isZoom = event.ctrlKey || event.metaKey;
-      if (!isZoom && run.began < askedAtRef.current) return;
+      // it ends the trip, so what he scrolls next has nothing to spare
+      if (isZoom) askedAtRef.current = 0;
+      else if (run.began < askedAtRef.current) return;
       viewRef.current.letGo();
       const box = wrapper.getBoundingClientRect();
       const { positionX, positionY, scale } = zoom.instance.state;

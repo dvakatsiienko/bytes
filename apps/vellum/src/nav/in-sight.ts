@@ -5,18 +5,14 @@ import { useEffect } from 'react';
 export const useInSight = (
   rowRef: RefObject<HTMLElement | null>,
   open: boolean | string | undefined,
-  /** what else has to be seen of it, once it is in view */
+  /** what else has to be seen of it as it opens; from then on the list lies as he scrolled it */
   settle?: (row: HTMLElement) => void,
 ) => {
   useEffect(() => {
     if (open === undefined || open === false) return;
-    const show = () => {
-      const { current: row } = rowRef;
-      if (!row) return;
-      row.scrollIntoView({ block: 'nearest' });
-      settle?.(row);
-    };
+    const show = () => rowRef.current?.scrollIntoView({ block: 'nearest' });
     show();
+    if (rowRef.current) settle?.(rowRef.current);
     window.addEventListener('resize', show);
 
     return () => window.removeEventListener('resize', show);

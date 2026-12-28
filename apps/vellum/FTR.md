@@ -434,7 +434,7 @@
   - then the drawing reads in the order of the lines, no arrow runs behind a part or along another one, one between two parts almost level or almost under one another runs straight, each word stands by its own arrow, and at 1,440 by 900 the words are 11 px or more
   - and words alone over all the rest are its title: no wider than the drawing, 720 px at most in normal letters and less or more by their size, and a short one as wide as its words, on one line, and a tidy leaves it so; in a column it is as wide as the parts it stands with
   - and a line that can't be read, words too many for a part, a title of a section past 360 px in normal letters, less or more by their size, a word on an arrow past 160 px, or a name that exists is refused by its line or its part, with the limit, and nothing is saved; a path on an arrow goes on in the next line after a slash. a single edit that gives a section such a title, or an arrow such a word, is refused the same way
-  - and an empty section, however it was made, has room for its first box, a new one given no place or one moved in: one too small grows round it, and is small again once that is undone, unless something there counts on the room by then. one a hand made small stays so in a tidy
+  - and an empty section, however it was made, has room for its first box, a new one or one moved in, when it is given no place: one too small grows round it, and is small again once that is undone, unless something there counts on the room by then. one a hand made small stays so in a tidy
   - decision: it draws once; from then on the blueprint is the only truth and changes by single edits (clio, 2026-12-23)
 - ✅ what reads badly is named
   - when an agent runs `vellum blueprint <name> check`
@@ -631,7 +631,7 @@
   - when he presses it, with a comment or with none
   - then each agent that waits hears once of each part he drew, moved, reworded, sized, gave another colour or other letters, joined anew or threw away, with its id, its words and how it stands now, and never of one he drew and threw away again, nor of one he put back; what agents did meanwhile is not told as his
   - and with nothing new the button is dim, and the line beside it says when an agent was called, once it read all «read by an agent at 05:28», and before any call whether one listens
-- 🐞 a design's screen stands in the drawing, and one press wakes it
+- ✅ a design's screen stands in the drawing, and one press wakes it
   - given a screen part `<design>/<file>`
   - then vellum says which screen it is, or why there is none: no such design, no such screen, a design with no folder of its own for its screens, a name that is no `<design>/<file>`, a file that is a link out of its folder, a design nobody can read now; and it writes nothing in the design
   - given it is drawn, added with no size, given another screen, or tidied
