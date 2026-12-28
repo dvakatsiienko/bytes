@@ -189,6 +189,45 @@ if (part === 'room') {
     (await boxIs('typed then no room. two')) === 'typed then no room. two',
     box(),
   );
+
+  // each tab holds words of the first ask that no store took, and there is room again while he types in the first tab
+  const lost = [];
+
+  for (let turn = 0; turn < 3; turn += 1) {
+    js(() => localStorage.clear());
+
+    for (const tab of [ 1, 0 ]) {
+      await toTab(tab);
+      await open(1);
+    }
+    fill();
+    await say('alpha');
+    await toTab(1);
+    await say('bravo');
+    await toTab(0);
+    js(() =>
+      document.querySelector('[data-ask="ask-2"] [data-question]').click(),
+    );
+    await rest(500);
+    focus();
+    js(() => {
+      for (const name of Object.keys(localStorage))
+        if (name.startsWith('fill')) localStorage.removeItem(name);
+
+      document.execCommand('insertText', false, 'mike');
+    });
+    await rest(500);
+    await toTab(1);
+    await rest(300);
+    const all = js(() => localStorage.getItem('unsaved-notes'));
+    if (![ 'alpha', 'bravo', 'mike' ].every((words) => all.includes(words)))
+      lost.push(all);
+  }
+  check(
+    'two tabs with words of their own and room again: all of them are kept',
+    lost.length === 0,
+    lost,
+  );
 }
 
 // words in the other store of an older build
@@ -324,6 +363,34 @@ if (part === 'old') {
   await rest(700);
   check('ticked from there, they do not come back', box() === '', box());
   free();
+
+  // room for the note that they were taken, and none for the words
+  const wide = `from the other store ${ 'w'.repeat(900) }`;
+  await plant(undefined, { at: 4000, text: wide });
+  fill(300);
+  await reload();
+  const inFirst = await boxIs(wide);
+  await toTab(1);
+  await open(1);
+  const inOther = await boxIs(wide);
+  await toTab(0);
+  await rest(700);
+  const isStill = box() === wide && isRed();
+  await reload();
+  const again = await boxIs(wide);
+  await toTab(1);
+  await rest(700);
+  check(
+    'with room for less than them, a second tab takes them from neither',
+    inFirst === wide &&
+      inOther === wide &&
+      isStill &&
+      again === wide &&
+      box() === wide,
+    [ inFirst, inOther, isStill, again, box() ].map((one) => one?.length),
+  );
+  js(() => localStorage.clear());
+  await toTab(0);
 
   js(() => sessionStorage.setItem('disk', 'silent'));
   await reload();

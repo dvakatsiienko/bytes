@@ -5,6 +5,7 @@ import { oldWords } from '../disk/index.ts';
 /**
  * Words typed and not saved yet, kept in localStorage from the first key until the server has them: a reload, Back or a
  * dead server finds them here, and all tabs share them. With no room there they live in this page alone, and it says so.
+ * Tabs that write at the same moment lose each other's words, so a page writes only when he does something in it.
  */
 export const createDrafts = <Draft extends Words>(storeKey: string) => {
   type Stored = Kept<Draft>;
@@ -12,29 +13,55 @@ export const createDrafts = <Draft extends Words>(storeKey: string) => {
   let raw = '{}';
   let stored: Drafts = {};
   let drafts: Drafts = {};
-  /** lines localStorage has no room for: they stand over what it holds, till another tab stores a newer one */
-  const alone = new Map<string, Line<Stored>>();
-  /** lines taken from the old store, by what they are called there, till it is written down that they were */
-  const owed = new Map<string, string>();
+  /** what this page did to a line and localStorage has no room for. Another tab's words are never in it, or those it ticks would come back */
+  const alone = new Map<string, Change<Stored>>();
   const takenKey = `${ storeKey }-taken-in`;
   const listeners = new Set<() => void>();
 
+  /** the texts of a line, the newest first: the first stands in it, the others beside it */
+  const textsOf = (name: string): readonly Text<Stored>[] => {
+    const { gone = [], own = [] } = alone.get(name) ?? {};
+    const texts: Text<Stored>[] = [];
+
+    for (const draft of [ ...own, ...flat(stored[ name ]) ].toSorted(
+      (a, b) => (b.at ?? 0) - (a.at ?? 0),
+    )) {
+      const id = idOf(draft);
+      if (gone.includes(id)) continue;
+      const whole = texts.find((one) => hasAll(one.draft, draft));
+      if (whole) {
+        whole.ids.push(id);
+        whole.folded.push({ draft, folded: [], ids: [ id ] });
+        if (draft.took)
+          whole.draft = {
+            ...whole.draft,
+            took: [ ...new Set([ ...(whole.draft.took ?? []), ...draft.took ]) ],
+          };
+      } else texts.push({ draft, folded: [], ids: [ id ] });
+    }
+
+    return texts;
+  };
+
   const show = () => {
-    for (const [ name, { at, draft }] of alone) {
-      const newer = stored[ name ];
-      if (!newer?.at || newer.at <= at) continue;
-      const both = withBeside(newer, draft);
-      if (both === newer) alone.delete(name);
-      else alone.set(name, { at: newer.at, draft: both });
+    const taken = takenIn();
+    const lines = new Map<string, Stored | undefined>(Object.entries(stored));
+
+    for (const [ name, line ] of alone) {
+      // one of the old store that another tab took in too, and he did not change here: what became of it there counts
+      const own = line.own.filter(
+        (draft) =>
+          !(draft.took?.includes(idOf(draft)) && taken.includes(idOf(draft))),
+      );
+      alone.set(name, { ...line, own });
+      const shown = nested(textsOf(name).map(({ draft }) => draft));
+      if (JSON.stringify(shown) === JSON.stringify(nested(flat(stored[ name ]))))
+        alone.delete(name);
+      lines.set(name, shown);
     }
 
     drafts = Object.fromEntries(
-      Object.entries({
-        ...stored,
-        ...Object.fromEntries(
-          [ ...alone ].map(([ name, { draft }]) => [ name, draft ]),
-        ),
-      }).flatMap(([ name, draft ]) => (draft ? [[ name, draft ]] : [])),
+      [ ...lines ].flatMap(([ name, draft ]) => (draft ? [[ name, draft ]] : [])),
     );
   };
 
@@ -51,47 +78,75 @@ export const createDrafts = <Draft extends Words>(storeKey: string) => {
     show();
   };
 
-  /** every change starts from what is stored: another tab's words are in there */
-  const change = (name: string, draft: Draft | undefined) => {
+  /** every change starts from what is stored: another tab's words are in there. `draft` takes the place of the text in the line, or of the one with that key */
+  const change = (name: string, draft: Draft | undefined, key?: string) => {
     load();
-    const now = drafts[ name ];
+    const texts = textsOf(name);
+    const was = key === undefined ? texts[ 0 ] : withKey(texts, key);
+    const { gone = [], own = [] } = alone.get(name) ?? {};
+    const ids = was?.ids ?? [];
+    const took = was?.draft.took;
     // a clock set back makes no new word an old one
-    const at = Math.max(Date.now(), (alone.get(name)?.at ?? now?.at ?? 0) + 1);
-    const beside = now?.beside;
-    // with the line empty, what stood beside it is next
-    const next = draft ? { ...draft, beside } : beside;
-    keep([[ name, { at, draft: next && { ...next, at } }]]);
+    const at = Math.max(Date.now(), (texts[ 0 ]?.draft.at ?? 0) + 1);
+    if (!draft) note(took);
+    keep([
+      [
+        name,
+        {
+          gone: [ ...gone, ...ids ],
+          own:  [
+            ...(draft ? [{ ...draft, at, beside: undefined, took }] : []),
+            ...own
+              .filter((one) => !ids.includes(idOf(one)))
+              // a key is saved once, and these are other words
+              .map((one) =>
+                !draft && one.key === was?.draft.key
+                  ? { ...one, key: crypto.randomUUID() }
+                  : one,
+              ),
+          ],
+        },
+      ],
+    ]);
+    // there may be room for it only now
+    if (!draft) note(took);
   };
 
-  const keep = (lines: readonly [string, Line<Stored>][]) => {
+  const keep = (lines: readonly (readonly [string, Change<Stored>])[]) => {
     for (const [ name, line ] of lines) alone.set(name, line);
 
-    const taken = takenIn();
-
-    // another tab took it too, and what became of it there counts
-    for (const [ called, name ] of owed)
-      if (taken.includes(called)) {
-        owed.delete(called);
-        if (called.startsWith(`${ alone.get(name)?.draft?.key } `))
-          alone.delete(name);
-      }
-
     show();
-    // first, so no tab puts a line back that is saved here
-    const isNoted =
-      owed.size === 0 || put(takenKey, [ ...taken, ...owed.keys() ]);
-    // no room: the page says so
-    if (put(storeKey, drafts)) {
-      raw = JSON.stringify(drafts);
-      stored = drafts;
-      alone.clear();
-      if (isNoted) owed.clear();
-    } else if (owed.size > 0 && isNoted) put(takenKey, taken);
+
+    // each by itself, so a long one holds no other up, and first those that go, for they make room
+    for (const name of [ ...alone.keys() ].toSorted(
+      (a, b) => Number(a in drafts) - Number(b in drafts),
+    )) {
+      const { [ name ]: _, ...others } = stored;
+      const line = drafts[ name ];
+      const next = line ? { ...others, [ name ]: line } : others;
+      // no room: the page says so
+      if (!put(storeKey, next)) continue;
+      raw = JSON.stringify(next);
+      stored = next;
+      alone.delete(name);
+    }
 
     for (const listener of listeners) listener();
   };
 
-  const takenIn = () => {
+  /** the old store's lines that were taken in: those in a line say so themselves, in one write with their words, and the list has those that left it */
+  const takenIn = () => [
+    ...listed(),
+    ...Object.values(stored)
+      .flatMap((line) => flat(line))
+      .flatMap(({ took = [] }) => took),
+  ];
+  const note = (took: readonly string[] = []) => {
+    const list = listed();
+    const isNew = took.some((called) => !list.includes(called));
+    if (isNew) put(takenKey, [ ...new Set([ ...list, ...took ]) ]);
+  };
+  const listed = () => {
     try {
       return parsed(localStorage.getItem(takenKey), []) as string[];
     } catch {
@@ -103,34 +158,30 @@ export const createDrafts = <Draft extends Words>(storeKey: string) => {
     const found = (await oldWords()).filter(([[ of ]]) => of === storeKey);
     load();
     const taken = takenIn();
-    const lines = found.flatMap(([[ , name ], old ]): [string, Line<Stored>][] => {
+
+    for (const [[ , name ], old ] of found) {
       const there = old as Old<Stored>;
       const now = drafts[ name ];
-      if (!there || 'isGone' in there)
+      if (!there || 'isGone' in there) {
+        const called = `gone ${ there?.at ?? name }`;
         // words with no time are older: that build had no room to take them out of localStorage too
-        return now && (there?.at ?? 1) > (now.at ?? 0)
-          ? [[ name, { at: there?.at ?? 1, draft: undefined }]]
-          : [];
-      // a part's line keeps its key while he types
-      const called = `${ there.key } ${ there.at }`;
-      if (taken.includes(called)) return [];
-      owed.set(called, name);
-      const isNewer = (there.at ?? 0) > (now?.at ?? 0);
-      const draft = isNewer
-        ? withBeside(there, now)
-        : withBeside(now ?? there, now && there);
-      const at = Math.max(Date.now(), now?.at ?? 0, there.at ?? 0) + 1;
-
-      return [[ name, { at, draft: { ...draft, at } }]];
-    });
-    if (lines.length > 0) keep(lines);
+        if (!now || (there?.at ?? 1) <= (now.at ?? 0) || taken.includes(called))
+          continue;
+        drop(name);
+        note([ called ]);
+      } else if (!taken.includes(idOf(there))) {
+        const { gone = [], own = [] } = alone.get(name) ?? {};
+        const line = { ...there, took: [ idOf(there) ] };
+        keep([[ name, { gone, own: [ ...own, line ] }]]);
+      }
+    }
   };
 
   const subscribe = (listener: () => void) => {
-    // another tab wrote, and there may be room again
-    const handleStorage = () => {
+    // another tab wrote
+    const handleStorage = ({ key }: StorageEvent) => {
       load();
-      if (alone.size > 0) keep([]);
+      if (key === takenKey) show();
       listener();
     };
     // and may have while nobody listened here
@@ -146,13 +197,23 @@ export const createDrafts = <Draft extends Words>(storeKey: string) => {
 
   const drop = (name: string) => change(name, undefined);
   /** a line thrown away is no loss */
-  const isKept = () => ![ ...alone.values() ].some(({ draft }) => draft);
+  const isKept = () => ![ ...alone.values() ].some(({ own }) => own.length > 0);
 
   load();
   if ('indexedDB' in globalThis) {
     // a store that can't be read now is read by the next page
     takeOldWords().catch(() => {});
+    // there may be room again
+    const tryAgain = () => {
+      load();
+      if (alone.size > 0) keep([]);
+    };
+    window.addEventListener('focus', tryAgain);
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden) tryAgain();
+    });
     window.addEventListener('beforeunload', (event) => {
+      tryAgain();
       if (!isKept()) event.preventDefault();
     });
   }
@@ -178,7 +239,8 @@ export const createDrafts = <Draft extends Words>(storeKey: string) => {
     /** the save landed: the words leave the line, unless he typed more meanwhile */
     settle: (name: string, saved: Draft) => {
       load();
-      if (drafts[ name ]?.key === saved.key) drop(name);
+      // another tab's newer words may stand before it by now
+      if (withKey(textsOf(name), saved.key)) change(name, undefined, saved.key);
     },
     use:       () => useSyncExternalStore(subscribe, () => drafts),
     /** false: a reload takes what he typed last */
@@ -223,27 +285,44 @@ const joined = <Draft extends Words>(first: Draft, second: Draft): Draft => ({
   text: `${ first.text }\n${ second.text }`.trim(),
 });
 
-/** `first` stands in the line, and what `other` has of its own stands behind all that waits beside it already */
-const withBeside = <Stored extends Kept<Words>>(
-  first: Stored,
-  other: Stored | undefined,
-): Stored => {
-  if (!other) return first;
-  const hasAll =
-    first.text.includes(other.text.trim()) &&
-    (other.pictures ?? []).every((one) => first.pictures?.includes(one));
-  if (hasAll) return withBeside(first, other.beside as Stored | undefined);
-  if (first.beside) {
-    const beside = withBeside(first.beside, other);
+/** a part's line keeps its key while he types */
+const idOf = ({ at, key }: Kept<Words>) => `${ key } ${ at }`;
 
-    return beside === first.beside ? first : { ...first, beside };
-  }
+/** a line as its texts, and texts as a line */
+const flat = <Stored extends Kept<Words>>(
+  line: Stored | undefined,
+): readonly Stored[] => {
+  if (!line) return [];
+  const { beside, ...text } = line;
 
-  // a key is saved once, and these are other words
-  const key = other.key === first.key ? crypto.randomUUID() : other.key;
-
-  return { ...first, beside: { ...other, key } };
+  return [ text as Stored, ...flat(beside as Stored | undefined) ];
 };
+const nested = <Stored extends Kept<Words>>([
+  first,
+  ...others
+]: readonly Stored[]): Stored | undefined => {
+  if (!first) return undefined;
+  const beside = nested(
+    // a key is saved once, and these are other words
+    others.map((one) =>
+      one.key === first.key ? { ...one, key: `${ one.key }-${ one.at }` } : one,
+    ),
+  );
+
+  return beside ? { ...first, beside } : first;
+};
+/** what he typed on from the other, and not a text that only happens to be in it */
+const hasAll = (whole: Words, other: Words) =>
+  whole.text.startsWith(other.text.trim()) &&
+  (other.pictures ?? []).every((one) => whole.pictures?.includes(one));
+
+const withKey = <Stored extends Words>(
+  texts: readonly Text<Stored>[],
+  key: string,
+) =>
+  [ ...texts, ...texts.flatMap(({ folded }) => folded) ].find(
+    ({ draft }) => draft.key === key,
+  );
 
 export interface Words {
   key:       string;
@@ -258,12 +337,22 @@ type Kept<Draft> = Draft & {
   at?:     number;
   /** other words of the same line, from the other store of an earlier build: next in the line once it is empty */
   beside?: Kept<Draft> | undefined;
+  /** the lines of that store these words began as */
+  took?:   readonly string[] | undefined;
 };
 
-interface Line<Draft> {
-  at:    number;
-  /** none: thrown away, or saved */
-  draft: Draft | undefined;
+/** by their ids: the texts that went or were typed over, and his own that came */
+interface Change<Draft> {
+  gone: readonly string[];
+  own:  readonly Draft[];
+}
+
+interface Text<Draft> {
+  draft:  Draft;
+  /** those that it has whole */
+  folded: Text<Draft>[];
+  /** its own and theirs */
+  ids:    string[];
 }
 
 /** null: thrown away, by a page of a still older build */
