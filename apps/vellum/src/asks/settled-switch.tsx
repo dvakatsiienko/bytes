@@ -15,7 +15,7 @@ export const SettledSwitch = (props: { settled: SettledAsks }) => {
       <label
         className = 'mx-2 flex h-9 cursor-pointer items-center gap-2 rounded-2xl px-3.5 text-xs text-muted-foreground transition-colors select-none hover:bg-card/60 hover:text-foreground'
         data-settled = { count }
-        title = { `${ isShown ? 'hide' : 'show' } the asks you answered and sent (${ hintOf('settled') })` }
+        title = { `${ isShown ? 'hide' : 'show' } the decisions you made and sent (${ hintOf('settled') })` }
         // a press by hand is the line's own: through the label the switch would keep the focus, and take the next Enter
         onClick = { (event) => {
           if (event.detail === 0) return;

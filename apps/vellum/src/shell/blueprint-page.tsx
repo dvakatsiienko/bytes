@@ -25,6 +25,7 @@ import {
 } from '@/comments';
 import { isMissing, isUnreachable } from '@/http';
 import type { Mode } from '@/keys';
+import { useKeys } from '@/keys';
 import { forgetDrawing, leadOn } from '@/nav';
 import type { Press } from '@/outbox';
 import {
@@ -176,6 +177,10 @@ const Desk = (props: DeskProps) => {
       if (props.isInComments) leadOn(blueprintPath(props.name));
     },
   );
+  useKeys('tabs', {
+    does: { openComments: unfold, openDecisions: () => {} },
+    is:   { hasDecisions: false },
+  });
   const [ wasHeld, setWasHeld ] = useState(isHeld);
   if (wasHeld !== isHeld) {
     setWasHeld(isHeld);

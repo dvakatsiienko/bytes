@@ -90,7 +90,7 @@
   - then `j` and `k` walk over the ones in the list alone; a link to a settled ask shows it, open, and the switch stays as it was
   - and asks sent in one press stay where they are until a reload or a new round, so the list never jumps under him, and the line over it stays or stays out as long; one that is open again comes back by itself
   - given every ask settled
-  - then the panel says «every ask is answered», the switch under it
+  - then the panel says «every decision is made», the switch under it
   - decision: «by default the processed asks are hidden, and there is an easy way to show them when I want» (dima, 2026-12-24)
   - decision: an ask with no answer is never settled, however old its round (clio, 2026-12-24); one that reads «cleared» stays in the list too, for its id may stand for a new question by now
 - ✅ an ask's question is text
@@ -185,8 +185,8 @@
   - given 3 open asks
   - then the tab reads `(3) speak · vellum` and the favicon carries 3
   - and it counts the comments that wait for him too; when none of either waits, then the count is gone
-  - and a press on «asks» or «comments» opens the first that waits for him there, a comment only his press will send too; with nothing waiting the view stays where he looks
-  - and the counts on «asks» and «comments» hold only what waits for him, and are gone at zero; a quiet dot on «comments» says that an agent resolved some since he looked
+  - and a press on «decisions» or «comments», or `d` and `m`, opens the first that waits for him there, a comment only his press will send too; with nothing waiting the view stays where he looks; both keys bring back a panel put away and work from inside a live screen; on a drawing `m` opens the comments and `d` does nothing
+  - and the counts on «decisions» and «comments» hold only what waits for him, and are gone at zero; a quiet dot on «comments» says that an agent resolved some since he looked
   - and a tab in the background follows within 15 s, or a minute once the browser slows it down; on the list of designs the tab carries no count
 - ✅ what is new since the last round
   - given a round that was announced before
@@ -252,7 +252,7 @@
   - given the server's designs folder holds two designs
   - when dima opens `/`, or a link to a design that is not there
   - then every design shows by name and round, one click from the first ask or comment in it that waits for his answer, or from its overview where only comments of his wait to be sent, and the missing one is named
-  - and each shows its screen that waits for him, small and drawn for real, what waits there («5 asks, 3 comments») and when it last changed
+  - and each shows its screen that waits for him, small and drawn for real, what waits there («5 decisions, 3 comments») and when it last changed
   - and the ones that wait come first, the newest first, and they alone carry the lamp
   - and a design's bare link, `/<design>`, opens the first ask that waits, else the first comment that waits for his answer, else the overview; inside the design the same path is the overview
   - decision: the server holds every design, so no design is picked at its start
@@ -267,7 +267,7 @@
   - given any page of vellum, with a gear in its head
   - when he presses the gear and picks «light» or «dark», by mouse or by keys
   - then every page and every open tab is so at once, the pictures of the screens of designs on a drawing too, and a reload shows nothing of the other one first
-  - and «by the Mac», as it is at the start, follows the Mac again; in a browser that lets no page keep anything his choice holds till a reload
+  - and «system», as it is at the start and in a browser that kept the old word «by the Mac», follows the Mac again; in a browser that lets no page keep anything his choice holds till a reload
   - and while its window is open no key goes to what lies behind it: `⌘ ⏎` sends no answer there, and does again once it is closed
   - decision: a design's screen that runs keeps its own theme; the switch for settled asks stays by their list (dima, 2026-12-24)
 - ✅ nothing outside the designs folder is served or written

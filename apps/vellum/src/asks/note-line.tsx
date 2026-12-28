@@ -62,7 +62,7 @@ export const NoteLine = (props: NoteLineProps) => {
 
   const hint = (() => {
     if (isComment)
-      return `${ spokenOf('save') } saves it as a comment that stays with this ask`;
+      return `${ spokenOf('save') } saves it as a comment that stays with this decision`;
     if (!canTick && (props.edited || ask.state !== 'open'))
       return 'nothing left to tick: write a note or pick an option';
     if (!canTick) {

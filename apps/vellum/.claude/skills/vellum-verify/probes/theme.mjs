@@ -1,7 +1,7 @@
 /**
  * The theme he sets: `node theme.mjs <port>`. The gear stands in the head of every page and holds three choices, by mouse
  * and by keys; with the Mac on light and «dark» set, each page, another tab, a screen's picture and the page before its script runs
- * are dark; «by the Mac» follows it again. In its own temp folder. Exit 1 on a miss.
+ * are dark; «system» follows it again. In its own temp folder. Exit 1 on a miss.
  */
 import { openHandRoom } from './hand-room.mjs';
 
@@ -138,8 +138,8 @@ const run = async () => {
   const shown = await until(card, Boolean);
   check(
     'the gear opens a card with the three, the one it is by marked, whole in the window',
-    shown?.isOn === 'by the Mac' &&
-      Object.keys(shown.buttons).join() === 'by the Mac,light,dark' &&
+    shown?.isOn === 'system' &&
+      Object.keys(shown.buttons).join() === 'system,light,dark' &&
       shown.isWhole,
     shown,
   );
@@ -266,7 +266,7 @@ const run = async () => {
   );
 
   await open();
-  await pick('by the Mac');
+  await pick('system');
   ab('set', 'media', 'dark');
   const back = await until(
     () => inTab(looks),
@@ -277,11 +277,10 @@ const run = async () => {
     () => inTab(looks),
     ({ isDark }) => !isDark,
   );
-  check(
-    '«by the Mac» follows it again, both ways',
-    back.isDark && !again.isDark,
-    { again, back },
-  );
+  check('«system» follows it again, both ways', back.isDark && !again.isDark, {
+    again,
+    back,
+  });
 
   // with no mouse
   inTab(() => document.querySelector('header [aria-label=settings]').focus());

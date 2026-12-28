@@ -1,14 +1,10 @@
 import type { ReactNode } from 'react';
 import { cn } from 'cn';
 
-import {
-  askPath,
-  commentPath,
-  commentsPath,
-  designPath,
-} from '../../wire/index.ts';
-import { looseCommentsOf, nextOpenAsk, openCountOf, RoundBar } from '@/asks';
+import { looseCommentsOf, openCountOf, RoundBar } from '@/asks';
 import { LeftNote, needsYou, useUntickedWords } from '@/comments';
+import { KeyCaps } from '@/keys';
+import type { TabLink } from '@/nav';
 import { handleLinkClick, openInPlace } from '@/nav';
 import type { DesignInForce } from '@/outbox';
 import { UnsavedPresses } from '@/outbox';
@@ -17,38 +13,28 @@ import { UndoLines } from '@/undo';
 
 /** the panel's frame: the design's name, the way between asks and comments, the round's bar and the keys */
 export const Panel = (props: PanelProps) => {
-  const ask = nextOpenAsk(props.design.asks);
-  const { nextComment: comment } = props;
   const worded = useUntickedWords(props.design);
 
   return (
     <div className = 'flex h-full min-h-0 flex-col'>
       <header className = 'flex items-center gap-2 px-3.5 pt-3.5'>
         <nav
-          aria-label = 'asks and comments'
+          aria-label = 'decisions and comments'
           className = 'well flex flex-1 gap-1 rounded-xl p-1'>
           <Tab
+            act = 'decisions'
             count = { openCountOf(props.design.asks) }
             isCurrent = { props.shows === 'asks' }
-            isPlace = { ask !== undefined }
-            href = {
-              ask
-                ? askPath(props.design.name, ask)
-                : designPath(props.design.name)
-            }>
-            asks
+            link = { props.tabs.decisions }>
+            decisions
           </Tab>
           <Tab
+            act = 'comments'
             isCurrent = { props.shows === 'comments' }
-            isPlace = { comment !== undefined }
+            link = { props.tabs.comments }
             news = { props.design.comments.filter(({ isNew }) => isNew).length }
             count = {
               needsYou(props.design.comments) + looseCommentsOf(props.design)
-            }
-            href = {
-              comment === undefined
-                ? commentsPath(props.design.name)
-                : commentPath(props.design.name, comment)
             }>
             comments
           </Tab>
@@ -96,12 +82,12 @@ const Tab = (props: TabProps) => {
   return (
     <a
       aria-current = { props.isCurrent ? 'page' : undefined }
-      href = { props.href }
+      href = { props.link.path }
       className = { cn(
         'flex h-8 flex-1 items-center justify-center gap-1.5 rounded-[9px] text-sm font-medium transition-colors outline-none hover:text-foreground focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-ring',
         props.isCurrent ? 'tile text-foreground' : 'text-muted-foreground',
       ) }
-      onClick = { props.isPlace ? handleLinkClick : openInPlace }>
+      onClick = { props.link.isPlace ? handleLinkClick : openInPlace }>
       { props.children }
       { props.count > 0 ? (
         <span className = 'min-w-4.5 rounded-full bg-primary px-1.5 text-center text-xs/4.5 font-semibold text-primary-foreground tabular-nums'>
@@ -118,17 +104,17 @@ const Tab = (props: TabProps) => {
           </span>
         </span>
       ) : null }
+      <KeyCaps of = { props.act } />
     </a>
   );
 };
 
 interface TabProps {
+  act:       'comments' | 'decisions';
   children:  string;
   count:     number;
-  href:      string;
   isCurrent: boolean;
-  /** the link leads to one thing on a screen */
-  isPlace:   boolean;
+  link:      TabLink;
   /** what an agent resolved since he looked: news, and nothing he must do */
   news?:     number;
 }
@@ -137,10 +123,9 @@ interface PanelProps {
   children:     ReactNode;
   isServerGone: boolean;
   design:       DesignInForce;
-  /** the first that waits for his word */
-  nextComment:  number | undefined;
   onFold:       () => void;
   shows:        'asks' | 'comments';
+  tabs:         { comments: TabLink; decisions: TabLink };
   /** the line that is open on a screen right now */
   writingNow:   string | undefined;
 }

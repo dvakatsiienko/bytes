@@ -173,7 +173,7 @@ export const TABLE = [
   {
     act: 'next',
     on:  {
-      asks:      [ 'look around', 'next ask' ],
+      asks:      [ 'look around', 'next decision' ],
       blueprint: [ 'comments', 'next comment' ],
       comments:  [ 'look around', 'next comment' ],
     },
@@ -183,7 +183,7 @@ export const TABLE = [
   {
     act: 'previous',
     on:  {
-      asks:      [ 'look around', 'previous ask' ],
+      asks:      [ 'look around', 'previous decision' ],
       blueprint: [ 'comments', 'previous comment' ],
       comments:  [ 'look around', 'previous comment' ],
     },
@@ -192,9 +192,28 @@ export const TABLE = [
   },
   {
     act:         'settled',
-    on:          { asks: [ 'look around', 'settled asks: show, hide' ] },
+    on:          { asks: [ 'look around', 'settled ones: show, hide' ] },
     outOfScreen: true,
     press:       's',
+  },
+  {
+    act: 'decisions',
+    on:  {
+      asks:     [ 'look around', 'decisions' ],
+      comments: [ 'look around', 'decisions' ],
+    },
+    outOfScreen: true,
+    press:       'd',
+  },
+  {
+    act: 'comments',
+    on:  {
+      asks:      [ 'look around', 'comments' ],
+      blueprint: [ 'comments', 'the list' ],
+      comments:  [ 'look around', 'comments' ],
+    },
+    outOfScreen: true,
+    press:       'm',
   },
   {
     act: 'panel',

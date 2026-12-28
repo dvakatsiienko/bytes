@@ -37,7 +37,7 @@ One artboard of a design, a `.dc.html` file, rendered live from the studio files
 _Avoid_: board (its name before), frame, comp, the glass he looks at (that is the window)
 
 **Ask**:
-One question from the designer to dima, pinned to an element on a screen: a pick, a confirm, a compare or an open question, with a recommendation.
+One question from the designer to dima, pinned to an element on a screen: a pick, a confirm, a compare or an open question, with a recommendation. He reads it as a «decision»; the code, the links and `asks.json` say ask.
 _Avoid_: comment, question (as the record), ballot
 
 **Pin**:

@@ -208,7 +208,7 @@ const waitsOf = (view: DesignView) => {
   const comments = needsYou(view.comments) + looseCommentsOf(view);
 
   return [
-    asks > 0 ? `${ asks } ${ asks === 1 ? 'ask' : 'asks' }` : '',
+    asks > 0 ? `${ asks } ${ asks === 1 ? 'decision' : 'decisions' }` : '',
     comments > 0
       ? `${ comments } ${ comments === 1 ? 'comment' : 'comments' }`
       : '',

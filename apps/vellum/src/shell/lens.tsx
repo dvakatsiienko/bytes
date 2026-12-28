@@ -8,6 +8,7 @@ import {
   askPath,
   blueprintPath,
   commentPath,
+  commentsPath,
   designPath,
   waitsForSend,
 } from '../../wire/index.ts';
@@ -29,12 +30,14 @@ import {
   useWriteComment,
 } from '@/comments';
 import { isMissing, isUnreachable } from '@/http';
+import { useKeys } from '@/keys';
 import {
   drawingBefore,
   handleLinkClick,
   isSeenBefore,
   leadOn,
   leaveLine,
+  openTab,
 } from '@/nav';
 import type { DesignInForce } from '@/outbox';
 import type { Spot } from '@/screen';
@@ -154,7 +157,42 @@ const Design = (props: DesignProps) => {
 
     return askId ?? framed ?? 'overview';
   })();
-  const { isFolded, toggle } = useFold(place);
+  const { isFolded, toggle, unfold } = useFold(place);
+  const nextAsk = nextOpenAsk(design.asks);
+  // one he answered just now waits for him no more, also before the server heard
+  const nextComment =
+    nextNeedsYou(design.comments) ??
+    // nothing else will send these, so they wait for his press
+    (looseCommentsOf(design) > 0
+      ? design.comments.find(waitsForSend)?.number
+      : undefined);
+  // each opens the first that waits for him there; with none the view stays where he looks
+  const tabs = {
+    comments: {
+      isPlace: nextComment !== undefined,
+      path:
+        nextComment === undefined
+          ? commentsPath(design.name)
+          : commentPath(design.name, nextComment),
+    },
+    decisions: {
+      isPlace: nextAsk !== undefined,
+      path:    nextAsk ? askPath(design.name, nextAsk) : designPath(design.name),
+    },
+  };
+  useKeys('tabs', {
+    does: {
+      openComments: () => {
+        unfold();
+        openTab(tabs.comments);
+      },
+      openDecisions: () => {
+        unfold();
+        openTab(tabs.decisions);
+      },
+    },
+    is: { hasDecisions: true },
+  });
   const [ before ] = useState(() => drawingBefore(design.name));
 
   return (
@@ -258,15 +296,8 @@ const Design = (props: DesignProps) => {
               design = { design }
               isServerGone = { isServerGone }
               shows = { shows }
+              tabs = { tabs }
               writingNow = { writingNow }
-              // one he answered just now waits for him no more, also before the server heard
-              nextComment = {
-                nextNeedsYou(design.comments) ??
-                // nothing else will send these, so they wait for his press
-                (looseCommentsOf(design) > 0
-                  ? design.comments.find(waitsForSend)?.number
-                  : undefined)
-              }
               onFold = { toggle }>
               { shows === 'comments' ? (
                 <CommentPanel

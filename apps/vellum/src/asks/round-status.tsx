@@ -390,12 +390,13 @@ export const RoundSummary = (props: { design: DesignView }) => {
   const locked = props.design.asks.filter(
     ({ isMoved, state }) => isMoved && state === 'open',
   ).length;
-  if (props.design.asks.length === 0) return <p>no asks in this round yet</p>;
+  if (props.design.asks.length === 0)
+    return <p>no decisions in this round yet</p>;
   if (open === 0)
     return (
       <p>
         <CheckIcon aria-hidden className = 'mr-1.5 inline size-4' />
-        { locked > 0 ? 'yours are all answered' : 'every ask is answered' }
+        { locked > 0 ? 'yours are all answered' : 'every decision is made' }
         { locked > 0
           ? `, ${ locked } ${ locked === 1 ? 'waits' : 'wait' } for the designer`
           : null }
@@ -407,8 +408,8 @@ export const RoundSummary = (props: { design: DesignView }) => {
 
   return (
     <p>
-      { open } open { open === 1 ? 'ask' : 'asks' }: press <KeyCaps of = 'next' /> to
-      start
+      { open } open { open === 1 ? 'decision' : 'decisions' }: press{ ' ' }
+      <KeyCaps of = 'next' /> to start
       { locked > 0 ? (
         <span className = 'block text-sm font-normal text-muted-foreground'>
           { locked } more { locked === 1 ? 'waits' : 'wait' } for the designer

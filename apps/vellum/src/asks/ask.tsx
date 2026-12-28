@@ -129,8 +129,8 @@ export const Ask = (props: AskProps) => {
           ) : (
             <span>
               <span className = 'font-medium'>its screen is gone</span>: the
-              designer took it away. The ask is locked until the screen is back;
-              the others go on without it
+              designer took it away. The decision is locked until the screen is
+              back; the others go on without it
             </span>
           ) }
         </output>

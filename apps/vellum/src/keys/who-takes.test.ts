@@ -28,6 +28,8 @@ const KEYS = [
   'j',
   'k',
   'c',
+  'd',
+  'm',
   'p',
   '?',
   'f',
@@ -58,6 +60,8 @@ const BARE: Row = {
   a:            'tools.pick(arrow)',
   ArrowUp:      'drawing.walk(ArrowUp)',
   c:            'pointer.toggle()',
+  d:            '·',
+  m:            'tabs.openComments()',
   Enter:        '·',
   Escape:       'drawing.stepOut()',
   '⌘Enter':     '·',
@@ -98,6 +102,7 @@ const NOTHING = {
   keys:    { isOpen: false },
   panel:   { isAway: true },
   pointer: { isOn: false },
+  tabs:    { hasDecisions: false },
   tools:   { isDrawing: false, tool: undefined },
 } satisfies Now;
 const picked = (
@@ -466,6 +471,7 @@ describe('who has which key on a drawing', () => {
       j:      '·',
       k:      '·',
       l:      '·',
+      m:      '·',
       o:      '·',
       p:      '·',
       r:      '·',
@@ -552,6 +558,7 @@ const LENS: readonly Now[] = [
   keys,
   panel,
   pointer,
+  tabs: { hasDecisions: true },
 }));
 const NAMES: Record<string, string> = {
   arrows: 'ArrowUp',
@@ -639,6 +646,7 @@ const ASKS: Now = {
   panel:   { isAway: false },
   pointer: { isOn: false },
   screens: { isLive: false },
+  tabs:    { hasDecisions: true },
 };
 /** what each key does with an ask open; one that is not here does nothing of ours */
 const ASKED = {
@@ -647,9 +655,11 @@ const ASKED = {
   '1':      'asks.pick(0)',
   '9':      'asks.pick(8)',
   c:        'pointer.toggle()',
+  d:        'tabs.openDecisions()',
   Enter:    'asks.tick(false)',
   j:        'asks.step(1)',
   k:        'asks.step(-1)',
+  m:        'tabs.openComments()',
   p:        'panel.toggle()',
   s:        'asks.toggleSettled()',
   '⌘Enter': 'asks.tick(true)',
@@ -704,8 +714,10 @@ describe('who has which key beside the asks', () => {
       {
         '?': 'keys.toggle()',
         c:   'pointer.toggle()',
+        d:   'tabs.openDecisions()',
         j:   'panel.toggle()',
         k:   'panel.toggle()',
+        m:   'tabs.openComments()',
         p:   'panel.toggle()',
       },
     ],

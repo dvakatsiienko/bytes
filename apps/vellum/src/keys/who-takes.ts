@@ -365,6 +365,9 @@ const ENTER = {
 const page: Taker = (press, now) => {
   if (press.isAgain) return undefined;
   if (isKey(press, 'comment') && now.pointer) return [ 'pointer', 'toggle' ];
+  if (isKey(press, 'comments') && now.tabs) return [ 'tabs', 'openComments' ];
+  if (isKey(press, 'decisions') && now.tabs?.hasDecisions)
+    return [ 'tabs', 'openDecisions' ];
 
   return isKey(press, 'panel') && now.panel ? [ 'panel', 'toggle' ] : undefined;
 };
@@ -522,6 +525,12 @@ export interface KeyParts {
     /** the one that runs in the lens */
     does: { letGo: () => void };
     is:   { isLive: boolean };
+  };
+  /** what the panel can show: a press on a tab, also with the panel away */
+  tabs: {
+    does: { openComments: () => void; openDecisions: () => void };
+    /** a drawing has comments alone */
+    is:   { hasDecisions: boolean };
   };
   tools: {
     does: {
