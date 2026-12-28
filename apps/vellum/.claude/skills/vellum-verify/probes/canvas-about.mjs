@@ -477,7 +477,7 @@ try {
   await rest(500);
   const hidden = js(() =>
     [ ...document.querySelectorAll('main button, main a[href]') ]
-      .filter((one) => /wake it|open in the loupe/u.test(one.innerText))
+      .filter((one) => /wake it|open in the lens/u.test(one.innerText))
       .map((one) => {
         const { height, width, x, y } = one.getBoundingClientRect();
         const top = document.elementFromPoint(x + width / 2, y + height / 2);

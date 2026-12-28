@@ -6,9 +6,9 @@
 - decision: lines record a choice and its reason
 - held against the app on 2026-12-25, not proven whole: walked twice, from «typed words are never lost» up to «his own pictures with his words», and from «what went comes back» to the end; the rest once. the second walk found 27 more wrong lines in 302
 
-## / — the loupe: the boards and the ask panel
+## / — the lens: the boards and the ask panel
 
-> purpose: the loupe mode: a job's live boards on one pan/zoom surface, the open asks beside them
+> purpose: the lens mode: a job's live boards on one pan/zoom surface, the open asks beside them
 > pages: `/` every job · `/<job>` its boards, with the asks at the side · `/<job>/ask/<n>` one ask at its pin · `/<job>/board/<name>` one board · `/<job>/comments` the comments at the side · `/<job>/comment/<n>` one at its element · no page of «not found»: any other address under a job is its overview
 > states of every page: light or dark, wide or a narrow window with the side below · «a new version is here» · a page, or a part of it, that «stopped drawing», with «try again» · the bare desk while it loads
 > states of the list of jobs: the jobs, those that wait first · a job being read, «reading it», or that «cannot be read» · none yet · «no job named …» over it, for a link to one that is not there · presses and words of a job it can't show, «not saved», with a way to throw them away · «the local server does not answer», with no job
@@ -242,7 +242,7 @@
   - then it opens at `boards.localhost:5181`, drawn, with its query, and a page that shows other boards of that folder in frames works
 - ✅ a board can't act as vellum
   - given a board whose script reads vellum, writes to it, tells it false keys and places, or leads its frame to vellum, to a neighbour or to an empty page
-  - when it is open in the loupe, in the list of jobs or in a tab by its link
+  - when it is open in the lens, in the list of jobs or in a tab by its link
   - then no answer, comment or send is written and it reads no job; nothing it tells breaks the page, and it moves him only while he is in it, by the keys that move, `j` or `p`, never by one that answers; the frame is led back to its board at once, and one that keeps leaving a little later each time, up to 8 s
   - and with the server started again and a round announced meanwhile every board shows, and a half-typed line is still there
 
@@ -639,7 +639,7 @@
   - given a board that is awake and whose script is hostile
   - then it reaches no call of vellum, no other job, not the page round it, loads nothing from the web but the fonts and the runtime's scripts, keeps nothing, opens no window, leads neither the page nor itself away, and in a tab of its own it does not run
   - and what no browser can stop, a prerender link and WebRTC, could tell the web what stands in the board's own folder, and nothing else
-  - and it looks as in the loupe, and Esc pressed in it reaches the page
+  - and it looks as in the lens, and Esc pressed in it reaches the page
   - given a board he pressed, which wakes none
   - when he presses «wake it» under it, or Enter
   - then it fills the window and has the pointer and the keys, one board at a time, and the line under it says «a design to try, nothing you change is kept» (🐞 under a high board in a wide window the bar of tools covers it, with «let it go»; Esc and a press beside the board work); one that is not there says why instead
@@ -655,8 +655,8 @@
   - given a board that had a picture, its file or its job gone, or a server without the job
   - then it keeps its picture, shape, place, arrows and comments, says «gone since 23 Dec», the day vellum first missed it, over a restart too, and once picked says why; it comes back by itself within 5 s
   - given a comment on a board
-  - then it holds to the whole part, and «open in the loupe» under it leads to that board there, where its elements take comments; neither a repo nor the job's folder gets a file by it
-  - and the loupe says at its top how he gets back, «back to morning», and «1 comment there» when something is open on that board in the drawing; a click leads to the board there; it never stands under «comment», at 390 either
+  - then it holds to the whole part, and «open in the lens» under it leads to that board there, where its elements take comments; neither a repo nor the job's folder gets a file by it
+  - and the lens says at its top how he gets back, «back to morning», and «1 comment there» when something is open on that board in the drawing; a click leads to the board there; it never stands under «comment», at 390 either
   - decision: locked in as every board is, with an address that lives for one wake (clio, 2026-12-23)
 - ✅ no edit is lost, and none lands twice
   - given 20 edits at once and the server killed among them

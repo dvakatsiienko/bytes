@@ -27,7 +27,7 @@ const inBoard = (frame, read, ...given) => {
     ab('frame', 'main');
   }
 };
-const LIVE = '.loupe-board-live iframe';
+const LIVE = '.lens-board-live iframe';
 
 /** the frame the ring lies over */
 const ringed = () =>

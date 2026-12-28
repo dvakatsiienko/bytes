@@ -123,7 +123,7 @@ const talk = async () => {
       const spot = js(
         (left) =>
           left.find(
-            (at) => !document.elementFromPoint(...at)?.closest('.loupe-line'),
+            (at) => !document.elementFromPoint(...at)?.closest('.lens-line'),
           ),
         spots.slice(Math.floor((one * spots.length) / 5)),
       );

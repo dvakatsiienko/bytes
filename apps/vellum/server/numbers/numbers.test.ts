@@ -245,7 +245,7 @@ describe('a board the designer saves while its numbers are written', () => {
       },
     ],
   ])('keeps that save, made %s', async (_how, save) => {
-    const path = join(mkdtempSync(join(tmpdir(), 'loupe-swap-')), 'a.dc.html');
+    const path = join(mkdtempSync(join(tmpdir(), 'lens-swap-')), 'a.dc.html');
     writeFileSync(path, '<p>first</p>');
     let isSaved = false;
     const { text } = await writeNumbers(path, (now) => {
@@ -261,8 +261,8 @@ describe('a board the designer saves while its numbers are written', () => {
 });
 
 it('writes no copy of a board through a link that leads out of the copies', async () => {
-  const dir = mkdtempSync(join(tmpdir(), 'loupe-copy-'));
-  const outside = join(mkdtempSync(join(tmpdir(), 'loupe-out-')), 'theirs');
+  const dir = mkdtempSync(join(tmpdir(), 'lens-copy-'));
+  const outside = join(mkdtempSync(join(tmpdir(), 'lens-out-')), 'theirs');
   writeFileSync(outside, 'theirs');
   writeFileSync(join(dir, 'a.dc.html'), '<p>mine</p>');
   mkdirSync(copiesOf(dir), { recursive: true });

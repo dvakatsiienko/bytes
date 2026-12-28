@@ -120,11 +120,11 @@ const arrive = async () => {
 
 if (part === 'tells') {
   await arrive();
-  const inLoupe = await triedIn((read) => inBoard(MAIN, read));
+  const inLens = await triedIn((read) => inBoard(MAIN, read));
   check(
-    'in the loupe a board reads no job, writes nothing and has no origin',
-    isShut(inLoupe),
-    inLoupe,
+    'in the lens a board reads no job, writes nothing and has no origin',
+    isShut(inLens),
+    inLens,
   );
 
   const tell = (...messages) =>
@@ -262,7 +262,7 @@ if (part === 'tells') {
         }),
       );
     const look = setInterval(() => {
-      if (document.querySelector('.loupe-board-live')) return;
+      if (document.querySelector('.lens-board-live')) return;
       clearInterval(look);
       setTimeout(() => {
         window.isTyped = true;
@@ -341,9 +341,7 @@ if (part === 'tells') {
     }),
   );
   await rest(200);
-  const isEnded = js(
-    () => document.querySelector('.loupe-board-live') === null,
-  );
+  const isEnded = js(() => document.querySelector('.lens-board-live') === null);
   press(middle);
   await rest(200);
   const before = said().join('');
@@ -403,7 +401,7 @@ if (part === 'tells') {
   await rest(400);
   const isHeld =
     (await path()) === '/speak/ask/1' &&
-    js(() => !document.querySelector('.loupe-pointing'));
+    js(() => !document.querySelector('.lens-pointing'));
   tell(keyOf('Escape'));
   await rest(400);
   check(
@@ -411,7 +409,7 @@ if (part === 'tells') {
     isHeld &&
       js(() => document.querySelector('aside textarea').value) ===
         'half a line' &&
-      js(() => !document.querySelector('.loupe-board-live')),
+      js(() => !document.querySelector('.lens-board-live')),
     isHeld,
     await path(),
   );
@@ -428,7 +426,7 @@ if (part === 'takes') {
     }, selector);
   const LINE = '[data-comment="1"] textarea';
   const isLive = () =>
-    js(() => document.querySelector('.loupe-board-live') !== null);
+    js(() => document.querySelector('.lens-board-live') !== null);
   execFileSync(
     process.execPath,
     [

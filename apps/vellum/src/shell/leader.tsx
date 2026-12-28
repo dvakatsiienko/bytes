@@ -77,10 +77,10 @@ export const Leader = (props: { place: string }) => {
       aria-hidden
       className = 'pointer-events-none absolute inset-0 z-30 size-full max-md:hidden'>
       <g ref = { groupRef } data-leader>
-        <path className = 'loupe-leader' />
-        <path className = 'loupe-leader loupe-leader-quiet' />
-        <circle className = 'fill-loupe' />
-        <path className = 'fill-loupe' />
+        <path className = 'lens-leader' />
+        <path className = 'lens-leader lens-leader-quiet' />
+        <circle className = 'fill-lens' />
+        <path className = 'fill-lens' />
       </g>
     </svg>
   );
@@ -136,7 +136,7 @@ const lineTo = ({ part, sheet }: Seen) => {
       .filter((one) => one !== sheet)
       .map(rectOf),
     gap:    slab.x - GAP_PX,
-    others: rectsOf('[data-title], .loupe-map, [data-over]'),
+    others: rectsOf('[data-title], .lens-map, [data-over]'),
     sheet:  board,
     spot:   {
       h: part.h * board.h + 2 * RING_PX,

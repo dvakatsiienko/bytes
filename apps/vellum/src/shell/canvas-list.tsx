@@ -47,7 +47,7 @@ export const CanvasList = (props: { missing?: string }) => {
   return (
     <main
       aria-busy = { canvases.isPending }
-      className = 'loupe-desk flex min-h-dvh flex-col items-center px-6 py-[12vh] max-md:py-8'>
+      className = 'lens-desk flex min-h-dvh flex-col items-center px-6 py-[12vh] max-md:py-8'>
       <div className = 'flex w-full max-w-4xl flex-col gap-6'>
         <ListHead shows = 'canvases' />
         { props.missing === undefined ? null : (

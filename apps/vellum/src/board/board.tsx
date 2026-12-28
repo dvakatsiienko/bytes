@@ -134,7 +134,7 @@ export const Board = (props: BoardProps) => {
 
   return (
     <div
-      className = { props.isLive ? 'loupe-board-live absolute' : 'absolute' }
+      className = { props.isLive ? 'lens-board-live absolute' : 'absolute' }
       data-board = { props.board.name }
       id = { `board-${ props.board.name }` }
       style = {{
@@ -182,7 +182,7 @@ export const Board = (props: BoardProps) => {
         </span>
       </KeepScale>
       <Virtualize
-        className = 'loupe-sheet absolute inset-0 bg-card'
+        className = 'lens-sheet absolute inset-0 bg-card'
         height = { props.board.h }
         margin = { NEAR_MARGIN }
         width = { props.board.w }
@@ -191,7 +191,7 @@ export const Board = (props: BoardProps) => {
         placeholder = {
           <div
             data-placeholder
-            className = 'loupe-sheet absolute inset-0 grid place-items-center bg-card/60'>
+            className = 'lens-sheet absolute inset-0 grid place-items-center bg-card/60'>
             <KeepScale>
               <span className = 'text-sm text-desk-ink'>{ props.board.title }</span>
             </KeepScale>
@@ -282,7 +282,7 @@ export const Board = (props: BoardProps) => {
         // it only keeps a press beside the words from leaving them; nothing here is a control
         // oxlint-disable-next-line jsx-a11y/no-static-element-interactions
         <div
-          className = { `loupe-line absolute z-20 ${ props.line.isUp ? 'pb-2' : 'pt-2' }` }
+          className = { `lens-line absolute z-20 ${ props.line.isUp ? 'pb-2' : 'pt-2' }` }
           style = {{
             left:            props.line.at.x,
             top:             props.line.at.y,
@@ -309,7 +309,7 @@ const Ring = (props: { box: ElementBox; isStill: boolean; name: string }) => {
   return (
     <motion.div
       animate = {{ opacity: 1 }}
-      className = 'loupe-ring pointer-events-none absolute'
+      className = 'lens-ring pointer-events-none absolute'
       data-ring = { props.name }
       initial = {{ opacity: 0 }}
       transition = {{ duration: props.isStill ? 0 : 0.16 }}

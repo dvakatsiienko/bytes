@@ -8,7 +8,7 @@ import { useSyncExternalStore } from 'react';
 export const usePath = () => useSyncExternalStore(subscribe, read);
 
 /** a link to the path already open moves nothing; this tells the surface to frame it again, and the panel to show it */
-export const REFRAME_EVENT = 'loupe:reframe';
+export const REFRAME_EVENT = 'lens:reframe';
 
 export const navigate = (path: string, state: object | null = null) => {
   if (path === location.pathname) {

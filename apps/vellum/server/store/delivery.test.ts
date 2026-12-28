@@ -67,7 +67,7 @@ const printed = async () => {
 const firstAsk = async () => (await readJob(job)).asks[ 0 ];
 
 beforeEach(() => {
-  job = mkdtempSync(join(tmpdir(), 'loupe-delivery-'));
+  job = mkdtempSync(join(tmpdir(), 'lens-delivery-'));
   mkdirSync(join(job, 'boards'));
   writeFileSync(
     join(job, 'boards/canvas.json'),

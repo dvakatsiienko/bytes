@@ -221,7 +221,7 @@ export const BoardBar = (props: BoardBarProps) => {
             rememberDrawing({ ...props.from, job: board.job });
             handleLinkClick(event);
           } }>
-          open in the loupe
+          open in the lens
         </a>
       ) : null }
     </div>
@@ -250,7 +250,7 @@ interface AwakeSheetProps {
 interface BoardBarProps {
   /** none once an agent took the part of the awake one away */
   board:     BoardOnCanvas | undefined;
-  /** this part, for the way back from the loupe */
+  /** this part, for the way back from the lens */
   from:      { canvas: string; comments: number; part: string };
   isAwake:   boolean;
   /** the card of the picked part stands over the drawing */

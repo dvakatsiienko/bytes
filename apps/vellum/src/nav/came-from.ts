@@ -2,7 +2,7 @@ import { inOurNames } from '../../wire/index.ts';
 
 /**
  * The part of a drawing he came from, for as long as this tab is in that job. It is
- * kept by its names and never as an address: a board in the loupe can write here too.
+ * kept by its names and never as an address: a board in the lens can write here too.
  */
 export const rememberDrawing = (from: CameFrom) => {
   try {

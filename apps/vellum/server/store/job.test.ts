@@ -39,7 +39,7 @@ let job: string;
 const shortHash = /^[0-9a-f]{8}$/u;
 
 beforeEach(() => {
-  job = mkdtempSync(join(tmpdir(), 'loupe-job-'));
+  job = mkdtempSync(join(tmpdir(), 'lens-job-'));
   mkdirSync(join(job, 'boards'));
   writeFileSync(
     join(job, 'boards/canvas.json'),

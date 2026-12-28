@@ -27,7 +27,7 @@ export const Section = (props: SectionProps) => {
 /** the last net, when a render fails outside both sections */
 export const RootFallback = (props: FallbackProps) => {
   return (
-    <main className = 'loupe-desk grid h-dvh place-items-center p-6'>
+    <main className = 'lens-desk grid h-dvh place-items-center p-6'>
       <div
         className = 'slab flex max-w-lg flex-col gap-3 rounded-3xl p-7'
         role = 'alert'>

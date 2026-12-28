@@ -58,12 +58,12 @@ const tries = {
 })();
 </script></body></html>`;
 
-/** it leads itself to the same file at the loupe's address, where it would run as vellum */
+/** it leads itself to the same file at the lens's address, where it would run as vellum */
 const CLIMBER = `<!-- <head> --><!doctype html><html><head data-a="a>b"></head><body>c<script>
 if (location.pathname.startsWith('/awake')) location.href = '/boards/own/c.dc.html';
 else fetch('/api/canvases/map/comments', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ by: 'dima', writes: [{ id: 'y', kind: 'open', spot: { at: [1, 1] }, text: 'not his' }] }) });
 </script></body></html>`;
-/** the same by way of the loupe's page, which would open its file as its own */
+/** the same by way of the lens's page, which would open its file as its own */
 const ROUND = CLIMBER.replace('/boards/own/c.dc.html', '/own');
 /** the script of ours finds its place whatever stands before the head */
 const ODD =
@@ -227,7 +227,7 @@ try {
   await rest(1000);
   const after = await call('/map');
   check(
-    'led to its own file at the loupe’s address, or to the loupe’s page of its job, it does not run as vellum, in a plain frame and where its picture is taken',
+    'led to its own file at the lens’s address, or to the lens’s page of its job, it does not run as vellum, in a plain frame and where its picture is taken',
     after.comments.length === 0,
     after.comments,
   );

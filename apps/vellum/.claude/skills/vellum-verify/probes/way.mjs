@@ -32,7 +32,7 @@ const seen = () =>
       .querySelector('.react-transform-wrapper')
       .getBoundingClientRect();
     const ring = document.querySelector('[data-ring]')?.getBoundingClientRect();
-    const map = document.querySelector('.loupe-map')?.getBoundingClientRect();
+    const map = document.querySelector('.lens-map')?.getBoundingClientRect();
     const zoom = Number(
       document
         .querySelector('.react-transform-component > div')
@@ -231,7 +231,7 @@ const throughAsks = async () => {
   check('and `k` still steps', (await at('ask/1')) === 'ask/1', await path());
   key('j');
   await at('ask/2');
-  const LIVE = '.loupe-board-live iframe';
+  const LIVE = '.lens-board-live iframe';
   inBoard(LIVE, () => {
     const line = document.createElement('input');
     line.id = 'typed';
@@ -255,7 +255,7 @@ const throughAsks = async () => {
   check(
     '`c` on a live board starts a comment',
     await until(
-      () => js(() => !!document.querySelector('.loupe-pointing')),
+      () => js(() => !!document.querySelector('.lens-pointing')),
       (is) => is,
     ),
   );

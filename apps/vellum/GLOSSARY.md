@@ -4,7 +4,7 @@ Where the designer's questions reach dima, each one pinned to an element on a li
 
 ## Language
 
-**Loupe**:
+**Lens**:
 The mode of vellum for design work: a job's boards with the designer's asks beside them.
 _Avoid_: the app (that is vellum)
 
@@ -193,7 +193,7 @@ _Avoid_: node, element (that is on a board), shape
 
 **Awake**:
 A design's board on a canvas that runs, the one dima woke: it has the pointer and the keys until he lets it go. Locked in, it reaches its own folder and nothing of vellum.
-_Avoid_: live (that is a board in the loupe), active, open
+_Avoid_: live (that is a board in the lens), active, open
 
 **Parts file**:
 A drawing as an agent writes it, a line a part and a line an arrow, with no place and no size. A canvas is drawn from it once.

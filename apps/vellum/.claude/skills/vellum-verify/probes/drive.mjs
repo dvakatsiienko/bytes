@@ -10,7 +10,7 @@ export const PNG = Buffer.from(
   'base64',
 );
 
-/** what the kit gave a check of the loupe: the part, one of `parts`, and its private job, server and browser */
+/** what the kit gave a check of the lens: the part, one of `parts`, and its private job, server and browser */
 export const fromKit = (...parts) => {
   const [ , file, part, port, job, pid, session, ...more ] = process.argv;
   if (parts.includes(part) && port && job && pid && session)

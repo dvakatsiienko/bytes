@@ -32,10 +32,10 @@ const rootNode = document.querySelector('#root');
 if (rootNode) {
   createRoot(rootNode, {
     onCaughtError: (error, info) =>
-      console.error('loupe: a render failed', error, info.componentStack),
+      console.error('lens: a render failed', error, info.componentStack),
     onUncaughtError: (error, info) =>
       console.error(
-        'loupe: a render failed outside every section',
+        'lens: a render failed outside every section',
         error,
         info.componentStack,
       ),

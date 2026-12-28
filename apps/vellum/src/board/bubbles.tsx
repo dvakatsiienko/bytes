@@ -62,7 +62,7 @@ export const Bubbles = (props: BubblesProps) => {
       { isCrowd ? (
         <a
           aria-label = { `${ placed.length } comments on ${ board.title }` }
-          className = 'loupe-crowd absolute z-10 flex items-center gap-1 rounded-full border-2 border-card bg-primary px-2 text-xs font-semibold text-primary-foreground tabular-nums shadow-[0_3px_8px_-2px_rgb(0_0_0/0.35)]'
+          className = 'lens-crowd absolute z-10 flex items-center gap-1 rounded-full border-2 border-card bg-primary px-2 text-xs font-semibold text-primary-foreground tabular-nums shadow-[0_3px_8px_-2px_rgb(0_0_0/0.35)]'
           draggable = { false }
           href = { boardPath(props.job, board.name) }
           style = {{ height: BUBBLE_PX, left: '50%', top: '50%' }}

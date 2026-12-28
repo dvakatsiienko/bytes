@@ -37,7 +37,7 @@ export const Panel = (props: PanelProps) => {
         <span
           className = '-ml-1 shrink-0 text-sm text-muted-foreground'
           title = 'the mode: questions and comments on a job’s boards'>
-          loupe
+          lens
         </span>
         <h1
           className = 'min-w-0 truncate text-sm font-normal text-muted-foreground'

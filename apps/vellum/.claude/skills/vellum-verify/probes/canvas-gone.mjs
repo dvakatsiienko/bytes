@@ -1,8 +1,8 @@
 /**
  * A design's board that is gone from its job, and the way from a drawing to the
- * loupe: `node canvas-gone.mjs <port>`. A file taken away, a job taken away and a
+ * lens: `node canvas-gone.mjs <port>`. A file taken away, a job taken away and a
  * server that never had the job, each over a restart; then all is back. A comment
- * on a board, and «open in the loupe». All in its own temp folder. Exit 1 on a miss.
+ * on a board, and «open in the lens». All in its own temp folder. Exit 1 on a miss.
  */
 import {
   cpSync,
@@ -134,17 +134,17 @@ try {
     () =>
       js(() =>
         [ ...document.querySelectorAll('.drawing a') ]
-          .find((one) => one.innerText.includes('open in the loupe'))
+          .find((one) => one.innerText.includes('open in the lens'))
           ?.getAttribute('href'),
       ),
     Boolean,
   );
   js(() =>
     [ ...document.querySelectorAll('.drawing a') ]
-      .find((one) => one.innerText.includes('open in the loupe'))
+      .find((one) => one.innerText.includes('open in the lens'))
       ?.click(),
   );
-  const loupe = await until(
+  const lens = await until(
     () =>
       js(() => ({
         frame: document.querySelector('#board-one iframe')?.title,
@@ -200,15 +200,15 @@ try {
   );
   check(
     'there it says how he gets back, and what is said on that board in the drawing',
-    loupe.back === 'back to map 1 comment there' && home === '/canvas/map/d1',
-    loupe.back,
+    lens.back === 'back to map 1 comment there' && home === '/canvas/map/d1',
+    lens.back,
     home,
   );
   const texts = [ ...filesIn(jobs), ...filesIn(join(root, 'frame')) ];
   check(
-    '«open in the loupe» leads to that board there, and no job and no repo holds a new file or a word of his',
+    '«open in the lens» leads to that board there, and no job and no repo holds a new file or a word of his',
     link === '/own/board/one' &&
-      loupe.path === link &&
+      lens.path === link &&
       drawn === 'one.dc.html' &&
       // vellum's own folder beside copied jobs, with the key of its boards' addresses
       filesIn(jobs)
@@ -217,7 +217,7 @@ try {
       filesIn(join(root, 'frame')).length === 1 &&
       !texts.some((file) => readFileSync(file, 'utf8').includes(TOKEN)),
     link,
-    loupe,
+    lens,
     texts,
   );
 

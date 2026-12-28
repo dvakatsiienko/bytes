@@ -114,7 +114,7 @@ export const Marks = memo((props: MarksProps) => {
         <a
           key = { `more-${ first.number }` }
           aria-label = { `${ mark.length } more comments` }
-          className = 'loupe-bubble absolute z-10 grid place-items-center rounded-full border-2 border-card bg-muted text-xs font-semibold text-foreground tabular-nums shadow-[0_3px_8px_-2px_rgb(0_0_0/0.35)]'
+          className = 'lens-bubble absolute z-10 grid place-items-center rounded-full border-2 border-card bg-muted text-xs font-semibold text-foreground tabular-nums shadow-[0_3px_8px_-2px_rgb(0_0_0/0.35)]'
           data-bubble = 'more'
           draggable = { false }
           href = { commentPath(props.home, first.number) }

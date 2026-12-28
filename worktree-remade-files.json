@@ -1,7 +1,7 @@
 [
   {
     "path": "apps/vellum/fixtures/speak/boards/",
-    "remake": "bun run --cwd apps/vellum loupe:fixture"
+    "remake": "bun run --cwd apps/vellum lens:fixture"
   },
   {
     "path": "**/.impeccable/hook.cache.json",

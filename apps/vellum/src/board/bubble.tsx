@@ -23,7 +23,7 @@ export const Bubble = (props: BubbleProps) => {
       tabIndex = { -1 }
       title = { plainWords(first?.text ?? '') }
       className = { cn(
-        'loupe-bubble absolute grid place-items-center rounded-full rounded-bl-[3px] border-2 text-xs font-semibold tabular-nums shadow-[0_3px_8px_-2px_rgb(0_0_0/0.35)] transition-colors',
+        'lens-bubble absolute grid place-items-center rounded-full rounded-bl-[3px] border-2 text-xs font-semibold tabular-nums shadow-[0_3px_8px_-2px_rgb(0_0_0/0.35)] transition-colors',
         isOpen ? 'z-11 border-card bg-(--ring-line) text-white' : 'z-10',
         !isOpen &&
           (comment.turn === 'dima'

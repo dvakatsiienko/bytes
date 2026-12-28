@@ -73,7 +73,7 @@ export const Surface = (props: SurfaceProps) => {
       { h: board.h, w: board.w, x, y },
       view,
       size ?? sizeOf(wrapper),
-      coverOf(mapRef.current?.closest('.loupe-map'), wrapper),
+      coverOf(mapRef.current?.closest('.lens-map'), wrapper),
     );
   };
   /** where the view is on its way to, or stands since; none once his hand is on it */
@@ -454,7 +454,7 @@ export const Surface = (props: SurfaceProps) => {
       limitToBounds = { false }
       maxScale = { MAX_SCALE }
       minScale = { MIN_SCALE }
-      panning = {{ excluded: [ 'loupe-board-live', 'loupe-line' ] }}
+      panning = {{ excluded: [ 'lens-board-live', 'lens-line' ] }}
       wheel = {{ disabled: true }}
       velocityAnimation = {{
         animationTime:    glideMs(),
@@ -473,13 +473,13 @@ export const Surface = (props: SurfaceProps) => {
       } }>
       <TransformComponent
         infinite
-        wrapperClass = { `loupe-surface !h-full !w-full ${ isPointing ? 'loupe-pointing' : '' }` }
+        wrapperClass = { `lens-surface !h-full !w-full ${ isPointing ? 'lens-pointing' : '' }` }
         wrapperProps = {{
           'aria-label':  `${ props.title }, the boards`,
           // a press anywhere but on the live board, the desk past the boards included, ends it
           onPointerDown: (event) => {
             letGo();
-            if (!(event.target as Element).closest('.loupe-board-live'))
+            if (!(event.target as Element).closest('.lens-board-live'))
               setLiveBoard(null);
             props.onPress();
           },
@@ -499,7 +499,7 @@ export const Surface = (props: SurfaceProps) => {
       </TransformComponent>
       <div
         // in a window this narrow it would lie over the panel
-        className = 'slab loupe-map absolute bottom-3 left-3 overflow-hidden rounded-2xl p-2 max-md:hidden'
+        className = 'slab lens-map absolute bottom-3 left-3 overflow-hidden rounded-2xl p-2 max-md:hidden'
         onPointerDown = { handleMapPress }
         onPointerUp = { handleMapRelease }>
         <MiniMap

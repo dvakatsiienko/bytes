@@ -171,7 +171,7 @@ const run = async () => {
   for (const [ name, path ] of [
     [ 'jobs', '/' ],
     [ 'canvases', '/canvas' ],
-    [ 'loupe', '/own' ],
+    [ 'lens', '/own' ],
   ])
     for (const width of [ 1440, 390 ]) {
       ab('set', 'viewport', String(width), '900');

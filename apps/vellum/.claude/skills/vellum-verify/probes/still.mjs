@@ -109,7 +109,7 @@ const trip = async (path) => {
   else
     js(() =>
       window.dispatchEvent(
-        new CustomEvent('loupe:reframe', { detail: { isInPlace: false } }),
+        new CustomEvent('lens:reframe', { detail: { isInPlace: false } }),
       ),
     );
   await rest(1800);
@@ -149,7 +149,7 @@ js(() => {
 js(
   (to) => {
     window.dispatchEvent(
-      new CustomEvent('loupe:reframe', { detail: { isInPlace: false } }),
+      new CustomEvent('lens:reframe', { detail: { isInPlace: false } }),
     );
     setTimeout(() => {
       history.pushState(null, '', to);

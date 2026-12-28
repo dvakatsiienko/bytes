@@ -622,7 +622,7 @@ if (part === 'line') {
   const board = await until(
     () =>
       js(() => {
-        const frame = document.querySelector('.loupe-board-live iframe');
+        const frame = document.querySelector('.lens-board-live iframe');
         if (!frame) return null;
         const { height, width, x, y } = frame.getBoundingClientRect();
         const at = [ x + width / 2, y + height / 2 ];
@@ -633,7 +633,7 @@ if (part === 'line') {
   );
   const stands = () => [
     js(() => location.pathname),
-    inBoard('.loupe-board-live iframe', () => location.pathname),
+    inBoard('.lens-board-live iframe', () => location.pathname),
   ];
   const before = [ stands(), ab('tab') ];
   await drag([ one ], board);

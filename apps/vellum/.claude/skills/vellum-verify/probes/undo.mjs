@@ -279,7 +279,7 @@ key('p');
 await until(isFolded, (is) => is);
 await rest(500);
 js((number) => {
-  [ ...document.querySelectorAll('.loupe-bubble') ]
+  [ ...document.querySelectorAll('.lens-bubble') ]
     .find((one) => one.innerText.trim() === String(number))
     .click();
 }, mine?.number);

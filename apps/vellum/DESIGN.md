@@ -2,10 +2,10 @@
 name: vellum
 description: the designer's asks, pinned to live boards; one matte ceramic tool on a desk, one lamp for what waits
 colors:
-  loupe: "oklch(0.49 0.22 314)"
-  loupe-dark: "oklch(0.76 0.16 314)"
-  loupe-ink: "#ffffff"
-  loupe-ink-dark: "#1f0a28"
+  lens: "oklch(0.49 0.22 314)"
+  lens-dark: "oklch(0.76 0.16 314)"
+  lens-ink: "#ffffff"
+  lens-ink-dark: "#1f0a28"
   ring-line: "oklch(0.56 0.26 314)"
   done: "oklch(0.88 0.2 124)"
   done-dark: "oklch(0.88 0.19 124)"
@@ -129,13 +129,13 @@ components:
     rounded: "{rounded.xl}"
     padding: "10px 14px 10px 12px"
   key-lit:
-    backgroundColor: "{colors.loupe}"
-    textColor: "{colors.loupe-ink}"
+    backgroundColor: "{colors.lens}"
+    textColor: "{colors.lens-ink}"
     typography: "{typography.body-strong}"
     rounded: "{rounded.xl}"
     height: "44px"
   lamp:
-    backgroundColor: "{colors.loupe}"
+    backgroundColor: "{colors.lens}"
     size: "8px"
   done-mark:
     backgroundColor: "{colors.done}"
@@ -196,8 +196,8 @@ the desk belongs to the boards, so vellum draws as little as it can on it: a tit
 warm stone and warm ink; the two hues are signals, never decoration.
 
 ### Primary
-- **Lamp Purple** (`loupe` / `loupe-dark`): the lamp of the open ask, or of the next one when none is open; the line to its spot; the tick that sends the round, and «send all» when no other tick is left to send the round; a job that waits. a purple on the red side, since the boards may carry a blue one of their own. on a tile it holds 7.1:1 in light and 6.2:1 in dark.
-- **Lamp Ink** (`loupe-ink` / `loupe-ink-dark`): the words on a lit key.
+- **Lamp Purple** (`lens` / `lens-dark`): the lamp of the open ask, or of the next one when none is open; the line to its spot; the tick that sends the round, and «send all» when no other tick is left to send the round; a job that waits. a purple on the red side, since the boards may carry a blue one of their own. on a tile it holds 7.1:1 in light and 6.2:1 in dark.
+- **Lamp Ink** (`lens-ink` / `lens-ink-dark`): the words on a lit key.
 - **Ring Purple** (`ring-line`): the ring on the board and the bubble of the open comment. one value in both themes.
 
 ### Secondary
@@ -236,7 +236,7 @@ warm stone and warm ink; the two hues are signals, never decoration.
 - **Display** (600, 30px, -0.03em): the title of the jobs page.
 - **Headline** (600, 20px): the headings of the full-page errors.
 - **Title** (600, 17px on 24px, -0.01em): the open question, the opening words of a comment, open or not, the summary with no ask open, a job's name.
-- **Wordmark** (600, 16px): «vellum» in the panel's head, «loupe», the mode, beside it in quiet ink, the title of the «about» card, and the heading of a part that stopped drawing.
+- **Wordmark** (600, 16px): «vellum» in the panel's head, «lens», the mode, beside it in quiet ink, the title of the «about» card, and the heading of a part that stopped drawing.
 - **Body** (400, 14px): the other questions, the why, notes, the round's status, board titles on the desk.
 - **Body Strong** (500, 14px): keys, tabs, his answer in an answered line.
 - **Label** (400, 12px): ask ids, states, times, hints, «recommended». counts and bubble numbers go to 600.
@@ -347,7 +347,7 @@ motion is short and one-shot: a press 120ms, what opens rises 4px in 160ms, the 
 - **Zoom keys:** out, the zoom in percent, in, the whole drawing. a drawing with levels has one more, «close all that is open», disabled while nothing is open.
 - **Keys list:** a tile under the head. in a window up to 720px high its rows stand 4px apart in place of 10px, and what still does not fit scrolls.
 - **Part:** a tile with its words in the middle. a box has 14px corners; a card starts at the top left with a semibold first line and muted ink under it; a pill and a circle are round. a text lies on the desk with no tile.
-- **A design's board:** a tile with 8px corners, its title on top and the picture of its whole page under it, edge to edge, in the page's own shape and colours. with no picture yet it shows its name, and «board of a design» under it in muted ink unless the name says board; one that is gone keeps its picture and says «gone since 23 Dec» there. picked, it has a small slab under it with «wake it» and «open in the loupe». awake, the page itself fills the window in place of its picture, with a 2px line in primary round it, and the slab says that nothing is kept, and «let it go».
+- **A design's board:** a tile with 8px corners, its title on top and the picture of its whole page under it, edge to edge, in the page's own shape and colours. with no picture yet it shows its name, and «board of a design» under it in muted ink unless the name says board; one that is gone keeps its picture and says «gone since 23 Dec» there. picked, it has a small slab under it with «wake it» and «open in the lens». awake, the page itself fills the window in place of its picture, with a 2px line in primary round it, and the slab says that nothing is kept, and «let it go».
 - **Section:** a tray with 22px corners, its name semibold at the top left. a section in a section lies over it in the same tone, told apart by its edge.
 - **Level:** a section that opens and closes in its place. closed, it is a tile with 14px corners: its name semibold, under it in 12px muted ink how much it holds, «9 parts, 1 comment» or «empty», and a chevron to the right at its end. open, it is the tray of a section, with a chevron down at the top right that closes it, 44px to press; what stands beside it moves aside. one that holds the comment he reads or writes does not close, and a small slab at the bottom says why for 5 seconds.
 - **Top view:** in a drawing with levels, the words of the parts that stand in no section grow as he zooms out, so they stay at least 11px in the window, as far as their part holds them whole.

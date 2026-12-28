@@ -49,7 +49,7 @@ import { setTab, tabTitle } from '@/shell/tab.ts';
 import { Surface } from '@/surface';
 
 /** the boards on the left, the asks on the right; the path says which job, and which ask is open */
-export const Loupe = (props: { target: JobRoute }) => {
+export const Lens = (props: { target: JobRoute }) => {
   const { target } = props;
   const job = useJob(target.job);
   const isGone = isMissing(job.error);
@@ -63,10 +63,10 @@ export const Loupe = (props: { target: JobRoute }) => {
 
   if (target.job === '') return <JobList />;
   if (isGone) return <JobList missing = { target.job } />;
-  if (job.isPending) return <main aria-busy className = 'loupe-desk h-dvh' />;
+  if (job.isPending) return <main aria-busy className = 'lens-desk h-dvh' />;
   if (!job.data)
     return (
-      <main className = 'loupe-desk grid h-dvh place-items-center p-6'>
+      <main className = 'lens-desk grid h-dvh place-items-center p-6'>
         <div
           className = 'slab flex max-w-lg flex-col gap-2 rounded-3xl p-7'
           role = 'alert'>
@@ -151,7 +151,7 @@ const Job = (props: JobProps) => {
   const [ before ] = useState(() => drawingBefore(job.name));
 
   return (
-    <main className = 'loupe-desk relative flex h-dvh min-h-0 overflow-clip max-md:flex-col'>
+    <main className = 'lens-desk relative flex h-dvh min-h-0 overflow-clip max-md:flex-col'>
       <div className = '@container relative min-w-0 flex-1 max-md:min-h-0'>
         { props.problem && !isServerGone ? (
           <p

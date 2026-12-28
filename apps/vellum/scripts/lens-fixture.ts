@@ -11,7 +11,7 @@ import { homedir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 
-const usage = `loupe:fixture [--if-missing] [<take project dir>] — the test job, made from real boards
+const usage = `lens:fixture [--if-missing] [<take project dir>] — the test job, made from real boards
 
   copies a studio take's boards into fixtures/speak/boards (gitignored) and plants the pins
   fixtures/speak/asks.json points at: ask-1 and ask-2 get an element, ask-3 gets none, so it
@@ -46,7 +46,7 @@ const source = resolve(
   arg ?? join(homedir(), 'projects/studio/jobs/speak/takes/merge/project'),
 );
 if (!existsSync(join(source, 'canvas.json'))) {
-  console.error(`loupe:fixture: no canvas.json in ${ source }`);
+  console.error(`lens:fixture: no canvas.json in ${ source }`);
   process.exit(2);
 }
 
@@ -65,7 +65,7 @@ for (const [ board, anchor, id ] of pins) {
   const file = join(next, board);
   const html = readFileSync(file, 'utf8');
   if (html.split(anchor).length !== 2) {
-    console.error(`loupe:fixture: ${ board } must hold «${ anchor }» exactly once`);
+    console.error(`lens:fixture: ${ board } must hold «${ anchor }» exactly once`);
     process.exit(2);
   }
   writeFileSync(
@@ -82,5 +82,5 @@ try {
 }
 rmSync(join(job, 'replies'), { force: true, recursive: true });
 console.log(
-  `loupe:fixture: ${ boards } — ${ pins.length } pins planted, answers cleared`,
+  `lens:fixture: ${ boards } — ${ pins.length } pins planted, answers cleared`,
 );

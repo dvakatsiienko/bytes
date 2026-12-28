@@ -215,8 +215,8 @@ const drag = async () => {
   for (const isHome of [ false, true ]) {
     const to = js((isToSpot) => {
       const one = isToSpot
-        ? '.loupe-map [class*="muted-foreground/60"]'
-        : '.loupe-map';
+        ? '.lens-map [class*="muted-foreground/60"]'
+        : '.lens-map';
       const box = document.querySelector(one).getBoundingClientRect();
 
       return isToSpot

@@ -15,7 +15,7 @@ const { close, send } = await connect(cdpUrl, (url) =>
 const look = async () => {
   const { result } = await send('Runtime.evaluate', {
     expression: `(() => {
-      const view = document.querySelector('.loupe-surface');
+      const view = document.querySelector('.lens-surface');
       const map = document.querySelector('.rzpp-mini-map').getBoundingClientRect();
       const picture = document.querySelector('.rzpp-minimap-wrapper');
       const small = picture.getBoundingClientRect();

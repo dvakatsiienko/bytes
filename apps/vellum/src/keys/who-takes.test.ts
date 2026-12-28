@@ -513,17 +513,17 @@ describe('who has which key on a drawing', () => {
     });
   });
 
-  it('in the loupe nobody draws, and the letters alone are the comment’s', () => {
-    const { drawing: _drawing, tools: _tools, ...loupe } = QUESTION as Now;
+  it('in the lens nobody draws, and the letters alone are the comment’s', () => {
+    const { drawing: _drawing, tools: _tools, ...lens } = QUESTION as Now;
     expect(
-      [ 'a', 'r', 'o', 's', 'v' ].map((key) => says(pressOf(key), loupe)),
+      [ 'a', 'r', 'o', 's', 'v' ].map((key) => says(pressOf(key), lens)),
     ).toEqual([ 'comments.replay()', 'comments.resolve()', '·', '·', '·' ]);
   });
 
   it('with ⌘ or ⌥ every other key is the browser’s', () => {
     const theirs = [ '⌘c', '⇧⌘a', '⌘r', '⌘ArrowUp', '⌥Enter', '⌥x', '⌥⌘z' ];
-    const { drawing: _drawing, ...loupe } = QUESTION;
-    expect(says(pressOf('⌘z'), loupe)).toBe('·');
+    const { drawing: _drawing, ...lens } = QUESTION;
+    expect(says(pressOf('⌘z'), lens)).toBe('·');
 
     expect(theirs.map((key) => says(pressOf(key), QUESTION))).toEqual(
       theirs.map(() => '·'),
@@ -541,8 +541,8 @@ const BY_TAB: Now = {
     picked:    'words',
   },
 };
-/** the open comment, in the loupe */
-const LOUPE: readonly Now[] = [
+/** the open comment, in the lens */
+const LENS: readonly Now[] = [
   QUESTION,
   SAID,
   STATES[ 'pointing, nothing picked' ]![ 0 ],
@@ -612,7 +612,7 @@ describe('what «?» says, against the keys the page answers', () => {
 
   it('on the comments of a job', () => {
     expect(inOrder([ ...listed('comments'), '?' ])).toEqual(
-      inOrder(answered(LOUPE)),
+      inOrder(answered(LENS)),
     );
   });
 
@@ -622,7 +622,7 @@ describe('what «?» says, against the keys the page answers', () => {
       [ 'c', 'Escape', 'j', 'k', 'p' ].includes(key),
     );
     expect(inOrder([ ...own, '?' ])).toEqual(
-      inOrder(answered(LOUPE.filter(({ comments }) => !comments?.open))),
+      inOrder(answered(LENS.filter(({ comments }) => !comments?.open))),
     );
   });
 });

@@ -58,7 +58,7 @@ export const CanvasPage = (props: CanvasPageProps) => {
   const { data: view, error } = canvas;
   const isMade = view !== undefined;
   const waiting = needsYou(view?.comments ?? []);
-  // he is back, so the loupe has no way back to say
+  // he is back, so the lens has no way back to say
   useEffect(() => forgetDrawing(), []);
   // the list that stood here while there was none gave the tab its own name
   useEffect(
@@ -66,7 +66,7 @@ export const CanvasPage = (props: CanvasPageProps) => {
     [ isMade, props.name, waiting ],
   );
 
-  if (canvas.isPending) return <main aria-busy className = 'loupe-desk h-dvh' />;
+  if (canvas.isPending) return <main aria-busy className = 'lens-desk h-dvh' />;
   // one that was drawn a moment ago stays, and what became of it is said over it
   if (!view && isMissing(error))
     return <CanvasList missing = { errorText(error) } />;
@@ -74,7 +74,7 @@ export const CanvasPage = (props: CanvasPageProps) => {
   const picture = pictureIn(location.search);
   if (picture && parts)
     return (
-      <main className = 'loupe-desk relative h-dvh overflow-clip'>
+      <main className = 'lens-desk relative h-dvh overflow-clip'>
         <Drawing
           drawing = { view.drawing }
           name = { props.name }
@@ -185,7 +185,7 @@ const Desk = (props: DeskProps) => {
   }
 
   return (
-    <main className = 'loupe-desk relative flex h-dvh min-h-0 overflow-clip max-md:flex-col'>
+    <main className = 'lens-desk relative flex h-dvh min-h-0 overflow-clip max-md:flex-col'>
       <div className = '@container relative min-w-0 flex-1 max-md:min-h-0'>
         <header className = 'slab absolute top-3 left-3 z-20 flex h-12 max-w-[calc(100%-1.5rem)] items-center gap-2.5 rounded-2xl pr-2 pl-3.5'>
           <a

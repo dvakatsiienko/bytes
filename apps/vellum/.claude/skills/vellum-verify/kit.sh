@@ -84,7 +84,7 @@ case "${1:-}" in
     port=$2
     if lsof -nP -iTCP:"${port}" -sTCP:LISTEN >/dev/null; then echo "kit: port ${port} is taken" >&2; exit 2; fi
     [ -f "${app}/.runtime/dc-runtime.js" ] || { echo "kit: no .runtime/dc-runtime.js — bun run worktree:seed copies it from the main checkout; AGENTS.md: the runtime" >&2; exit 2; }
-    (cd "${app}" && node scripts/loupe-fixture.ts --if-missing >/dev/null) || exit 2
+    (cd "${app}" && node scripts/lens-fixture.ts --if-missing >/dev/null) || exit 2
     job=$(mktemp -d)/speak
     rsync -a --exclude replies "${app}/fixtures/speak/" "${job}/"
     cd "${app}" || exit 2
@@ -437,7 +437,7 @@ case "${1:-}" in
       session="${AGENT_BROWSER_SESSION}-essentials-$$-${n}"
       out=$(AGENT_BROWSER_SESSION="${session}" "${run}" "http://localhost:${port}${path}" --wait 'li a' \
         --allow 'covered=use T1 .* covered by|^… [0-9]+ more$' \
-        --allow 'tab=«loupe»: jumps back up and left from' \
+        --allow 'tab=«lens»: jumps back up and left from' \
         --allow 'tab=button «use T1 .*: jumps back up.* from button «use T1' \
         --allow 'covered=^a «comment [0-9]+: .* covered by (?!a «comment |button[^ ]* «use )' \
         --allow 'axe=target-size' 2>&1) || status=1
@@ -891,7 +891,7 @@ PARTS
   server)
     port=${2:?port}
     if lsof -nP -iTCP:"${port}" -sTCP:LISTEN >/dev/null; then echo "kit: port ${port} is taken" >&2; exit 2; fi
-    (cd "${app}" && node scripts/loupe-fixture.ts --if-missing >/dev/null) || exit 2
+    (cd "${app}" && node scripts/lens-fixture.ts --if-missing >/dev/null) || exit 2
     unset VELLUM_URL VELLUM_JOBS
     export PORT="${port}"
     root=$(mktemp -d)
@@ -945,7 +945,7 @@ PARTS
     go '/'
     agent-browser wait 'main li a' >/dev/null
     agent-browser find text 'my speak' click >/dev/null
-    agent-browser wait --text 'loupe' >/dev/null; sleep 1
+    agent-browser wait --text 'lens' >/dev/null; sleep 1
     [ "$(title)" = '(2) my speak · vellum' ] && pass 'a job with a space in its name opens from the list' || fail 'a job with a space' "title «$(title)»"
 
     # 🧭 the open count — a tab in the background has no channel, and asks by itself
