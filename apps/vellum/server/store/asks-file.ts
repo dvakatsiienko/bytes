@@ -3,6 +3,7 @@ import { join } from 'node:path';
 import { setTimeout } from 'node:timers/promises';
 import { z } from 'zod';
 
+import { inOurNames } from '../../wire/index.ts';
 import { InputError } from '../errors.ts';
 import { inJobs } from '../inside.ts';
 import { swapIf } from '../write-whole.ts';
@@ -41,7 +42,11 @@ const asksSchema = z.object({
 
 export const readAsks = async (jobDir: string) =>
   asksSchema.parse(
-    await readJson(inJobs(jobDir, join(jobDir, 'asks.json')), undefined),
+    await readJson(
+      inJobs(jobDir, join(jobDir, 'asks.json')),
+      undefined,
+      inOurNames,
+    ),
   );
 
 /**
@@ -63,7 +68,9 @@ export const stampAsks = async (
       continue;
     }
     const file = parseJson(path, text) as RawAsks;
-    const { asks, pushed } = await stamp(asksSchema.parse(file));
+    const { asks, pushed } = await stamp(
+      asksSchema.parse(parseJson(path, inOurNames(text))),
+    );
     if (pushed !== undefined) file.pushed = pushed;
 
     for (const [ index, { round }] of asks.entries()) {

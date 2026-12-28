@@ -3,6 +3,9 @@ import { existsSync, globSync, readFileSync, statSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join, resolve } from 'node:path';
 
+import { PICTURE_FOLDERS } from '../wire/index.ts';
+import { firstThere } from './first-there.ts';
+
 /** where this checkout's vellum lives: its port, its jobs, and what its code is */
 
 export const appDir = resolve(import.meta.dirname, '..');
@@ -24,10 +27,14 @@ const offset = () => {
 export const portOf = () => Number(process.env.PORT ?? 5181 + offset());
 
 /** the last round's boards; a server on copied jobs keeps them beside those, never in the real place */
-export const boardCopiesDir = () =>
-  process.env.VELLUM_JOBS
-    ? join(resolve(process.env.VELLUM_JOBS), '.vellum/boards')
-    : join(homedir(), '.local/state/vellum/boards');
+export const boardCopiesDir = () => {
+  const dir = process.env.VELLUM_JOBS
+    ? join(resolve(process.env.VELLUM_JOBS), '.vellum')
+    : join(homedir(), '.local/state/vellum');
+  const [ now, other ] = PICTURE_FOLDERS;
+
+  return firstThere([ join(dir, now), join(dir, other) ]);
+};
 
 /** undefined in a worktree that was given none: code that is not merged never writes a real round */
 export const jobsRootOf = () => {

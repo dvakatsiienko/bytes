@@ -1,4 +1,5 @@
 import {
+  inOurNames,
   isArrow,
   isLevel,
   isPlaced,
@@ -52,7 +53,8 @@ export const textOf = (canvas: Canvas) =>
   ].join('\n');
 
 /** what a file holds; a broken one is named by its first wrong place */
-export const readCanvas = (text: string): CanvasRead => {
+export const readCanvas = (written: string): CanvasRead => {
+  const text = inOurNames(written);
   if (text.trim() === '') return { is: 'empty' };
   let json: unknown;
   try {

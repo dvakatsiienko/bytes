@@ -3,8 +3,14 @@ import { join } from 'node:path';
 
 import { highestOf } from '../../layout/index.ts';
 import type { Highest } from '../../layout/index.ts';
-import { jsonOf, letterOf } from '../../wire/index.ts';
+import {
+  DRAWING_ENDINGS,
+  inOurNames,
+  jsonOf,
+  letterOf,
+} from '../../wire/index.ts';
 import type { Canvas, CanvasPart, Kind } from '../../wire/index.ts';
+import { firstThere } from '../first-there.ts';
 import { writeWhole } from '../write-whole.ts';
 import { readCanvas } from './canvas-file.ts';
 
@@ -15,13 +21,13 @@ import { readCanvas } from './canvas-file.ts';
  * parts ever seen stay, or a comment on a part that is gone would sit on a new one.
  */
 export const createVersions = (dir: string) => {
-  const lastPath = join(dir, 'last.canvas.json');
+  const lastPath = () => fileOf(dir, 'last');
   const keptDir = join(dir, 'kept');
   /** an id a line, the highest of its kind */
   const numbersPath = join(dir, 'highest-ids');
-  const pathOf = (number: number) => join(keptDir, `${ number }.canvas.json`);
+  const pathOf = (number: number) => fileOf(keptDir, String(number));
 
-  const last = () => textAt(lastPath);
+  const last = () => textAt(lastPath());
   /** the highest number of each kind that was ever in the file */
   const highest = async (...texts: (string | undefined)[]) =>
     [ await last(), ...texts ].reduce(
@@ -31,8 +37,10 @@ export const createVersions = (dir: string) => {
   const numbers = async () =>
     (await readdir(keptDir).catch(() => []))
       .flatMap((name) => {
-        const number = /^(?<number>\d+)\.canvas\.json$/u.exec(name)?.groups
-          ?.number;
+        const ending = DRAWING_ENDINGS.find((one) => name.endsWith(one));
+        const number = /^\d+$/u.exec(
+          name.slice(0, -(ending ?? '').length),
+        )?.[ 0 ];
 
         return number === undefined ? [] : [ Number(number) ];
       })
@@ -70,7 +78,7 @@ export const createVersions = (dir: string) => {
         })),
       );
       const all = await Promise.all(
-        [{ name: 'last', path: lastPath }, ...kept ].map(
+        [{ name: 'last', path: lastPath() }, ...kept ].map(
           async ({ name, path }) => {
             const text = await textAt(path);
             if (text === undefined || text === now) return [];
@@ -95,7 +103,7 @@ export const createVersions = (dir: string) => {
       const texts = numbers().then((all) =>
         Promise.all(
           all.map(async (number) => {
-            const text = (await textAt(pathOf(number))) ?? '';
+            const text = inOurNames((await textAt(pathOf(number))) ?? '');
             let canvas: Canvas | undefined;
 
             return {
@@ -139,7 +147,7 @@ export const createVersions = (dir: string) => {
     /** a part as the newest of all these drawings has it, and until when it was there; of the ones put away since then, when that is said. Each drawing is read once, whatever is asked of them */
     partsOnce: () => {
       const reads = numbers().then((all) =>
-        [ lastPath, ...all.map(pathOf) ].map((path) => {
+        [ lastPath(), ...all.map(pathOf) ].map((path) => {
           const time = timeOf(path);
           let read: Promise<Canvas> | undefined;
 
@@ -175,10 +183,12 @@ export const createVersions = (dir: string) => {
     see: async (text: string, by: 'other' | 'us') => {
       const before = await last();
       if (before === text) return;
-      if (before !== undefined && by === 'other') await keep(before);
+      const isOther =
+        before !== undefined && inOurNames(before) !== inOurNames(text);
+      if (isOther && by === 'other') await keep(before);
       await mkdir(dir, { recursive: true });
       await writeWhole(numbersPath, idsOf(await highest(text)).join('\n'));
-      await writeWhole(lastPath, text);
+      await writeWhole(lastPath(), text);
     },
   };
 };
@@ -191,6 +201,12 @@ const idsIn = (text = '') => {
   const read = readCanvas(text);
 
   return read.is === 'good' ? read.canvas.keys() : [];
+};
+
+const fileOf = (dir: string, name: string) => {
+  const [ now, other ] = DRAWING_ENDINGS;
+
+  return firstThere([ join(dir, name + now), join(dir, name + other) ]);
 };
 
 const textAt = (path: string) =>

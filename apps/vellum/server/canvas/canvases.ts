@@ -2,9 +2,15 @@ import { existsSync, lstatSync, readdirSync, readFileSync } from 'node:fs';
 import { basename, join } from 'node:path';
 
 import { boardsNamedIn, drawParts } from '../../layout/index.ts';
-import { canvasName } from '../../wire/index.ts';
+import {
+  canvasName,
+  DRAWING_ENDINGS,
+  PICTURE_FOLDERS,
+  STORE_FOLDERS,
+} from '../../wire/index.ts';
 import type { CanvasEntry } from '../../wire/index.ts';
 import { InputError } from '../errors.ts';
+import { firstThere } from '../first-there.ts';
 import { createTurns } from '../turns.ts';
 import { openCanvasComments } from './canvas-comments.ts';
 import { readCanvas } from './canvas-file.ts';
@@ -25,13 +31,17 @@ export const openCanvases = ({
   const stores = new Map<string, Promise<Canvas>>();
   const places = repos.map((path) => ({ path, repo: basename(path) }));
   const fileIn = (path: string, name: string) =>
-    join(path, FOLDER, `${ name }${ ENDING }`);
+    underNames(DRAWING_ENDINGS, (ending) => join(path, FOLDER, name + ending));
   const dirOf = (repo: string, name: string) =>
-    join(data ?? '', 'canvases', repo, name);
+    underNames(STORE_FOLDERS, (folder) => join(data ?? '', folder, repo, name));
 
   const inRepos = (name: string) =>
     // as the folder has it: this mac's disk would open Map for map, and a link says one of them
-    places.filter(({ path }) => namesIn(join(path, FOLDER)).includes(name));
+    places.flatMap((place) =>
+      namesIn(join(place.path, FOLDER))
+        .filter((one) => one === name)
+        .map(() => place),
+    );
 
   const open = (place: Repo, name: string): Promise<Canvas> => {
     const file = fileIn(place.path, name);
@@ -60,7 +70,9 @@ export const openCanvases = ({
         (between) => store.drawnByHim(between),
       ),
       name,
-      picturesDir: join(dirOf(repo, name), 'boards'),
+      picturesDir: underNames(PICTURE_FOLDERS, (folder) =>
+        join(dirOf(repo, name), folder),
+      ),
       repo,
       store,
     };
@@ -130,7 +142,11 @@ export const openCanvases = ({
     find,
     list: (): CanvasEntry[] => {
       const all = places.flatMap(({ path, repo }) =>
-        namesIn(join(path, FOLDER)).map((name) => ({ name, path, repo })),
+        [ ...new Set(namesIn(join(path, FOLDER))) ].map((name) => ({
+          name,
+          path,
+          repo,
+        })),
       );
 
       return all
@@ -168,9 +184,11 @@ const isLinked = (repo: string, file: string) =>
 
 /** a drawing was read or edited there; a picture taken late can leave the folder alone */
 const isStore = (dir: string) =>
-  [ 'last.canvas.json', 'edits.jsonl', 'comments.jsonl' ].some((name) =>
-    existsSync(join(dir, name)),
-  );
+  [
+    ...DRAWING_ENDINGS.map((ending) => `last${ ending }`),
+    'edits.jsonl',
+    'comments.jsonl',
+  ].some((name) => existsSync(join(dir, name)));
 
 /** nothing for a file git takes away or links this moment, or one that holds no drawing: its own page says why */
 const saysIn = (repo: string, file: string) => {
@@ -204,21 +222,25 @@ const namesIn = (dir: string) => {
 
 /** the canvas a file of the folder holds, if it holds one */
 export const canvasNameOf = (file: string) => {
-  const name = file.slice(0, -ENDING.length);
+  const ending = DRAWING_ENDINGS.find((one) => file.endsWith(one));
+  const name = file.slice(0, -(ending ?? '').length);
 
-  return file.endsWith(ENDING) && canvasName.safeParse(name).success
-    ? name
-    : undefined;
+  return ending && canvasName.safeParse(name).success ? name : undefined;
 };
 
 const twice = (name: string, found: readonly Repo[]) =>
   `${ name } is in ${ found.map(({ repo }) => repo).join(' and in ') }: rename one of the two files`;
 
+/** its path under the name it has on disk, the old or the new one */
+const underNames = (
+  [ now, other ]: readonly [string, string],
+  pathOf: (name: string) => string,
+) => firstThere([ pathOf(now), pathOf(other) ]);
+
 const NOWHERE =
   'this server draws no canvas: a worktree needs VELLUM_REPOS and VELLUM_DATA, folders of its own';
 /** the folder of a repo its drawings lie in */
 export const FOLDER = 'vellum';
-const ENDING = '.canvas.json';
 
 interface Places {
   /** undefined: nowhere to keep an edit, so none is taken */

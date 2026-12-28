@@ -1,0 +1,96 @@
+import { expect, it, vi } from 'vitest';
+
+import browser from './browser.json' with { type: 'json' };
+
+/** a browser as the build before the names changed left it, frozen; and one a tab of that build still writes into */
+class Kept {
+  constructor(lines: object) {
+    Object.assign(this, lines);
+  }
+  getItem(key: string) {
+    return (this as Record<string, unknown>)[ key ] ?? null;
+  }
+  removeItem(key: string) {
+    delete (this as Record<string, unknown>)[ key ];
+  }
+  setItem(key: string, value: string) {
+    (this as Record<string, unknown>)[ key ] = value;
+  }
+}
+const nowhere = { addEventListener: () => {}, removeEventListener: () => {} };
+const textOf = (store: Kept) => JSON.stringify(Object.entries(store));
+
+vi.stubGlobal('window', nowhere);
+vi.stubGlobal('location', {
+  href:     'http://localhost/',
+  origin:   'http://localhost',
+  pathname: '/',
+});
+const { createDrafts } = await import('@/drafts');
+const { createOutbox } = await import('@/outbox/outbox.ts');
+const { nameInOurs } = await import('../../wire/old-names.ts');
+
+it('has his half-typed words in their line, and once sent they stay gone', () => {
+  const local = new Kept(browser.local);
+  vi.stubGlobal('localStorage', local);
+  const line = nameInOurs('canvas/map/reply/1');
+  const page = createDrafts('unsaved-comments');
+  const typed = page.get(line);
+  expect(typed?.text).toBe('and lower, too');
+  expect(Object.values(typed ?? {})).toContain(nameInOurs('canvas/map'));
+
+  page.drop(line);
+  expect(textOf(local)).not.toContain('and lower, too');
+  expect(createDrafts('unsaved-comments').get(line)).toBeUndefined();
+});
+
+it('has what a tab of each build typed in one line', () => {
+  const words = (text: string, at: number) => ({ at, key: text, text });
+  vi.stubGlobal(
+    'localStorage',
+    new Kept({
+      lines: JSON.stringify({
+        'blueprint/map/reply/1': words('of the new one', 1),
+        'canvas/map/reply/1':    words('of the old one', 2),
+      }),
+    }),
+  );
+  const page = createDrafts('lines');
+  const line = nameInOurs('canvas/map/reply/1');
+  expect(page.get(line)?.text).toBe('of the old one');
+  page.drop(line);
+  expect(page.get(line)?.text).toBe('of the new one');
+});
+
+it('has the presses that were not sent, and knows what landed', async () => {
+  const local = new Kept(browser.local);
+  // an edit of the drawing landed there after the one that waits
+  local.setItem('landed-press/canvas/map', JSON.stringify({ b2: '009' }));
+  vi.stubGlobal('localStorage', local);
+  const sent: unknown[] = [];
+  const outbox = createOutbox(
+    (press) => {
+      sent.push(Object.values(press));
+
+      return Promise.resolve(undefined);
+    },
+    {
+      request: (_name: string, _how: object, turn: () => unknown) => turn(),
+    } as unknown as LockManager,
+    { again: () => Promise.resolve(), last: () => 0 } as never,
+  );
+  const [ answer, edit ] = outbox.read().presses;
+  expect(answer?.says).toBe('pick «three» on ask-2');
+  expect(edit?.says).toBe('delete b2');
+  if (!edit) throw new Error('it is gone');
+  outbox.throwAway(edit)();
+  expect(
+    outbox.read().presses.find(({ id }) => id === edit.id)?.refused,
+  ).toContain('saved already');
+
+  const stop = outbox.start();
+  await vi.waitFor(() => expect(sent).toHaveLength(1));
+  expect(sent[ 0 ]).toContain('shop');
+  stop();
+  expect(textOf(local)).not.toContain('pick «three»');
+});

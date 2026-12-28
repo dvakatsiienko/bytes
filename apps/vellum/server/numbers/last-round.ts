@@ -3,6 +3,7 @@ import { readdir, readFile, stat, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { z } from 'zod';
 
+import { inOurNames } from '../../wire/index.ts';
 import { copiesOf, inCopies, isBoard } from './copies.ts';
 import { withoutNumbers } from './number-board.ts';
 
@@ -47,7 +48,9 @@ export const changesOf = async (
 
 const notedOf = async (jobDir: string) => {
   try {
-    return note.parse(JSON.parse(await readFile(notePath(jobDir), 'utf8')));
+    return note.parse(
+      JSON.parse(inOurNames(await readFile(notePath(jobDir), 'utf8'))),
+    );
   } catch {
     return undefined;
   }

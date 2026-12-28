@@ -1,5 +1,6 @@
 import { z } from 'zod';
 
+import { inOurNames } from '../../wire/index.ts';
 import type { Looking } from '@/canvas/view.ts';
 import type { View } from '@/geometry';
 import { isSeenBefore } from '@/nav';
@@ -37,7 +38,7 @@ export const takePlace = (
   try {
     const text = sessionStorage.getItem(KEY);
     sessionStorage.removeItem(KEY);
-    const { data } = kept.safeParse(JSON.parse(text ?? 'null'));
+    const { data } = kept.safeParse(JSON.parse(inOurNames(text ?? 'null')));
 
     return isSeenBefore() &&
       data?.canvas === canvas &&

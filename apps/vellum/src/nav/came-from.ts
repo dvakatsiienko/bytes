@@ -1,3 +1,5 @@
+import { inOurNames } from '../../wire/index.ts';
+
 /**
  * The part of a drawing he came from, for as long as this tab is in that job. It is
  * kept by its names and never as an address: a board in the loupe can write here too.
@@ -21,7 +23,7 @@ export const forgetDrawing = () => {
 export const drawingBefore = (job: string): CameFrom | undefined => {
   try {
     const from = JSON.parse(
-      sessionStorage.getItem(KEY) ?? 'null',
+      inOurNames(sessionStorage.getItem(KEY) ?? 'null'),
     ) as Partial<CameFrom> | null;
     if (from?.job !== job) return undefined;
 

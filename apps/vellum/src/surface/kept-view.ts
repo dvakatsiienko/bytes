@@ -1,5 +1,6 @@
 import { z } from 'zod';
 
+import { inOurNames } from '../../wire/index.ts';
 import type { Rect, Size } from '@/geometry';
 import { isSeenBefore } from '@/nav';
 
@@ -24,7 +25,7 @@ export const takeView = (
   try {
     const text = sessionStorage.getItem(KEY);
     sessionStorage.removeItem(KEY);
-    const { data } = kept.safeParse(JSON.parse(text ?? 'null'));
+    const { data } = kept.safeParse(JSON.parse(inOurNames(text ?? 'null')));
 
     return isSeenBefore() &&
       data?.job === job &&

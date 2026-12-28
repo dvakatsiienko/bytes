@@ -12,7 +12,9 @@ import type {
 import {
   addedPicture,
   homeApi,
+  inOurNames,
   kindOfPicture,
+  nameInOurs,
   partsNamedIn,
   PICTURE_GONE,
 } from '../../wire/index.ts';
@@ -359,7 +361,20 @@ const TURN_MS = 15_000;
 /** the newest press that landed on each ask and comment, from any tab: one thrown away must not come back on top of it */
 const landedOf = (job: string): Record<string, string> => {
   try {
-    return JSON.parse(localStorage.getItem(LANDED + job) ?? '{}');
+    const landed: Record<string, string> = {};
+
+    // a tab of the build before may still write under the old name
+    for (const key of Object.keys(localStorage))
+      if (
+        key.startsWith(LANDED) &&
+        nameInOurs(key.slice(LANDED.length)) === job
+      )
+        for (const [ subject, place ] of Object.entries<string>(
+          JSON.parse(localStorage.getItem(key) ?? '{}'),
+        ))
+          if ((landed[ subject ] ?? '') < place) landed[ subject ] = place;
+
+    return landed;
   } catch {
     return {};
   }
@@ -405,7 +420,7 @@ const storedPresses = () => {
 
 const parsed = (text: string | null): Press[] => {
   try {
-    const press: unknown = JSON.parse(text ?? '');
+    const press: unknown = JSON.parse(inOurNames(text ?? ''));
 
     return typeof press === 'object' && press !== null && 'place' in press
       ? [ press as Press ]

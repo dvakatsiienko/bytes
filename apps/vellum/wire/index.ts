@@ -7,6 +7,14 @@ export {
 } from './arrow-end.ts';
 export type { Edge, EndPlace } from './arrow-end.ts';
 export {
+  DRAWING_ENDINGS,
+  inOldNames,
+  inOurNames,
+  nameInOurs,
+  PICTURE_FOLDERS,
+  STORE_FOLDERS,
+} from './old-names.ts';
+export {
   afterPress,
   askStandOf,
   goesWithSend,

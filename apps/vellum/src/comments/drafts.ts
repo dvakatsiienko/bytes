@@ -6,6 +6,7 @@ import type {
   JobView,
   Near,
 } from '../../wire/index.ts';
+import { nameInOurs } from '../../wire/index.ts';
 import { spokenName, typedIn } from '@/comments/spoken.ts';
 import { createDrafts } from '@/drafts';
 import { plainWords } from '@/words';
@@ -125,7 +126,12 @@ const typedHere = (() => {
     const left = sessionStorage.getItem(TYPED_HERE) ?? '[]';
     sessionStorage.removeItem(TYPED_HERE);
 
-    return new Map<string, string>(JSON.parse(left));
+    return new Map(
+      (JSON.parse(left) as [string, string][]).map(([ name, key ]) => [
+        nameInOurs(name),
+        key,
+      ]),
+    );
   } catch {
     return new Map<string, string>();
   }

@@ -5,7 +5,7 @@ export default {
   ignorePatterns: [
     ...format.ignorePatterns,
     // files as the build before the rename wrote them, byte for byte
-    'server/old-names/**',
+    'server/old-names/**/*.{html,json,jsonl}',
   ],
   sortTailwindcss: { stylesheet: './src/theme.css' },
 };
