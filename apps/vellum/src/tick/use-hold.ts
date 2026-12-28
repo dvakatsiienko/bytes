@@ -1,16 +1,25 @@
-import { useEffect, useRef } from 'react';
+import { useCallback, useRef } from 'react';
 import type { PointerEvent } from 'react';
 
 /**
  * A press that tells a tap from a hold, by orbit's own numbers: a short delay,
  * then the fill. Let go before the fill shows, it is a tap; held to its end, it
  * sends; let go in between, he changed his mind and nothing happens. So does
- * another pick mid-hold: `holding` says what the press is about.
+ * another pick mid-hold: the fill's key says what the press is about, and a
+ * fill that leaves the page ends its hold.
  */
-export const useHold = (holding: string, on: HoldActs) => {
-  const fillRef = useRef<HTMLSpanElement>(null);
+export const useHold = (on: HoldActs) => {
+  const spanRef = useRef<HTMLSpanElement>(null);
   const stopRef = useRef<() => void>(undefined);
-  useEffect(() => () => stopRef.current?.(), [ holding ]);
+  // the same one at every draw: another would end the hold
+  const fillRef = useCallback((span: HTMLSpanElement) => {
+    spanRef.current = span;
+
+    return () => {
+      stopRef.current?.();
+      spanRef.current = null;
+    };
+  }, []);
 
   const handlePointerDown = (event: PointerEvent<HTMLButtonElement>) => {
     if (event.button !== 0) return;
@@ -19,7 +28,7 @@ export const useHold = (holding: string, on: HoldActs) => {
     const button = event.currentTarget;
     const listeners = new AbortController();
     // an animation of its own: the page's reduced-motion rule would fill it at once, and it shows time
-    const fill = fillRef.current?.animate(
+    const fill = spanRef.current?.animate(
       { scale: [ '0 1', '1 1' ] },
       { delay: DELAY_MS, duration: FILL_MS, fill: 'both' },
     );

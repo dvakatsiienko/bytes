@@ -61,6 +61,7 @@ check(
 );
 
 const path = join(job, 'asks.json');
+const { asks: given } = JSON.parse(readFileSync(path, 'utf8'));
 writeFileSync(
   path,
   JSON.stringify({
@@ -139,6 +140,109 @@ check(
   kept,
   loaded,
   [ isOld(), isTold() ],
+);
+
+// words in two tabs, those of the first from the other store of an older build, and the first one out of his sight
+const box = () =>
+  js(() => document.querySelector('aside [data-open] textarea')?.value ?? null);
+const tabs = () =>
+  JSON.parse(ab('tab', 'list', '--json')).data.tabs.map(({ tabId }) => tabId);
+const hide = (isHidden) =>
+  js((is) => {
+    Object.defineProperty(document, 'hidden', {
+      configurable: true,
+      value:        is,
+    });
+  }, isHidden);
+writeFileSync(
+  path,
+  JSON.stringify({ ...JSON.parse(readFileSync(path, 'utf8')), asks: given }),
+);
+ab('open', `${ page }/ask/1`);
+await until(box, (value) => value !== null);
+js(() => {
+  sessionStorage.clear();
+  const question = document.querySelector(
+    '[data-ask="ask-1"] [data-question]',
+  ).textContent;
+  const asked = indexedDB.open('unsaved-words', 1);
+  asked.addEventListener('success', () => {
+    asked.result
+      .transaction('words', 'readwrite')
+      .objectStore('words')
+      .put(
+        {
+          ask:  'ask-1',
+          at:   1,
+          job:  'speak',
+          key:  'old',
+          question,
+          text: 'from before',
+        },
+        [ 'unsaved-notes', `speak/ask-1/${ question }` ],
+      );
+  });
+});
+await rest(500);
+ab('reload');
+const before = await until(box, (value) => value === 'from before');
+pretend();
+ab('tab', 'new', `${ page }/ask/2`);
+await until(box, (value) => value !== null);
+ab('focus', 'aside [data-open] textarea');
+type('typed now');
+await rest(300);
+const [ first, second ] = tabs();
+ab('tab', first);
+js(() => document.activeElement?.blur());
+hide(false);
+await until(isTold, Boolean);
+await rest(5000);
+const isLeft = isOld() && isTold();
+ab('focus', 'aside [data-open] textarea');
+hide(true);
+await rest(5000);
+const isLeftInLine = isOld();
+js(() => document.activeElement?.blur());
+
+for (let tries = 0; tries < 40 && isOld(); tries += 1) await rest(250);
+const isLoaded = !isOld();
+const after = await until(box, (value) => value === 'from before');
+ab('tab', second);
+check(
+  'words in a line of two tabs: the one he looks at waits, so does a hidden one with the cursor in its line, a hidden one without loads the new page, and all the words stand',
+  before === 'from before' &&
+    isLeft &&
+    isLeftInLine &&
+    isLoaded &&
+    after === before &&
+    box() === 'typed now',
+  { after, before, isLeft, isLeftInLine, isLoaded, second: box() },
+);
+
+// what the server says is new to this page
+const says = () => js(() => document.body.innerText);
+const garble = () =>
+  js(() => {
+    const real = window.fetch;
+    window.fetch = async (url, init) =>
+      String(url).includes('/api/jobs/')
+        ? new Response('{"asks": 5}')
+        : real(url, init);
+  });
+const OLD = 'this page is older than vellum, load the new one';
+garble();
+comment('clio', 'a change to read');
+const raw = await until(says, (text) => text.includes('last good version'));
+pretend();
+// it asks which build is there every 10 s
+await rest(10_000);
+const old = await until(says, (text) => text.includes(OLD));
+check(
+  'a page that can’t read what its server says shows why, and one older than its server says that it is old',
+  raw.includes('last good version') && !raw.includes(OLD) && old.includes(OLD),
+  raw.slice(0, 400),
+  old.slice(0, 400),
 );
 ab('close');
 tally('links');

@@ -807,5 +807,7 @@
 - ✅ a new build under an open page
   - given the page open while a newer one is built
   - then it loads by itself once his hands have been still for 3 s and no board is live, and only from a server that answers; with words in a line it says «a new version is here; your words stay in their line», keeps them, and loads when he presses, or by itself once no line has words
+  - and a tab he does not look at loads it with words in a line too, once the browser keeps them all and no line has the cursor: they stand in their line again, in every tab
+  - and a page older than its server that can't read what it is given says «this page is older than vellum, load the new one»
   - and never while a tool is taken, he draws a shape, holds a part, has a board awake, an edit of a drawing waits for the server or the browser has no room for a press of his, points with the comment pointer or has a line of words open in a part, nor while the rest stands aside for a part he put beside an open level: then it says so, and loads once that level is closed
   - and a drawing comes back as he left it: the place and the zoom he found himself, the levels he had open, the part he picked

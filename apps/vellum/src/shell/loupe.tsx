@@ -41,8 +41,9 @@ import { CommentPointer, useCommentPointer } from '@/shell/comment-pointer';
 import { UnfoldButton, useFold } from '@/shell/fold';
 import { JobList } from '@/shell/job-list';
 import { Leader } from '@/shell/leader';
+import { OLD_PAGE, useReadError } from '@/shell/new-build';
 import { Panel } from '@/shell/panel';
-import { errorText, Section } from '@/shell/section';
+import { Section } from '@/shell/section';
 import { Settings } from '@/shell/settings';
 import { setTab, tabTitle } from '@/shell/tab.ts';
 import { Surface } from '@/surface';
@@ -53,6 +54,7 @@ export const Loupe = (props: { target: JobRoute }) => {
   const job = useJob(target.job);
   const isGone = isMissing(job.error);
   const openCount = job.data ? waitingOf(job.data) : 0;
+  const why = useReadError(job.error);
 
   useEffect(() => {
     if (!job.data || isGone) return;
@@ -75,11 +77,13 @@ export const Loupe = (props: { target: JobRoute }) => {
             <Settings />
           </div>
           <p className = 'font-mono text-xs wrap-anywhere text-muted-foreground select-all'>
-            { errorText(job.error) }
+            { why }
           </p>
-          <p className = 'text-sm text-muted-foreground'>
-            fix the file it names; the page reloads by itself when it changes
-          </p>
+          { why === OLD_PAGE ? null : (
+            <p className = 'text-sm text-muted-foreground'>
+              fix the file it names; the page reloads by itself when it changes
+            </p>
+          ) }
         </div>
       </main>
     );
@@ -99,6 +103,7 @@ const Job = (props: JobProps) => {
   const { job, target } = props;
   // said in the panel alone, beside what waits for it
   const isServerGone = isUnreachable(props.problem);
+  const why = useReadError(props.problem);
   const askId = askIdOf(target);
   const ask = job.asks.find((candidate) => candidate.id === askId);
   const openComment = target.kind === 'comment' ? target.comment : undefined;
@@ -153,9 +158,7 @@ const Job = (props: JobProps) => {
             className = 'slab absolute top-12 left-1/2 z-10 w-max max-w-[70%] -translate-x-1/2 rounded-xl px-3.5 py-2.5 text-sm'
             role = 'alert'>
             <span className = 'font-medium'>showing the last good version</span>{ ' ' }
-            <span className = 'text-muted-foreground'>
-              { errorText(props.problem) }
-            </span>
+            <span className = 'text-muted-foreground'>{ why }</span>
           </p>
         ) : null }
         <Section name = 'surface'>

@@ -4,14 +4,15 @@ import { canvasPath } from '../../wire/index.ts';
 import { useCanvases } from '@/canvas';
 import { handleLinkClick } from '@/nav';
 import { ListHead } from '@/shell/list-head';
+import { useReadError } from '@/shell/new-build';
 import { NewCanvas } from '@/shell/new-canvas';
-import { errorText } from '@/shell/section';
 import { setTab } from '@/shell/tab.ts';
 import { LinkedWords } from '@/words';
 
 /** every drawing in the repos this server knows, also where a link to one that is not there lands */
 export const CanvasList = (props: { missing?: string }) => {
   const canvases = useCanvases();
+  const readError = useReadError(canvases.error);
   useEffect(() => setTab('canvases · vellum', 0), []);
 
   const canvasListJSX = canvases.data?.map(({ name, repo, says, why }) => {
@@ -60,7 +61,7 @@ export const CanvasList = (props: { missing?: string }) => {
           <p
             className = 'slab self-start rounded-2xl px-4 py-3 text-sm text-destructive'
             role = 'alert'>
-            { errorText(canvases.error) }
+            { readError }
           </p>
         ) : null }
         <ul className = 'grid grid-cols-[repeat(auto-fill,minmax(250px,1fr))] gap-4'>

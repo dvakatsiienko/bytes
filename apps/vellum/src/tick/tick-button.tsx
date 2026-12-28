@@ -10,7 +10,7 @@ import { useHold } from '@/tick/use-hold.ts';
 export const TickButton = (props: TickButtonProps) => {
   const { isSent, isTicked } = props;
   const press = () => (isTicked ? props.onUntick() : props.onTick(false));
-  const { fillRef, handlePointerDown } = useHold(props.holding, {
+  const { fillRef, handlePointerDown } = useHold({
     // the agent has it already
     hold: () => {
       if (!isSent) props.onTick(true);
@@ -53,6 +53,7 @@ export const TickButton = (props: TickButtonProps) => {
       onMouseDown = { (event) => event.preventDefault() }
       onPointerDown = { handlePointerDown }>
       <span
+        key = { props.holding }
         ref = { fillRef }
         aria-hidden
         className = 'absolute inset-0 origin-left scale-x-0 bg-current opacity-20'

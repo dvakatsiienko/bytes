@@ -9,13 +9,14 @@ import { needsYou } from '@/comments';
 import { handleLinkClick } from '@/nav';
 import { unsavedOf, UnsavedPresses, useOutbox } from '@/outbox';
 import { ListHead } from '@/shell/list-head';
-import { errorText } from '@/shell/section';
+import { useReadError } from '@/shell/new-build';
 import { setTab } from '@/shell/tab.ts';
 import { UndoLines } from '@/undo';
 
 /** the app's root: every job this server holds, also where a link to a job that is not there lands */
 export const JobList = (props: { missing?: string }) => {
   const jobs = useJobs();
+  const why = useReadError(jobs.error);
   const outbox = useOutbox();
   useEffect(() => {
     setTab('vellum', 0);
@@ -126,7 +127,7 @@ export const JobList = (props: { missing?: string }) => {
           <p
             className = 'slab self-start rounded-2xl px-4 py-3 text-sm text-destructive'
             role = 'alert'>
-            { errorText(jobs.error) }
+            { why }
           </p>
         ) : null }
         { jobs.data?.length === 0 ? (

@@ -78,7 +78,7 @@ them needs a fresh `start`.
   - red: `src/surface/surface.tsx` `const view = kept?.view ?? framedIn(size);` → `const view = framedIn(size);` → `🐞 a refresh on an ask`;
     `src/surface/surface.tsx` `!isFarTrip(from, view, sizeOf(wrapper))` → `true` → `🐞 a far board fades over`
 - `$K first-pick 5641` — **the first pick holds**, 2 checks, about 40 s: twenty refreshes over two tabs, each with another option picked at once; the news a second late and out of order
-  - red: `src/outbox/outbox.ts` `    landElsewhere();` taken out → both `🐞`, 19 of the 20
+  - red: `src/outbox/outbox.ts` `...leaving.map((press) => ({ at: nextStep(), press })),` taken out → both `🐞`, all of the 20
 - `$K line 5299` — **the line from the panel to the spot**, 3 checks, about 25 s: read after every paint of a pinch, a drag, two glides and a scroll, at
   three zooms: one piece, ends on the ring, or on an arrow at the edge the spot lies behind. red: draw it in `requestAnimationFrame` on a move
 - `$K full 5941` — **a browser with no room left**, 16 checks in two parts side by side, about 30 s: what the page says then, and words an older build left in its other store: alone, beside other words of that line, thrown away, with no room for them
@@ -131,7 +131,8 @@ them needs a fresh `start`.
     `src/canvas/use-ends.ts` `if (grip.isHeld) setHand(handOf(grip));` taken out → `🐞 ⇧ shows five points`;
     `src/canvas/use-press.ts` `if (!isRewording && !isSecond && (!isWords || isArrowTool(tool)))` → `if (true)` → `🐞 a double press on it with the box on`;
     `src/canvas/use-flow.ts` `handles:  HANDLES,` taken out → `🐞 every arrow is drawn`
-- `$K links 5295` — **one link per round**, and a new build under an open page, 3 checks, about 40 s
+- `$K links 5295` — **one link per round**, and a new build under an open page, 5 checks, about a minute: with words in a line of two tabs, in sight and hidden, and a page too old to read its server
+  - red: `src/shell/new-build.tsx` `(!hasWords || document.hidden) &&` → `!hasWords &&` → `🐞 words in a line of two tabs`; `isOld && !isUnreachable(error)` → `false` → `🐞 a page that can’t read`
 - `$K presses 5297` — **a press is never lost**, 9 checks, about 45 s: a dead server and a closed page, two tabs, a server killed five times
   while thirty presses go out, a lost reply, a browser with no room, a frozen server, a frozen tab, a job that changed meanwhile. It starts and
   stops two servers of its own, on the port and the one above.

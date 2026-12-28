@@ -3,25 +3,30 @@ import { queryOptions, useQuery } from '@tanstack/react-query';
 import { Button } from '@ui/kit/components/button';
 
 import type { Health } from '../../wire/index.ts';
-import { useNoteDrafts } from '@/asks';
-import { useLineDrafts } from '@/comments';
-import { api } from '@/http';
+import { useNoteDrafts, useNotesKept } from '@/asks';
+import { usePartsKept } from '@/canvas';
+import { useLineDrafts, useLinesKept } from '@/comments';
+import { api, isUnreachable } from '@/http';
 import { useOutbox } from '@/outbox';
+import { errorText } from '@/shell/section';
 
 /**
  * The server hands out a newer page than this one. With no line open it is
  * loaded by itself, in a quiet moment; words in a line are his, so it only says so.
+ * A hidden tab waits for no line whose words the browser keeps: they stand in it again.
  */
 export const NewBuild = () => {
-  const health = useQuery(healthOptions);
-  const next = health.data?.page;
-  // vite's own server gives a page no code
-  const isOld = Boolean(OWN && next && next !== OWN);
+  const next = useNewerPage();
+  const isOld = next !== undefined;
   const drafts = [
     ...Object.values(useNoteDrafts()),
     ...Object.values(useLineDrafts()),
   ];
   const hasWords = drafts.some(({ text }) => text.trim() !== '');
+
+  const areWordsKept = [ useNotesKept(), useLinesKept(), usePartsKept() ].every(
+    Boolean,
+  );
 
   // a press the browser had no room for lives as long as this page does
   const { isKept, presses } = useOutbox();
@@ -31,7 +36,8 @@ export const NewBuild = () => {
 
   const loadWhenQuiet = useEffectEvent(async (quietSince: () => number) => {
     const isQuiet = () =>
-      !hasWords &&
+      (!hasWords || document.hidden) &&
+      areWordsKept &&
       isKept &&
       !isEditing &&
       !document.activeElement?.matches('textarea, input') &&
@@ -83,6 +89,22 @@ export const NewBuild = () => {
     </output>
   ) : null;
 };
+
+/** the build the server hands out, when it is not this page's own */
+const useNewerPage = () => {
+  const { data } = useQuery(healthOptions);
+
+  // vite's own server gives a page no code
+  return OWN && data?.page && data.page !== OWN ? data.page : undefined;
+};
+
+/** why a read failed. A page from before the server's build may not understand what it reads, and a new one does */
+export const useReadError = (error: unknown) => {
+  const isOld = useNewerPage() !== undefined;
+
+  return isOld && !isUnreachable(error) ? OLD_PAGE : errorText(error);
+};
+export const OLD_PAGE = 'this page is older than vellum, load the new one';
 
 const ASK_MS = 10_000;
 export const healthOptions = queryOptions({

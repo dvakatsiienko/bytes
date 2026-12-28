@@ -46,6 +46,7 @@ import { CommentPointer, useCommentPointer } from '@/shell/comment-pointer';
 import { UnfoldButton, useFold } from '@/shell/fold';
 import { Keys } from '@/shell/keys';
 import { Lens } from '@/shell/lens';
+import { useReadError } from '@/shell/new-build';
 import { errorText, Section } from '@/shell/section';
 import { Settings } from '@/shell/settings';
 import { setTab, tabTitle } from '@/shell/tab.ts';
@@ -349,7 +350,8 @@ const Desk = (props: DeskProps) => {
 const Notices = (props: NoticesProps) => {
   const { error, selected, view } = props;
   const { isKept } = useOutbox();
-  const why = error ? errorText(error) : view?.why;
+  const readError = useReadError(error);
+  const why = error ? readError : view?.why;
   const isLost =
     selected !== undefined && view?.parts && !(selected in view.parts);
   const loose = view?.loose ?? [];
