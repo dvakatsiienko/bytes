@@ -430,7 +430,7 @@
   ],
   "narrative": {
     "northStar": "One Matte Ceramic Tool on a Desk",
-    "overview": "boards lie on a stone-coloured desk, and one ceramic tool lies beside them. the slab is its body. a tile is the part raised for him, a well is pressed in and takes his words, a key sits low and sinks when it is picked. nothing shines.\n\nthe tool has one lamp, and it is purple. it is lit where something waits for him, and a thin line runs from it to the spot on the board. everything else is warm stone and warm ink. a small lime mark says a thing is settled: ready, sent, or further on.\n\nthe desk belongs to the boards, so lens draws as little as it can on it: a title above each board, the ring, the comment bubbles, a small map. the page follows the system theme live. the boards keep their own colours in both themes, and so does the ring.",
+    "overview": "boards lie on a stone-coloured desk, and one ceramic tool lies beside them. the slab is its body. a tile is the part raised for him, a well is pressed in and takes his words, a key sits low and sinks when it is picked. nothing shines.\n\nthe tool has one lamp, and it is purple. it is lit where something waits for him, and a thin line runs from it to the spot on the board. everything else is warm stone and warm ink. a small lime mark says a thing is settled: ready, sent, or further on.\n\nthe desk belongs to the boards, so vellum draws as little as it can on it: a title above each board, the ring, the comment bubbles, a small map. the page follows the system theme live. the boards keep their own colours in both themes, and so does the ring.",
     "keyCharacteristics": [
       "one material: a fine-grained matte ceramic, in warm stone by day and warm near-black by night",
       "one lamp: purple means «waits for you»",
@@ -496,7 +496,7 @@
       },
       {
         "name": "The Zoom-Proof Line Rule",
-        "body": "any line lens draws on the boards divides its width by the current zoom (`--zoom`), so it is as wide on screen at every zoom.",
+        "body": "any line vellum draws on the boards divides its width by the current zoom (`--zoom`), so it is as wide in the window at every zoom.",
         "section": "elevation"
       },
       {
