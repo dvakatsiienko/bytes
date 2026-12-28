@@ -70,10 +70,12 @@ export const hoursFormat = (hours: number) => {
 export const progressTone = (progress: number) =>
   progress === 100 ? 'text-green' : 'text-yellow';
 
+/** Only 100 fills the last block: rounded, 95 % of a short bar looked done. */
 export const barRender = (percent: number, width = 20) => {
-  const filled = Math.round(
-    (Math.min(100, Math.max(0, percent)) / 100) * width,
-  );
+  const filled =
+    percent >= 100
+      ? width
+      : Math.min(width - 1, Math.round((Math.max(0, percent) / 100) * width));
 
   return '█'.repeat(filled) + '░'.repeat(width - filled);
 };
