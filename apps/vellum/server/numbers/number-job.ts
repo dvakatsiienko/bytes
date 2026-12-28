@@ -1,24 +1,12 @@
-import { randomUUID } from 'node:crypto';
-import {
-  copyFileSync,
-  existsSync,
-  mkdirSync,
-  readdirSync,
-  readFileSync,
-  readlinkSync,
-  renameSync,
-  rmSync,
-  unlinkSync,
-  writeFileSync,
-} from 'node:fs';
+import { readFileSync, realpathSync } from 'node:fs';
 import { mkdir, readdir, readFile, unlink, writeFile } from 'node:fs/promises';
-import { dirname, join, resolve } from 'node:path';
+import { join } from 'node:path';
 
 import type { NumberedBoards } from '../../wire/index.ts';
-import { inJobs, isInside } from '../inside.ts';
+import { inJobs } from '../inside.ts';
+import { swapIf } from '../write-whole.ts';
 import { copiesOf, inCopies, isBoard } from './copies.ts';
-import { numberBoard, withoutNumbers } from './number-board.ts';
-import { hashOf, putBackLeft, swapFile } from './swap-file.ts';
+import { numberBoard } from './number-board.ts';
 
 /**
  * Every board of a job gets its numbers, and is copied as it stands then: the
@@ -29,10 +17,8 @@ export const numberJob = async (
   jobDir: string,
   boardsDir: string,
 ): Promise<NumberedBoards> => {
-  restoreBoards(jobDir, boardsDir);
   const copies = copiesOf(jobDir);
   await mkdir(copies, { recursive: true });
-  const found = foundSaves(jobDir, copies, boardsDir);
   const names = (await readdir(boardsDir)).filter(isBoard);
   const written: string[] = [];
   const failed: NumberedBoards[ 'failed' ] = [];
@@ -42,26 +28,10 @@ export const numberJob = async (
       try {
         const copy = inCopies(join(copies, name));
         const before = await readFile(copy, 'utf8').catch(() => undefined);
-        let isChanged = false;
-        const text = await swapFile(
+        const { isChanged, text } = await writeNumbers(
           inJobs(jobDir, join(boardsDir, name)),
-          (now) => {
-            const next = numberBoard(now, before);
-            isChanged = next !== now;
-
-            return next;
-          },
-          keeperOf(copies),
-          () => {
-            // what was numbered was half a save: the copy before it is the one to put back from
-            if (before === undefined) rmSync(copy, { force: true });
-            else writeFileSync(inCopies(copy), before);
-            console.warn(
-              `vellum: ${ name } was saved while its numbers went in; the save stands, the next round puts the numbers back`,
-            );
-          },
+          (now) => numberBoard(now, before),
         );
-        if (text === undefined) throw new Error('it was being saved just then');
         if (isChanged) written.push(name);
         if (text !== before) await writeFile(copy, text);
       } catch (error) {
@@ -77,90 +47,46 @@ export const numberJob = async (
   for (const name of (await readdir(copies)).filter(isBoard))
     if (!names.includes(name)) await unlink(join(copies, name));
 
-  return { failed, found, written: written.toSorted() };
+  return { failed, written: written.toSorted() };
 };
 
-/** a board whose numbering was cut off half way is as the designer saved it last, and named */
-export const restoreBoards = (jobDir: string, boardsDir: string) => {
-  const keep = keeperOf(copiesOf(jobDir));
-  // a linked board lies in another folder, and so does what a cut left of it
-  const linked = readdirSync(boardsDir, { withFileTypes: true })
-    .filter((entry) => entry.isSymbolicLink() && isBoard(entry.name))
-    .map(({ name }) =>
-      dirname(resolve(boardsDir, readlinkSync(join(boardsDir, name)))),
-    )
-    .filter(
-      (dir) => existsSync(dir) && isInside(dirname(resolve(jobDir)), dir),
-    );
+/** the designer may be saving the board this very moment: a file that changed since it was read is read anew, never written over */
+export const writeNumbers = async (
+  path: string,
+  change: (text: string) => string,
+) => {
+  const file = realpathSync(path);
 
-  for (const name of [ ...new Set([ boardsDir, ...linked ]) ].flatMap((dir) =>
-    putBackLeft(dir, keep),
-  ))
-    console.warn(
-      `vellum: put ${ name } back, its numbering was cut off half way`,
-    );
+  for (let tries = 0; tries < TRIES; tries += 1) {
+    const bytes = await readFile(file);
+    const text = bytes.toString('utf8');
+    // written back it would not be the same file
+    if (!Buffer.from(text).equals(bytes))
+      throw new Error('it is not utf-8 text');
+    const isStill = () => {
+      try {
+        return bytes.equals(readFileSync(file));
+      } catch {
+        return false;
+      }
+    };
+    const next = change(text);
+    if (next === text || text.trim() === '') {
+      // a program that opened it to write empties it first, and fills it in parts
+      await later(LATE_MS);
+      if (text !== '' && isStill()) return { isChanged: false, text };
+    } else if (await swapIf(file, next, isStill, () => later(LATE_MS)))
+      return { isChanged: true, text: next };
+  }
+
+  throw new Error('it was being saved just then');
 };
 
-/**
- * A board's file that another one took the place of is put beside the copies
- * until the next round, under what it held then. A program that still had it open
- * may write into it, and that save is in no board: the next round finds it here.
- */
-const keeperOf = (copies: string) => {
-  return (path: string, name: string, hash: string) => {
-    // asked at each file: a slow save is put away seconds after the round
-    const dir = inCopies(join(copies, KEPT));
-    mkdirSync(dir, { recursive: true });
-    const kept = join(dir, `${ hash }.${ randomUUID().slice(0, 8) }.${ name }`);
-    try {
-      renameSync(path, kept);
-    } catch {
-      // the job lies on another disk
-      copyFileSync(path, kept);
-      unlinkSync(path);
-    }
-  };
-};
-
-/** the saves that went into a file after it was put away; they stay, under a name of their own, and the rest go */
-const foundSaves = (
-  jobDir: string,
-  copies: string,
-  boardsDir: string,
-): NumberedBoards[ 'found' ] => {
-  const dir = inCopies(join(copies, KEPT));
-  if (!existsSync(dir)) return [];
-
-  // what is kept is a file; a link was put there by somebody else
-  const files = readdirSync(dir, { withFileTypes: true }).filter((entry) =>
-    entry.isFile(),
-  );
-
-  return files.flatMap(({ name: kept }) => {
-    const [ , hash, rest = '', board = '' ] =
-      /^([\da-f]{8})\.([\da-f]{8}\.(.+))$/u.exec(kept) ?? [];
-    if (!hash) return [];
-    const path = join(dir, kept);
-    const bytes = readFileSync(path);
-    const isKnown =
-      hashOf(bytes) === hash ||
-      isSameBoard(jobDir, bytes.toString('utf8'), join(boardsDir, board));
-    if (isKnown) {
-      unlinkSync(path);
-
-      return [];
-    }
-    const lost = inCopies(join(copies, FOUND, rest));
-    mkdirSync(join(copies, FOUND), { recursive: true });
-    renameSync(path, lost);
-
-    return [{ board, path: lost }];
+const later = (ms: number) =>
+  new Promise<void>((resolve) => {
+    setTimeout(resolve, ms);
   });
-};
-const KEPT = 'kept';
-const FOUND = 'found';
 
-const isSameBoard = (jobDir: string, text: string, path: string) =>
-  isInside(dirname(resolve(jobDir)), path) &&
-  existsSync(path) &&
-  withoutNumbers(readFileSync(path, 'utf8')) === withoutNumbers(text);
+const TRIES = 3;
+/** a program that had the file open still writes into it for a moment */
+const LATE_MS = 150;

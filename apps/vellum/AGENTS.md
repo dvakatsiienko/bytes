@@ -61,9 +61,7 @@ and its own folders, never `server/` or `cli/`, and inside `src/` only downwards
 - `server/lines/` — a file of lines on disk: added in one write, read back with a broken line named. `store/in-turn.ts`: every write of a job, one after another.
 - `server/numbers/` — the hidden number of each element of a board, `data-vellum`, written into the board's file when a round is
   announced. `markup.ts` reads the file's tags; `number-board.ts` numbers one text; `put-back.ts` lines up a file that lost them all with
-  the last round's copy, and `put-back-reworded.ts` only adds what stands in its old place with other words (`~/.local/state/vellum/boards/`, or `.vellum/boards` beside copied jobs); `swap-file.ts` writes a file the
-  designer may be saving; the file it took the place of is kept beside the copies until the next round, which names a save that
-  went into it (`found/`, never deleted).
+  the last round's copy, and `put-back-reworded.ts` only adds what stands in its old place with other words (`~/.local/state/vellum/boards/`, or `.vellum/boards` beside copied jobs); `number-job.ts` numbers a job's boards; one that is saved between its read and its write is read anew.
 - `server/http/` — the server, as one request handler (`handler.ts` lists its paths): a call names its job,
   `/api/jobs/<job>/…`, `/boards/<job>/<seal>/<file>` (`boards-api.ts`; the seal is `awake/seal.ts`'s, and a link with none leads to the one that has it, in a tab at `boards.localhost`, where nothing else is served), or its canvas, `/api/canvases/<name>/…` (`canvas-api.ts`; `canvas-news.ts` and `watch-canvases.ts` tell its pages of a change, `stream.ts` is how both kinds are told). `jobs.ts`: which jobs there are, and the pages that listen to one;
   `watch-job.ts`: a changed job file, told to those pages as a server-sent event; `follow-folder.ts`: a folder that comes late or is made anew, for a job's boards and a repo's drawings; `guards.ts`: localhost's own names,

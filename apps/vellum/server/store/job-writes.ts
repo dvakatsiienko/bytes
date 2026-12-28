@@ -588,7 +588,7 @@ const claimNow = async (jobDir: string): Promise<Announced> => {
   if (pushed === round) {
     const comments = await linkJobComments(jobDir);
     if (comments.length > 0)
-      return { comments, failed: [], found: [], isAgain: true, written: [] };
+      return { comments, failed: [], isAgain: true, written: [] };
   }
   const before = await readAsks(jobDir);
   await checkClaim(jobDir, before);
@@ -598,7 +598,6 @@ const claimNow = async (jobDir: string): Promise<Announced> => {
   const numbered = await numberJob(jobDir, boardsDirOf(jobDir, before)).catch(
     (error: unknown): NumberedBoards => ({
       failed:  [{ board: 'every board', why: String(error) }],
-      found:   [],
       written: [],
     }),
   );

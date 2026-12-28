@@ -4,8 +4,6 @@ import type { ServerResponse } from 'node:http';
 import { join } from 'node:path';
 
 import { isInside } from '../inside.ts';
-import { restoreBoards } from '../numbers/index.ts';
-import { boardsDirOf, readAsks } from '../store/index.ts';
 import { openStream, SETTLE_MS, tellAll, whoListens } from './stream.ts';
 import { watchJob } from './watch-job.ts';
 
@@ -36,11 +34,6 @@ export const openJobs = (root: string) => {
     open.delete(name);
     const dir = await dirOf(name);
     if (dir === undefined) return undefined;
-    await readAsks(dir)
-      .then((asks) => restoreBoards(dir, boardsDirOf(dir, asks)))
-      .catch(() => {
-        // what is wrong with the job is said when it is read
-      });
     // another request opened it while the folder was read
     const raced = open.get(name);
     if (raced) return raced;

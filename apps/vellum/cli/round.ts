@@ -44,7 +44,6 @@ export const round = async (jobDir: string) => {
   const {
     comments = [],
     failed = [],
-    found = [],
     isAgain = false,
     written = [],
   } = await post<Partial<Announced>>(jobDir, 'round');
@@ -55,11 +54,6 @@ export const round = async (jobDir: string) => {
 
   for (const { board, why } of failed)
     console.error(`vellum: no hidden numbers in ${ board }: ${ why }`);
-
-  for (const { board, path } of found)
-    console.error(
-      `vellum: a save of ${ board } came in while its numbers were written, and is not in the board: read ${ path }`,
-    );
   const asks = isAgain ? 0 : open.length;
   const [ comment ] = comments;
   const ofComments =

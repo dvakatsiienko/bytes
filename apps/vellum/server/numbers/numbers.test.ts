@@ -1,29 +1,23 @@
-import { spawnSync } from 'node:child_process';
 import {
-  closeSync,
-  existsSync,
   mkdirSync,
   mkdtempSync,
   openSync,
-  readdirSync,
   readFileSync,
   renameSync,
   symlinkSync,
-  unlinkSync,
   writeFileSync,
   writeSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 
 import { addressOf, resolve } from '../../wire/index.ts';
 import type { Part } from '../../wire/index.ts';
 import { copiesOf } from './copies.ts';
 import { readMarkup } from './markup.ts';
 import { numberBoard } from './number-board.ts';
-import { numberJob, restoreBoards } from './number-job.ts';
-import { swapFile } from './swap-file.ts';
+import { numberJob, writeNumbers } from './number-job.ts';
 
 describe('the hidden numbers', () => {
   it('change nothing else in a board, and nothing at all the second time', () => {
@@ -254,43 +248,15 @@ describe('a board the designer saves while its numbers are written', () => {
     const path = join(mkdtempSync(join(tmpdir(), 'loupe-swap-')), 'a.dc.html');
     writeFileSync(path, '<p>first</p>');
     let isSaved = false;
-    const text = await swapFile(
-      path,
-      (now) => {
-        if (!isSaved) save(path, '<p>second</p>');
-        isSaved = true;
+    const { text } = await writeNumbers(path, (now) => {
+      if (!isSaved) save(path, '<p>second</p>');
+      isSaved = true;
 
-        return now.replace('<p>', '<p n>');
-      },
-      unlinkSync,
-    );
+      return now.replace('<p>', '<p n>');
+    });
 
     expect(text).toBe('<p n>second</p>');
     expect(readFileSync(path, 'utf8')).toBe('<p n>second</p>');
-  });
-});
-
-describe('a save that went into a file already put away', () => {
-  it('is named by the next round, with where it lies', async () => {
-    const dir = mkdtempSync(join(tmpdir(), 'loupe-found-'));
-    const path = join(dir, 'a.dc.html');
-    writeFileSync(path, '<body><p>first</p></body>');
-    const old = openSync(path, 'r+');
-    const round = numberJob(dir, dir);
-
-    while (!readFileSync(path, 'utf8').includes('data-vellum'))
-      await new Promise(setImmediate);
-    // two programs: one still writes into the old file, so it goes back, and one had just opened the new one
-    const ours = openSync(path, 'r+');
-    writeSync(old, '<body><p>other</p></body>');
-    expect((await round).found).toEqual([]);
-    writeSync(ours, '<body><p>last!');
-    const { found } = await numberJob(dir, dir);
-
-    expect(found.map(({ board }) => board)).toEqual([ 'a.dc.html' ]);
-    expect(readFileSync(found[ 0 ]?.path ?? '', 'utf8')).toContain('last!');
-    expect(readFileSync(path, 'utf8')).toContain('other');
-    expect((await numberJob(dir, dir)).found).toEqual([]);
   });
 });
 
@@ -306,85 +272,6 @@ it('writes no copy of a board through a link that leads out of the copies', asyn
     failed: [{ board: 'a.dc.html' }],
   });
   expect(readFileSync(outside, 'utf8')).toBe('theirs');
-});
-
-it('puts no old board through a link made after the round, and lives on', async () => {
-  const dir = mkdtempSync(join(tmpdir(), 'loupe-late-'));
-  const outside = mkdtempSync(join(tmpdir(), 'loupe-out-'));
-  writeFileSync(join(dir, 'a.dc.html'), '<p>mine</p>');
-  vi.useFakeTimers({ toFake: [ 'setTimeout' ] });
-  const warn = vi.spyOn(console, 'warn').mockReturnValue();
-  const round = numberJob(dir, dir);
-
-  while (vi.getTimerCount() < 1) await new Promise(setImmediate);
-  await vi.advanceTimersByTimeAsync(200);
-  await round;
-  symlinkSync(outside, join(copiesOf(dir), 'kept'));
-  // a throw in here has nobody to catch it: the server would end
-  await vi.advanceTimersByTimeAsync(6000);
-  vi.useRealTimers();
-
-  expect(readdirSync(outside)).toEqual([]);
-  expect(warn).toHaveBeenCalledOnce();
-  warn.mockRestore();
-});
-
-describe('a board whose numbering was cut off half way', () => {
-  it('is back in its place', () => {
-    const dir = mkdtempSync(join(tmpdir(), 'loupe-cut-'));
-    const path = join(dir, 'a.dc.html');
-    writeFileSync(path, '<p>mine</p>');
-    // the kill comes between the old file moving aside and the new one going in
-    const { signal } = spawnSync(process.execPath, [
-      '--input-type=module',
-      '-e',
-      `import fs from 'node:fs';
-import { syncBuiltinESMExports } from 'node:module';
-fs.linkSync = () => process.kill(process.pid, 'SIGKILL');
-syncBuiltinESMExports();
-const { swapFile } = await import(${ JSON.stringify(new URL('./swap-file.ts', import.meta.url).href) });
-await swapFile(${ JSON.stringify(path) }, () => 'new', () => {});`,
-    ]);
-
-    expect(signal).toBe('SIGKILL');
-    expect(existsSync(path)).toBe(false);
-    restoreBoards(dir, dir);
-    expect(readFileSync(path, 'utf8')).toBe('<p>mine</p>');
-    expect(readdirSync(dir)).toEqual([ 'a.dc.html' ]);
-  });
-
-  it('gets the end of a slow save, and stays deleted once it was deleted', async () => {
-    const dir = mkdtempSync(join(tmpdir(), 'loupe-cut-'));
-    const [ slow, gone ] = [ 'a.dc.html', 'b.dc.html' ].map((name) =>
-      join(dir, name),
-    ) as [string, string];
-
-    for (const path of [ slow, gone ]) writeFileSync(path, '<p>half</p>');
-    const save = openSync(slow, 'a');
-    // the process ends before anybody looks at the old files again
-    vi.useFakeTimers({ toFake: [ 'setTimeout' ] });
-    const swaps = [ slow, gone ].map((path) =>
-      swapFile(path, (now) => now.replace('<p>', '<p n>'), unlinkSync),
-    );
-
-    while (vi.getTimerCount() < 2) await new Promise(setImmediate);
-    await vi.advanceTimersByTimeAsync(200);
-    await Promise.all(swaps);
-    vi.useRealTimers();
-    // some disks count time in steps
-    await new Promise((resolve) => {
-      setTimeout(resolve, 20);
-    });
-    writeSync(save, '<p>whole</p>');
-    closeSync(save);
-    unlinkSync(gone);
-    const later = vi.spyOn(Date, 'now').mockReturnValue(Date.now() + 60_000);
-    restoreBoards(dir, dir);
-    later.mockRestore();
-
-    expect(readdirSync(dir)).toEqual([ 'a.dc.html' ]);
-    expect(readFileSync(slow, 'utf8')).toBe('<p>half</p><p>whole</p>');
-  });
 });
 
 const numbered = (text: string) =>
