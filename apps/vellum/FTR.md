@@ -644,7 +644,7 @@
   - and it looks as in the lens, and Esc pressed in it reaches the page
   - given a screen he pressed, which wakes none
   - when he presses «wake it» under it, or Enter
-  - then it fills the window and has the pointer and the keys, one screen at a time, and the line under it says «a screen to try, nothing you change is kept» (🐞 under a high screen in a wide window the bar of tools covers it, with «let it go»; Esc and a press beside the screen work); one that is not there says why instead
+  - then it fills the window and has the pointer and the keys, one screen at a time, and the line under it says «a screen to try, nothing you change is kept», over the bar of tools; one that is not there says why instead
   - given words typed in it, then the canvas panned and zoomed round it, and an agent that moves its part, saves its file or deletes the part
   - then it runs on in its place with his words, and nothing it does moves the canvas
   - when he presses Esc, «let it go», or beside it

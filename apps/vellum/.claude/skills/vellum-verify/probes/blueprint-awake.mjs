@@ -262,6 +262,37 @@ try {
     second,
     keyed,
   );
+  // it is higher than the window is wide for it, so the line under it stands as low as it can
+  const under = js(() => {
+    const boxOf = (one) => one.getBoundingClientRect();
+    const letGo = [ ...document.querySelectorAll('button') ].find((one) =>
+      one.innerText.startsWith('let it go'),
+    );
+    const bar = boxOf(letGo.parentElement);
+    const { height, width, x, y } = boxOf(letGo);
+
+    return {
+      isFree: letGo.contains(
+        document.elementFromPoint(x + width / 2, y + height / 2),
+      ),
+      isWhole: bar.bottom <= innerHeight && bar.top >= 0,
+      meets:   [ ...document.querySelectorAll('[role=toolbar]') ]
+        .map(boxOf)
+        .filter(
+          (one) =>
+            one.width > 0 &&
+            one.left < bar.right &&
+            one.right > bar.left &&
+            one.top < bar.bottom &&
+            one.bottom > bar.top,
+        ).length,
+    };
+  });
+  check(
+    'under a high screen «let it go» is whole, off the tools, and takes a press',
+    under.isFree && under.isWhole && under.meets === 0,
+    under,
+  );
   await pressButton('comment');
   press([ second.box.x + 200, second.box.y + 300 ]);
   const line = await until(
