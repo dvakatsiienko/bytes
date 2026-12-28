@@ -1,0 +1,31 @@
+{
+  "local": {
+    "unsaved-notes": "{\"shop/ask-2/how many rows?\":{\"ask\":\"ask-2\",\"board\":\"Shelf.dc.html\",\"job\":\"shop\",\"key\":\"4cae22c3-2c88-4924-9a3c-4136e1f90857\",\"question\":\"how many rows?\",\"text\":\"two for the high wall\",\"at\":1798479531099}}",
+    "unsent-press/001798479530591-000001-79886156-d2cf-4925-91c8-e23ceb1e4d64": "{\"board\":\"Shelf.dc.html\",\"body\":{\"id\":\"ask-2\",\"key\":\"79886156-d2cf-4925-91c8-e23ceb1e4d64\",\"note\":\"\",\"option\":\"three\",\"pick\":0,\"question\":\"how many rows?\",\"sawApplied\":\"\"},\"call\":\"answer\",\"id\":\"79886156-d2cf-4925-91c8-e23ceb1e4d64\",\"job\":\"shop\",\"says\":\"pick «three» on ask-2\",\"at\":\"2026-12-28T17:38:50.591Z\",\"place\":\"001798479530591-000001-79886156-d2cf-4925-91c8-e23ceb1e4d64\"}",
+    "unsaved-comments": "{\"canvas/map/reply/1\":{\"job\":\"canvas/map\",\"kind\":\"reply\",\"to\":{\"comment\":1},\"key\":\"0eeaacd1-a354-4f2a-abc3-e6aeaccd743b\",\"pictures\":[],\"text\":\"and lower, too\",\"at\":1798479582303}}",
+    "unsent-press/001798479586728-000001-ee51458f-26e9-40f2-8142-e1620dd8444d": "{\"body\":{\"does\":\"delete\",\"part\":\"b2\",\"by\":\"dima\",\"id\":\"ee51458f-26e9-40f2-8142-e1620dd8444d\"},\"call\":\"edit\",\"id\":\"ee51458f-26e9-40f2-8142-e1620dd8444d\",\"job\":\"canvas/map\",\"says\":\"delete b2\",\"at\":\"2026-12-28T17:39:46.728Z\",\"place\":\"001798479586728-000001-ee51458f-26e9-40f2-8142-e1620dd8444d\"}",
+    "landed-press/shop": "{\"ask-1\":\"001798479580355-000001-92c3642e-2e57-4277-88d4-2f37210606c1\"}"
+  },
+  "session": {
+    "vellum-place": "{\"canvas\":\"map\",\"drawing\":0,\"isPut\":false,\"path\":\"/canvas/map\",\"shown\":\"all\",\"view\":{\"scale\":1,\"x\":110,\"y\":264}}",
+    "came-from": "{\"canvas\":\"map\",\"comments\":1,\"part\":\"d1\",\"job\":\"shop\"}",
+    "vellum-view": "{\"corner\":{\"x\":0,\"y\":0},\"isByHand\":false,\"job\":\"shop\",\"size\":{\"h\":900,\"w\":1032},\"view\":{\"scale\":1.17,\"x\":48,\"y\":99},\"path\":\"/shop/board/Front\"}"
+  },
+  "disk": [
+    [
+      [
+        "unsaved-notes",
+        "shop/ask-2/how many rows?"
+      ],
+      {
+        "ask": "ask-2",
+        "board": "Shelf.dc.html",
+        "job": "shop",
+        "key": "4cae22c3-2c88-4924-9a3c-4136e1f90857",
+        "question": "how many rows?",
+        "text": "an older line, from the disk",
+        "at": 1798479531099
+      }
+    ]
+  ]
+}

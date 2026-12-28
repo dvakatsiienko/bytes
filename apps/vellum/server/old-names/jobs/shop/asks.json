@@ -1,0 +1,33 @@
+{
+  "asks": [
+    {
+      "id": "ask-1",
+      "board": "Front.dc.html",
+      "kind": "pick",
+      "question": "which greeting?",
+      "options": [
+        "good morning",
+        "come in"
+      ],
+      "recommend": 0,
+      "why": "the first is shorter",
+      "round": 1
+    },
+    {
+      "id": "ask-2",
+      "board": "Shelf.dc.html",
+      "kind": "pick",
+      "question": "how many rows?",
+      "options": [
+        "three",
+        "five"
+      ],
+      "recommend": 1,
+      "why": "five fill the wall",
+      "round": 1
+    }
+  ],
+  "boards": "takes",
+  "round": 1,
+  "pushed": 1
+}

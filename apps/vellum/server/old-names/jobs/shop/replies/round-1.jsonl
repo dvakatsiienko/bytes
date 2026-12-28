@@ -1,0 +1,4 @@
+{"at":"2026-12-28T17:39:35.925Z","author":"dima","id":"c484ad7f-428f-4de2-b638-9748df7fb74e","round":1,"ask":"ask-1","kind":"answer","note":"warm, like a shop","pick":"come in","question":"which greeting?","ready":true,"rev":"8f18e76a"}
+{"at":"2026-12-28T17:39:35.944Z","author":"dima","id":"1e753c87-9c7c-4497-a1bd-b622e101da11","round":1,"by":"send to designer","handover":"d0aa6f01-fb94-44b7-afe3-7f05dc063c81","kind":"sent","replies":["c484ad7f-428f-4de2-b638-9748df7fb74e"],"versions":{"c484ad7f-428f-4de2-b638-9748df7fb74e":1}}
+{"at":"2026-12-28T17:39:35.956Z","author":"designer","id":"d525aaae-296d-4e68-93e8-1a6f17dab94f","round":1,"ask":"ask-1","question":"which greeting?","reply":"c484ad7f-428f-4de2-b638-9748df7fb74e","kind":"seen"}
+{"at":"2026-12-28T17:39:40.377Z","author":"dima","id":"92c3642e-2e57-4277-88d4-2f37210606c1","round":1,"ask":"ask-1","kind":"answer","note":"","pick":"good morning","question":"which greeting?","ready":false,"rev":"8f18e76a"}
