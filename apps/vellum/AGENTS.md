@@ -14,7 +14,8 @@ Two things live in it: the **lens**, the designer's asks on a design's screens, 
 
 - **`PRODUCT.md`** — the want, the users, the cut of today and its out list. impeccable's file.
 - **`FTR.md` + `GLOSSARY.md`** — every feature with its check, and the words they use. Read your
-  section before changing what the app does.
+  section before changing what the app does. A word from before the rename turns
+  `server/old-words.test.ts` red; one that is right in its place goes on the list beside it.
 - **`DESIGN.md`** — the look. impeccable's file: never hand-edit it.
 - `docs/adr/0001-the-stack.md` — why iframes on a zoom surface; `0002-the-log.md` — why the
   replies are lines, a file per round; `0003-a-server-of-its-own.md` — why the server is not vite's;
