@@ -2,6 +2,7 @@ import type { CSSProperties, ReactNode } from 'react';
 import { memo } from 'react';
 import { useViewportStore, ViewportPortal } from '@xyflow/react';
 
+import { isOn } from '../../layout/index.ts';
 import type { Route, Seen } from '../../layout/index.ts';
 import { commentPath, isLevel, kindOf } from '../../wire/index.ts';
 import type { CanvasSpot, CommentView } from '../../wire/index.ts';
@@ -189,7 +190,7 @@ const offWords = (
   const isClearOf = (from: Point, all: readonly Rect[]) => {
     const box = boxAt(from);
 
-    return !all.some((one) => isOver(box, one));
+    return !all.some((one) => isOn(box, one, 0));
   };
   const { h, w, x, y } = boxAt(at);
   const reach = {
@@ -198,7 +199,7 @@ const offWords = (
     x: x - 2 * STEP,
     y: y - 2 * STEP,
   };
-  const isNear = (one: Rect) => isOver(reach, one);
+  const isNear = (one: Rect) => isOn(reach, one, 0);
   // every mark is worked out at each step of a zoom, so only what is near is looked at twice
   const said = words.filter(isNear);
   const marks = [ ...said, ...taken.filter(isNear) ];
@@ -219,11 +220,6 @@ const offWords = (
 
   return at;
 };
-const isOver = (one: Rect, other: Rect) =>
-  one.x < other.x + other.w &&
-  one.x + one.w > other.x &&
-  one.y < other.y + other.h &&
-  one.y + one.h > other.y;
 const scaled = ({ h, w, x, y }: Rect, zoom: number): Rect => ({
   h: h * zoom,
   w: w * zoom,

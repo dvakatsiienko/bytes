@@ -1,4 +1,4 @@
-import { isArrow, isPlaced, kindOf } from '../wire/index.ts';
+import { isArrow, isPlaced, isWithin, kindOf } from '../wire/index.ts';
 import type { Arrow, CanvasPart } from '../wire/index.ts';
 import { rectsOf } from './arrows.ts';
 import type { Rect } from './arrows.ts';
@@ -56,8 +56,8 @@ export const faultsOf = (
         .filter(
           ([ section, title ]) =>
             section !== id &&
-            !isInside(parts, section, id) &&
-            isOn(title, rect, 0),
+            isOn(title, rect, 0) &&
+            !isWithin(parts, section, id),
         )
         .map(([ section ]): Fault => fault('over a title', id, section)),
       ...cutWords(parts, id, rect),
@@ -128,7 +128,7 @@ const outOfPlace = (
 
 /** two parts on one spot: one in the other is as it should be */
 const crowding = (parts: Parts, one: string, other: string): Fault[] => {
-  if (isInside(parts, one, other) || isInside(parts, other, one)) return [];
+  if (isWithin(parts, one, other) || isWithin(parts, other, one)) return [];
   const [ a, b ] = [ one, other ].map((id) => kindOf(id) === 'section');
   if (a === b) return [ fault('on each other', one, other) ];
 
@@ -246,18 +246,6 @@ const liesOn = (one: readonly Rect[], other: readonly Rect[]) =>
   one.some((piece) => other.some((its) => isAlong(piece, its)));
 /** a shorter arrow is all head */
 const SEEN = 24;
-
-/** the part sits in the section, at any depth */
-const isInside = (parts: Parts, id: string, section: string) => {
-  let part = parts.get(id);
-
-  while (isPlaced(part) && part.in !== undefined) {
-    if (part.in === section) return true;
-    part = parts.get(part.in);
-  }
-
-  return false;
-};
 
 const fault = (is: Fault[ 'is' ], ...parts: string[]): Fault => ({ is, parts });
 

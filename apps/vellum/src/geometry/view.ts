@@ -1,3 +1,4 @@
+import { isOn } from '../../layout/index.ts';
 import type { Rect } from '../../layout/index.ts';
 
 /** air around a framed board, in screen px */
@@ -152,7 +153,7 @@ export const frameElement = (
       seen.y >= SIGHT_PAD &&
       seen.x + seen.w <= viewport.w - SIGHT_PAD &&
       seen.y + seen.h <= viewport.h - SIGHT_PAD;
-    if (isInside && !(cover && isOver(seen, cover))) return null;
+    if (isInside && !(cover && isOn(seen, cover, 0))) return null;
   }
   const scale = isReadable && view.scale <= fit ? view.scale : fit;
   // the element in the middle, but no more desk than the pad while the board has more to show
@@ -185,12 +186,6 @@ const EDGE = 160;
 const READABLE = 0.5;
 /** nearer to the edge than this is not in sight, in screen px */
 const SIGHT_PAD = 16;
-
-const isOver = (one: Rect, other: Rect) =>
-  one.x < other.x + other.w &&
-  other.x < one.x + one.w &&
-  one.y < other.y + other.h &&
-  other.y < one.y + one.h;
 
 /** a rect in the middle, as large as the window has room for */
 export const fillView = (rect: Rect, viewport: Size): View =>

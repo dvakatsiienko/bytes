@@ -6,10 +6,9 @@ import {
   seenWith,
 } from '../../layout/index.ts';
 import type { Stop } from '../../layout/index.ts';
-import { isLevel, isPlaced, kindOf } from '../../wire/index.ts';
+import { isLevel, isPlaced, isWithin, kindOf } from '../../wire/index.ts';
 import type { Kind } from '../../wire/index.ts';
 import type { Held } from '@/canvas/hand.ts';
-import { isWithin } from '@/canvas/hand.ts';
 import type { Parts } from '@/canvas/place.ts';
 import type { Drawn } from '@/canvas/view.ts';
 import type { Rect } from '@/geometry';

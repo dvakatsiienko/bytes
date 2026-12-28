@@ -12,6 +12,7 @@ import {
   isPlaced,
   kindOf,
   placeOf,
+  sectionsAround,
 } from '../../wire/index.ts';
 import type { Rect } from '@/geometry';
 import { boundsOf } from '@/geometry';
@@ -20,16 +21,8 @@ import type { Way } from '@/keys';
 /** how deep a part lies and which part a key leads to, as plain functions */
 
 /** how many sections a part sits in: it is drawn over each of them */
-export const depthOf = (parts: Parts, id: string) => {
-  let depth = 0;
-
-  for (let part = parts.get(id); isPlaced(part) && part.in !== undefined;) {
-    depth += 1;
-    part = parts.get(part.in);
-  }
-
-  return depth;
-};
+export const depthOf = (parts: Parts, id: string) =>
+  sectionsAround(parts, id).length;
 
 /** the part an arrow key leads to: the nearest one past that edge, the straight way before the slanted one */
 export const partBeside = (
@@ -268,7 +261,7 @@ export const holdOf = (
       const away =
         far(rect) +
         // what he does not see holds nothing for him
-        (isOver(rect, window) ? 0 : UNSEEN_LAST) +
+        (isTouching(rect, window) ? 0 : UNSEEN_LAST) +
         (isGrown(id, before.rects, now.rects) ? GROWN_LAST : 0);
       if (away >= least) continue;
       least = away;
@@ -316,7 +309,8 @@ export const isGrown = (
   return kindOf(id) === 'section' && (was?.w !== is?.w || was?.h !== is?.h);
 };
 const UNSEEN_LAST = 1e12;
-const isOver = (one: Rect, other: Rect) =>
+/** at the very edge counts too: he may see its line */
+const isTouching = (one: Rect, other: Rect) =>
   one.x <= other.x + other.w &&
   other.x <= one.x + one.w &&
   one.y <= other.y + other.h &&

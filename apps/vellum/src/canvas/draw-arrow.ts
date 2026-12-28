@@ -11,12 +11,12 @@ import type { Route } from '../../layout/index.ts';
 import {
   isArrow,
   isPlaced,
+  isWithin,
   kindOf,
   readPlace,
   tilesIn,
 } from '../../wire/index.ts';
 import type { Arrow, CanvasPart, EndPlace } from '../../wire/index.ts';
-import { isWithin } from '@/canvas/hand.ts';
 import type { Point } from '@/canvas/place.ts';
 import type { Drawn } from '@/canvas/view.ts';
 import type { Rect } from '@/geometry';

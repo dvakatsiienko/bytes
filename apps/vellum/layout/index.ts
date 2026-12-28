@@ -34,7 +34,6 @@ export {
   levelsAround,
   levelsFor,
   MOST_PARTS,
-  sectionsAround,
   seenWith,
   tooFull,
 } from './levels.ts';
@@ -67,7 +66,7 @@ export {
   placeNear,
   roundnessOf,
 } from './arrow-places.ts';
-export { linesIn, routesAfter, routesOf, titleOf } from './routes.ts';
+export { isOn, linesIn, routesAfter, routesOf, titleOf } from './routes.ts';
 export type { Route } from './routes.ts';
 export { afterSlashes, FACES, widthOf } from './words-width.ts';
 export type { Face } from './words-width.ts';

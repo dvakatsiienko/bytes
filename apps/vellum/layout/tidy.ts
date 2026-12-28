@@ -1,4 +1,10 @@
-import { isArrow, isLevel, isPlaced, kindOf } from '../wire/index.ts';
+import {
+  isArrow,
+  isLevel,
+  isPlaced,
+  kindOf,
+  sectionsAround,
+} from '../wire/index.ts';
 import type { CanvasPart, Placed } from '../wire/index.ts';
 import { inBestGaps } from './best-gaps.ts';
 import { sayFault } from './check.ts';
@@ -216,10 +222,8 @@ const tidyOnce = (
   if (wrong.length > 0) return { refused: wrong.join('; ') };
 
   /** how deep the section itself sits, since a row in it has less room */
-  let depth = 0;
-
-  for (let at = alone; isPlaced(at) && at.in !== undefined; depth += 1)
-    at = parts.get(at.in);
+  const depth =
+    section === undefined ? 0 : sectionsAround(parts, section).length;
   // what reads badly elsewhere is no reason to leave this section as it is
   const before = new Set(
     dug || section === undefined

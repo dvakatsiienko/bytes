@@ -1,4 +1,4 @@
-import { levelsAround } from '../../layout/index.ts';
+import { isOn, levelsAround } from '../../layout/index.ts';
 import { isLevel, isPlaced, kindOf } from '../../wire/index.ts';
 import { isCarried } from '@/canvas/hand.ts';
 import { levelsHolding } from '@/canvas/place.ts';
@@ -27,11 +27,6 @@ export const touchedBy = (
   frame: Rect,
 ) =>
   [ ...rects ].flatMap(([ id, rect ]) => {
-    const isTouched =
-      frame.x < rect.x + rect.w &&
-      rect.x < frame.x + frame.w &&
-      frame.y < rect.y + rect.h &&
-      rect.y < frame.y + frame.h;
     const isRoom =
       kindOf(id) === 'section' && (open.has(id) || !isLevel(file.get(id)));
     const isInside =
@@ -40,7 +35,7 @@ export const touchedBy = (
       frame.x + frame.w <= rect.x + rect.w &&
       frame.y + frame.h <= rect.y + rect.h;
 
-    return isTouched && !(isRoom && isInside) ? [ id ] : [];
+    return isOn(frame, rect, 0) && !(isRoom && isInside) ? [ id ] : [];
   });
 
 /** all parts of the level he is in: the one round what he picked, else the whole; what a level in it holds is that one's */

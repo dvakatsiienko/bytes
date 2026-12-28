@@ -3,6 +3,7 @@ import {
   isArrow,
   isLevel,
   isPlaced,
+  isWithin,
   jsonOf,
   kindOf,
   LETTER_SIZES,
@@ -12,6 +13,7 @@ import {
   partId,
   partShapes,
   placeOf,
+  sectionsAround,
   slipOf,
 } from '../wire/index.ts';
 import type {
@@ -191,7 +193,7 @@ const applyOne = (
         return refused(`${ id } is an arrow: it goes where its ends go`);
       const into = edit.in === undefined ? part.in : (edit.in ?? undefined);
       if (into !== undefined && !canvas.has(into)) return missing(into);
-      if (into !== undefined && isInside(canvas, into, id))
+      if (into !== undefined && (into === id || isWithin(canvas, into, id)))
         return refused(`${ id } cannot sit inside itself`);
       const [ x, y ] = placeOf(canvas, id);
       const [ left, top ] = into === undefined ? [ 0, 0 ] : placeOf(canvas, into);
@@ -575,12 +577,7 @@ const handIn = (
     if (isOther(id, [ 'at', 'pin', 'size' ])) return true;
 
     // a section that is only larger or smaller leaves all in it where it stands
-    for (let part = canvas.get(id); isPlaced(part) && part.in !== undefined;) {
-      if (isOther(part.in, [ 'at' ])) return true;
-      part = canvas.get(part.in);
-    }
-
-    return false;
+    return sectionsAround(canvas, id).some((one) => isOther(one, [ 'at' ]));
   });
 };
 
@@ -896,17 +893,6 @@ const everGiven = (canvas: Canvas, highest: Highest) =>
     ),
     highest,
   );
-
-/** the part itself, and all that sits in it at any depth */
-const isInside = (canvas: Canvas, id: string, outer: string) => {
-  for (let at: string | undefined = id; at !== undefined;) {
-    if (at === outer) return true;
-    const part = canvas.get(at);
-    at = isPlaced(part) ? part.in : undefined;
-  }
-
-  return false;
-};
 
 /** a new part with a place is pinned there; one without gets a spot, and a size by its words */
 const putNew = (

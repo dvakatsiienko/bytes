@@ -350,6 +350,27 @@ export const placeOf = (
   return [ x, y ];
 };
 
+/** the sections a part sits in, the outermost first */
+export const sectionsAround = (
+  parts: ReadonlyMap<string, Part>,
+  id: string,
+) => {
+  const around: string[] = [];
+
+  for (let part = parts.get(id); isPlaced(part) && part.in !== undefined;) {
+    around.unshift(part.in);
+    part = parts.get(part.in);
+  }
+
+  return around;
+};
+/** it stands in this section, or in one in it */
+export const isWithin = (
+  parts: ReadonlyMap<string, Part>,
+  id: string,
+  section: string,
+) => sectionsAround(parts, id).includes(section);
+
 /** what a dig made of the names of its file */
 export const dug = z.object({
   /** what the level held and the file does not name: it stays */

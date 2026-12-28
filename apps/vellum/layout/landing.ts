@@ -1,7 +1,14 @@
-import { DIMA, isLevel, isPlaced, kindOf, placeOf } from '../wire/index.ts';
+import {
+  DIMA,
+  isLevel,
+  isPlaced,
+  isWithin,
+  kindOf,
+  placeOf,
+} from '../wire/index.ts';
 import type { CanvasPart, Placed } from '../wire/index.ts';
 import { applyEdit } from './edit.ts';
-import { sectionsAround, seenWith, stretched } from './levels.ts';
+import { seenWith, stretched } from './levels.ts';
 import type { Axis, Beside, Hold, Seen, Span } from './levels.ts';
 import type { Pair } from './place-parts.ts';
 
@@ -234,9 +241,7 @@ export const holdWithout = (
 };
 
 const isRoundOpen = (parts: Parts, open: ReadonlySet<string>, id: string) =>
-  [ ...open ].some(
-    (one) => one === id || sectionsAround(parts, one).includes(id),
-  );
+  [ ...open ].some((one) => one === id || isWithin(parts, one, id));
 
 /** a part that is not in the drawing yet */
 const NEW = 'b';

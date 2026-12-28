@@ -1,4 +1,11 @@
-import { isArrow, isLevel, isPlaced, kindOf } from '../wire/index.ts';
+import {
+  isArrow,
+  isLevel,
+  isPlaced,
+  isWithin,
+  kindOf,
+  sectionsAround,
+} from '../wire/index.ts';
 import type { Arrow, CanvasPart, Placed } from '../wire/index.ts';
 import { faultsOf, sayFault } from './check.ts';
 import type { Fault } from './check.ts';
@@ -503,19 +510,6 @@ const ledTo = (part: Arrow, from: string, to: string): Arrow => {
   };
 };
 
-/** the sections a part sits in, the outermost first */
-export const sectionsAround = (parts: Parts, id: string) => {
-  const around: string[] = [];
-  let part = parts.get(id);
-
-  while (isPlaced(part) && part.in !== undefined) {
-    around.unshift(part.in);
-    part = parts.get(part.in);
-  }
-
-  return around;
-};
-
 /** the levels a part sits in, the outermost first: to be seen it needs them open */
 export const levelsAround = (parts: Parts, id: string) =>
   sectionsAround(parts, id).filter((one) => isLevel(parts.get(one)));
@@ -728,7 +722,7 @@ const pinnedElsewhere = (parts: Parts, moved: ReadonlyMap<string, Placed>) => {
         after.level === its.level &&
         isOn(after.rect, its.rect, 0) &&
         !isOn(before.rect, its.rect, 0) &&
-        !sectionsAround(parts, mover).includes(id),
+        !isWithin(parts, mover, id),
     );
   })?.[ 0 ];
 };

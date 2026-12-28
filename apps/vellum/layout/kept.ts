@@ -1,4 +1,4 @@
-import { isPlaced } from '../wire/index.ts';
+import { isPlaced, isWithin } from '../wire/index.ts';
 import type { CanvasPart, Placed } from '../wire/index.ts';
 
 /** what a hand put in its place stays there: which parts that holds, for a tidy, a level that stops being one and what a refusal says */
@@ -21,7 +21,7 @@ export const pinsOf = (parts: Parts, inside = insides(parts)) => {
 export const wayOut = (parts: Parts, ids: readonly string[], isAll = false) => {
   const pins = pinsOf(parts);
   const isRound = (id: string) =>
-    ids.some((one) => one !== id && isAround(parts, one, id));
+    ids.some((one) => one !== id && isWithin(parts, one, id));
   const held = ids.filter((id) => pins(id).length > 0 && !isRound(id));
   const frees = held.map((id) => {
     const own = pins(id);
@@ -43,17 +43,6 @@ export const wayOut = (parts: Parts, ids: readonly string[], isAll = false) => {
       : frees.join(isAll ? ', and ' : ', or ');
 
   return `what a hand put in its place stays there: move ${ move }, or free ${ free }`;
-};
-
-const isAround = (parts: Parts, id: string, section: string) => {
-  let part = parts.get(id);
-
-  while (isPlaced(part) && part.in !== undefined) {
-    if (part.in === section) return true;
-    part = parts.get(part.in);
-  }
-
-  return false;
 };
 
 /** what sits in each section, and in none */

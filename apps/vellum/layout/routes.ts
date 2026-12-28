@@ -950,7 +950,7 @@ const tidied = (corners: readonly Point[]): Point[] =>
       );
     });
 
-/** a line that has a piece in the rect, or nearer to it than `off` */
+/** two boxes that lie on each other, a line's piece too, or nearer to it than `off` */
 export const isOn = (line: Rect, { h, w, x, y }: Rect, off: number) =>
   line.x < x + w + off &&
   line.x + line.w > x - off &&

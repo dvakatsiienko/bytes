@@ -6,10 +6,16 @@ import {
   rectsOf,
   resizeTo,
   routesOf,
-  sectionsAround,
 } from '../../layout/index.ts';
 import type { Hold, Route, Shapes, Stop } from '../../layout/index.ts';
-import { DIMA, isArrow, isLevel, isPlaced, kindOf } from '../../wire/index.ts';
+import {
+  DIMA,
+  isArrow,
+  isLevel,
+  isPlaced,
+  kindOf,
+  sectionsAround,
+} from '../../wire/index.ts';
 import type { CanvasPart, Placed, Side } from '../../wire/index.ts';
 import { depthOf } from '@/canvas/place.ts';
 import type { Parts, Point } from '@/canvas/place.ts';
@@ -498,25 +504,9 @@ export const isCarried = (
   parts: Parts,
   id: string | undefined,
   carried: ReadonlySet<string>,
-) => {
-  for (let at = id; at !== undefined;) {
-    if (carried.has(at)) return true;
-    const part = parts.get(at);
-    at = isPlaced(part) ? part.in : undefined;
-  }
-
-  return false;
-};
-
-/** it stands in this section, or in one in it */
-export const isWithin = (parts: Parts, id: string, section: string) => {
-  for (let part = parts.get(id); isPlaced(part) && part.in !== undefined;) {
-    if (part.in === section) return true;
-    part = parts.get(part.in);
-  }
-
-  return false;
-};
+) =>
+  id !== undefined &&
+  [ id, ...sectionsAround(parts, id) ].some((one) => carried.has(one));
 
 /** a section he sees into is held by its title and its edge, for a drag in its room moves the desk; all else anywhere */
 export const canHold = (
