@@ -12,6 +12,8 @@ let isRed = false;
 /** the name of the check that goes red, and what is said about it, are no code */
 let isTold = false;
 let file;
+/** how the line before ended: a list of planted lines goes on in the next one */
+let last = '';
 let count = 0;
 let gone = 0;
 
@@ -22,6 +24,7 @@ for (const [ index, line ] of readFileSync(skill, 'utf8').split('\n').entries())
   if (at !== -1) {
     isRed = true;
     file = undefined;
+    last = '';
   }
   if (!isRed) continue;
 
@@ -31,7 +34,8 @@ for (const [ index, line ] of readFileSync(skill, 'utf8').split('\n').entries())
   for (const { 0: whole, 1: token, index: from } of said.matchAll(
     /`([^`]+)`/gu,
   )) {
-    const before = said.slice(0, from).trimEnd();
+    const before =
+      said.slice(0, from).trim() === '' ? last : said.slice(0, from).trimEnd();
     if (before.endsWith(';') || FILE.test(token)) isTold = false;
     if (token.startsWith('🐞')) isTold = true;
     if (FILE.test(token)) {
@@ -48,6 +52,7 @@ for (const [ index, line ] of readFileSync(skill, 'utf8').split('\n').entries())
     gone += 1;
     console.log(`🐞 SKILL.md:${ index + 1 } ${ file } has no ${ whole }`);
   }
+  last = said.trimEnd();
 }
 console.log(
   gone === 0

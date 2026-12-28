@@ -79,7 +79,8 @@ them needs a fresh `start`.
 - `$K still` — **the view in every frame**, about 20 s: a refresh on an ask, where he panned to and on a comment, a design's bare link, and a trip far, near, with reduced motion and with a scroll that coasts through it
   - red: `src/surface/surface.tsx` `const view = kept?.view ?? framedIn(size);` → `const view = framedIn(size);` → `🐞 a refresh on an ask`;
     `src/surface/surface.tsx` `!isFarTrip(from, view, sizeOf(wrapper))` → `true` → `🐞 a far screen fades over`;
-    `if (!isZoom && run.began < askedAtRef.current) return;` taken out → `🐞 a scroll that coasts through a far trip`
+    `else if (run.began < askedAtRef.current) return;` taken out → `🐞 a scroll that coasts through a far trip`;
+    `if (isZoom) askedAtRef.current = 0;` → `if (isZoom) void 0;` → `🐞 a zoom ends the trip`
 - `$K first-pick` — **the first pick holds**, about 40 s: twenty refreshes over two tabs, each with another option picked at once; the news a second late and out of order
   - red: `src/outbox/outbox.ts` `...leaving.map((press) => ({ at: nextStep(), press })),` taken out → both `🐞`, all of the 20
 - `$K line` — **the line from the panel to the spot**, about 25 s: read after every paint of a pinch, a drag, two glides and a scroll, at
@@ -144,7 +145,7 @@ them needs a fresh `start`.
   while thirty presses go out, a lost reply, a browser with no room, a frozen server, a frozen tab, a design that changed meanwhile. It starts and
   stops two servers of its own.
   - red: `src/outbox/outbox.ts` `localStorage.setItem( PREFIX + press.place, inOldNames(JSON.stringify(press)), );` taken out → `🐞 four presses to a dead server`;
-    `!isStopped(later) &&` → `false &&` → `🐞 his options turned round`
+    `: leansOn(later, one),` → `: false,` → `🐞 his options turned round`
 - `$K server` — **the server nobody starts** on two designs of its own, one with a space in its name: a
   tree with no designs folder, two commands at once, the list of designs, a line left by the logo, a tab in the
   background, a design folder that comes back, older code. It starts and stops its own server, so it needs no `start`.
