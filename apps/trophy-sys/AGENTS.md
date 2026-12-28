@@ -61,7 +61,7 @@ Three paths, same JSON:
 - API running locally → `curl -s localhost:5178/api/games`
 - Anywhere → `curl -s https://trophy-sys.vercel.app/api/games`
 
-Routes: `/api/health`, `/api/profile`, `/api/games?limit=` (its `x-library-read-at` header says how old the list is), `/api/games/:npCommunicationId` (404 only when PSN just gave both lists whole and the id is in neither),
+Routes: `/api/health`, `/api/profile`, `/api/games?limit=` (its `x-library-read-at` header says how old the list is), `/api/games/:npCommunicationId` (404 for a malformed id, or when PSN just gave both lists whole and the id is in neither; on a partial or stored list an unknown id stays a 500),
 `/api/news`, `/api/settings`, `POST /api/snapshot`, `POST /api/client-error` (the route error
 screen reports a render error there; it only logs, so `vercel logs` is where a production one shows).
 

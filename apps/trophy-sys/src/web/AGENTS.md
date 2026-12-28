@@ -32,8 +32,8 @@ Web conventions: routing, theme, kit wiring, chrome. `charts/` nests below with 
   put `overflow-y-auto` on a child.
 
 📌 `cache.ts` memoizes **successes only**, so a client retry replays the entire scan. That is why
-`retry` is 1 globally — react-query's default of 3 would replay a failed scan three more times.
+`retry` is 1 globally, and 0 for a dead token (`NPSSO_INVALID`) and an unknown game (`GAME_UNKNOWN`) — react-query's default of 3 would replay a failed scan three more times.
 
-📌 **Only the profile and the library poll; everything else follows the library's read** (`libraryFollow`
-in `hooks/queries.ts`). A second query on a clock of its own drifts out of the server's 60 s memo and
+📌 **Only the profile and the library poll; the archive and the open game follow the library's read**
+(`libraryFollow` in `hooks/queries.ts`: a new query follows only once its key is added there). A second query on a clock of its own drifts out of the server's 60 s memo and
 reads PSN's lists again; the archive only after a change or a trophy of the last hour: the stats on their own `refetchInterval` cost 84 calls in a quiet hour, against 48.
