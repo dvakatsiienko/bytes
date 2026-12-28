@@ -1,9 +1,11 @@
 import { existsSync } from 'node:fs';
 import { readdir } from 'node:fs/promises';
 import type { ServerResponse } from 'node:http';
-import { join } from 'node:path';
+import { basename, dirname, join } from 'node:path';
 
+import { InputError } from '../errors.ts';
 import { isInside } from '../inside.ts';
+import { designFoldersOf } from '../place.ts';
 import { openStream, SETTLE_MS, tellAll, whoListens } from './stream.ts';
 import { watchDesign } from './watch-design.ts';
 
@@ -15,20 +17,38 @@ export const openDesigns = (root: string) => {
   const started = Date.now();
   /** a design is watched from the first request that names it, until the server stops */
   const open = new Map<string, OpenDesign>();
-  const names = async () =>
-    (await readdir(root))
-      .filter(
-        (name) =>
-          existsSync(join(root, name, 'asks.json')) &&
-          isInside(root, join(root, name)),
+  const dirs = async () =>
+    (
+      await Promise.all(
+        designFoldersOf(root).map(async (folder) =>
+          (await readdir(folder))
+            .map((name) => join(folder, name))
+            .filter(
+              (dir) =>
+                existsSync(join(dir, 'asks.json')) && isInside(folder, dir),
+            ),
+        ),
       )
-      .toSorted();
+    ).flat();
+  const names = async () =>
+    [ ...new Set((await dirs()).map((dir) => basename(dir))) ].toSorted();
   /** where it lies, with nothing opened, watched or put right in it */
-  const dirOf = async (name: string) =>
-    (await names()).includes(name) ? join(root, name) : undefined;
+  const dirOf = async (name: string) => {
+    const [ dir, other ] = (await dirs()).filter((one) => basename(one) === name);
+    if (other)
+      throw new InputError(
+        `${ name } stands in two folders, ${ dir } and ${ other }: move one of them away`,
+      );
+
+    return dir;
+  };
   const find = async (name: string) => {
     const known = open.get(name);
-    if (known && existsSync(known.dir) && isInside(root, known.dir))
+    if (
+      known &&
+      existsSync(known.dir) &&
+      isInside(dirname(known.dir), known.dir)
+    )
       return known;
     if (known) drop(known);
     open.delete(name);

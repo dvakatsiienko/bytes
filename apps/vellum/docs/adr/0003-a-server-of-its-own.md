@@ -1,5 +1,7 @@
 # The app has a server of its own, for every job, and it is the one writer
 
+> written with the names before 28 Dec 2026; `GLOSSARY.md` has each word of today with the one it had
+
 vellum's server is a plain node program (`server/`): it holds every job in one folder, hands out the built page, the boards and a json api that names the job in each call, and tells open pages what changed. The designer's command writes only through it, and starts it when it is down. Until then the server lived inside vite's dev server and held one job, picked at its start: a second job needed a restart with another setting, the command and the page both wrote the job's files, and dima's daily page depended on a tool made for writing the page.
 
 ## Considered options

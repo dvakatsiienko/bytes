@@ -6,11 +6,15 @@ Where the designer's questions reach dima, each one pinned to an element on a li
 
 **Lens**:
 The mode of vellum for design work: a design's screens with the designer's asks beside them.
-_Avoid_: the app (that is vellum)
+_Avoid_: loupe (its name before), the app (that is vellum)
 
 **Design**:
 One app being designed in studio (`studio/jobs/<app>/`); its screens and asks belong to it. Every link and every call names its design.
-_Avoid_: project, blueprint (that is a drawing)
+_Avoid_: job (its name before), project, blueprint (that is a drawing)
+
+**Canvas**:
+The one large surface things lie on, a design's or a blueprint's: what he pans and zooms. A drawing is no canvas, it is a blueprint.
+_Avoid_: desk (that is its look)
 
 **Designs folder**:
 The one folder whose designs a server holds: studio's for the main checkout, a folder of copies for a worktree or a test.
@@ -30,7 +34,7 @@ _Avoid_: discard, dismiss
 
 **Screen**:
 One artboard of a design, a `.dc.html` file, rendered live from the studio files. Locked in: its script reaches its own folder and nothing of vellum.
-_Avoid_: frame, screen, comp
+_Avoid_: board (its name before), frame, comp, the glass he looks at (that is the window)
 
 **Ask**:
 One question from the designer to dima, pinned to an element on a screen: a pick, a confirm, a compare or an open question, with a recommendation.
@@ -185,7 +189,7 @@ _Avoid_: orphan, lost
 
 **Blueprint**:
 A drawing an agent makes for dima, or he himself, one file in a repo: parts and the arrows between them. It has a name of its own across all repos, and belongs to no design.
-_Avoid_: screen (that is a designer's artboard), diagram, map
+_Avoid_: canvas (its name before), screen (that is a designer's artboard), diagram, map
 
 **Part**:
 Anything on a blueprint: a box, a circle, a text, a section, a design's screen or an arrow. Its id, `b4`, says its kind and is its own for good.

@@ -1,5 +1,7 @@
 # A canvas is a file in the repo it explains, and git may change it under the server
 
+> written with the names before 28 Dec 2026; `GLOSSARY.md` has each word of today with the one it had
+
 A drawing lives in `<repo>/vellum/<name>.canvas.json`, beside the code it shows, so it is read, reviewed, branched and taken back like the code. Git then changes it whenever it likes: whoever changed the file last is right, and an edit goes on top of what the file holds. What git cannot give is ours: each edit is a line in a log outside the repo before it is in the file, and gets a mark after, so a server killed anywhere loses no edit and does none twice.
 
 ## Considered options

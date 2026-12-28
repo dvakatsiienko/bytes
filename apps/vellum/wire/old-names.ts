@@ -35,7 +35,7 @@ const places: readonly Place[] = [
   // a line of his is kept by its drawing: `canvas/map/reply/1`
   { after: '(?:/|$)', before: '^', word: 'canvas' },
   { after: '/', at: /^(?:design|job)$/u, before: '^', word: 'canvas' },
-  { after: '/', at: /^path$/u, before: '^/', word: 'canvas' },
+  { after: '(?:/|$)', at: /^path$/u, before: '^/', word: 'canvas' },
   {
     after:  '(?:,|$)',
     at:     /^(?:called|name|spoken)$/u,
@@ -52,11 +52,39 @@ export const inOurNames = (text: string) =>
 export const inOldNames = (text: string) => turned(text, () => false);
 
 /** a name that is a key of its own in a browser's store */
-export const nameInOurs = (name: string) =>
+export const nameInOurs = (name: string) => inOursAt(undefined, name);
+
+/** a place in the page: an old link leads to the new address for good */
+export const pathInOurs = (path: string) => inOursAt('path', path);
+
+/** the kind of a part, as a parts file or a call says it */
+export const kindInOurs = (kind: string) => inOursAt('kind', kind);
+
+const inOursAt = (at: string | undefined, said: string) =>
   turnedAt(
-    undefined,
-    name,
+    at,
+    said,
     turnsTo((word) => isSwapped[ word ]),
+  );
+
+/** the address of a request: a page of the build before may still send what he pressed in it, and an old link to a screen's file leads to it. What that page reads it can't show any more, so it is told that nothing is there */
+export const addressInOurs = (address: string, isRead: boolean) =>
+  isRead
+    ? address.replace(/^\/boards(?=\/)/u, '/screens')
+    : address
+        .replace(/^\/api\/canvases(?=\/)/u, '/api/blueprints')
+        .replace(/^\/api\/jobs(?=\/)/u, '/api/designs');
+
+/** the verb the command had for blueprints, and what stood behind it */
+export const OLD_VERB = 'canvas';
+export const argsInOurs = ([ name, verb, kind, ...rest ]: readonly string[]) =>
+  [
+    name,
+    verb,
+    verb === 'add' && kind !== undefined ? kindInOurs(kind) : kind,
+    ...rest,
+  ].flatMap((arg) =>
+    arg === undefined ? [] : [ arg === '--board' ? '--screen' : arg ],
   );
 
 const turned = (text: string, isNow: (word: Word) => boolean) => {
@@ -117,6 +145,9 @@ export const DRAWING_ENDINGS = bothWays(
 );
 export const STORE_FOLDERS = bothWays('canvas', 'canvases', 'blueprints');
 export const PICTURE_FOLDERS = bothWays('board', 'boards', 'screens');
+
+/** the folder the designs lie in, by its name in the studio; both are read */
+export const DESIGN_FOLDERS = bothWays('job', 'jobs', 'designs');
 
 type Word = 'board' | 'canvas' | 'job';
 

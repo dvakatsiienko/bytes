@@ -682,6 +682,25 @@
   - then the empty drawing opens, and says how to start
   - and a name that either repo has, or that is none, is told beside the line as he types; one that git brought in meanwhile is told as he presses. nothing is made then, and nothing is written over
 
+- ⬜ whatever was made before the rename is still there
+  - given a drawing, its comments, its edits and its kept drawings under the names before 28 Dec 2026, or a browser with half-typed words and presses of that time
+  - when he opens the page
+  - then all of it stands in its place under the new names, and what he sent or cleared stays gone after a reload
+  - and an old link, to a drawing, to a part or a comment in it, or to a screen, opens the right page at the same spot, and its address is the new one
+  - and a design is found in `studio/designs` and in `studio/jobs`; one that stands in both says so
+
+- ⬜ one command moves the drawings' files to their new names
+  - makes: `<repo>/vellum/<name>.blueprint.json` with its store under `~/.local/share/vellum/blueprints/`, and a copy of all as it was in `~/.local/share/vellum/before-rename-<time>/`
+  - given vellum's server is stopped
+  - when an agent runs `bun run files:rename`
+  - then it says how many moved and how many files hold the same before and after; run again, or after a stop anywhere, it goes on or says that nothing is left
+  - and beside a server that runs it moves nothing
+  - and `--back` puts all under the old names, with what was drawn and said since, for the build before
+
+- ⬜ the command's old verb still runs
+  - when an agent runs it the old way, with the old word for a drawing and for a screen
+  - then it does the same, and says the new words
+
 ## the designer's side
 
 - ✅ the designer wakes once per round: all answered, or send to designer

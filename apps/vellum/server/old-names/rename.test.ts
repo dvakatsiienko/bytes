@@ -1,0 +1,251 @@
+import {
+  cpSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  statSync,
+  writeFileSync,
+} from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { expect, it } from 'vitest';
+
+import { openBlueprints as openDrawings } from '../blueprint/index.ts';
+import { createVellum } from '../http/index.ts';
+import { holdFolder } from '../one-server.ts';
+import { renameFiles } from '../rename-files.ts';
+
+/** the move of files the build before wrote, and its way back; frozen like the files themselves */
+
+const copied = () => {
+  const root = mkdtempSync(join(tmpdir(), 'vellum-move-'));
+
+  for (const dir of [ 'data', 'jobs', 'press' ])
+    cpSync(join(import.meta.dirname, dir), join(root, dir), {
+      recursive: true,
+    });
+  // what a round left of its pictures
+  cpSync(join(root, 'jobs/shop/takes'), join(root, 'state/boards/shop-1'), {
+    recursive: true,
+  });
+
+  return root;
+};
+const move = (root: string, isBack = false, onStep = () => {}) =>
+  renameFiles(
+    {
+      data:    join(root, 'data'),
+      designs: [ join(root, 'jobs') ],
+      repos:   [ join(root, 'press') ],
+      state:   join(root, 'state'),
+    },
+    isBack,
+    onStep,
+  );
+/** every file by its path with what it holds, but for the copies and the lock */
+const filesOf = (root: string) =>
+  Object.fromEntries(
+    readdirSync(root, { recursive: true })
+      .map(String)
+      .filter(
+        (path) =>
+          statSync(join(root, path)).isFile() &&
+          !/before-rename|server\./u.test(path),
+      )
+      .toSorted()
+      .map((path) => [ path, readFileSync(join(root, path), 'utf8') ]),
+  );
+const opened = async (root: string) => {
+  const found = await openDrawings({
+    data:  join(root, 'data'),
+    repos: [ join(root, 'press') ],
+  }).find('map');
+  if ('why' in found) throw new Error(found.why);
+
+  return found;
+};
+
+it('moves every file once, whole, and back again to the letter', async () => {
+  const root = copied();
+  const before = filesOf(root);
+  const { copy = '', files, left, moved } = await move(root);
+  expect({ files, left, moved }).toEqual({ files: 9, left: [], moved: 5 });
+  expect(
+    Object.keys(filesOf(root)).filter((path) => !path.startsWith('jobs/')),
+  ).toEqual([
+    'data/blueprints/press/map/comments.jsonl',
+    'data/blueprints/press/map/edits.jsonl',
+    'data/blueprints/press/map/highest-ids',
+    'data/blueprints/press/map/kept/1.blueprint.json',
+    'data/blueprints/press/map/last.blueprint.json',
+    'press/vellum/map.blueprint.json',
+    'state/screens/shop-1/Front.dc.html',
+    'state/screens/shop-1/Shelf.dc.html',
+    'state/screens/shop-1/canvas.json',
+  ]);
+  expect(readdirSync(copy, { recursive: true }).join()).toContain(
+    'last.canvas.json',
+  );
+  expect(await move(root)).toEqual({ left: [], moved: 0, turned: 0 });
+
+  await move(root, true);
+  expect(filesOf(root)).toEqual(before);
+});
+
+it.each([ false, true ])(
+  'goes on where a stop left it, after any step, on the way back: %s',
+  async (isBack) => {
+    const start = async () => {
+      const root = copied();
+      if (isBack) await move(root);
+      if (isBack) await drawSince(root);
+
+      return root;
+    };
+    const whole = await start();
+    await move(whole, isBack);
+    const moved = Object.keys(filesOf(whole));
+
+    for (let step = 0; step < 5; step += 1) {
+      const root = await start();
+      let steps = 0;
+      await expect(
+        move(root, isBack, () => {
+          if (steps === step) throw new Error('stopped');
+          steps += 1;
+        }),
+      ).rejects.toThrow('stopped');
+      // the app opens it half moved too
+      const { store } = await opened(root);
+      expect((await store.read()).drawn?.size).toBe(6);
+      await move(root, isBack);
+      expect(Object.keys(filesOf(root))).toEqual(moved);
+      expect(filesOf(root)[ 'press/vellum/map.canvas.json' ]).toBe(
+        filesOf(whole)[ 'press/vellum/map.canvas.json' ],
+      );
+      expect(filesOf(root)[ 'press/vellum/map.blueprint.json' ]).toBe(
+        filesOf(whole)[ 'press/vellum/map.blueprint.json' ],
+      );
+    }
+  },
+);
+
+/** he moves the shelf and says two things */
+const drawSince = async (root: string) => {
+  const { comments, store } = await opened(root);
+  expect(
+    await store.edit({
+      at:   [ 40, 900 ],
+      by:   'dima',
+      does: 'move',
+      id:   'since',
+      part: 'd2',
+    }),
+  ).toMatchObject({ is: 'saved' });
+  await comments.write('dima', [
+    { id: 'c-since', kind: 'open', spot: { at: [ 5, 5 ] }, text: 'said since' },
+    {
+      id:   'c-since-2',
+      kind: 'open',
+      spot: { part: 'd1' },
+      text: 'the screen here',
+    },
+  ]);
+};
+
+it('gives the build before what was said and drawn since the move', async () => {
+  const root = copied();
+  await move(root);
+  await drawSince(root);
+  expect((await move(root, true)).turned).toBe(4);
+  const now = filesOf(root);
+  const drawing = now[ 'press/vellum/map.canvas.json' ];
+  expect(drawing).toContain('"board":"shop/Shelf.dc.html"');
+  expect(drawing).toContain('[40,900]');
+  const said = now[ 'data/canvases/press/map/comments.jsonl' ] ?? '';
+  expect(said).toContain('said since');
+  expect(said).toContain('"the screen here"');
+  expect(said).toContain('empty spot of the canvas');
+  // no field of ours in any file has a name that build can't read
+  expect(Object.values(now).join('\n')).not.toMatch(
+    /"(?:screens?|design|blueprint)":|"kind":"screen"/u,
+  );
+});
+
+it('moves nothing beside a server that runs, and leaves what stands under both names', async () => {
+  const root = copied();
+  const held = holdFolder(join(root, 'data'), {
+    pid: process.pid,
+    url: 'http://localhost:1',
+  });
+  await expect(move(root)).rejects.toThrow('localhost:1');
+  if ('letGo' in held) held.letGo();
+
+  writeFileSync(
+    join(root, 'press/vellum/map.blueprint.json'),
+    '{\n"version": 1\n}\n',
+  );
+  const { left } = await move(root);
+  expect(left).toHaveLength(1);
+  expect(
+    readFileSync(join(root, 'press/vellum/map.canvas.json'), 'utf8'),
+  ).toContain('he walks in');
+});
+
+it('has a design from the folder under either name, and says so when both hold it', async () => {
+  const root = copied();
+  cpSync(join(root, 'jobs/shop'), join(root, 'designs/till'), {
+    recursive: true,
+  });
+  const names = async (folder: string) => {
+    const vellum = createVellum({
+      blueprints: { data: undefined, repos: [] },
+      dist:       '',
+      health:     {
+        app:     'vellum',
+        code:    '',
+        designs: join(root, folder),
+        pid:     0,
+        started: '',
+      },
+      runtime: '',
+    });
+    const ask = async (path: string) => {
+      let said = '';
+      await new Promise<void>((resolve) => {
+        vellum.handle(
+          { headers: { host: 'localhost' }, method: 'GET', url: path } as never,
+          {
+            end: (text: string) => {
+              said = text;
+              resolve();
+            },
+            writeHead: () => {},
+          } as never,
+        );
+      });
+
+      return JSON.parse(said) as unknown;
+    };
+    const all = await ask('/api/designs');
+    const shop = await ask('/api/designs/shop');
+    vellum.stop();
+
+    return { all, shop };
+  };
+  expect(await names('jobs')).toMatchObject({
+    all:  [ 'shop', 'till' ],
+    shop: { name: 'shop' },
+  });
+  expect(await names('designs')).toMatchObject({
+    all:  [ 'shop', 'till' ],
+    shop: { name: 'shop' },
+  });
+  cpSync(join(root, 'jobs/shop'), join(root, 'designs/shop'), {
+    recursive: true,
+  });
+  expect(await names('designs')).toMatchObject({
+    all:  [ 'shop', 'till' ],
+    shop: { error: expect.stringContaining('stands in two folders') as string },
+  });
+});

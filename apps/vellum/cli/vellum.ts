@@ -2,6 +2,7 @@ import { existsSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 
 import { InputError } from '../server/store/index.ts';
+import { argsInOurs, OLD_VERB } from '../wire/index.ts';
 import { blueprint, BLUEPRINT, blueprintUsage } from './blueprint.ts';
 import { clear } from './clear.ts';
 import { comments } from './comments.ts';
@@ -106,9 +107,14 @@ const runVerb = async (name: string) => {
 };
 
 try {
-  if (name === BLUEPRINT) {
+  if (name === BLUEPRINT || name === OLD_VERB) {
     await sayPlace();
-    await blueprint(process.argv.slice(3));
+    const args = process.argv.slice(3);
+    if (name === OLD_VERB)
+      console.error(
+        `vellum: «${ OLD_VERB }» is «${ BLUEPRINT }» now, and «board» is «screen»: bun run vellum ${ BLUEPRINT } …`,
+      );
+    await blueprint(name === OLD_VERB ? argsInOurs(args) : args);
   } else await runVerb(name);
 } catch (error) {
   // no exit by hand: a reader at a pipe would get the first 64 kB of a long list and no word of the rest

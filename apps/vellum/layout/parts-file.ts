@@ -1,5 +1,6 @@
 import {
   COLOURS,
+  kindInOurs,
   LETTER_SIZES,
   MOST_LETTERS,
   MOST_SCREEN,
@@ -134,10 +135,10 @@ export const readPartsFile = (
       continue;
     }
     const part = PART.exec(said)?.groups;
-    const kind =
-      part?.kind !== undefined && Object.hasOwn(KINDS, part.kind)
-        ? KINDS[ part.kind as keyof typeof KINDS ]
-        : undefined;
+    const called = kindInOurs(part?.kind ?? '');
+    const kind = Object.hasOwn(KINDS, called)
+      ? KINDS[ called as keyof typeof KINDS ]
+      : undefined;
     if (!part || !kind)
       return refused(
         index,

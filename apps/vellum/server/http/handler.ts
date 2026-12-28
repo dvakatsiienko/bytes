@@ -2,7 +2,12 @@ import { readFile } from 'node:fs/promises';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { join } from 'node:path';
 
-import { blueprintName, LED_HERE, screenFiles } from '../../wire/index.ts';
+import {
+  addressInOurs,
+  blueprintName,
+  LED_HERE,
+  screenFiles,
+} from '../../wire/index.ts';
 import type { Health } from '../../wire/index.ts';
 import {
   findScreen,
@@ -180,6 +185,7 @@ export const createVellum = (options: VellumOptions) => {
 
   return {
     handle: (req: IncomingMessage, res: ServerResponse) => {
+      req.url = addressInOurs(req.url ?? '/', req.method === 'GET');
       if (!isTrustedRequest(req)) {
         send(res, 403, {
           error:

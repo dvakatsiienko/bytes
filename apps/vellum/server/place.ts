@@ -1,9 +1,9 @@
 import { createHash } from 'node:crypto';
 import { existsSync, globSync, readFileSync, statSync } from 'node:fs';
 import { homedir } from 'node:os';
-import { join, resolve } from 'node:path';
+import { basename, dirname, join, resolve } from 'node:path';
 
-import { PICTURE_FOLDERS } from '../wire/index.ts';
+import { DESIGN_FOLDERS, PICTURE_FOLDERS } from '../wire/index.ts';
 import { firstThere } from './first-there.ts';
 
 /** where this checkout's vellum lives: its port, its designs, and what its code is */
@@ -26,22 +26,33 @@ const offset = () => {
 /** an explicit PORT wins, as in every bytes app */
 export const portOf = () => Number(process.env.PORT ?? 5181 + offset());
 
-/** the last round's screens; a server on copied designs keeps them beside those, never in the real place */
-export const screenCopiesDir = () => {
-  const dir = process.env.VELLUM_DESIGNS
+/** the last round's screens lie in it; a server on copied designs keeps them beside those, never in the real place */
+export const stateDir = () =>
+  process.env.VELLUM_DESIGNS
     ? join(resolve(process.env.VELLUM_DESIGNS), '.vellum')
     : join(homedir(), '.local/state/vellum');
+export const screenCopiesDir = () => {
   const [ now, other ] = PICTURE_FOLDERS;
 
-  return firstThere([ join(dir, now), join(dir, other) ]);
+  return firstThere([ join(stateDir(), now), join(stateDir(), other) ]);
 };
 
 /** undefined in a worktree that was given none: code that is not merged never writes a real round */
 export const designsRootOf = () => {
   if (process.env.VELLUM_DESIGNS) return resolve(process.env.VELLUM_DESIGNS);
 
-  return isWorktree() ? undefined : join(homedir(), 'projects/studio/jobs');
+  if (isWorktree()) return undefined;
+  const [ now, other ] = DESIGN_FOLDERS;
+  const studio = join(homedir(), 'projects/studio');
+
+  return firstThere([ join(studio, now), join(studio, other) ]);
 };
+
+/** the folder of designs, and the one it had or gets beside it: neither the app nor the designer waits for the other to move */
+export const designFoldersOf = (root: string) =>
+  (DESIGN_FOLDERS as readonly string[]).includes(basename(root))
+    ? DESIGN_FOLDERS.map((name) => join(dirname(root), name)).filter(existsSync)
+    : [ root ];
 
 /** the repos whose drawings it serves and writes; none in a worktree that was given none, for the same reason */
 export const reposOf = () => {

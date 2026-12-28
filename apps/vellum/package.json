@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "node ../../script/with-port.ts 5182 vite",
     "start": "node scripts/page-build.ts --if-stale && node ../../script/with-port.ts 5181 node server/main.ts",
+    "files:rename": "node scripts/rename-files.ts",
     "lens:fixture": "node scripts/lens-fixture.ts",
     "page:build": "node scripts/page-build.ts",
     "vellum": "node cli/vellum.ts",

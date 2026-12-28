@@ -1,6 +1,13 @@
 import { expect, it } from 'vitest';
 
-import { inOldNames, inOurNames, nameInOurs } from './old-names.ts';
+import {
+  addressInOurs,
+  argsInOurs,
+  inOldNames,
+  inOurNames,
+  nameInOurs,
+  pathInOurs,
+} from './old-names.ts';
 
 /** as a build wrote them, before the names changed and after */
 const written = [
@@ -77,4 +84,42 @@ it('takes a line of the store by the name of its drawing alone', () => {
   expect(nameInOurs('shop/ask-1/a canvas/job?')).toBe(
     'shop/ask-1/a canvas/job?',
   );
+});
+
+it.each([
+  [ '/canvas', '/blueprint' ],
+  [ '/canvas/map/comment/5', '/blueprint/map/comment/5' ],
+  [ '/canvas/board/b4', '/blueprint/board/b4' ],
+  [ '/shop/board/Front', '/shop/screen/Front' ],
+  [ '/shop/ask/2', '/shop/ask/2' ],
+  [ '/canvases/ask/2', '/canvases/ask/2' ],
+])('leads an old link to its page: %s', (old, now) => {
+  expect(pathInOurs(old)).toBe(now);
+  expect(pathInOurs(now)).toBe(now);
+});
+
+it('takes a press of a page of the build before, and nothing that page asks to read', () => {
+  expect(addressInOurs('/api/canvases/map/edit', false)).toBe(
+    '/api/blueprints/map/edit',
+  );
+  expect(addressInOurs('/api/jobs/shop/answer', false)).toBe(
+    '/api/designs/shop/answer',
+  );
+  expect(addressInOurs('/api/jobs/shop', true)).toBe('/api/jobs/shop');
+  expect(addressInOurs('/boards/shop/a.dc.html?calm', true)).toBe(
+    '/screens/shop/a.dc.html?calm',
+  );
+});
+
+it('takes the old command as it was written, his words left alone', () => {
+  expect(
+    argsInOurs([ 'map', 'add', 'board', '--board', 'shop/a.dc.html', 'a board' ]),
+  ).toEqual([ 'map', 'add', 'screen', '--screen', 'shop/a.dc.html', 'a board' ]);
+  expect(argsInOurs([ 'map', 'change', 'board', 'board' ])).toEqual([
+    'map',
+    'change',
+    'board',
+    'board',
+  ]);
+  expect(argsInOurs([])).toEqual([]);
 });

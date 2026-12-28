@@ -8,8 +8,15 @@ export {
 export type { Edge, EndPlace } from './arrow-end.ts';
 export {
   DRAWING_ENDINGS,
+  addressInOurs,
+  argsInOurs,
+  DESIGN_FOLDERS,
+  inOldNames,
   inOurNames,
+  kindInOurs,
   nameInOurs,
+  OLD_VERB,
+  pathInOurs,
   PICTURE_FOLDERS,
   STORE_FOLDERS,
 } from './old-names.ts';
