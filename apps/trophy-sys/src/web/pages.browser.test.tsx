@@ -85,6 +85,47 @@ test.each([
   expect(bodyText()).not.toContain('could not read');
 });
 
+test.each([
+  [ 'bought and never started', {}, 'not started' ],
+  [ 'bought and played', { playSeconds: 60 }, '0/0 trophies' ],
+  [
+    'bought and opened once',
+    { playSeconds: 0, playedAt: '2026-01-02T00:00:00Z' },
+    '0/0 trophies',
+  ],
+  [
+    'started, with nothing earned',
+    { defined: { bronze: 12, gold: 0, platinum: 0, silver: 0 }, source: 'psn' },
+    '0/12 trophies',
+  ],
+])('a game %s says so', async (_name, facts, says) => {
+  const none = { bronze: 0, gold: 0, platinum: 0, silver: 0 };
+  const game = {
+    ...first,
+    defined:      none,
+    earned:       none,
+    lastPlayedAt: '',
+    playedAt:     null,
+    playSeconds:  null,
+    progress:     0,
+    source:       'psn-purchased',
+    ...facts,
+  };
+  appRender(`/library/${ first.id }`, {
+    ...healthy(),
+    'GET /games':                   () => [ game ],
+    [ `GET /games/${ first.id }` ]: () => ({ ...game, groups: [], trophies: [] }),
+  });
+
+  await expect
+    .poll(() => document.querySelector('main > section')?.textContent)
+    .toContain(says);
+  if (says === 'not started')
+    expect(document.querySelector('main > section')?.textContent).not.toContain(
+      '0/0',
+    );
+});
+
 test('nothing is counted as zero before it is read', async () => {
   const never = () => Promise.withResolvers().promise;
   appRender('/campaign', {
