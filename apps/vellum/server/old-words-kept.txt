@@ -23,10 +23,14 @@ PRODUCT.md: hunting a canvas, comments on
 PRODUCT.md: Claude Design canvas lets only
 PRODUCT.md: a big canvas. vellum carries
 PRODUCT.md: hour of canvas juggling, and
-PRODUCT.md: the canvas stays where
+PRODUCT.md: Claude Design's canvas stays where
 server/awake/awake.ts: loads the canvas runtime as
 server/http/handler.ts: /** the canvas runtime every
 server/http/screens-api.ts: loads the canvas runtime as
+
+# the board of the cc mods, which is none of ours
+layout/samples/mods.parts: stash: the board
+layout/samples/mods.parts: the board's panel
 
 # `job` in its plain sense
 .claude/skills/vellum-verify/kit.sh: while [ "$(jobs -rp |
@@ -71,6 +75,9 @@ src/blueprint/use-stroke.ts: on the canvas */
 src/blueprint/use-stroke.ts: toCanvas
 
 # html's own canvas
+src/comments/spoken.ts: canvas:   'picture'
+src/comments/spoken.test.ts: called('canvas', 'Sales')
+src/comments/spoken.test.ts: called('canvas')
 .claude/skills/vellum-verify/probes/blueprint-draw.mjs: const canvas = new
 .claude/skills/vellum-verify/probes/blueprint-draw.mjs: OffscreenCanvas
 .claude/skills/vellum-verify/probes/blueprint-draw.mjs: ink = canvas.getContext('2d');
@@ -149,13 +156,13 @@ server/store/states.test.ts: JSON.stringify({ boards: { 'a.dc.html':
 FTR.md: left the canvas, or lost
 GLOSSARY.md: left the canvas is locked
 server/http/handler.test.ts: in the canvas
-server/store/design-writes.ts: written: a canvas half saved
+server/store/design-writes.ts: a `canvas.json` half saved
 server/store/screens.ts: on the canvas */
 src/asks/note-line.tsx: on the canvas */
-src/geometry/view.test.ts: on the canvas, near on
+src/geometry/view.test.ts: on the canvas, near in
 src/geometry/view.ts: in, in canvas units; screens
 src/screen/screen.tsx: at its canvas place. It
-src/surface/surface.tsx: where the canvas
+src/surface/surface.tsx: `canvas.json` places it
 src/surface/surface.tsx: of the canvas under it
 
 # the reader of Claude Design's `canvas.json`

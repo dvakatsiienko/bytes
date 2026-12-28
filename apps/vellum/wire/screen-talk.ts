@@ -42,7 +42,7 @@ export type FromScreen =
   | { is: 'here'; isLoaded: boolean; path: string }
   | { code: string; is: 'key'; key: string; repeat: boolean };
 
-/** an element's box and corner radius, in screen px */
+/** an element's box and corner radius, in the screen's own px */
 export interface ElementBox {
   h:      number;
   radius: number;

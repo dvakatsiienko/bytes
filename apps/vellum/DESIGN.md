@@ -189,7 +189,7 @@ the desk belongs to the screens, so vellum draws as little as it can on it: a ti
 - one lamp: purple means «waits for you»
 - small lime for what is settled, and nothing else
 - depth from tone and one soft shadow; wells go in, keys stay low
-- lines drawn on the screens keep their screen width at every zoom
+- lines drawn on the screens keep their width in the window at every zoom
 
 ## Colors
 

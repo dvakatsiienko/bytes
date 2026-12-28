@@ -33,8 +33,8 @@ import { MOVED_EVENT, Screen, shortTitles } from '@/screen';
 import { keepView, takeView } from '@/surface/kept-view.ts';
 
 /**
- * Every screen it is given on one pan / zoom surface, placed where the canvas
- * places it. A screen is a cover until clicked; a click makes it live (hover,
+ * Every screen it is given on one pan / zoom surface, placed where
+ * `canvas.json` places it. A screen is a cover until clicked; a click makes it live (hover,
  * play), Esc or a click on the desk makes it a cover again.
  */
 export const Surface = (props: SurfaceProps) => {
@@ -570,7 +570,7 @@ interface MapPress {
   y:      number;
 }
 
-/** the open ask's pin or the open comment's element, and its box in screen px */
+/** the open ask's pin or the open comment's element, and its box in the screen's own px */
 interface Target {
   box: Rect;
   key: string;

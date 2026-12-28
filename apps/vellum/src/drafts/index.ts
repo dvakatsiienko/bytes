@@ -1,6 +1,11 @@
 import { useSyncExternalStore } from 'react';
 
-import { inOldNames, inOurNames, nameInOurs } from '../../wire/index.ts';
+import {
+  inOldNames,
+  inOurNames,
+  nameInOld,
+  nameInOurs,
+} from '../../wire/index.ts';
 import { oldWords } from '../disk/index.ts';
 
 /**
@@ -142,7 +147,7 @@ export const createDrafts = <Draft extends Words>(storeKey: string) => {
       const line = drafts[ name ];
       const next = line ? { ...others, [ name ]: line } : others;
       // no room: the page says so
-      const text = inOldNames(JSON.stringify(next));
+      const text = asBefore(next);
       if (!put(storeKey, text)) continue;
       raw = text;
       stored = next;
@@ -282,6 +287,17 @@ const put = (key: string, text: string) => {
     return false;
   }
 };
+
+/** a line at a time, as they are read: what one is about says which of its words are ours */
+const asBefore = (lines: Readonly<Record<string, object>>) =>
+  JSON.stringify(
+    Object.fromEntries(
+      Object.entries(lines).map(([ name, line ]) => [
+        nameInOld(name),
+        JSON.parse(inOldNames(JSON.stringify(line))) as object,
+      ]),
+    ),
+  );
 
 const parsed = (text: string | null, none: object): object => {
   try {

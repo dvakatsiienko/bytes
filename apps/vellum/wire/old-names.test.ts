@@ -5,6 +5,7 @@ import {
   argsInOurs,
   inOldNames,
   inOurNames,
+  nameInOld,
   nameInOurs,
   pathInOurs,
 } from './old-names.ts';
@@ -93,6 +94,12 @@ it('takes a line of the store by the name of its drawing alone', () => {
   expect(nameInOurs('shop/ask-1/a canvas/job?')).toBe(
     'shop/ask-1/a canvas/job?',
   );
+
+  // a design may be called by a word of ours
+  for (const design of [ 'board', 'boards', 'job', 'boards/reply/1' ]) {
+    expect(nameInOld(design)).toBe(design);
+    expect(nameInOurs(design)).toBe(design);
+  }
 });
 
 it.each([

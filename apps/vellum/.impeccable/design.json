@@ -436,7 +436,7 @@
       "one lamp: purple means «waits for you»",
       "small lime for what is settled, and nothing else",
       "depth from tone and one soft shadow; wells go in, keys stay low",
-      "lines drawn on the screens keep their screen width at every zoom"
+      "lines drawn on the screens keep their width in the window at every zoom"
     ],
     "rules": [
       {
@@ -491,7 +491,7 @@
       },
       {
         "name": "The Half Grain Rule",
-        "body": "on a 1x screen the grain is half as strong, since each grain is a whole pixel there.",
+        "body": "on a 1x display the grain is half as strong, since each grain is a whole pixel there.",
         "section": "elevation"
       },
       {

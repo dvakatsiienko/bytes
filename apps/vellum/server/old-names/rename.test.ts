@@ -164,6 +164,13 @@ it('gives the build before what was said and drawn since the move', async () => 
   await drawSince(root);
   const kept = 'data/blueprints/press/map/kept/1.blueprint.json';
   utimesSync(join(root, kept), 1000, 2000);
+  // a kill in the middle of a write left them
+  const halves = [
+    `${ kept.replace('1.b', '.1.b') }.new`,
+    'press/vellum/.map.blueprint.json.new',
+  ];
+
+  for (const half of halves) writeFileSync(join(root, half), '{ "scre');
   expect((await move(root, true)).turned).toBe(4);
   // its time says when it was put away
   const { mtimeMs } = statSync(
@@ -262,6 +269,16 @@ it('has a design from the folder under either name, and says so when both hold i
   expect(await names('designs', linked)).toMatchObject({
     all:  [ 'shop' ],
     shop: { name: 'shop' },
+  });
+  // a copy of a studio whose link leads to the real one holds what was copied, and no more
+  const copy = mkdtempSync(join(tmpdir(), 'vellum-copy-'));
+  cpSync(join(root, 'designs/till'), join(copy, 'designs/till'), {
+    recursive: true,
+  });
+  symlinkSync(join(root, 'jobs'), join(copy, 'jobs'));
+  expect(await names('designs', copy)).toMatchObject({
+    all:  [ 'till' ],
+    shop: { error: expect.any(String) as string },
   });
   expect(await names('designs')).toMatchObject({
     all:  [ 'shop', 'till' ],

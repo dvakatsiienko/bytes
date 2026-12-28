@@ -54,6 +54,25 @@ it('has his half-typed words in their line, and once sent they stay gone', () =>
   expect(createDrafts('unsaved-comments').get(line)).toBeUndefined();
 });
 
+it('leaves the name of an element in a design alone, beside words about a drawing', () => {
+  const local = new Kept({});
+  vi.stubGlobal('localStorage', local);
+  const page = createDrafts<{ key: string; text: string; to: object }>('lines');
+  const element = { address: { name: 'screen: Home' } };
+  page.set('shop/open/1', { key: '1', text: 'this one', to: element });
+  page.set('blueprint/map/open/1', {
+    key:  '2',
+    text: 'and there',
+    to:   { called: 'a screen with no words', spot: { part: 'd1' } },
+  });
+  const shared = local.getItem('lines') as string;
+  expect(shared).toContain('"screen: Home"');
+  expect(shared).toContain('"a board with no words"');
+  expect(createDrafts('lines').get('shop/open/1')).toMatchObject({
+    to: element,
+  });
+});
+
 it('has what a tab of each build typed in one line', () => {
   const words = (text: string, at: number) => ({ at, key: text, text });
   vi.stubGlobal(

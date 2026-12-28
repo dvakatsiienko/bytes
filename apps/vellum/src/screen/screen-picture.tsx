@@ -12,7 +12,7 @@ export const ScreenPicture = (props: ScreenPictureProps) => {
       inert
       className = 'pointer-events-none absolute top-0 left-0 block max-w-none origin-top-left border-0'
       height = { screen.h }
-      // a long list draws only what is near the screen
+      // a long list draws only what is near the window
       loading = 'lazy'
       // it keeps the lock wherever its script leads it (ADR-0007)
       sandbox = 'allow-scripts'

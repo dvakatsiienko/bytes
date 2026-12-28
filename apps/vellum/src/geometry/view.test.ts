@@ -26,7 +26,7 @@ describe('isFarTrip', () => {
     [ 'a window’s width at most', at(0), at(1000), false ],
     [ 'more than that', at(0), at(1001), true ],
     [
-      'far on the canvas, near on a small screen',
+      'far on the canvas, near in a small window',
       at(0, 0.1),
       at(9000, 0.1),
       false,

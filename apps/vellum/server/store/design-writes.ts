@@ -184,7 +184,7 @@ const handOverIfLast = async (
   designDir: string,
   asks: Asks,
   input: AnswerInput,
-  /** read before the tick was written: a canvas half saved in between must not cost the handover */
+  /** read before the tick was written: a `canvas.json` half saved in between must not cost the handover */
   moved: ReadonlySet<string>,
 ) => {
   // a pick that brings back what the designer has ticks nothing: what waits beside it stays his to send

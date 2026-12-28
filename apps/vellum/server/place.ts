@@ -11,6 +11,7 @@ import { basename, dirname, join, resolve } from 'node:path';
 
 import { DESIGN_FOLDERS, OLD_ENV, PICTURE_FOLDERS } from '../wire/index.ts';
 import { firstThere } from './first-there.ts';
+import { isInside } from './inside.ts';
 
 /** where this checkout's vellum lives: its port, its designs, and what its code is */
 
@@ -66,10 +67,14 @@ export const designsRootOf = () => {
 export const designFoldersOf = (root: string) =>
   (DESIGN_FOLDERS as readonly string[]).includes(basename(root))
     ? [
-        // one may be a link to the other
         ...new Set(
           DESIGN_FOLDERS.map((name) => join(dirname(root), name))
-            .filter(existsSync)
+            // one may be a link to the other; in a copy of the studio it may lead to the real one, which nobody named
+            .filter(
+              (folder) =>
+                existsSync(folder) &&
+                (folder === resolve(root) || isInside(dirname(root), folder)),
+            )
             .map((folder) => realpathSync(folder)),
         ),
       ]

@@ -14,14 +14,14 @@ import { wait } from './wait.ts';
 
 const usage = `vellum <verb> <design dir> — the agents' side of vellum
 
-  round <design>                      check asks.json, announce the round, print one line with one link: write it
+  round <design>                   check asks.json, announce the round, print one line with one link: write it
                                    to dima in your chat. it goes out with comments alone too; a second call for
                                    the same round tells of your comments no link told of yet, or exits 1
-  wait <design>                       one block per handover — the last open ask ticked, or dima's
+  wait <design>                    one block per handover — the last open ask ticked, or dima's
                                    «send all» or a held tick — until stopped; run it under Monitor, the session
                                    wakes once per round, never per answer; a handover made while no
                                    wait ran is printed first
-  replies <design> [filters]          what dima answered in this round, one short block an ask, every version,
+  replies <design> [filters]       what dima answered in this round, one short block an ask, every version,
                                    newest first; a filter looks through every round:
                                      --all           the whole history
                                      --new           given to the designer, and not applied yet
@@ -30,15 +30,15 @@ const usage = `vellum <verb> <design dir> — the agents' side of vellum
                                      --search <text> in the questions, picks and notes
                                      --handover <id> one handover as wait printed it, its comments too;
                                                      the last line of a long print is this call
-  clear <design>                      move the finished rounds' files to the Trash; a round with a reply not sent
+  clear <design>                   move the finished rounds' files to the Trash; a round with a reply not sent
                                    or not printed by a wait, an ask still open, or a line that cannot be
                                    read is kept and named, exit 1
-  mark <design> <ask>… seen           the designer read these answers, any number in one call; <ask> is ask-1,
+  mark <design> <ask>… seen        the designer read these answers, any number in one call; <ask> is ask-1,
                                    or ask-1@2 as wait prints it: the version you were given
-  mark <design> <ask>… applied <v>    they landed in screen version <v> (e.g. v1.20); an ask that cannot be
+  mark <design> <ask>… applied <v> they landed in screen version <v> (e.g. v1.20); an ask that cannot be
                                    marked is named, the others are marked, exit 1
 
-  comments <design> --as <name>       the comments on the screens, for any agent, by your own name; every open one, each
+  comments <design> --as <name>    the comments on the screens, for any agent, by your own name; every open one, each
                                    time, whole, with its element and whose word it waits for
   comments <design> --as <name> 5 7   these, resolved ones too
                                    «picture: <path>» under his words is a picture he added: open it

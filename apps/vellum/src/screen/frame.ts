@@ -195,7 +195,7 @@ export const useScreenFrame = (
     return takeKeysBack;
   }, [ frame, isLive ]);
 
-  /** the element at a spot of the screen, in screen px; nothing when it does not say in time */
+  /** the element at a spot of the screen, in the screen's own px; nothing when it does not say in time */
   const elementAt = (x: number, y: number, isPress: boolean) =>
     new Promise<Pointed | undefined>((resolve) => {
       askRef.current += 1;

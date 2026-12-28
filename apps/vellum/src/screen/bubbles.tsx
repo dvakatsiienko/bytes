@@ -7,8 +7,8 @@ import { handleLinkClick } from '@/nav';
 import { Bubble, BUBBLE_PX } from '@/screen/bubble';
 
 /**
- * A comment's bubble at the top right corner of its element, the same size on
- * screen at every zoom. Bubbles that would cover each other stand side by side.
+ * A comment's bubble at the top right corner of its element, the same size in
+ * the window at every zoom. Bubbles that would cover each other stand side by side.
  */
 export const Bubbles = (props: BubblesProps) => {
   const { screen, zoom } = props;

@@ -52,10 +52,12 @@ export const inOurNames = (text: string) => turned(text, toOurs);
 /** the same for the build before the names changed, which reads no other */
 export const inOldNames = (text: string) => turned(text, toOld);
 
-/** a name that is a key of its own in a browser's store */
-export const nameInOurs = (name: string) => inOursAt(undefined, name);
+/** a name that is a key of its own in a browser's store begins with a design or with the home of a blueprint: only the home is ours, for a design may be called `boards` */
+export const nameInOurs = (name: string) =>
+  name.replace(/^canvas(?=\/)/u, 'blueprint');
 /** the same as the build before calls it */
-export const nameInOld = (name: string) => turnedAt(undefined, name, toOld);
+export const nameInOld = (name: string) =>
+  name.replace(/^blueprint(?=\/)/u, 'canvas');
 
 /** a place in the page: an old link leads to the new address for good */
 export const pathInOurs = (path: string) => inOursAt('path', path);

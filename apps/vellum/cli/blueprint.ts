@@ -43,14 +43,14 @@ import { warnBroken } from './words.ts';
 /** the word itself, in this one place; the links' own is `wire/links.ts` */
 export const BLUEPRINT = 'blueprint';
 
-export const blueprintUsage = `  ${ BLUEPRINT }                           the drawings, by name and repo
-  ${ BLUEPRINT } <name>                    its parts, a line each, and the link for dima. b4~k3f9 is b4 and its mark, how it
+export const blueprintUsage = `  ${ BLUEPRINT }                        the drawings, by name and repo
+  ${ BLUEPRINT } <name>                 its parts, a line each, and the link for dima. b4~k3f9 is b4 and its mark, how it
                                    stood as you saw it: use the id with its mark, and an edit never goes over
                                    what dima or another agent changed since. with no mark it goes only over
                                    your own work, or what nobody touched: an answer gives no mark for what you
                                    have not read. all that give no name are one «an agent», and go over each other --as <your name> with each edit
                                    says whose it is
-  ${ BLUEPRINT } <name> new <repo>         a new one, in frame or bytes: <repo>/vellum/<name>.blueprint.json
+  ${ BLUEPRINT } <name> new <repo>      a new one, in frame or bytes: <repo>/vellum/<name>.blueprint.json
   ${ BLUEPRINT } <name> draw <repo> <file> a new one from a parts file, laid out for you, whole or not at all; - reads the
                                    standard input. a line a part, no place and no size:
                                      section app down: the app       its parts stand further in below it, one
@@ -72,12 +72,12 @@ export const blueprintUsage = `  ${ BLUEPRINT }                           the dr
                                    that part, which keeps its id and comments and moves only to make room; what the file
                                    leaves out stays and is named; «gone b4» or «gone a2» takes one away; an arrow may end on any id of the blueprint.
                                    it prints the link that opens the level: send dima that one
-  ${ BLUEPRINT } <name> check              what reads badly in it, exit 1 when something does
-  ${ BLUEPRINT } <name> tidy [section]     lays it all out anew, or one section, in the order it is read now: ids, words and
+  ${ BLUEPRINT } <name> check           what reads badly in it, exit 1 when something does
+  ${ BLUEPRINT } <name> tidy [section]  lays it all out anew, or one section, in the order it is read now: ids, words and
                                    arrows stay. a part you gave an x,y is pinned: it stays, and the rest goes round it;
                                    so does one dima placed, and the list says «placed by dima» on it.
                                    a size you gave a part with no x,y is worked out anew
-  ${ BLUEPRINT } <name> free <id>|all      takes the pin off, so the next tidy may move it; an arrow's two ends go where
+  ${ BLUEPRINT } <name> free <id>|all   takes the pin off, so the next tidy may move it; an arrow's two ends go where
                                    the layout likes again
   ${ BLUEPRINT } <name> picture [id] [light|dark]
                                    a png of it as dima sees it, or of one section, arrow or part with what stands
@@ -102,17 +102,17 @@ export const blueprintUsage = `  ${ BLUEPRINT }                           the dr
   ${ BLUEPRINT } <name> move <id> [x,y] [--in s2|none]
                                    with no x,y it stays where it is in the window and only its section changes, its
                                    pin goes; with one it is pinned there
-  ${ BLUEPRINT } <name> delete <id>        with all that sits in it, and every arrow on them
-  ${ BLUEPRINT } <name> undo [edit]        takes back your last edit, whatever it was, or the one of that edit id; again,
+  ${ BLUEPRINT } <name> delete <id>     with all that sits in it, and every arrow on them
+  ${ BLUEPRINT } <name> undo [edit]     takes back your last edit, whatever it was, or the one of that edit id; again,
                                    the one before. one that somebody changed since is told once and gone past
-  ${ BLUEPRINT } <name> redo               does again what your last undo took back, until you make a new edit
+  ${ BLUEPRINT } <name> redo            does again what your last undo took back, until you make a new edit
   ${ BLUEPRINT } <name> comments --as <name> [5 7]
                                    what is said on it, every open comment or these; and claim, answer (lines on the
                                    standard input) and open <id|x,y> <words>, your question
                                    first, --ask or --pick when he can tick it, as with comments <design>
   ${ BLUEPRINT } <name> wait --as <name>   a block each time dima calls an agent, until stopped; run it under Monitor
-  ${ BLUEPRINT } <name> kept               the drawings a checkout or a hand replaced, and what gives one back
-  ${ BLUEPRINT } <name> give-back <n>      that one again
+  ${ BLUEPRINT } <name> kept            the drawings a checkout or a hand replaced, and what gives one back
+  ${ BLUEPRINT } <name> give-back <n>   that one again
                                    an edit prints one line with the part's id and the edit's own. what reads
                                    badly now stands behind it, like «a1 runs behind b4»: move a part. «unknown» means the
                                    server went away under it: the same command with --edit <id> is safe to run again.

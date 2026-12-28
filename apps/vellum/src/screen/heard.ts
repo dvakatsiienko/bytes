@@ -13,7 +13,7 @@ export const heardFrom = (data: unknown): FromScreen | undefined => {
   return said;
 };
 
-/** in screen px; no screen is as large */
+/** in the screen's own px; no screen is as large */
 const FAR = 100_000;
 const MOST_WORDS = 20_000;
 const MOST_MARKS = 5000;

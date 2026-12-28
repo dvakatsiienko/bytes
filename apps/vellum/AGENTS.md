@@ -8,7 +8,7 @@ with the question beside it, and answers in place. Every word he types is kept a
 **How an agent uses it**: write the questions into the design's `asks.json`, `bun run vellum round <design>`, send him
 the one link it prints, `bun run vellum wait <design>`, and mark what you applied: § the designer's loop.
 
-Two things live in it: the **lens**, the designer's asks on a design's screens, and the **blueprint**, a drawing any agent makes for dima: § drawing a blueprint. Local only: `bun run start`, no vercel project, no deploy. Scripts: `package.json`.
+Two things live in it, each defined in `GLOSSARY.md`: the lens, § the designer's loop, and blueprints, § drawing a blueprint. Local only: `bun run start`, no vercel project, no deploy. Scripts: `package.json`.
 
 ## The authorities — read before changing
 
@@ -102,7 +102,7 @@ and its own folders, never `server/` or `cli/`, and inside `src/` only downwards
 - **the runtime**: every screen loads `./support.js`, the Claude Design runtime. It lives at
   `.runtime/dc-runtime.js` (gitignored, ~190 kB), read from the canvas with `Artifact read <canvas
   url>` and `path: artifact-type/dc-runtime.js`; `bun run worktree:seed` copies the main checkout's into a
-  new worktree. It is pinned per Design release; refresh it when
+  new worktree. It is pinned per Claude Design release; refresh it when
   screens render wrong. Without it the screens are blank and `/screens/<design>/support.js` answers 404.
 
 ## The designer's loop

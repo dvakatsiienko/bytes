@@ -192,7 +192,7 @@ export const ScreenBar = (props: ScreenBarProps) => {
       { isAwake ? (
         <>
           <span className = 'py-1.5 pl-2.5 text-pretty text-muted-foreground'>
-            a design to try, nothing you change is kept
+            a screen to try, nothing you change is kept
           </span>
           <Button
             className = 'h-9 rounded-xl px-3 max-md:h-11'

@@ -66,7 +66,7 @@ export const Screen = (props: ScreenProps) => {
     if (drawn.size > 0) tellDrawn(drawn);
   }, [ drawn ]);
 
-  /** where the pointer is, in screen px; a key's click has no place, so it means the middle */
+  /** where the pointer is, in the screen's own px; a key's click has no place, so it means the middle */
   const spotAt = (event: MouseEvent<HTMLElement>) => {
     const cover = event.currentTarget.getBoundingClientRect();
     const scale = cover.width / props.screen.w;
@@ -364,7 +364,7 @@ interface ScreenProps {
   /** keyboard focus landed on the screen's cover */
   onReveal:    (screen: string) => void;
   onSpot:      (spot: Spot) => void;
-  /** where the open ask's pin or the open comment's element is, in screen px, each time that changes */
+  /** where the open ask's pin or the open comment's element is, in the screen's own px, each time that changes */
   onTarget:    (key: string, box: ElementBox) => void;
   openComment: number | undefined;
   /** the open ask's pin on this screen, ringed */
@@ -383,7 +383,7 @@ interface Hover {
 /** the element he pointed at for a new comment */
 export interface Spot {
   address: Address;
-  /** where the line opens, in screen px */
+  /** where the line opens, in the screen's own px */
   at:      { x: number; y: number };
   /** the screen's file */
   screen:  string;

@@ -167,12 +167,15 @@ const namesIn = (dir: string) =>
 const filesIn = (path: string): string[] => {
   if (!existsSync(path)) return [];
   const is = lstatSync(path);
-  if (is.isFile()) return [ path ];
+  if (is.isFile()) return LEFT_BY_A_STOP.test(basename(path)) ? [] : [ path ];
 
   return is.isDirectory()
     ? namesIn(path).flatMap((name) => filesIn(join(path, name)))
     : [];
 };
+
+/** a file half written beside its own, `write-whole.ts`: nothing reads it, and the next write takes its place */
+const LEFT_BY_A_STOP = /^\..+\.new(?:\.[^.]+)?$/u;
 
 /** the files whose fields carry our names */
 const writtenIn = (path: string) =>

@@ -39,15 +39,15 @@ const READS = new Set(
 );
 
 const WORD: Readonly<Record<string, string>> = {
-  a:         'link',
-  button:    'button',
-  blueprint: 'picture',
-  img:       'picture',
-  input:     'field',
-  path:      'icon',
-  select:    'list',
-  svg:       'icon',
-  textarea:  'field',
+  a:        'link',
+  button:   'button',
+  canvas:   'picture',
+  img:      'picture',
+  input:    'field',
+  path:     'icon',
+  select:   'list',
+  svg:      'icon',
+  textarea: 'field',
 };
 
 /** a part with no name of its own is called by its tag, and nobody says «aside» */
