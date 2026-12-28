@@ -14,6 +14,7 @@ import {
 import { NOT_KEPT } from '@/drafts';
 import type { Words } from '@/drafts';
 import { Beside } from '@/drafts/beside';
+import { isKeyOf, spokenOf } from '@/keys';
 import { addPress, isPressed, noteAsComment } from '@/outbox';
 import { TickButton } from '@/tick';
 import { offerUndo } from '@/undo';
@@ -61,7 +62,7 @@ export const NoteLine = (props: NoteLineProps) => {
 
   const hint = (() => {
     if (isComment)
-      return 'Enter saves it as a comment that stays with this ask';
+      return `${ spokenOf('save') } saves it as a comment that stays with this ask`;
     if (!canTick && (props.edited || ask.state !== 'open'))
       return 'nothing left to tick: write a note or pick an option';
     if (!canTick) {
@@ -74,7 +75,7 @@ export const NoteLine = (props: NoteLineProps) => {
         <>
           nothing to tick yet: pick
           <span className = 'max-md:hidden'>
-            , write a note, or press Enter for the recommended one
+            , write a note, or press { spokenOf('tick') } for the recommended one
           </span>
           <span className = 'md:hidden'> one, or write a note</span>
         </>
@@ -87,7 +88,9 @@ export const NoteLine = (props: NoteLineProps) => {
         ? 'changed, not sent: what you sent before still counts'
         : 'changed, not ticked: your old words stand';
 
-      return props.isLast ? `${ stands }. Enter sends the new ones` : stands;
+      return props.isLast
+        ? `${ stands }. ${ spokenOf('save') } sends the new ones`
+        : stands;
     }
     if (isRepicked(ask))
       return props.isLast
@@ -127,14 +130,14 @@ export const NoteLine = (props: NoteLineProps) => {
           }
           onChange = { (event) => props.onType(event.target.value) }
           onKeyDown = { (event) => {
-            if (event.key === 'Escape') {
+            if (isKeyOf(event, 'back')) {
               event.currentTarget.blur();
               // nothing in it is changed yet, so nothing is thrown away
               if (props.edited && !hasDraft) props.onPutBack();
             }
             if (
-              event.key !== 'Enter' ||
-              event.shiftKey ||
+              !isKeyOf(event, 'save') ||
+              isKeyOf(event, 'newLine') ||
               event.nativeEvent.isComposing
             )
               return;
@@ -143,7 +146,7 @@ export const NoteLine = (props: NoteLineProps) => {
             if (isComment) {
               props.onComment();
               event.currentTarget.blur();
-            } else if (!(event.metaKey || event.ctrlKey))
+            } else if (!isKeyOf(event, 'send'))
               event.currentTarget.form?.requestSubmit();
             else if (hasDraft || !isSent(ask)) props.onTick(true);
           } }

@@ -237,7 +237,7 @@ type('hm, a little');
 const wordedTick = row(second).tick;
 check(
   'with nothing proposed the tick reads «yes», and «tick» once he wrote words',
-  bareTick === 'yes⏎' && wordedTick === 'tick⏎',
+  bareTick === 'yes' && wordedTick === 'tick',
   bareTick,
   wordedTick,
 );

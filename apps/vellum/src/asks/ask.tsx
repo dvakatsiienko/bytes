@@ -12,6 +12,7 @@ import { reopenAsk } from '@/asks/client.ts';
 import { draftKey, useDrafts } from '@/asks/drafts.ts';
 import { NoteLine } from '@/asks/note-line';
 import { clockOf } from '@/clock';
+import { hintOf } from '@/keys';
 import { handleLinkClick } from '@/nav';
 import { ignoreRepeat } from '@/tick';
 import { LinkedWords, plainWords, WordCard } from '@/words';
@@ -138,7 +139,7 @@ export const Ask = (props: AskProps) => {
       <ol className = 'flex flex-col gap-2'>
         { optionListJSX }
         <Choice
-          digit = { 0 }
+          digit = { hintOf('youDecide') }
           isDisabled = { isLocked(props.ask) }
           isSent = { sentPick === 'you decide' }
           isPicked = {
@@ -271,7 +272,7 @@ const Choice = (props: ChoiceProps) => {
 
 interface ChoiceProps {
   children:       string;
-  digit:          number;
+  digit:          number | string;
   isDisabled:     boolean;
   isPicked:       boolean;
   isRecommended?: boolean;

@@ -1,9 +1,7 @@
 import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import { Button } from '@ui/kit/components/button';
-import { Kbd } from '@ui/kit/components/kbd';
 import { useViewportStore, ViewportPortal } from '@xyflow/react';
 import { cn } from 'cn';
-import { CornerDownLeftIcon } from 'lucide-react';
 
 import type { ScreenOnBlueprint } from '../../wire/index.ts';
 import {
@@ -14,6 +12,7 @@ import {
 } from '../../wire/index.ts';
 import { sleepScreen, wakeScreen } from '@/blueprint/client.ts';
 import type { Rect } from '@/geometry';
+import { KeyCaps } from '@/keys';
 import {
   giveKeysToScreen,
   handleLinkClick,
@@ -197,7 +196,7 @@ export const ScreenBar = (props: ScreenBarProps) => {
             className = 'h-9 rounded-xl px-3 max-md:h-11'
             variant = 'ghost'
             onClick = { props.onLetGo }>
-            let it go <Kbd>esc</Kbd>
+            let it go <KeyCaps of = 'back' />
           </Button>
         </>
       ) : screen && 'file' in screen ? (
@@ -205,10 +204,7 @@ export const ScreenBar = (props: ScreenBarProps) => {
           className = 'h-9 rounded-xl px-3 max-md:h-11'
           variant = 'ghost'
           onClick = { props.onWake }>
-          wake it{ ' ' }
-          <Kbd>
-            <CornerDownLeftIcon />
-          </Kbd>
+          wake it <KeyCaps of = 'open' />
         </Button>
       ) : null }
       { screen && 'file' in screen && !isAwake ? (

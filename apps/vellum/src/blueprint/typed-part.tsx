@@ -11,6 +11,7 @@ import { NOT_KEPT } from '@/drafts';
 import type { Words } from '@/drafts';
 import { Beside } from '@/drafts/beside';
 import type { Rect } from '@/geometry';
+import { isKeyOf } from '@/keys';
 import { onceLeft } from '@/nav';
 
 /** the words of a part while he types them, in its own place and look; never too small to be read, however far out he is */
@@ -85,9 +86,7 @@ export const TypedPart = (props: TypedPartProps) => {
             if (event.repeat && !isBegunRef.current)
               return event.preventDefault();
             isBegunRef.current = true;
-            const isDone =
-              event.key === 'Escape' ||
-              (event.key === 'Enter' && (event.metaKey || event.ctrlKey));
+            const isDone = isKeyOf(event, 'back') || isKeyOf(event, 'send');
             if (!isDone || event.nativeEvent.isComposing) return;
             event.preventDefault();
             props.onLeave(true);

@@ -2,6 +2,7 @@ import { XIcon } from 'lucide-react';
 
 import type { BlueprintPart } from '../../wire/index.ts';
 import { blueprintPath, isPlaced } from '../../wire/index.ts';
+import { hintOf } from '@/keys';
 import { isPlain, leadOn } from '@/nav';
 import { LinkedWords } from '@/words';
 
@@ -22,7 +23,7 @@ export const AboutPart = (props: AboutPartProps) => {
           aria-label = 'let go of this part'
           className = '-mt-1.5 -mr-2.5 grid size-8 shrink-0 place-items-center rounded-lg text-muted-foreground hover:bg-card/60 hover:text-foreground max-md:-mt-2.5 max-md:-mr-4 max-md:size-11'
           href = { blueprintPath(name, part.in) }
-          title = 'let go of this part (esc)'
+          title = { `let go of this part (${ hintOf('back') })` }
           // one step out, as Esc goes: Back leads to where he came from
           onClick = { (event) => {
             if (!isPlain(event)) return;

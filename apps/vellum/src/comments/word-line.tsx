@@ -16,6 +16,7 @@ import {
 } from '@/comments/drafts.ts';
 import { NOT_KEPT } from '@/drafts';
 import { Beside } from '@/drafts/beside';
+import { isKeyOf } from '@/keys';
 import { onceLeft } from '@/nav';
 import { AddedPictures, hasFiles, pastedFiles, useFilesOver } from '@/pictures';
 import { backFromLink, isOffToLink } from '@/words';
@@ -112,10 +113,10 @@ export const WordLine = (props: WordLineProps) => {
           typeLine(name, about, event.target.value);
         } }
         onKeyDown = { (event) => {
-          if (event.key === 'Escape') event.currentTarget.blur();
+          if (isKeyOf(event, 'back')) event.currentTarget.blur();
           if (
-            event.key !== 'Enter' ||
-            event.shiftKey ||
+            !isKeyOf(event, 'save') ||
+            isKeyOf(event, 'newLine') ||
             event.nativeEvent.isComposing
           )
             return;
@@ -124,8 +125,7 @@ export const WordLine = (props: WordLineProps) => {
           holdLine(name);
           const isSaid = !isEmpty(draftOf(name));
           // his words go with what Enter does, in one save, so before the line is left
-          if (props.onSubmit?.(event.metaKey || event.ctrlKey) === false)
-            return;
+          if (props.onSubmit?.(isKeyOf(event, 'send')) === false) return;
           event.currentTarget.blur();
           if (isSaid) props.onEnter?.();
         } }

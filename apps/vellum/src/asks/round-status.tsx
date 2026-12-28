@@ -1,6 +1,5 @@
 import { useId } from 'react';
 import { Button } from '@ui/kit/components/button';
-import { Kbd } from '@ui/kit/components/kbd';
 import { cn } from 'cn';
 import { CheckIcon, UnplugIcon } from 'lucide-react';
 
@@ -15,6 +14,7 @@ import {
 } from '@/asks/ask-order.ts';
 import { sendToDesigner } from '@/asks/client.ts';
 import { draftKey, isUnticked, useDrafts } from '@/asks/drafts.ts';
+import { KeyCaps } from '@/keys';
 import { isStopped, unsavedOf, useOutbox } from '@/outbox';
 import type { DesignInForce } from '@/outbox';
 
@@ -407,7 +407,8 @@ export const RoundSummary = (props: { design: DesignView }) => {
 
   return (
     <p>
-      { open } open { open === 1 ? 'ask' : 'asks' }: press <Kbd>j</Kbd> to start
+      { open } open { open === 1 ? 'ask' : 'asks' }: press <KeyCaps of = 'next' /> to
+      start
       { locked > 0 ? (
         <span className = 'block text-sm font-normal text-muted-foreground'>
           { locked } more { locked === 1 ? 'waits' : 'wait' } for the designer
