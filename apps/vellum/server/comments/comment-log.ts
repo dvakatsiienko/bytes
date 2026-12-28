@@ -181,3 +181,11 @@ export const arrivalOf = (
 
   return readAt === undefined ? undefined : { at: readAt, is: 'read' };
 };
+
+/** the line that opened each comment, by its id: one that landed keeps its address, since what it is on may be gone */
+export const landedIn = (messages: readonly CommentLine[]) =>
+  new Map(
+    messages.flatMap((line) =>
+      line.kind === 'open' ? [ [ line.id, line ] as const ] : [],
+    ),
+  );

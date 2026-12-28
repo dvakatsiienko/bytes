@@ -26,7 +26,6 @@ import type {
   CanvasWrite,
   Comment,
   CommentLine,
-  CommentsRead,
   CommentView,
   CommentWrite,
   Near,
@@ -34,21 +33,20 @@ import type {
 } from '../../wire/index.ts';
 import {
   arrivalOf,
-  claimComments,
   commentPictureIn,
   doneBy,
   handoversOf,
+  landedIn,
   markPrinted,
   openCommentPictures,
-  readComments,
-  readHandover,
+  openToAgents,
   readLog,
   sendComments,
   unsentOf,
   writeComments,
 } from '../comments/index.ts';
 import type { CommentPictures } from '../comments/index.ts';
-import { BrokenFileError, InputError } from '../errors.ts';
+import { BrokenFileError } from '../errors.ts';
 import { createTurns } from '../turns.ts';
 import { writeWhole } from '../write-whole.ts';
 import type { Once } from './canvas-store.ts';
@@ -100,26 +98,19 @@ export const openCanvasComments = (
 
     return ids.size === 0 ? Promise.resolve(new Map()) : onceThere([ ...ids ]);
   };
-  const asAgent = async <Read extends { comments: readonly Comment[] }>(
-    author: string,
-    read: () => Promise<Read>,
-  ): Promise<Omit<Read, 'comments'> & { comments: CommentView[] }> => {
-    if (author === DIMA)
-      throw new InputError("that is an agent's call: say which agent you are");
-    const found = await inTurn(read);
-    const now = await drawnNow();
+  const agents = openToAgents({
+    inTurn,
+    pathOf:     () => path,
+    pictures,
+    withPlaces: async (comments) => {
+      const now = await drawnNow();
 
-    return {
-      ...found,
-      comments: pictures.inPaths(
-        withPlaces(found.comments, now, await goneFrom(found.comments, now)),
-      ),
-    };
-  };
+      return withPlaces(comments, now, await goneFrom(comments, now));
+    },
+  });
 
   return {
-    claim: (author: string): Promise<CommentsRead> =>
-      asAgent(author, () => claimComments(path, author)),
+    claim:     agents.claim,
     /** the handovers an agent's `wait` has not printed: with none named as known, the ones that no `wait` did */
     handovers: async (
       author: string,
@@ -134,9 +125,7 @@ export const openCanvasComments = (
 
       // the newest first: a comment two of them took is told once, where his last word is
       for (const handover of fresh.toReversed()) {
-        const { comments, done } = await asAgent(author, () =>
-          readHandover(path, author, handover),
-        );
+        const { comments, done } = await agents.handover(author, handover);
         const isOther = ({ by }: { by: string }) =>
           by !== author && by !== DIMA;
         const others = done.filter(
@@ -177,14 +166,7 @@ export const openCanvasComments = (
     pictures,
     printed: (author: string, handover: string) =>
       inTurn(() => markPrinted(path, author, handover)),
-    read: (
-      author: string,
-      numbers?: readonly number[],
-    ): Promise<CommentsRead> =>
-      asAgent(author, async () => ({
-        ...(await readComments(path, author, numbers)),
-        lapsed: [],
-      })),
+    read: agents.read,
     /** wakes the agent that waits, with all he said since the last one; the same press again sends nothing */
     send: (handover: string) =>
       inTurn(async () => {
@@ -245,12 +227,7 @@ export const openCanvasComments = (
     ): Promise<Written[]> =>
       inTurn(async () => {
         const { messages } = await readLog(path);
-        // one that landed keeps its address: its part may be gone since
-        const landed = new Map(
-          messages.flatMap((line) =>
-            line.kind === 'open' ? [ [ line.id, line ] as const ] : [],
-          ),
-        );
+        const landed = landedIn(messages);
         const {
           corners,
           drawing,

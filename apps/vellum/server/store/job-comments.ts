@@ -4,7 +4,6 @@ import type {
   Address,
   AskedWrite,
   Comment,
-  CommentsRead,
   CommentView,
   CommentWrite,
   HandedOver,
@@ -21,13 +20,12 @@ import {
   viewOf,
 } from '../../wire/index.ts';
 import {
-  claimComments,
   commentPictureIn,
   doneBy,
+  landedIn,
   linkComments,
   openCommentPictures,
-  readComments,
-  readHandover,
+  openToAgents,
   readLog,
   sendComments,
   unsentOf,
@@ -58,12 +56,7 @@ export const writeJobComments = (
 ): Promise<Written[]> =>
   inTurn(async () => {
     const { messages } = await readLog(commentsPath(jobDir));
-    // one that landed keeps its address: its board may be gone since
-    const landed = new Map(
-      messages.flatMap((line) =>
-        line.kind === 'open' ? [ [ line.id, line.address ] as const ] : [],
-      ),
-    );
+    const landed = landedIn(messages);
     const opened = writes.flatMap((write) =>
       'board' in write && !landed.has(write.id) ? [ write.board ] : [],
     );
@@ -78,7 +71,9 @@ export const writeJobComments = (
       commentsPath(jobDir),
       author,
       await Promise.all(
-        writes.map((write) => withAddress(jobDir, write, landed.get(write.id))),
+        writes.map((write) =>
+          withAddress(jobDir, write, landed.get(write.id)?.address),
+        ),
       ),
       jobPictures(jobDir).has,
     );
@@ -105,21 +100,28 @@ const withAddress = async (
   return { address, ask, board, id, kind: 'open', text };
 };
 
-export const claimJobComments = (
-  jobDir: string,
-  author: string,
-): Promise<CommentsRead> =>
-  asAgent(jobDir, author, () => claimComments(commentsPath(jobDir), author));
+/** what an agent takes and reads of them */
+export const jobCommentsToAgents = (jobDir: string) =>
+  openToAgents({
+    inTurn,
+    pathOf:     () => commentsPath(jobDir),
+    pictures:   jobPictures(jobDir),
+    withPlaces: async (comments) => {
+      const dir = await boardsOf(jobDir);
+      const files = [ ...new Set(comments.map(({ board }) => board)) ];
+      const boards = await Promise.all(
+        files.map(async (file) => {
+          const html = await readBoard(jobDir, join(dir, file)).catch(
+            () => undefined,
+          );
 
-export const readJobComments = (
-  jobDir: string,
-  author: string,
-  numbers?: readonly number[],
-): Promise<CommentsRead> =>
-  asAgent(jobDir, author, async () => ({
-    ...(await readComments(commentsPath(jobDir), author, numbers)),
-    lapsed: [],
-  }));
+          return [ file, html ] as const;
+        }),
+      );
+
+      return withPlaces(comments, new Map(boards));
+    },
+  });
 
 /** the comments a handover took, for the `wait` that prints it, and read with that */
 export const readHandedOver = async (
@@ -127,9 +129,10 @@ export const readHandedOver = async (
   handover: string,
   isAgain = false,
 ): Promise<HandedOver> => {
-  // in its turn, since the round's line wakes a `wait` before the comments' line is down
-  const { comments, done } = await asAgent(jobDir, DESIGNER, () =>
-    readHandover(commentsPath(jobDir), DESIGNER, handover, isAgain),
+  const { comments, done } = await jobCommentsToAgents(jobDir).handover(
+    DESIGNER,
+    handover,
+    isAgain,
   );
 
   return {
@@ -149,35 +152,6 @@ export const linkJobComments = (jobDir: string) =>
 
 export const countUnsentComments = async (jobDir: string) =>
   unsentOf((await readLog(commentsPath(jobDir))).comments).length;
-
-const asAgent = async <Read extends AgentRead>(
-  jobDir: string,
-  author: string,
-  read: () => Promise<Read>,
-) => {
-  if (author === DIMA)
-    throw new InputError("that is an agent's call: say which agent you are");
-  const found = await inTurn(read);
-  const { comments } = found;
-  const dir = await boardsOf(jobDir);
-  const files = [ ...new Set(comments.map(({ board }) => board)) ];
-  const boards = await Promise.all(
-    files.map(async (file) => {
-      const html = await readBoard(jobDir, join(dir, file)).catch(
-        () => undefined,
-      );
-
-      return [ file, html ] as const;
-    }),
-  );
-
-  return {
-    ...found,
-    comments: jobPictures(jobDir).inPaths(
-      withPlaces(comments, new Map(boards)),
-    ),
-  };
-};
 
 /** the comments as the page shows them; one dima took back is not there any more */
 export const commentViews = async (
@@ -257,8 +231,3 @@ const placeOf = (
 
 const boardsOf = async (jobDir: string) =>
   boardsDirOf(jobDir, await readAsks(jobDir));
-
-interface AgentRead {
-  broken:   readonly string[];
-  comments: readonly Comment[];
-}

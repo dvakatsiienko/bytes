@@ -13,10 +13,9 @@ export {
   readCanvas as readBoardList,
 } from './boards.ts';
 export {
-  claimJobComments,
+  jobCommentsToAgents,
   readHandedOver,
   jobPictures,
-  readJobComments,
   writeJobComments,
 } from './job-comments.ts';
 export { readJobLog } from './job-log.ts';

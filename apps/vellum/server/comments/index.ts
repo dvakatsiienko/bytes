@@ -3,18 +3,16 @@
  * element, both ways. It knows a comment's board and address and nothing of a
  * job; whoever holds the file runs one call at a time.
  */
+export { openToAgents } from './agent-door.ts';
 export {
-  claimComments,
   handoversOf,
   linkComments,
   markPrinted,
-  readComments,
-  readHandover,
   readLog,
   sendComments,
   unsentOf,
   writeComments,
 } from './comment-file.ts';
-export { arrivalOf, doneBy } from './comment-log.ts';
+export { arrivalOf, doneBy, landedIn } from './comment-log.ts';
 export { openCommentPictures, commentPictureIn } from './comment-pictures.ts';
 export type { CommentPictures } from './comment-pictures.ts';

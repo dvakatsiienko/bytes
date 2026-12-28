@@ -14,15 +14,14 @@ import {
   sendBody,
 } from '../../wire/index.ts';
 import {
-  claimJobComments,
   claimPush,
   clearRounds,
   InputError,
+  jobCommentsToAgents,
   markAsks,
   markDelivered,
   readHandedOver,
   readJobAfterWrites,
-  readJobComments,
   reopenAsk,
   sendToDesigner,
   writeAnswer,
@@ -103,12 +102,16 @@ export const routeJob = async (
     case 'POST comments/claim': {
       const { by } = asked(claimBody, await readBody(req));
 
-      return send(res, 200, await claimJobComments(job.dir, by));
+      return send(res, 200, await jobCommentsToAgents(job.dir).claim(by));
     }
     case 'POST comments/read': {
       const { by, comments } = asked(readCommentsBody, await readBody(req));
 
-      return send(res, 200, await readJobComments(job.dir, by, comments));
+      return send(
+        res,
+        200,
+        await jobCommentsToAgents(job.dir).read(by, comments),
+      );
     }
     case 'POST comments/handed-over': {
       const { handover, isAgain } = asked(handedOverBody, await readBody(req));

@@ -12,10 +12,10 @@ import type {
   CommentWrite,
 } from '../../wire/index.ts';
 import {
+  jobCommentsToAgents,
   markAsks,
   markDelivered,
   readJob,
-  readJobComments,
   readJobLog,
   reopenAsk,
   sendToDesigner,
@@ -407,7 +407,7 @@ const play = async (at: At, step: string, waiting?: Press[]) => {
     const writes = [ { comment: 1, id, ...one } as CommentWrite ];
     if (by === 'dima' && press({ body: { by, writes }, call: 'comments' }))
       return;
-    if (by !== 'dima') await readJobComments(dir, by, [ 1 ]);
+    if (by !== 'dima') await jobCommentsToAgents(dir).read(by, [ 1 ]);
     expect(await writeJobComments(dir, by, writes)).toEqual([
       { comment: 1, id },
     ]);
@@ -447,7 +447,7 @@ const play = async (at: At, step: string, waiting?: Press[]) => {
         await markDelivered(dir, sent.id, 1);
     },
     'you decide': () => answer({ pick: 'you decide' }),
-    reads:        () => readJobComments(dir, by),
+    reads:        () => jobCommentsToAgents(dir).read(by),
     reopen:       async () => {
       const body = { id: 'ask-1', key: id };
       if (!press({ body, call: 'reopen' })) await reopenAsk(dir, body);
