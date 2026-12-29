@@ -1,3 +1,5 @@
+import { shortUrl } from '@/lib/links';
+
 /** a line of the content file: **strong** and [a link](https://…) are the only two marks it knows */
 export const Words = (props: WordsProps) => {
   const pieceListJSX = props.text.split(MARK).map((piece, at) => {
@@ -27,10 +29,28 @@ export const OutLink = (props: OutLinkProps) => {
   );
 };
 
+/** a link by its name; on paper nobody can press it, so there it is the address. css draws that one, or a program that reads the html would find the two words glued */
+export const LinkName = (props: LinkNameProps) => {
+  return (
+    <>
+      <span className = 'print:hidden'>{ props.name }</span>
+      <span
+        className = 'hidden before:content-[attr(data-short)] print:inline'
+        data-short = { shortUrl(props.url) }
+      />
+    </>
+  );
+};
+
 const MARK = /(\*\*.+?\*\*|\[.+?\]\(.+?\))/;
 
 interface WordsProps {
   text: string;
+}
+
+interface LinkNameProps {
+  name: string;
+  url:  string;
 }
 
 interface OutLinkProps extends React.PropsWithChildren {

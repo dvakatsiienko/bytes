@@ -1,7 +1,5 @@
 import type { Metadata } from 'next';
 
-import { shortUrl } from '@/lib/links';
-
 import { content } from '@/content';
 import { Badges } from '@/parts/Badges';
 import { EmailLine } from '@/parts/EmailLine';
@@ -10,7 +8,7 @@ import { Head } from '@/parts/Head';
 import { linkIcons } from '@/parts/icons';
 import { Job } from '@/parts/Job';
 import { School } from '@/parts/School';
-import { OutLink, Words } from '@/parts/Words';
+import { LinkName, OutLink, Words } from '@/parts/Words';
 
 /** the last two places stand under the facts, as on his paper cv */
 export default function CvPage() {
@@ -19,7 +17,9 @@ export default function CvPage() {
 
     return (
       <li key = { link.url } className = 'part-address-line [&_svg]:p-[.65px]'>
-        <OutLink href = { link.url }>{ shortUrl(link.url) }</OutLink>
+        <OutLink href = { link.url }>
+          <LinkName name = { link.label } url = { link.url } />
+        </OutLink>
         { Icon && <Icon /> }
       </li>
     );
