@@ -7,6 +7,7 @@ import { UnsavedPresses, useOutbox } from '@/outbox';
 import { BlueprintCard } from '@/shell/blueprint-card';
 import { DeletedBlueprints } from '@/shell/deleted-blueprints';
 import { Head } from '@/shell/head';
+import { LeftBehind } from '@/shell/left-behind';
 import { NewBlueprint } from '@/shell/new-blueprint';
 import { useReadError } from '@/shell/new-build';
 import { setTab } from '@/shell/tab.ts';
@@ -73,6 +74,11 @@ export const BlueprintList = (props: { missing?: string }) => {
             { readError }
           </p>
         ) : null }
+        { /* over the cards: under a long list nobody finds them */ }
+        { [ ...goneHomes ].map((home) => {
+          return <UnsavedPresses key = { home } isNamed design = { home } />;
+        }) }
+        { blueprints.data ? <LeftBehind listed = { homes } /> : null }
         <ul className = 'grid grid-cols-[repeat(auto-fill,minmax(250px,1fr))] gap-6'>
           { blueprints.data ? (
             <NewBlueprint
@@ -91,9 +97,6 @@ export const BlueprintList = (props: { missing?: string }) => {
         <div className = 'slab sticky bottom-6 z-10 w-full max-w-md self-center rounded-3xl pt-2 not-has-[li]:invisible'>
           <UndoLines />
         </div>
-        { [ ...goneHomes ].map((home) => {
-          return <UnsavedPresses key = { home } isNamed design = { home } />;
-        }) }
       </div>
     </main>
   );

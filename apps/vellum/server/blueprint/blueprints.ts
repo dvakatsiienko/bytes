@@ -1,4 +1,4 @@
-import { randomUUID } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import {
   existsSync,
   lstatSync,
@@ -15,6 +15,7 @@ import { drawParts, outlineOf, screensNamedIn } from '../../layout/index.ts';
 import {
   blueprintName,
   DRAWING_ENDINGS,
+  inOurNames,
   PICTURE_FOLDERS,
   sayDeleted,
   STORE_FOLDERS,
@@ -124,8 +125,6 @@ export const openBlueprints = ({
       return { why: `${ name } is no blueprint name` };
     const found = inRepos(name);
     if (found.length > 1) return { why: twice(name, found) };
-
-    for (const { repo } of found) standsAgain(repo, name);
     // its file went with a branch: what it was is still here
     const [ place ] =
       found.length > 0
@@ -177,11 +176,9 @@ export const openBlueprints = ({
       })
       .toSorted((a, b) => b.at.localeCompare(a.at));
   };
-  /** git, a hand or an undo brought its file back, so it is a deleted one no more */
-  const standsAgain = (repo: string, name: string) => {
-    const note = join(dirOf(repo, name), DELETED);
-    if (existsSync(note)) renameSync(note, join(dirOf(repo, name), RETURNED));
-  };
+  /** the note of a delete that is over; while git's file has the name it says nothing, and with that one gone again he still has his back */
+  const endNote = (repo: string, name: string, note: string) =>
+    rmSync(join(dirOf(repo, name), note), { force: true });
   /** a deleted one too: its drawings are kept. `undoes` names which */
   const findKept = async (name: string, undoes?: string) => {
     const deleted =
@@ -238,6 +235,8 @@ export const openBlueprints = ({
       // what no list shows: this mac's disk takes Map for map, and a move would write over it
       if (lstatSync(nextFile, { throwIfNoEntry: false }))
         return `${ to } is in ${ repo } already`;
+      // the drawing that goes on is another than the one he deleted
+      endNote(repo, name, DELETED);
       writeFileSync(join(dir, RENAMING), name);
       try {
         renameSync(dir, next);
@@ -274,11 +273,15 @@ export const openBlueprints = ({
     if ('why' in blueprint) return blueprint;
     const place = places.find(({ repo }) => repo === blueprint.repo);
     if (!place) return { why: noBlueprint(name) };
-    const id = randomUUID();
+    const file = fileIn(place.path, name);
+    let id = '';
     const why = await blueprint.goes(() => {
+      id = `${ randomUUID() } ${ signOf(readFileSync(file, 'utf8')) }`;
+      // an undo of the delete before this one is too late
+      endNote(place.repo, name, RETURNED);
       // first, or a death between the two leaves one that looks taken by a branch; with the file there it says nothing
       writeFileSync(join(dirOf(place.repo, name), DELETED), id);
-      unlinkSync(fileIn(place.path, name));
+      unlinkSync(file);
 
       return undefined;
     });
@@ -296,8 +299,21 @@ export const openBlueprints = ({
       return { parts: undefined };
     const blueprint = await findKept(name, undoes);
     if ('why' in blueprint) return blueprint;
-    const back = await blueprint.store.giveBack(kept);
-    if (!('refused' in back)) standsAgain(blueprint.repo, name);
+    const note = noteOf(blueprint.repo, name, DELETED);
+    const isDeleted = note !== undefined && inRepos(name).length === 0;
+    const [ , sign ] = note?.split(' ') ?? [];
+    const back = await blueprint.store.giveBack(
+      kept,
+      // the one he deleted, whatever git had there since
+      isDeleted && kept === 'last' && sign !== undefined
+        ? (text) => signOf(text) === sign
+        : undefined,
+    );
+    if (isDeleted && !('refused' in back))
+      renameSync(
+        join(dirOf(blueprint.repo, name), DELETED),
+        join(dirOf(blueprint.repo, name), RETURNED),
+      );
 
     return back;
   };
@@ -334,8 +350,6 @@ export const openBlueprints = ({
       () => inRepos(name).length === 0,
     );
 
-    if (isMade) standsAgain(repo, name);
-
     return isMade
       ? { ...blueprint, ...(ids ? { ids } : {}) }
       : { why: `${ name } is in ${ inRepos(name)[ 0 ]?.repo ?? repo } already` };
@@ -353,6 +367,8 @@ export const openBlueprints = ({
     deleted:  allDeleted,
     find,
     findKept,
+    /** somebody works on it, so it is no more the one he deleted, and stays if a branch takes its file */
+    goesOn:   ({ name, repo }: Blueprint) => endNote(repo, name, DELETED),
     giveBack: (name: string, kept: string, undoes?: string) =>
       inTurn(() => giveBack(name, kept, undoes)),
     list: (): BlueprintEntry[] => {
@@ -367,7 +383,6 @@ export const openBlueprints = ({
       return all
         .map(({ name, path, repo }) => {
           const found = inRepos(name);
-          standsAgain(repo, name);
 
           return {
             name,
@@ -393,12 +408,10 @@ export const openBlueprints = ({
 
       for (const { path, repo } of places)
         for (const name of namesIn(join(path, FOLDER)))
-          if (existsSync(dirOf(repo, name))) {
-            standsAgain(repo, name);
+          if (existsSync(dirOf(repo, name)))
             await open({ path, repo }, name).catch((error: unknown) =>
               console.error(`vellum: blueprint ${ name }: ${ String(error) }`),
             );
-          }
     },
   };
 };
@@ -456,6 +469,10 @@ const foldersIn = (dir: string) =>
         entry.isDirectory() ? [ join(dir, entry.name) ] : [],
       )
     : [];
+
+/** two texts of one drawing have the same, by whichever names they were written */
+const signOf = (text: string) =>
+  createHash('sha256').update(inOurNames(text)).digest('hex');
 
 const wasBefore = (name: string) =>
   `there was a ${ name } before, and what was said on it is kept: take another name`;

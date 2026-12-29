@@ -580,7 +580,11 @@ export const createBlueprintStore = ({
         );
       }),
     /** puts a kept drawing into the file; what stood there is kept, so this can be taken back too */
-    giveBack: (name: string): Promise<GivenBack> =>
+    giveBack: (
+      name: string,
+      /** by its text in place of its name, for a name can stand for another one by now */
+      isIt?: (text: string) => boolean,
+    ): Promise<GivenBack> =>
       inTurn(async () => {
         const read = await look();
         if (read.is === 'newer' || read.is === 'link')
@@ -589,8 +593,8 @@ export const createBlueprintStore = ({
         if (read.is === 'broken' && read.why === NO_TEXT)
           return { refused: `${ whyNot(read) }: move it away first` };
         const now = 'text' in read ? read.text : undefined;
-        const version = (await versions.list(now)).find(
-          (one) => one.name === name,
+        const version = (await versions.list(now)).find((one) =>
+          isIt ? isIt(one.text) : one.name === name,
         );
         if (!version) return { refused: `there is no kept drawing ${ name }` };
         if (version.parts === undefined)

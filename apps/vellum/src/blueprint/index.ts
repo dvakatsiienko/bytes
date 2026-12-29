@@ -9,5 +9,11 @@ export {
   useDeletedBlueprints,
 } from './client.ts';
 export { Drawing } from './drawing';
-export { partDraftsNow, usePartsKept } from './part-drafts.ts';
+export {
+  dropPartDraft,
+  keepPartDraft,
+  partDraftsNow,
+  usePartDrafts,
+  usePartsKept,
+} from './part-drafts.ts';
 export type { DrawingDoor, Pointed } from './drawing-props.ts';

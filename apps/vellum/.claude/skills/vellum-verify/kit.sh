@@ -451,6 +451,7 @@ case "${1:-}" in
         --allow 'tab=button «use T1 .*: jumps back up.* from button «use T1' \
         --allow 'covered=^a «comment [0-9]+: .* covered by (?!a «comment |button[^ ]* «use )' \
         --allow 'tab=a «(waits for you|sent|read|built|ask-[0-9]+|comment [0-9]+|#?[0-9]+).*: no visible focus ring' \
+        --allow 'truncation=^span .* cut with no title$' \
         --allow 'axe=target-size' 2>&1) || status=1
       AGENT_BROWSER_SESSION="${session}" agent-browser close >/dev/null 2>&1
       # the summary line, plus what a red view names

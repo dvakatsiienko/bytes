@@ -1164,13 +1164,54 @@ it('has the drawing he deleted back, and no other of its name', async () => {
   expect((await back('pair', renamed.undoes)).status).toBe(200);
 });
 
-it('knows a deleted drawing that git brought back for one like any other, though only the list saw it', async () => {
-  await drawn('seen');
+it('gives back the very drawing he deleted, whatever git had under its name since', async () => {
+  const { edit } = await drawn('oak');
+  const older = readFileSync(fileOf('oak'), 'utf8');
+  await edit('oak', 'oak-his', {
+    does: 'change',
+    part: 'b1',
+    set:  { text: 'his last words' },
+  });
+  const his = readFileSync(fileOf('oak'));
+  const { undoes } = (await remove('oak')).said;
+  const undo = () =>
+    call(blueprintApi('oak', 'give-back'), { name: 'last', undoes });
+
+  // an undo says «done» for no other drawing, though a list and a page saw that one
+  writeFileSync(fileOf('oak'), older);
+  await call('/api/blueprints');
+  await call(blueprintApi('oak'));
+  expect((await undo()).status).toBe(404);
+  expect(readFileSync(fileOf('oak'), 'utf8')).toBe(older);
+
+  // the branch goes again, and his is still the one that is deleted
+  unlinkSync(fileOf('oak'));
+  expect(await deletedNow()).toContainEqual(
+    expect.objectContaining({ name: 'oak', undoes }),
+  );
+  expect((await undo()).status).toBe(200);
+  expect(readFileSync(fileOf('oak')).equals(his)).toBe(true);
+
+  // deleted anew: the undo of the first time is over, with git's file there too
+  await remove('oak');
+  expect((await undo()).status).toBe(404);
+  writeFileSync(fileOf('oak'), older);
+  expect((await undo()).status).toBe(404);
+});
+
+it('knows a deleted drawing that git brought back for one like any other once somebody works on it', async () => {
+  const { edit } = await drawn('seen');
   const text = readFileSync(fileOf('seen'));
   await remove('seen');
   writeFileSync(fileOf('seen'), text);
-  expect((await deletedNow()).map(({ name }) => name)).not.toContain('seen');
-  await call('/api/blueprints');
+  await edit('seen', 'seen-on', {
+    does: 'change',
+    part: 'b1',
+    set:  { text: 'worked on' },
+  });
   unlinkSync(fileOf('seen'));
-  expect((await call(blueprintApi('seen'))).said).toMatchObject(HAS_WHY);
+  expect((await deletedNow()).map(({ name }) => name)).not.toContain('seen');
+  expect((await call(blueprintApi('seen'))).said).toMatchObject({
+    parts: { b1: { text: 'worked on' } },
+  });
 });

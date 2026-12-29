@@ -155,6 +155,7 @@ export const routeBlueprint = async (
       const body = await readBody(req);
       const { hold } = asked(endsHold, body);
       const landed = await store.edit(asked(blueprintEdit, body));
+      if (landed.is === 'saved') blueprints.goesOn(blueprint);
       if (hold !== undefined)
         store[ landed.is === 'not now' ? 'holdOn' : 'letGo' ](hold);
 
@@ -229,7 +230,10 @@ export const routeBlueprint = async (
     case 'POST comments': {
       const { by, writes } = asked(blueprintCommentsBody, await readBody(req));
 
-      return send(res, 200, told(await comments.write(by, writes)));
+      const written = await comments.write(by, writes);
+      blueprints.goesOn(blueprint);
+
+      return send(res, 200, told(written));
     }
     case 'POST comments/claim': {
       const { by } = asked(claimBody, await readBody(req));

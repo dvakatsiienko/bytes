@@ -195,6 +195,7 @@ them, needs a fresh `start`.
 
 - **essentials**: `x:drive-browser` → `$K essentials <port> /speak /speak/ask/2 /speak/ask/3 /speak/comments` — the essentials
   at 1280 and 390 on the overview, an ask, a moved target and the comments, with vellum's allows:
+  - on `/`: `--allow 'truncation=^span .* cut with no title$'`: a card cuts a long question after two lines, and its whole words are in the card's hover
   - an allow for a row's link, «no visible focus ring»: the whole row has the line round it, and `$K rows` holds it
   - `--allow 'covered=use T1 .* covered by|^… [0-9]+ more$'` — the surface is a canvas: a screen that
     runs past the surface edge sits under the panel, and its cover's centre is the panel (at 390 the
