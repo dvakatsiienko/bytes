@@ -123,7 +123,7 @@
   - when dima types a note and goes elsewhere: another ask, Back, the list of designs, the screens, a pick, «send all», a reload
   - then the words stand in that ask's line as he left them, no file has them, and the list and the bar say «not ticked» with the ask's name
   - and the tick or Enter takes them, with the pick; a second note goes under the first, each with its time
-  - and words saved with no tick, by an older build or by a tick he took back, stand in the line again, his to change; what he makes of them takes their place, and what the designer has stays as it was
+  - and words saved with no tick, by an older build or by a tick he took back, stand in the line again, his to change; what he makes of them takes their place, and words the designer has read already stay on file
   - and no send takes a note with no tick, whichever press makes it; words left in the line under an answer the designer has change nothing; when he takes its tick off, or an older build saved such a note, the answer is taken back, and the designer hears «taken back» without the words
   - and with no room in the browser for them the line says so in red, «a reload loses them», and the page asks before a reload
   - and with one design open in two tabs, each shows the words last typed in the other, and the newest stay whatever is typed or closed after; words that two tabs hold for one line with no room to keep them are both there once there is room, the newer in the line and the others beside it, as soon as he is back in that tab
@@ -173,7 +173,7 @@
 - ✅ a design file that breaks keeps the page
   - given an open page
   - when `asks.json` cannot be read
-  - then the last good version stays under a small banner naming the file and its line, «asks.json: line 5 is no json», or no line where none is known; a cold open says «vellum cannot read the design» and the same
+  - then the last good version stays under a small banner naming the file and its line, «asks.json: line 5 is no json», «asks.json: line 5: a merge left its marks here», or no line where none is known; a cold open says «vellum cannot read the design» and the same
   - given a line of his answers, or of the comments, that nobody can read
   - then the page names it by its file and its place, all the others show as before, and the file is left as it is
 - ✅ an ask's life is visible
