@@ -94,6 +94,24 @@ describe('frameElement', () => {
     expect(seenAt(next ?? low).bottom).toBeLessThan(map.y);
   });
 
+  it.each([
+    [
+      'near the top of its screen, on a phone',
+      { h: 40, w: 120, x: 2030, y: 10 },
+    ],
+    [ 'as high as the free room', { h: 140, w: 300, x: 2030, y: 0 }],
+  ])('comes to rest below the head: %s', (_, element) => {
+    const phone = { h: 236, w: 390 };
+    const head = { h: 48, w: 366, x: 12, y: 12 };
+    const view = frameElement(element, screen, undefined, phone, [ head ]);
+    const top = (view?.y ?? 0) + element.y * (view?.scale ?? 1);
+    expect(top).toBeGreaterThanOrEqual(60);
+    expect(top + element.h * (view?.scale ?? 1)).toBeLessThanOrEqual(236);
+    expect(
+      frameElement(element, screen, view ?? undefined, phone, [ head ]),
+    ).toBeNull();
+  });
+
   it('comes nearer from a zoom nobody can read at', () => {
     expect(
       frameElement(button, screen, { scale: 0.1, x: 0, y: 0 }, viewport)?.scale,
