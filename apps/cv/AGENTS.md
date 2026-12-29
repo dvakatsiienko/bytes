@@ -17,6 +17,8 @@
 - the drawn parts are the app's own by dima's word: kit serves the tokens' base and the dev badge alone
 - css says where a part is, `move` in `src/lib/move.ts` (motion.dev's small `animate`) brings it there from where it was, and
   leaves no inline style behind. never a css transition on what slides, and never a move on what follows the pointer: it reads as a delay
+- one `<ViewTransition>` in the root layout starts the fade between pages; `src/theme/fade.css` names the layers and says all the rest.
+  a part that must stand still through it needs a `view-transition-name`, which a pseudo element can't carry
 - `src/record`: css owns the record's light (`--record-open`, `--record-lean`, `--record-light`), so the still record and the 3d
   one follow the same numbers; the still one lies under the other until that has drawn
 - a `@property` name holds for the whole site, and a token of the same name goes blank: it starts with its part's name

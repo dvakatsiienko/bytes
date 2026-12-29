@@ -255,16 +255,6 @@
   }
 
   /* nothing plays: the needle is parked past the last track, its light low */
-  .part-glass[data-app='none'] .part-needle {
-    left: calc(4 * var(--step));
-    background: var(--needle-off);
-
-    @variant column {
-      right: 0;
-      left: auto;
-    }
-  }
-
   /*
    * the record: the ruler over the apps is the radius of a matte black disc. every app is one track, the first is the
    * outer one; the open one is a little brighter. its middle stands on the ruler's line
@@ -278,15 +268,25 @@
     --record-ring-3: calc(var(--edge-out) - var(--second));
     --record-ring-4: var(--edge-out);
     --record-middle: calc(var(--edge) + var(--edge-out));
+    --record-top: 0px;
     --calm: linear-gradient(
       to top,
       rgba(0, 0, 0, 0.34) 0,
       rgba(0, 0, 0, 0.42) 46%,
       #000 78%
     );
+    --shine: conic-gradient(
+      from var(--record-light) at var(--record-middle) var(--record-top),
+      transparent 180deg,
+      rgba(0, 0, 0, 0.22) 194deg,
+      rgba(0, 0, 0, 0.95) 220deg,
+      rgba(0, 0, 0, 0.2) 243deg,
+      rgba(0, 0, 0, 0.65) 258deg,
+      rgba(0, 0, 0, 0.2) 270deg
+    );
     /* the vinyl between the label and the edge, with a smooth ring between two tracks */
     --tracks: radial-gradient(
-      circle at var(--record-middle) 0,
+      circle at var(--record-middle) var(--record-top),
       transparent calc(var(--record-ring-0) + 2px),
       #000 calc(var(--record-ring-0) + 3px),
       #000 calc(var(--record-ring-1) - 3px),
@@ -336,7 +336,7 @@
   .part-record-body {
     background:
       conic-gradient(
-        from var(--record-light) at var(--record-middle) 0,
+        from var(--record-light) at var(--record-middle) var(--record-top),
         transparent 180deg,
         rgba(255, 255, 255, 0.008) 196deg,
         rgba(255, 255, 255, 0.04) 222deg,
@@ -345,7 +345,7 @@
         rgba(255, 255, 255, 0.01) 270deg
       ),
       radial-gradient(
-        circle at var(--record-middle) 0,
+        circle at var(--record-middle) var(--record-top),
         #131315 calc(var(--edge-out) + 4px),
         #3a3a3f calc(var(--edge-out) + 4.8px),
         #070708 calc(var(--edge-out) + 6px),
@@ -356,7 +356,7 @@
   /* the grooves catch the light from two sides, as a pressed record does, and fall dark between */
   .part-record-grooves {
     background: repeating-radial-gradient(
-      circle at var(--record-middle) 0,
+      circle at var(--record-middle) var(--record-top),
       rgba(255, 255, 255, 0) 0,
       rgba(255, 255, 255, 0.125) 1.7px,
       rgba(255, 255, 255, 0) 3.4px
@@ -364,25 +364,17 @@
     mask:
       var(--calm), var(--tracks),
       radial-gradient(
-        circle at var(--record-middle) 0,
+        circle at var(--record-middle) var(--record-top),
         #000 var(--edge-out),
         transparent var(--edge-out)
       ),
-      conic-gradient(
-        from var(--record-light) at var(--record-middle) 0,
-        transparent 180deg,
-        rgba(0, 0, 0, 0.22) 194deg,
-        rgba(0, 0, 0, 0.95) 220deg,
-        rgba(0, 0, 0, 0.2) 243deg,
-        rgba(0, 0, 0, 0.65) 258deg,
-        rgba(0, 0, 0, 0.2) 270deg
-      );
+      var(--shine);
     mask-composite: intersect;
   }
 
   .part-record-track {
     background: repeating-radial-gradient(
-      circle at var(--record-middle) 0,
+      circle at var(--record-middle) var(--record-top),
       rgba(255, 255, 255, 0.02) 0,
       rgba(255, 255, 255, 0.13) 1.7px,
       rgba(255, 255, 255, 0.02) 3.4px
@@ -390,7 +382,7 @@
     opacity: 0;
     mask:
       radial-gradient(
-        circle at var(--record-middle) 0,
+        circle at var(--record-middle) var(--record-top),
         transparent calc(var(--in) + 3px),
         #000 calc(var(--in) + 3px),
         #000 calc(var(--out) - 3px),
@@ -398,7 +390,7 @@
       ),
       var(--calm),
       conic-gradient(
-        from var(--record-light) at var(--record-middle) 0,
+        from var(--record-light) at var(--record-middle) var(--record-top),
         rgba(0, 0, 0, 0.35) 180deg,
         rgba(0, 0, 0, 0.95) 220deg,
         rgba(0, 0, 0, 0.4) 243deg,

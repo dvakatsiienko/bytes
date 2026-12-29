@@ -3,6 +3,8 @@
 @import './frame.css';
 @import './parts.css';
 @import './display.css';
+@import './lost.css';
+@import './fade.css';
 @import './cv.css';
 
 /* kit's stylesheet scans every kit component; the site draws one, the dev badge, and that wears kit's button */
@@ -106,7 +108,9 @@
     }
   }
 
-  .part-plate::before,
+  .part-strip,
+  .part-saucer,
+  .part-beam,
   .part-record {
     display: none;
   }
@@ -188,7 +192,9 @@
   }
 
   .part-bar,
-  .part-plate::before,
+  .part-strip,
+  .part-saucer,
+  .part-beam,
   .part-address button,
   .part-display,
   section:has(> .part-display) {
