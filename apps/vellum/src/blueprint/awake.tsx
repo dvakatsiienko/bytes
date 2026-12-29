@@ -152,7 +152,6 @@ export const AwakeSheet = (props: AwakeSheetProps) => {
             aria-label = { `use ${ props.awake.title } again` }
             className = 'absolute inset-0'
             tabIndex = { -1 }
-            title = 'press to use it again'
             type = 'button'
             onClick = { () => setIsUsed(true) }
           />
@@ -190,7 +189,7 @@ export const ScreenBar = (props: ScreenBarProps) => {
       { isAwake ? (
         <>
           <span className = 'py-1.5 pl-2.5 text-pretty text-muted-foreground'>
-            a screen to try, nothing you change is kept
+            nothing here is kept
           </span>
           <Button
             className = 'h-9 rounded-xl px-3 max-md:h-11'

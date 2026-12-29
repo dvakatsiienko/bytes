@@ -206,8 +206,7 @@ try {
     await settled();
     check(
       'an arrow that runs as one with another, its level closed in another tab: ⌫ says so and deletes none',
-      said.includes('2 arrows run as one here') &&
-        arrows.every((arrow) => arrow),
+      said.includes('open that part first') && arrows.every((arrow) => arrow),
       said,
     );
     const is = await filed();

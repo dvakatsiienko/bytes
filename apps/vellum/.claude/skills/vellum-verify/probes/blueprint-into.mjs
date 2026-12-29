@@ -105,8 +105,8 @@ try {
       middle(now.parts[ store ]),
     );
     check(
-      'over a closed level: it says that it takes nothing, marks nothing, and the part goes back',
-      mid.says.includes('the store is closed and takes nothing') &&
+      'over a closed level: it says to open it first, marks nothing, and the part goes back',
+      mid.says.includes('closed: open it first') &&
         mid.into === null &&
         mid.landing === null &&
         said === mid.says &&
@@ -124,9 +124,9 @@ try {
     const now = await open(`/${ id('number 0') }`);
     const done = await carry(circle, lowIn(now.parts[ full ]));
     check(
-      'the tenth part of a level lands, and he hears how many it holds',
+      'the tenth part of a level lands, and nothing is said of it',
       done.is[ circle ].in === full &&
-        done.said.includes('the full one holds 10 parts now') &&
+        done.said === '' &&
         // at the size of what stands in a level
         near(
           done.after.parts[ circle ].slice(0, 2),

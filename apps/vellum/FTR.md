@@ -440,7 +440,7 @@
   - when his mouse, or by keys the middle of the part, comes over a section he sees into, or leaves the one it is in
   - then that section is marked while he holds on, and the part sits in it once he lets go, at the place shown; on the desk it sits in none
   - and a closed level takes nothing: a line says so, and the part goes back; by keys it passes over one
-  - and his tenth part of a level lands, and a line says how many it holds now; an agent's tenth is refused, by `add`, `change`, `move` and `dig` alike
+  - and his tenth part of a level lands; an agent's tenth is refused, by `add`, `change`, `move` and `dig` alike
 - ✅ an agent's edit waits while dima has the part in his hand
   - given he drags a part, by mouse or by keys
   - when an agent changes, moves or deletes that part or a section round it, or tidies or digs so that it would move
@@ -507,7 +507,7 @@
   - and another drawing under the same name, brought by git, is looked at from the start, all of it in the window, or the part the path names when it has one; a screen he has awake stays
 - ✅ he looks, and the view goes where he wants it
   - given a drawing open, by mouse or by keys alone
-  - then the wheel, one finger or `⇧` with an arrow key pans, a pinch, `⌘` with the wheel, `+` and `-` zoom, `f` fits it all, each arrow and its words too, a press selects a part and the arrow keys walk from part to part, `⏎` goes into a section and `esc` out of it; an empty section or level says «nothing inside», which goes once he picks something else, and the view stands still
+  - then the wheel, one finger or `⇧` with an arrow key pans, a pinch, `⌘` with the wheel, `+` and `-` zoom, `f` fits it all, each arrow and its words too, a press selects a part and the arrow keys walk from part to part, `⏎` goes into a section and `esc` out of it; on an empty section or level it does nothing, and the view stands still
   - and a drawing he opens anew stands whole in the middle, as large as the window has room for, up to 100 %; a level he opens comes whole into sight, beside its card too, from any zoom
   - and the hand, `h` or its button beside «select», moves the view and no part by a drag that begins anywhere; a press alone still picks, `v` or `esc` puts the hand down (dima, 2026-12-26)
   - and the cursor says which of the two is on, from the key or the button on, with the mouse standing still too: with `h` an open hand over the desk and every part, closed from the press to the release; with `v` the plain arrow, over a part and while he drags one too; a handle, a section's rim and an arrow's grip keep their own (dima, 2026-12-28)
@@ -575,7 +575,7 @@
   - then the part it would take has a ring, a dot stands on the very point, and the end stays there however the parts move and grow
   - and with `⇧` held it keeps to the nearest of five, shown as dots: the middle of each side and the part's own
   - and between two parts that face each other almost level, or almost under one another, a step of up to 24 px in the arrow is none: it runs straight, and both ends give way for it by a few px, never onto a corner; two between the same parts do so beside each other, 8 px apart at least, and keep their step where there is no room for both; the place he gave stays in the file (codie, 2026-12-26)
-  - and let go further inside a part the end is free: vellum picks the place, and a line says so; over the desk or on the arrow's other part it goes back, and a line says why
+  - and let go further inside a part the end is free: vellum picks the place; over the desk or on the arrow's other part it goes back, and a line says why
   - and an arrow he draws takes such a place too, where the drag begins or ends near an outline, or with `⇧`; far out a small part still has an inside, where an end is free
   - and an end in a closed level stays on its part in there, with its place, till he takes it to another part; a line says so
   - and by keys `tab` goes from a picked part onto its arrow, where the arrow keys go to the next one that way, and from the picked arrow to its start, then its end, then on; there an arrow key puts it on the next part that way, `⌥` with one goes along the outline, `⌥⇧` with one to the next of the five; `⏎`, going on, back or a reload keeps it, `esc` puts it back, `⌥⌫` frees it; with the focus outside of the drawing `tab` goes through the page as ever; each time a screen reader hears which end it is, on which part and side
@@ -633,7 +633,7 @@
   - when he presses a part, an arrow, a section's title or an empty spot, writes and presses `⏎`
   - then the line says in words what it is on, that is lit while he writes, and the comment stands there as a mark of the same size at every zoom; a press elsewhere saves the words, and `esc` ends the pointer; when an edit moves that part, the line goes along
   - and any agent can read, answer and resolve it at once, with no send; «wake an agent» only wakes the one that listens; a tick there says «ticked, not read yet», with the same button beside those words, which rests once it is pressed
-  - and one line answers whether it arrived: «3 new, any agent can read them», then «an agent was called at 05:27», «called 05:27, waits for an agent» with nobody there, or «read by an agent at 05:28»; words he changed before they were read need no new call, and one an agent read by its list or its `wait` counts as read alike
+  - and one line answers whether it arrived: «3 new», with «an agent listens» when one does, then «agent called at 05:27», «called 05:27, waits for an agent» with nobody there, or «read by an agent at 05:28»; words he changed before they were read need no new call, and one an agent read by its list or its `wait` counts as read alike
   - and «copy link» on an open comment copies its address
   - and a mark, `p` or «list» opens the list beside the drawing, with a design's own turns; its keys too, but `⇧A` asks for a replay and `⇧R` settles, for the letters alone are the tools'; opened by its link or from the list a comment's place is framed, opened by its mark his zoom stays; `esc` or a press on the bare desk lets go of it
   - and a mark hides no words of an arrow while they are large enough to be read: it takes the nearest free spot, one on another part only where nothing else is free, for an arrow's words come first
@@ -664,7 +664,7 @@
   - and it looks as in the lens, and Esc pressed in it reaches the page
   - given a screen he pressed, which wakes none
   - when he presses «wake it» under it, or Enter
-  - then it fills the window and has the pointer and the keys, one screen at a time, and the line under it says «a screen to try, nothing you change is kept», over the bar of tools; one that is not there says why instead
+  - then it fills the window and has the pointer and the keys, one screen at a time, and the line under it says «nothing here is kept», over the bar of tools; one that is not there says why instead
   - given words typed in it, then the canvas panned and zoomed round it, and an agent that moves its part, saves its file or deletes the part
   - then it runs on in its place with his words, and nothing it does moves the canvas
   - when he presses Esc, «let it go», or beside it

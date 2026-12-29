@@ -5,6 +5,7 @@ import type { Hold } from '../../layout/index.ts';
 import { blueprintPath } from '../../wire/index.ts';
 import { editDrawing } from '@/blueprint/client.ts';
 import type { Parts } from '@/blueprint/place.ts';
+import { SEVERAL } from '@/blueprint/says.ts';
 import type { useNote } from '@/blueprint/use-note.ts';
 import type { useSeveral } from '@/blueprint/use-several.ts';
 import type { Drawn } from '@/blueprint/view.ts';
@@ -31,7 +32,7 @@ export const useRemove = (given: Given) => {
     if (arrows > 1)
       return setNote({
         of:   id,
-        says: `${ arrows } arrows run as one here: open the part they lead into to delete one`,
+        says: SEVERAL,
       });
     given.holdStill(holdWithout(file, open, [ id ], seen));
     const edit = editDrawing(name, { does: 'delete', part: id, was });

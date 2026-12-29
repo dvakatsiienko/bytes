@@ -403,7 +403,7 @@ const Notices = (props: NoticesProps) => {
             says = { `not saved yet: ${ press.says }` }
             why = {
               isKept
-                ? 'its words are kept, and open again once you are done here'
+                ? 'your words are kept'
                 : `${ LEAVE_OPEN }: its words open again once you are done here`
             }
           />
@@ -426,25 +426,15 @@ const Notices = (props: NoticesProps) => {
           } }
         />
       ) : null }
-      { isLost ? (
-        <Notice
-          says = { `there is no ${ selected } here` }
-          why = 'it was deleted, or never was'
-        />
-      ) : null }
+      { isLost ? <Notice says = { `there is no ${ selected } here` } /> : null }
       { loose.length > 0 ? (
         <Notice
-          says = {
-            loose.length === 1
-              ? 'one arrow is not drawn'
-              : `${ loose.length } arrows are not drawn`
-          }
-          why = { `${ loose
-            .slice(0, NAMED)
-            .map(({ id, lost }) => `${ id } ends on ${ lost }, which is not there`)
-            .join(
-              '; ',
-            ) }${ loose.length > NAMED ? `; and ${ loose.length - NAMED } more` : '' }` }
+          says = { [
+            ...loose.slice(0, NAMED).map(({ id }) => `${ id } lost its end`),
+            ...(loose.length > NAMED
+              ? [ `and ${ loose.length - NAMED } more` ]
+              : []),
+          ].join('; ') }
         />
       ) : null }
     </output>

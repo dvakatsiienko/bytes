@@ -47,7 +47,7 @@ export const heldEnd = (
     points: { all: [], at: undefined },
     rect:   undefined,
     taken,
-    why:    why && `back where it was: ${ NO_ARROW[ why ] }`,
+    why:    why && NO_ARROW[ why ],
   };
 };
 

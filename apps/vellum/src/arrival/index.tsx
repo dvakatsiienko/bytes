@@ -15,7 +15,7 @@ export const Arrival = ({ at, isMissed, readAt }: ArrivalProps) => {
     </>
   ) : (
     <>
-      nothing more to send. an agent was called at <Time at = { at } />
+      agent called at <Time at = { at } />
     </>
   );
 };

@@ -642,7 +642,7 @@ const strays = async () => {
   await hand.up();
   const told = await says();
   await isSame('a closed level takes nothing, and that is said', {
-    miss: !told.includes('is closed and takes nothing'),
+    miss: !told.includes('closed: open it first'),
     told,
   });
 

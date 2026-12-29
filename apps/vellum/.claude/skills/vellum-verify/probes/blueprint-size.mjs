@@ -169,7 +169,7 @@ try {
       [ 'a circle', 'its words need this room' ],
       [ 'a text', 'its words need this room' ],
       [ 'a screen', 'its words need this room' ],
-      [ 'a section', 'what stands in it needs this room' ],
+      [ 'a section', 'its parts need this room' ],
     ]) {
       const one = ids[ name ];
       await open(`/${ one }`);
@@ -226,6 +226,20 @@ try {
       await tap('ArrowRight', ALT + SHIFT);
       await settled();
       const back = (await filed())[ one ].size[ 0 ];
+      await tap('ArrowLeft', ALT + SHIFT, 3);
+      const anew = await says();
+      await hand.js((to) => {
+        history.replaceState({ isInPlace: true }, '', to);
+        dispatchEvent(new PopStateEvent('popstate'));
+      }, `/blueprint/map/${ ids[ 'a circle' ] }`);
+      await settled();
+      const other = await says();
+      check(
+        'what was said of a part goes as he picks another',
+        anew.includes('its words need this room') && other === '',
+        anew,
+        other,
+      );
       check(
         'by keys, ⌥⇧ and an arrow: 4 px a press from its lower right corner, one edit a key however long it is held; at its words it says so, and the way back begins at once',
         mid.isHeld &&

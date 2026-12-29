@@ -59,15 +59,9 @@ const CallBar = (
   const arrivedJSX = (() => {
     const { arrival } = props;
     if (arrival?.is === 'new') {
-      const { comments: said, drawn = 0 } = arrival;
-      const news = [
-        ...(drawn > 0
-          ? [ `${ drawn } ${ drawn === 1 ? 'part' : 'parts' } drawn or changed` ]
-          : []),
-        ...(said > 0 ? [ `${ said }${ drawn > 0 ? ' said' : '' }` ] : []),
-      ].join(', ');
+      const count = arrival.comments + (arrival.drawn ?? 0);
 
-      return `${ news } new, any agent can read ${ said + drawn === 1 ? 'it' : 'them' }${ props.listens === 'yes' ? ', and one listens now' : '' }`;
+      return `${ count } new${ props.listens === 'yes' ? ', an agent listens' : '' }`;
     }
     if (arrival)
       return (
@@ -88,18 +82,12 @@ const CallBar = (
     <div className = 'flex items-center gap-3 px-5.5 pt-3 pb-4 text-sm text-muted-foreground max-md:pb-3'>
       <div className = 'flex min-w-0 flex-1 flex-col gap-0.5'>
         <output className = 'flex flex-col gap-0.5 tabular-nums'>
-          <span>
-            { waiting > 0 ? (
-              <>
-                <span className = 'font-medium text-foreground'>{ waiting }</span>{ ' ' }
-                { waiting === 1 ? 'waits' : 'wait' } for you
-              </>
-            ) : comments.length > 0 ? (
-              'none waits for you'
-            ) : (
-              'no comments yet'
-            ) }
-          </span>
+          { waiting > 0 ? (
+            <span>
+              <span className = 'font-medium text-foreground'>{ waiting }</span>{ ' ' }
+              { waiting === 1 ? 'waits' : 'wait' } for you
+            </span>
+          ) : null }
           { worded.length > 0 ? (
             <span>not ticked: your words on { worded.join(', ') }</span>
           ) : null }

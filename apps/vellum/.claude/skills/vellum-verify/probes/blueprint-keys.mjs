@@ -336,39 +336,8 @@ const two = async () => {
 };
 
 const moves = async () => {
-  // of a box Enter opens its words: only what can hold a part says that it holds none
-  const hollow = await Promise.all(
-    [ 'one', 'two' ].map((text) =>
-      call('/map/edit', {
-        by:   'clio',
-        does: 'add',
-        id:   `hollow-${ text }`,
-        kind: 'section',
-        part: { text: `hollow ${ text }` },
-      }),
-    ),
-  );
-  const [ none, neither ] = hollow.map(({ part }) => part);
-  await open(`/${ none }`);
-  await toChrome();
-  const enter = await key('Enter');
-  js((to) => {
-    history.replaceState({ isInPlace: true }, '', `/blueprint/map/${ to }`);
-    window.dispatchEvent(new PopStateEvent('popstate'));
-  }, neither);
-  const on = await settled();
-  const again = await key('Enter');
-  check(
-    '«nothing inside» goes as he picks another part, and comes anew for that one',
-    enter.note.includes('nothing inside') &&
-      on.picked === neither &&
-      on.note === '' &&
-      again.note.includes('nothing inside'),
-    enter,
-    on,
-    again,
-  );
   await open('/b1');
+  await toChrome();
   await selectAll();
   const onDrawing = painted();
   js(() => document.querySelector('[aria-label^="zoom in"]').focus());
@@ -471,13 +440,15 @@ const moves = async () => {
   const whole = await open('');
   press(placeOf(`.drawing [href$="/comment/${ number }"]`));
   const byMark = await settled();
+  const far = await open('/comments');
   press(placeOf(`[data-list] [href$="/comment/${ number }"]`));
   const byList = await settled();
   check(
-    'a comment open by its mark, pressed in the list, comes to a size he can read',
+    'a comment opened by its mark leaves the zoom, opened from the list it comes to a size he can read',
     scaleOf(whole) < 0.3 &&
       byMark.path === `/comment/${ number }` &&
       scaleOf(byMark) < 0.3 &&
+      scaleOf(far) < 0.3 &&
       byList.path === byMark.path &&
       scaleOf(byList) >= 0.8,
     whole,
@@ -485,8 +456,7 @@ const moves = async () => {
     byList,
   );
 
-  await open(`/comment/${ number }`);
-  await key('f');
+  await open('/comments');
   js(
     (path) => document.querySelector(`[data-list] [href$="${ path }"]`).focus(),
     `/comment/${ number }`,
@@ -496,19 +466,6 @@ const moves = async () => {
     'and so it does by keys',
     byKeys.path === `/comment/${ number }` && scaleOf(byKeys) >= 0.8,
     byKeys,
-  );
-
-  await open(`/${ none }`);
-  const said = await key('Enter');
-  press(placeOf(`.drawing [href$="/comment/${ number }"]`));
-  const went = await settled();
-  check(
-    '«nothing inside» goes as he opens a comment by its mark too',
-    said.note.includes('nothing inside') &&
-      went.path === `/comment/${ number }` &&
-      went.note === '',
-    said,
-    went,
   );
 
   const numberOf = async (id, words) => {

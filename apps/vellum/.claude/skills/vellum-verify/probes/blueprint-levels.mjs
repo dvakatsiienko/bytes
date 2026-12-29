@@ -238,10 +238,10 @@ try {
     empties.push([ id, on.note, on.view === at.view, on.path ]);
   }
   check(
-    'Enter on an empty level says that nothing is inside, and moves nothing',
+    'Enter on an empty level says nothing and moves nothing',
     empties.every(
       ([ id, note, isStill, path ]) =>
-        note === 'nothing inside' && isStill && path.endsWith(id),
+        note === '' && isStill && path.endsWith(id),
     ),
     empties,
   );
@@ -300,7 +300,7 @@ try {
     '`x` in a line he writes in is a letter, and closes nothing',
     String(line) === 'TEXTAREA,x' &&
       first in typed.parts &&
-      !typed.note.includes('stays open'),
+      !/stays open|is open here/u.test(typed.note),
     line,
     typed.note,
     typed.path,
@@ -323,7 +323,7 @@ try {
     said.code === 0 &&
       first in byComment.parts &&
       first in held.parts &&
-      held.note.includes('stays open: a comment in it is open'),
+      held.note.includes('a comment is open here'),
     said,
     held.note,
   );

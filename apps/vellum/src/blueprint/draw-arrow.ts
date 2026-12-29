@@ -136,8 +136,8 @@ export const whyNone = (
   return from === to ? 'own' : undefined;
 };
 export const NO_ARROW = {
-  end:   'there is no part where you let go of it',
-  own:   'it goes from one part to another',
+  end:   'no part there',
+  own:   'needs two parts',
   start: 'it begins on a part',
 } as const;
 

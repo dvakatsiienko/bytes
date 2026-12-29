@@ -72,13 +72,13 @@ it.each([
 
 it('goes with his mouse, says why it goes back, and shows five points while ⇧ is down', () => {
   const far = hold(300, 200).held;
-  expect(far.why).toContain('there is no part where you let go of it');
+  expect(far.why).toBe('no part there');
   expect(far.moved.routes.get('a1')?.corners.at(-1)).toEqual({
     x: 300,
     y: 200.5,
   });
   const own = hold(100, 50).held;
-  expect(own.why).toContain('from one part to another');
+  expect(own.why).toBe('needs two parts');
   expect(own.moved.routes.get('a1')).toEqual(drawn.routes.get('a1'));
   const near = hold(450, 303).held;
   expect(near.points).toEqual({ all: [], at: { x: 450, y: 300 } });

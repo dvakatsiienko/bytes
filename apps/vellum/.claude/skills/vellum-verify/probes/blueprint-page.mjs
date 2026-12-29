@@ -737,7 +737,9 @@ const gitPart = async () => {
   );
 
   put(text.replace('"from":"b2","to":"b6"', '"from":"b2","to":"b99"'))();
-  const loose = await until(look, ({ notice }) => notice.includes('b99'));
+  const loose = await until(look, ({ notice }) =>
+    notice.includes('a2 lost its end'),
+  );
   await edit('map', { does: 'change', part: 'b3', set: { text: 'later' } });
   const later = await until(look, ({ parts }) => parts.b3.includes('later'));
   check(

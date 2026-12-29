@@ -347,7 +347,7 @@ const paste = async () => {
   await settled();
   check(
     'a closed level takes nothing, and a line says so',
-    hisEdits() === edits && why.includes('is closed and takes nothing'),
+    hisEdits() === edits && why.includes('closed: open it first'),
     why,
   );
 
@@ -472,7 +472,7 @@ const paste = async () => {
   await settled();
   check(
     'into a level he closed since it goes by no way, with a resting mouse too',
-    hisEdits() === edits && shut.includes('is closed and takes nothing'),
+    hisEdits() === edits && shut.includes('closed: open it first'),
     shut,
   );
 

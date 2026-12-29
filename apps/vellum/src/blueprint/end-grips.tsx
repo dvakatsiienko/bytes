@@ -4,7 +4,6 @@ import { cn } from 'cn';
 import type { End, HeldEnd } from '@/blueprint/arrow-ends.ts';
 import type { Point } from '@/blueprint/place.ts';
 import type { Rect } from '@/geometry';
-import { capsOf } from '@/keys';
 
 /** what he takes the picked arrow by, one at each end: as large in the window at every zoom, and none for a finger, which moves the drawing */
 export const EndGrips = (props: {
@@ -23,7 +22,6 @@ export const EndGrips = (props: {
         className = 'pointer-events-auto absolute -mt-3 -ml-3 grid size-6 cursor-grab place-items-center rounded-full outline-ring after:size-3 after:rounded-full after:border-2 after:border-primary after:bg-background hover:after:bg-primary data-on:outline-2 data-on:after:bg-primary pointer-coarse:not-data-on:hidden'
         data-end = { end }
         data-on = { end === props.on ? '' : undefined }
-        title = { `drag: along the part, or to another one. ${ capsOf('evenSides')[ 0 ] } keeps to its middles` }
         style = {{
           transform: `translate(${ at.x }px, ${ at.y }px) scale(${ 1 / zoom })`,
           zIndex:    OVER_PARTS,
