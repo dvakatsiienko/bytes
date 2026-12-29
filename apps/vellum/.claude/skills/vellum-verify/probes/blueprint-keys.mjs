@@ -525,40 +525,41 @@ const moves = async () => {
 
   await call('/map/edit', { does: 'delete', id: 'no-far', part: farBox });
   await open('');
-  press(placeOf(partOf('s1')));
-  await settled();
   press(placeOf(partOf('d1')));
   await settled();
   await key('Enter');
   await until(look, (is) => is.isAwake);
   await rest(600);
 
-  // out, until the screen leaves the fold free
-  const isFoldFree = () =>
-    js(() => {
-      const fold = document.querySelector('[data-fold]');
-      const { height, width, x, y } = fold.getBoundingClientRect();
+  // out, until the screen leaves the closed level free
+  const isLevelFree = () =>
+    js((at) => {
+      const level = document.querySelector(at);
+      const { height, width, x, y } = level.getBoundingClientRect();
 
-      return fold.contains(
+      return level.contains(
         document.elementFromPoint(x + width / 2, y + height / 2),
       );
-    });
+    }, partOf('s1'));
 
-  for (let tries = 0; tries < 12 && !isFoldFree(); tries += 1) {
+  for (let tries = 0; tries < 12 && !isLevelFree(); tries += 1) {
     press(placeOf('[aria-label^="zoom out"]'));
     await settled();
   }
   const awake = look();
-  press(placeOf('[data-fold]'));
-  const folded = await settled();
+  press(placeOf(partOf('s1')));
+  const over = await settled();
+  const isOver = js(() => document.querySelector('[data-fold]') !== null);
   check(
-    'the last open level closed by its fold while a screen runs: the screen stops, and what he picked stays picked',
+    'a level opens over a screen that runs: the screen stops, and the level is what is picked',
     awake.isAwake &&
       awake.path === '/d1' &&
-      !folded.isAwake &&
-      folded.path === '/d1',
+      isOver &&
+      !over.isAwake &&
+      over.path === '/s1',
     awake,
-    folded,
+    over,
+    isOver,
   );
 
   await open('/b2');

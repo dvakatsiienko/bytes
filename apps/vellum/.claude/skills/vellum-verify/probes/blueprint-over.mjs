@@ -356,13 +356,16 @@ try {
   const highNow = () =>
     hand.js((one) => {
       window.highs = [];
+      window.moves = 0;
       const read = () => {
-        window.highs.push(
-          Math.round(
-            document.querySelector(`.react-flow__node [data-id="${ one }"]`)
-              .offsetHeight,
-          ),
+        const part = document.querySelector(
+          `.react-flow__node [data-id="${ one }"]`,
         );
+        window.highs.push(Math.round(part.offsetHeight));
+        if (
+          part.getAnimations().some((is) => is.transitionProperty === 'height')
+        )
+          window.moves += 1;
         if (window.highs.length < 40) requestAnimationFrame(read);
       };
       read();
@@ -371,16 +374,22 @@ try {
   await tap('Escape');
   await settled();
   await rest(700);
-  const byEsc = await hand.js(() => [ ...new Set(window.highs) ]);
+  // how many steps he gets hangs on how busy the Mac is; that its height is on its way does not
+  const stepsNow = () =>
+    hand.js(() => ({ highs: [ ...new Set(window.highs) ], moves: window.moves }));
+  const byEsc = await stepsNow();
   const isClosed = (await openNow()).length === 0;
   await highNow();
   await press(middle((await settled()).parts[ ids.stash ]));
   await settled();
   await rest(700);
-  const byPress = await hand.js(() => [ ...new Set(window.highs) ]);
+  const byPress = await stepsNow();
   check(
     '`esc` on the open level closes it, and it goes small and large again by steps',
-    isClosed && byEsc.length > 3 && byPress.length > 3,
+    isClosed &&
+      [ byEsc, byPress ].every(
+        ({ highs, moves }) => moves > 1 && highs.length > 2,
+      ),
     isClosed,
     byEsc,
     byPress,

@@ -480,6 +480,7 @@
   - and it closes into its tile by its key, by `x`, by `esc` with the level itself picked, or by a press beside it, which does nothing else there: with a tool on it draws nothing, and a drag takes no part along; one level is open at a time, and what is open in it, which a press in the room round that closes alone and `⇧ x` with all of them
   - and a step back, or an agent who deletes the picked part or takes it out of the level, leaves it open; a part he drags out of it himself lies where he let go, and the level closes so that he sees it there; by keys none leaves it; with a comment open or half written in it, it stays open and says why, also when he presses another level beside it
   - and a press on another closed level that stands dimmed beside it opens that one, and the first closes with all he did in it (dima, 2026-12-29); so does a link that leads out of it; of several that an older page left open the last one is
+  - and an arrow from a part in it to one that lies under it ends where that one still shows, or, with none of it in sight, at the nearest edge of the level
   - and inside it he works as anywhere: he draws, moves and writes there, and the arrow keys and `⌘A` stay in it
   - and with the last one closed he is back at the whole, with nothing picked; had he moved to a place of his own before he opened the first, that place stays; a hand that shakes at a press, the second of two quick ones too, moved nowhere
   - and what is open stays open through a reload, a zoom and an edit, in every tab of this browser, and no agent sees it

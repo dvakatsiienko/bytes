@@ -261,20 +261,100 @@ it.each([
   expect([ held?.in, held?.others?.[ 0 ]?.in ]).toEqual([ into, into ]);
 });
 
-it('one whose middle is still in the open level goes out of it with the one in his hand', () => {
-  const open = new Set([ 's5' ]);
-  const drawn = drawnWith(FILE, open);
-  const rect = drawn.rects.get('b11');
-  if (!rect) throw new Error('b11 is not drawn');
-  const held = heldIn(drawn, FILE, open, {
-    corner:  { x: rect.x - 60, y: rect.y },
-    drawing: 0,
-    id:      'b11',
-    mouse:   { x: 390, y: rect.y + 10 },
-    others:  [ 'b12' ],
+/** a plain section left of the level, one that lies under it, and the closed `s3` */
+const WITH_SECTIONS = new Map(FILE)
+  .set('s8', { ...box([ 300, 180 ]), size: [ 95, 200 ] } as BlueprintPart)
+  .set('s9', { ...box([ 1000, 180 ]), size: [ 260, 260 ] } as BlueprintPart);
+
+it.each([
+  [ 'over the desk', FILE, 'b12', [ null, null ]],
+  [ 'over a section', WITH_SECTIONS, 'b12', [ 's8', 's9' ]],
+  [
+    'over a section, the other one over the desk',
+    new Map(WITH_SECTIONS).set('s9', box([ 0, 900 ])),
+    'b12',
+    [ 's8', null ],
+  ],
+])(
+  'one still over the open level goes out with the one he drags %s',
+  (_, file, id, into) => {
+    const open = new Set([ 's5' ]);
+    const drawn = drawnWith(file, open);
+    const rect = drawn.rects.get('b11');
+    if (!rect) throw new Error('b11 is not drawn');
+    const held = heldIn(drawn, file, open, {
+      corner:  { x: rect.x - 60, y: rect.y },
+      drawing: 0,
+      id:      'b11',
+      mouse:   { x: 390, y: rect.y + 10 },
+      others:  [ id ],
+    });
+    const [ other ] = held?.others ?? [];
+    expect([ held?.in, other?.in ]).toEqual(into);
+    // where he sees it as he lets go
+    const around = drawn.rects.get(other?.in ?? '')?.x ?? 0;
+    expect(other?.at[ 0 ]).toBe((drawn.rects.get(id)?.x ?? 0) - 60 - around);
+  },
+);
+
+describe('an arrow out of an open level to a part that lies under it', () => {
+  const under = (more: Record<string, BlueprintPart>, open = [ 's5' ]) => {
+    const drawn = drawnWith(
+      new Map([ ...FILE, ...Object.entries(more) ]),
+      new Set(open),
+    );
+    const level = drawn.rects.get('s5');
+    const end = drawn.routes.get('a7')?.corners.at(-1);
+    if (!level || !end) throw new Error('no level, or no arrow');
+    const isIn =
+      end.x > level.x &&
+      end.x < level.x + level.w &&
+      end.y > level.y &&
+      end.y < level.y + level.h;
+
+    return { drawn, end, isIn, level };
+  };
+
+  it('one that shows in part is reached where it shows', () => {
+    const { drawn, end, isIn } = under({
+      a7: { from: 'b11', text: '', to: 'b2' },
+      b2: box([ 400, 170 ]),
+    });
+    const part = drawn.rects.get('b2');
+    expect(isIn).toBe(false);
+    expect(end.y).toBeLessThanOrEqual(200);
+    expect(end.y).toBeGreaterThanOrEqual(part?.y ?? 0);
   });
-  const [ other ] = held?.others ?? [];
-  expect([ held?.in, other?.in ]).toEqual([ null, null ]);
-  // where he sees it as he lets go
-  expect(other?.at[ 0 ]).toBe((drawn.rects.get('b12')?.x ?? 0) - 60);
+
+  it('one that is covered whole is pointed at from the edge of the level', () => {
+    const { end, isIn, level } = under({
+      a7: { from: 'b11', text: '', to: 's3' },
+    });
+    expect(isIn).toBe(false);
+    expect(
+      Math.min(
+        Math.abs(end.x - level.x),
+        Math.abs(end.x - level.x - level.w),
+        Math.abs(end.y - level.y),
+        Math.abs(end.y - level.y - level.h),
+      ),
+    ).toBeLessThanOrEqual(8);
+  });
+
+  it('from the innermost level it goes out of both', () => {
+    const { isIn } = under({ a7: { from: 'b21', text: '', to: 's3' } }, [
+      's5',
+      's6',
+    ]);
+    expect(isIn).toBe(false);
+  });
+
+  it('one beside the level is reached where it stands', () => {
+    const { drawn, end } = under({ a7: { from: 'b11', text: '', to: 'b1' } });
+    const part = drawn.rects.get('b1');
+    expect(part).toBeDefined();
+    if (!part) return;
+    expect(end.x).toBeLessThanOrEqual(part.x + part.w);
+    expect(end.y).toBeLessThanOrEqual(part.y + part.h);
+  });
 });

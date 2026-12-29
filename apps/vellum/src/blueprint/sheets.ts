@@ -66,6 +66,7 @@ export const sheetsOf = (
       ([ id ]) => then.drawnAs(id),
     );
     const its = new Map<string, BlueprintPart>();
+    const [ ends, leaned ] = [ new Set<string>(), new Set<string>() ];
 
     for (const [ id, part ] of then.parts) {
       if (!isArrow(part)) {
@@ -86,15 +87,40 @@ export const sheetsOf = (
       // one end may stand under the sheet
       for (const end of [ part.from, part.to ]) {
         const [ stands, section ] = [ then.parts.get(end), leansOn(end) ];
-        if (stands) its.set(end, stands);
-        else if (section !== undefined && then.parts.has(section))
+        if (stands) {
+          its.set(end, stands);
+          ends.add(end);
+        } else if (section !== undefined && then.parts.has(section)) {
           its.set(section, then.parts.get(section) as BlueprintPart);
+          leaned.add(section);
+        }
       }
     }
     const itsRects =
       level === undefined
         ? all
-        : new Map([ ...all ].filter(([ id ]) => its.has(id)));
+        : new Map(
+            [ ...all ]
+              .filter(([ id ]) => its.has(id))
+              .map(([ id, rect ]) => [
+                id,
+                // a loose end stands by its section's corner, so that one stays
+                ends.has(id) && !leaned.has(id)
+                  ? levels
+                      .slice(0, at)
+                      .filter(
+                        (one) =>
+                          id !== one &&
+                          !isWithin(file, id, one) &&
+                          !isWithin(file, one, id),
+                      )
+                      .reduceRight(
+                        (shown, one) => shownBeside(shown, all.get(one)),
+                        rect,
+                      )
+                  : rect,
+              ]),
+          );
     const routes = routesIn(at, its, itsRects);
     laid.push({ parts: its, rects: itsRects, routes });
     const ownRects = new Map([ ...rects ].filter(([ id ]) => on.get(id) === at));
@@ -119,6 +145,35 @@ export const sheetsOf = (
     sheetOf: (id) => on.get(id) ?? 0,
     sheets,
   };
+};
+
+/** the least of a part that shows and is still an end to see */
+const SHOWS = 8;
+/** what an arrow out of a level ends on when the part lies under it: what shows of that part, or with none the nearest edge of the level */
+const shownBeside = (part: Rect, level: Rect | undefined): Rect => {
+  if (!level) return part;
+  const [ right, bottom ] = [ level.x + level.w, level.y + level.h ];
+  const beside = [
+    { ...part, w: level.x - part.x },
+    { ...part, w: part.x + part.w - right, x: right },
+    { ...part, h: level.y - part.y },
+    { ...part, h: part.y + part.h - bottom, y: bottom },
+  ];
+  // one of them is the whole of it: it stands clear of the level
+  if (beside.some(({ h, w }) => w >= part.w && h >= part.h)) return part;
+  const [ shown ] = beside
+    .filter(({ h, w }) => Math.min(h, w) >= SHOWS)
+    .toSorted((a, b) => b.h * b.w - a.h * a.w);
+  if (shown) return shown;
+  const [ x, y ] = [ part.x + part.w / 2, part.y + part.h / 2 ];
+  const [ nearest ] = [
+    { far: x - level.x, rect: { ...part, w: SHOWS, x: level.x - SHOWS } },
+    { far: right - x, rect: { ...part, w: SHOWS, x: right } },
+    { far: y - level.y, rect: { ...part, h: SHOWS, y: level.y - SHOWS } },
+    { far: bottom - y, rect: { ...part, h: SHOWS, y: bottom } },
+  ].toSorted((a, b) => a.far - b.far);
+
+  return nearest?.rect ?? part;
 };
 
 /** the topmost sheet at a spot: the drawing under all has no edge */

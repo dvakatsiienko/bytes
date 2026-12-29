@@ -71,6 +71,10 @@ try {
     { is, isLoaded, was },
   );
 
+  // a press beside the open level would only close it
+  await hand.down([ 60, 700 ]);
+  await hand.up();
+  await settled();
   await build('the one after');
   await tap('t');
   await hand.down([ 60, 700 ]);
