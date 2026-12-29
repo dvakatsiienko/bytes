@@ -1142,6 +1142,19 @@ it('has the drawing he deleted back, and no other of its name', async () => {
   await call(blueprintApi('pair', 'give-back'), { name: 'last', undoes });
   expect(readFileSync(fileOf('pair', 'bytes'), 'utf8')).toContain('his');
   expect(existsSync(fileOf('pair'))).toBe(false);
+  // from another tab, once more: he has it, and no edit since is lost
+  await call(blueprintApi('pair', 'edit'), {
+    by:   'dima',
+    does: 'change',
+    id:   'pair-2',
+    part: 'b1',
+    set:  { text: 'since' },
+  });
+  expect(
+    (await call(blueprintApi('pair', 'give-back'), { name: 'last', undoes }))
+      .status,
+  ).toBe(200);
+  expect(readFileSync(fileOf('pair', 'bytes'), 'utf8')).toContain('since');
 
   // it can take its old name again, whatever a branch left in the other repo
   const renamed = (await rename('pair', 'pair-2')).said;

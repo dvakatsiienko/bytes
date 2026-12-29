@@ -10,6 +10,7 @@ import {
   readFileSync,
   renameSync,
   symlinkSync,
+  unlinkSync,
   utimesSync,
   writeFileSync,
 } from 'node:fs';
@@ -307,13 +308,16 @@ try {
     { byKeys, gone, otherGone },
   );
   undo();
+  await rest(100);
+  const onItsWay = await seen();
   const again = await until(seen, ({ field }) => field === 'map');
   check(
-    'its undo gives the same bytes back, with the comment',
-    again.names.includes('map') &&
+    'its undo gives the same bytes back, with the comment, and nothing offers it a second time meanwhile',
+    onItsWay.deleted.length === 0 &&
+      again.names.includes('map') &&
       readFileSync(fileOf('map')).equals(bytes) &&
       (await call('/map')).comments?.length === 1,
-    again,
+    { again, onItsWay },
   );
 
   js(() => document.querySelector('[aria-label="delete map"]').focus());
@@ -353,9 +357,7 @@ try {
       existsSync(fileOf('zoo')),
     { newOne, other2, ways },
   );
-  js(() =>
-    document.querySelector('main li [aria-label="give back map"]').click(),
-  );
+  await does('give back', 'map');
   const beside = await until(seen, ({ field }) => field === 'map');
   check(
     '«give back» there brings the same bytes, with the comment, and the zoo keeps its name',
@@ -485,6 +487,64 @@ try {
     'the undo line stands in the window over a list that is longer',
     offer.isLong && offer.top > 0 && offer.bottom <= offer.high,
     offer,
+  );
+  undo();
+  js(() =>
+    [ ...document.querySelectorAll('main li button') ]
+      .find((one) => one.innerText.includes('new blueprint'))
+      .click(),
+  );
+  type('a-name');
+  const typing = await until(seen, ({ names: all }) => all.includes('here'));
+  await rest(200);
+  const line2 = js(() => document.activeElement.value);
+  check(
+    'he types a new name while an undo is on its way: his line keeps the focus and his words',
+    typing.names.includes('here') && line2 === 'a-name',
+    { line2, typing },
+  );
+
+  // the last one of all
+  for (const { name } of await call(''))
+    if (![ 'broken', 'linked', 'zoo' ].includes(name))
+      await call(`/${ name }/delete`, {});
+
+  for (const name of [ 'broken', 'linked' ]) unlinkSync(fileOf(name));
+  js(() => localStorage.clear());
+  await list();
+  js(() => document.querySelector('[aria-label="delete zoo"]').focus());
+  ab('press', 'Enter');
+  await until(seen, ({ field }) => field === 'undo: zoo is deleted');
+  js(() => document.querySelector('a[href="/"]').click());
+  await until(
+    () => js(() => location.pathname),
+    (path) => path === '/',
+  );
+  const elsewhere = await until(seen, (now) => now.undo.length > 0);
+  js(() => history.back());
+  await until(
+    () => js(() => location.pathname),
+    (path) => path === '/blueprint',
+  );
+  const here = await seen();
+  check(
+    'the undo line on another page takes no focus',
+    elsewhere.undo.at(-1) === 'zoo is deleted undo' &&
+      !elsewhere.field.startsWith('undo') &&
+      !here.field.startsWith('undo'),
+    { elsewhere, here },
+  );
+  undo();
+  await until(seen, ({ field }) => field === 'zoo');
+  js(() => document.querySelector('[aria-label="delete zoo"]').focus());
+  ab('press', 'Enter');
+  await until(seen, ({ field }) => field === 'undo: zoo is deleted');
+  await rest(10_000);
+  const none = await until(seen, (now) => now.undo.length === 0);
+  check(
+    'with no card left the focus goes on to «new blueprint»',
+    none.names.length === 0 && none.field.trim() === 'new blueprint',
+    none,
   );
 } finally {
   wait?.kill('SIGKILL');

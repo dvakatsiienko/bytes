@@ -15,6 +15,7 @@ import { GiveBack } from '@/shell/deleted-blueprints';
 import { DrawingPicture } from '@/shell/drawing-picture';
 import { giveBack, orSay } from '@/shell/give-back.ts';
 import { errorText } from '@/shell/section';
+import { takeFocus } from '@/shell/take-focus.ts';
 import { hasUnsavedWork } from '@/shell/unsaved-work.ts';
 import { offerUndo } from '@/undo';
 import { LinkedWords } from '@/words';
@@ -96,13 +97,6 @@ export const BlueprintCard = (props: BlueprintCardProps) => {
     );
   };
 
-  /** once, or it would take the focus from him later */
-  const takeFocus = (link: HTMLAnchorElement | null) => {
-    if (!link) return;
-    link.focus();
-    props.onFocus(undefined);
-  };
-
   const nameJSX = () => {
     if (typed !== undefined)
       return (
@@ -135,7 +129,11 @@ export const BlueprintCard = (props: BlueprintCardProps) => {
 
     return (
       <a
-        ref = { props.isFocused ? takeFocus : undefined }
+        ref = {
+          props.isFocused
+            ? takeFocus(() => props.onFocus(undefined))
+            : undefined
+        }
         href = { blueprintPath(name) }
         className = { cn(
           NAME,

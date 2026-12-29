@@ -14,13 +14,16 @@ import { whyNoName } from '@/shell/blueprint-name.ts';
 import { GiveBack } from '@/shell/deleted-blueprints';
 import { healthOptions } from '@/shell/new-build';
 import { errorText } from '@/shell/section';
+import { takeFocus } from '@/shell/take-focus.ts';
 
 /** an empty drawing by a name he gives, in one of the repos; what is wrong with the name stands beside it, before anything is made */
 export const NewBlueprint = (props: {
   blueprints: readonly BlueprintEntry[];
   deleted:    readonly DeletedBlueprint[];
+  isFocused:  boolean;
   /** a deleted one is there again, in place of a new one */
   onBack:     (name: string) => void;
+  onFocused:  () => void;
 }) => {
   const [ isOpen, setIsOpen ] = useState(false);
   const [ name, setName ] = useState('');
@@ -41,6 +44,7 @@ export const NewBlueprint = (props: {
     return (
       <li>
         <Button
+          ref = { props.isFocused ? takeFocus(props.onFocused) : undefined }
           className = 'h-full min-h-19 w-full gap-2 rounded-3xl border-2 border-dashed border-desk-ink/40 text-[17px]/6 font-semibold tracking-[-0.01em] text-desk-ink'
           variant = 'ghost'
           onClick = { () => setIsOpen(true) }>

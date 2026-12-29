@@ -178,8 +178,10 @@ export const openBlueprints = ({
       .toSorted((a, b) => b.at.localeCompare(a.at));
   };
   /** git, a hand or an undo brought its file back, so it is a deleted one no more */
-  const standsAgain = (repo: string, name: string) =>
-    rmSync(join(dirOf(repo, name), DELETED), { force: true });
+  const standsAgain = (repo: string, name: string) => {
+    const note = join(dirOf(repo, name), DELETED);
+    if (existsSync(note)) renameSync(note, join(dirOf(repo, name), RETURNED));
+  };
   /** a deleted one too: its drawings are kept. `undoes` names which */
   const findKept = async (name: string, undoes?: string) => {
     const deleted =
@@ -284,6 +286,14 @@ export const openBlueprints = ({
     return why === undefined ? { undoes: id } : { why };
   };
   const giveBack = async (name: string, kept: string, undoes?: string) => {
+    const [ there ] = inRepos(name);
+    // another tab was first, and he has what he asks for
+    if (
+      there &&
+      undoes !== undefined &&
+      noteOf(there.repo, name, RETURNED) === undoes
+    )
+      return { parts: undefined };
     const blueprint = await findKept(name, undoes);
     if ('why' in blueprint) return blueprint;
     const back = await blueprint.store.giveBack(kept);
@@ -453,6 +463,8 @@ const noBlueprint = (name: string) => `there is no blueprint ${ name }`;
 
 /** in a store: he deleted the drawing, no branch took it */
 const DELETED = 'deleted';
+/** in a store: the note of a delete that is over, so an undo of it that comes late is no fault */
+const RETURNED = 'returned';
 /** in a store on its way to a new name; it holds the old one */
 const RENAMING = 'renaming';
 /** in a store: which rename gave it the name it has */

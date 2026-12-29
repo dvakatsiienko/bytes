@@ -221,7 +221,11 @@ const deletedOptions = queryOptions({
 
 /** an empty one; what stops it is thrown, and then none is made */
 export const makeBlueprint = (name: string, repo: string) =>
-  changing(() => post('/api/blueprints', { name, repo }));
+  post('/api/blueprints', { name, repo }).catch(async (error: unknown) => {
+    // somebody took the name, or deleted what had it; one that is made has a page to go to at once
+    await queryClient.invalidateQueries(blueprintsOptions);
+    throw error;
+  });
 
 /**
  * What stops any of these is thrown. The list is read again all the same: a server that went away may have done it.
@@ -254,10 +258,16 @@ export const deleteBlueprint = async (
   });
   forget(name);
 };
-export const giveBackDeleted = (name: string, undoes: string) =>
-  changing(() =>
+export const giveBackDeleted = (name: string, undoes: string) => {
+  // no line offers it a second time while it is on its way; the read after it has it again if it stayed
+  queryClient.setQueryData(deletedOptions.queryKey, (all) =>
+    all?.filter((one) => one.undoes !== undoes),
+  );
+
+  return changing(() =>
     post(blueprintApi(name, 'give-back'), { name: 'last', undoes }),
   );
+};
 const changing = async <T>(change: () => Promise<T>) => {
   try {
     return await change();

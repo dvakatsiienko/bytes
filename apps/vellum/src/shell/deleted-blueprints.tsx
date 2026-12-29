@@ -72,22 +72,16 @@ export const GiveBack = (props: {
   onBack:  (name: string) => void;
 }) => {
   const { name, undoes } = props.deleted;
-  const [ isBusy, setIsBusy ] = useState(false);
 
   return (
     <Button
       aria-label = { `give back ${ name }` }
       className = 'key h-8 shrink-0 rounded-xl px-3 [@media(hover:none)]:h-11'
-      disabled = { isBusy }
       size = 'sm'
       type = 'button'
       variant = 'ghost'
-      onClick = { () => {
-        setIsBusy(true);
-        void giveBack(name, undoes, () => props.onBack(name)).then(() =>
-          setIsBusy(false),
-        );
-      } }>
+      // it is off the list at once, and this button with it
+      onClick = { () => void giveBack(name, undoes, () => props.onBack(name)) }>
       give back
     </Button>
   );

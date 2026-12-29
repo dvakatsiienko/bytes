@@ -29,6 +29,15 @@ export const endOffer = (id: string) => {
   change(offers.filter((offer) => offer.id !== id));
 };
 
+/** what the focus goes on to after this line, given once: he may see the line on another page, where nobody took his focus */
+export const focusAfterOf = (id: string) => {
+  const offer = offers.find((one) => one.id === id);
+  const { focusAfter } = offer ?? {};
+  delete offer?.focusAfter;
+
+  return focusAfter;
+};
+
 /** it came back by another way */
 export const endOfferAbout = (about: string) => {
   const offer = offers.find((one) => one.about === about);

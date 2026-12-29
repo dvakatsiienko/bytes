@@ -78,7 +78,10 @@ export const BlueprintList = (props: { missing?: string }) => {
             <NewBlueprint
               blueprints = { blueprints.data }
               deleted = { deleted }
+              // no card is left to have it
+              isFocused = { focused !== undefined && focusedName === undefined }
               onBack = { focusOn }
+              onFocused = { () => focusOn(undefined) }
             />
           ) : null }
           { blueprintListJSX }
