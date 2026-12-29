@@ -244,6 +244,23 @@ export const createDrafts = <Draft extends Words>(storeKey: string) => {
     });
   }
 
+  movers.add((home, before, storeId) => {
+    load();
+
+    for (const [ name, line ] of Object.entries(drafts)) {
+      if (!name.startsWith(`${ home }/`)) continue;
+
+      for (const { at: _at, took: _took, ...draft } of flat(line)) {
+        if (draft.storeId === undefined || draft.storeId === storeId) continue;
+        change(`${ before }/${ draft.key }`, {
+          ...draft,
+          ...('design' in draft ? { design: before } : { home: before }),
+        } as unknown as Draft);
+        change(name, undefined, draft.key);
+      }
+    }
+  });
+
   return {
     drop,
     get: (name: string): Draft | undefined => drafts[ name ],
@@ -278,6 +295,18 @@ export const createDrafts = <Draft extends Words>(storeKey: string) => {
     useIsKept: () => useSyncExternalStore(subscribe, isKept),
   };
 };
+
+/** every kind of line that was typed on another drawing than this one goes to `before`: under its own name it would stand in the later one */
+export const setDraftsAside = (
+  home: string,
+  before: string,
+  storeId: string,
+) => {
+  for (const move of movers) move(home, before, storeId);
+};
+const movers = new Set<
+  (home: string, before: string, storeId: string) => void
+>();
 
 /** beside a line with words that the browser did not take */
 export const NOT_KEPT = 'a reload loses these words';
@@ -370,6 +399,8 @@ export interface Words {
   /** what these words take the place of */
   over?:     readonly string[];
   pictures?: readonly string[];
+  /** the drawing he typed it on, whatever has its name later */
+  storeId?:  string | undefined;
   text:      string;
 }
 

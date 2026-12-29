@@ -1,6 +1,6 @@
 import { Button } from '@ui/kit/components/button';
 
-import { addedPicture } from '../../wire/index.ts';
+import { addedPicture, isHomeBefore } from '../../wire/index.ts';
 import { timeOf } from '@/clock';
 import { SERVER_AWAY } from '@/http';
 import { isStopped } from '@/outbox/in-force.ts';
@@ -80,7 +80,8 @@ export const UnsavedPresses = (props: {
           not done: { press.refused }
         </p>
         <div className = '-ml-2.5 flex flex-wrap gap-1'>
-          { isGone ||
+          { isHomeBefore(press.design) ||
+          isGone ||
           isOfSeveral(press) ||
           (isMark(press) && !lacksPicture(press)) ? null : (
             <Button

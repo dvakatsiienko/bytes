@@ -282,9 +282,9 @@ try {
   );
 
   // words typed in the other browser, on a part and in a comment, and the page goes
-  const typedThere = async (keys, words) => {
-    other('open', `${ url }/blueprint/map/b1`);
-    await until(otherSays, (says) => says.includes('his'));
+  const typedThere = async (keys, words, at = 'map/b1', shown = 'his') => {
+    other('open', `${ url }/blueprint/${ at }`);
+    await until(otherSays, (says) => says.includes(shown));
 
     for (const key of keys) other('press', key);
     await rest(300);
@@ -588,6 +588,52 @@ try {
     'with no card left the focus goes on to «new blueprint»',
     none.names.length === 0 && none.field.trim() === 'new blueprint',
     none,
+  );
+
+  // a later drawing gets the name while the other browser still has a press and words for the one before
+  const draw = (words) =>
+    call('', {
+      draw: `box one: ${ words } one\nbox two: ${ words } two`,
+      name: 'oak',
+      repo: 'frame',
+    });
+  await draw('old');
+  other('open', `${ url }/blueprint/oak/b1`);
+  await until(otherSays, (says) => says.includes('old one'));
+  other('network', 'route', '**/edit', '--abort');
+  other('press', 'Backspace');
+  await rest(500);
+  await typedThere([ 'c', 'Enter' ], 'said before', 'oak/b2', 'old two');
+  await typedThere([ 'Alt+Enter' ], ' typed before', 'oak/b2', 'old two');
+  other('open', 'about:blank');
+  await call('/oak/rename', { to: 'elm' });
+  await draw('new');
+  other('network', 'unroute');
+  other('open', `${ url }/blueprint/oak/b2`);
+  await until(otherSays, (says) => says.includes('new two'));
+  await rest(1500);
+  const onNew = otherSays();
+  const parts = (await call('/oak')).parts;
+  other('open', `${ url }/blueprint`);
+  const onList = await until(
+    otherSays,
+    (says) => says.includes('typed before') && says.includes('not done'),
+  );
+  check(
+    'none of it lands on the later drawing or stands in it, and the list has all of it as of the one before',
+    Object.keys(parts).length === 2 &&
+      onNew.includes('new one') &&
+      ![ 'said before', 'typed before', 'delete b1' ].some((words) =>
+        onNew.includes(words),
+      ) &&
+      [
+        'not saved in blueprint/oak (before)',
+        'delete b1',
+        'there is another oak by now',
+        'said before',
+        'old two typed before',
+      ].every((words) => onList.includes(words)),
+    { onList, onNew, parts },
   );
 } finally {
   wait?.kill('SIGKILL');

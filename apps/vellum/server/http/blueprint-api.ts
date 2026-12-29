@@ -16,6 +16,7 @@ import {
   renameBody,
   sendBody,
   sleepBody,
+  STORE_ID,
   themeName,
   wakeBody,
 } from '../../wire/index.ts';
@@ -58,6 +59,13 @@ export const routeBlueprint = async (
   if (req.method === 'POST') await readBody(req);
   const isAsked = (what: string, method = 'POST') =>
     req.method === method && rest.join('/') === what;
+  // the one place for every write: it was pressed on an earlier drawing of that name
+  const meant = req.headers[ STORE_ID ];
+  if (meant !== undefined) {
+    const there = await blueprints.find(name);
+    if (!('why' in there) && there.storeId() !== meant)
+      throw new GoneError(`there is another ${ name } by now`);
+  }
   /** both are heard on the pages and by every `wait`, of the old name and of the new one */
   if (isAsked('rename')) {
     const { to, undoes } = asked(renameBody, await readBody(req));
@@ -88,7 +96,7 @@ export const routeBlueprint = async (
     ? blueprints.findKept(name)
     : blueprints.find(name));
   if ('why' in blueprint) return sendNone(res, blueprint);
-  const { comments, picturesDir, repo, store } = blueprint;
+  const { comments, picturesDir, repo, store, storeId } = blueprint;
   /** every page and every `wait` on it reads it again */
   const told = <T>(said: T) => {
     news.tell(name);
@@ -147,6 +155,7 @@ export const routeBlueprint = async (
         parts:   drawn && Object.fromEntries(drawn),
         placedByDima,
         repo,
+        storeId: storeId(),
         steps,
         why,
       } satisfies BlueprintView);
@@ -231,7 +240,7 @@ export const routeBlueprint = async (
       const { by, writes } = asked(blueprintCommentsBody, await readBody(req));
 
       const written = await comments.write(by, writes);
-      blueprints.goesOn(blueprint);
+      if (written.some((one) => !('why' in one))) blueprints.goesOn(blueprint);
 
       return send(res, 200, told(written));
     }

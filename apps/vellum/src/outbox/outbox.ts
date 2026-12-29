@@ -12,6 +12,7 @@ import type {
 import {
   addedPicture,
   homeApi,
+  homeBefore,
   inOldNames,
   inOurNames,
   kindOfPicture,
@@ -19,6 +20,7 @@ import {
   nameInOurs,
   partsNamedIn,
   PICTURE_GONE,
+  STORE_ID,
 } from '../../wire/index.ts';
 import {
   homeReads,
@@ -186,9 +188,11 @@ export const createOutbox = (
       const refused = await send(press);
       held.delete(design);
       if (!refused) noteLanded(press);
+      const there = read().find(({ place }) => place === press.place);
       // thrown away while it was on its way
-      if (!read().some(({ place }) => place === press.place)) return true;
-      if (refused && !press.isQuiet) stop(refused);
+      if (!there) return true;
+      if (refused && !press.isQuiet)
+        stop({ ...refused, press: { ...refused.press, design: there.design } });
       else if (refused) drop(press);
       else {
         forget(press);
@@ -277,6 +281,24 @@ export const createOutbox = (
       }
       tell();
       wake();
+    },
+    /** what waits there and was pressed on another drawing than this one goes to a home where nothing sends it */
+    setAside: (home: string, storeId: string, why: string) => {
+      const others = read().filter(
+        (press) =>
+          press.design === home &&
+          press.storeId !== undefined &&
+          press.storeId !== storeId,
+      );
+      if (others.length === 0) return;
+
+      for (const press of others)
+        keep({
+          ...press,
+          design:  homeBefore(home),
+          refused: press.refused ?? why,
+        });
+      tell();
     },
     /** a picture of a press may have found its place, or no room */
     lookAgain: tell,
@@ -501,7 +523,12 @@ const sendPress = async (press: Press): Promise<Refusal | undefined> => {
     const missing = await sendPictures(press);
     if (missing)
       return { press: { ...press, lost: missing.lost }, why: missing.why };
-    const answer = await post(homeApi(press.design, press.call), press.body);
+    const { storeId } = press;
+    const answer = await post(
+      homeApi(press.design, press.call),
+      press.body,
+      storeId === undefined ? undefined : { headers: { [ STORE_ID ]: storeId } },
+    );
     if (press.call === 'edit') {
       const landed = answer as Landed;
       // a death came between, and the same edit sent again is told once the file can be read
@@ -637,6 +664,8 @@ export type NewPress = Call & {
   design:   string;
   /** what he pressed, in words */
   says:     string;
+  /** the drawing he pressed it on, whatever has its name later */
+  storeId?: string | undefined;
   /** his own words in it */
   text?:    string | undefined;
 };

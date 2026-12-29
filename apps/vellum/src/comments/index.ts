@@ -4,7 +4,12 @@ export {
   useLeftLines,
   useUntickedWords,
 } from './comment-panel';
-export { needsYou, nextNeedsYou, shownComments } from './comment-order.ts';
+export {
+  firstNeedsYou,
+  needsYou,
+  nextNeedsYou,
+  shownComments,
+} from './comment-order.ts';
 export { useWriteComment } from './client.ts';
 export type { CommentHome } from './drafts.ts';
 export {

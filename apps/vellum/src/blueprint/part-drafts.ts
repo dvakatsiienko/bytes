@@ -12,6 +12,7 @@ export const partDraftsNow = drafts.now;
 export const partDraftOf = drafts.get;
 export const dropPartDraft = drafts.drop;
 export const keepPartDraft = drafts.set;
+export const restorePartDraft = drafts.restore;
 
 const held = new Map<string, () => void>();
 /** those he writes in, while others are still asked for */
@@ -78,6 +79,7 @@ export interface PartDraft {
   key:      string;
   /** why the server took them not, till he says what becomes of them */
   refused?: string | undefined;
+  storeId?: string | undefined;
   text:     string;
   to:       To;
 }

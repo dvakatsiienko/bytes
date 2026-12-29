@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import { Button } from '@ui/kit/components/button';
 
 import { isBlueprintHome } from '../../wire/index.ts';
-import { dropPartDraft, keepPartDraft, usePartDrafts } from '@/blueprint';
+import { dropPartDraft, restorePartDraft, usePartDrafts } from '@/blueprint';
 import {
   calledIn,
   dropDraft,
@@ -46,7 +46,7 @@ export const LeftBehind = (props: { listed: ReadonlySet<string> }) => {
         : [],
     ),
     ...Object.entries(parts).flatMap(([ name, draft ]) =>
-      isGone(draft.home) && draft.text.trim() !== '' && !isPressed(draft.key)
+      isGone(draft.home) && !isAsBefore(draft) && !isPressed(draft.key)
         ? [
             {
               ...draft,
@@ -55,7 +55,7 @@ export const LeftBehind = (props: { listed: ReadonlySet<string> }) => {
               throwAway: () => {
                 dropPartDraft(name);
 
-                return () => keepPartDraft(name, draft);
+                return () => restorePartDraft(name, draft, isPressed);
               },
             },
           ]
@@ -101,13 +101,16 @@ export const LeftBehind = (props: { listed: ReadonlySet<string> }) => {
   return homeListJSX;
 };
 
-const calledPart = (
-  to: ReturnType<typeof usePartDrafts>[ string ][ 'to' ],
-): string => {
+/** a line he opened and typed nothing in holds what the part says */
+const isAsBefore = ({ text, to }: PartLine) =>
+  text.trim() === '' || (to.is === 'old' && text === to.was);
+const calledPart = (to: PartLine[ 'to' ]): string => {
   if (to.is === 'old') return plainWords(to.was).trim() || to.part;
 
   return `a new ${ to.is === 'arrow' ? 'arrow' : to.kind }`;
 };
+
+type PartLine = ReturnType<typeof usePartDrafts>[ string ];
 
 interface Left {
   called:    string;

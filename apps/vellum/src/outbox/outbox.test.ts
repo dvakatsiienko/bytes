@@ -219,7 +219,7 @@ describe('a press that leaves the browser', () => {
     const page = createOutbox(
       undefined,
       { request: () => new Promise(() => {}) } as unknown as LockManager,
-      { again, last: () => shown.asked },
+      { again, last: () => shown.asked, storeId: () => undefined },
     );
     const gone = () => {
       page.lookAgain();

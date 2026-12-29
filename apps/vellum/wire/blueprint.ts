@@ -442,6 +442,8 @@ export interface BlueprintView extends BlueprintComments {
   /** the ones his hand put where they stand: pinned, so a tidy leaves them there */
   placedByDima: string[];
   repo:         string;
+  /** the same under every name the drawing gets, and no other's */
+  storeId?:     string | undefined;
   /** whether an edit of dima's is left to take back, and one to do again */
   steps:        { redo: boolean; undo: boolean };
   /** why the file holds no drawing now, so no edit goes in */
@@ -471,6 +473,8 @@ export interface BlueprintEntry {
   outline?: BlueprintOutline | undefined;
   /** its title, the text that stands over all of it */
   says?:    string | undefined;
+  /** as `BlueprintView` has it; none before anybody opened it */
+  storeId?: string | undefined;
   /** its name is taken twice, so it opens nowhere */
   why?:     string | undefined;
 }

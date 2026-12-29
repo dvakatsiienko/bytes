@@ -338,7 +338,7 @@ motion is short and one-shot: a press 120ms, what opens rises 4px in 160ms, the 
 - **Keys list:** a tile 8px under the head, 336px wide; a drawing's takes two columns in 688px from 768px of desk, and three in 992px from 1024px. its rows are 28px high, 25px in a window up to 760px high, and what still does not fit scrolls.
 
 ### Design Card
-- a tile with 24px corners and 16px inside, a well for its picture: the screen that waits, in front of the next one. under it the name, its round and its time; one that waits has a lamp and the first question's own words, two lines at most, or else the first comment's, and the bare numbers of both, named on hover, the comments' with the sharp corner of a comment's drop. one with nothing for him says nothing more. cards stand 24px apart.
+- a tile with 22px corners and 16px inside, a well for its picture: the screen that waits, in front of the next one. under it the name, its round and its time; one that waits has a lamp and the first question's own words, two lines at most, or else the first comment's, and the bare numbers of both, named on hover, the comments' with the sharp corner of a comment's drop. one with nothing for him says nothing more. cards stand 24px apart.
 
 ### Blueprint Card
 - the same tile and well; the picture is the drawing itself with its levels closed: its shapes in their colours, its arrows as thin lines, a bar where a shape has words, and no word. an empty drawing has an empty well, a broken one its name alone. under the name stands only a title.

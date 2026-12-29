@@ -11,8 +11,8 @@ export {
 export { Drawing } from './drawing';
 export {
   dropPartDraft,
-  keepPartDraft,
   partDraftsNow,
+  restorePartDraft,
   usePartDrafts,
   usePartsKept,
 } from './part-drafts.ts';

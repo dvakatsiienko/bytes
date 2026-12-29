@@ -4,6 +4,7 @@ export {
   lookAgain,
   outboxNow,
   pressSend,
+  setPressesAside,
   startSending,
   WAKE,
   WAKE_DESIGNER,

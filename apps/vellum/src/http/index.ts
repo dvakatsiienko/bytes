@@ -22,12 +22,12 @@ export const api = async <T>(path: string): Promise<T> => {
 export const post = async <T = unknown>(
   path: string,
   body: unknown,
-  init?: Pick<RequestInit, 'keepalive'>,
+  init?: { headers?: Record<string, string>; keepalive?: boolean },
 ): Promise<T> => {
   const response = await reach(path, {
     ...init,
     body:    JSON.stringify(body),
-    headers: { 'content-type': 'application/json' },
+    headers: { 'content-type': 'application/json', ...init?.headers },
     method:  'POST',
   });
 

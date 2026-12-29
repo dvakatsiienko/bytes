@@ -5,7 +5,7 @@ import type { DesignView } from '../../wire/index.ts';
 import { designPath } from '../../wire/index.ts';
 import { isOpenToHim, useDesignGlances, useDesigns } from '@/asks';
 import { timeOf } from '@/clock';
-import { nextNeedsYou } from '@/comments';
+import { firstNeedsYou } from '@/comments';
 import { SERVER_AWAY } from '@/http';
 import { handleLinkClick } from '@/nav';
 import { unsavedOf, UnsavedPresses, useOutbox } from '@/outbox';
@@ -203,8 +203,7 @@ const SHEET = { h: 200, lift: 14, shift: 22, w: 236, x: 16, y: 32 };
 /** two are enough to know a design by, and a list of designs stays light */
 const sheetsOf = ({ asks, screens, comments }: DesignView) => {
   const first =
-    asks.find(isOpenToHim)?.screen ??
-    comments.find(({ turn }) => turn === 'dima')?.screen;
+    asks.find(isOpenToHim)?.screen ?? firstNeedsYou(comments)?.screen;
   const front = screens.find(({ file }) => file === first) ?? screens[ 0 ];
 
   return front
@@ -216,11 +215,9 @@ const sheetsOf = ({ asks, screens, comments }: DesignView) => {
 const waitsOf = ({ asks, comments }: DesignView) => {
   const decisions = asks.filter(isOpenToHim);
   const waiting = comments.filter(({ turn }) => turn === 'dima');
-  // the one a click on the card opens
-  const next = nextNeedsYou(comments);
   const first =
-    decisions[ 0 ]?.question ??
-    comments.find(({ number }) => number === next)?.words[ 0 ]?.text;
+    // its screen is in the picture, and a click on the card opens it
+    decisions[ 0 ]?.question ?? firstNeedsYou(comments)?.words[ 0 ]?.text;
 
   return first === undefined
     ? undefined

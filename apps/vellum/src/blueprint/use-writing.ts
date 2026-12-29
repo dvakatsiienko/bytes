@@ -11,6 +11,7 @@ import {
   takeLeftDraft,
   usePartDrafts,
 } from '@/blueprint/part-drafts.ts';
+import { homeReads } from '@/http';
 import { isPressed } from '@/outbox';
 
 /** the one line of words this window has open in a part of this drawing; one a closed or a reloaded page left is opened again */
@@ -49,6 +50,7 @@ export const useWriting = (home: string, canWrite: boolean) => {
       from?: { id: string; isThere: () => boolean; letGo: () => void },
     ) => {
       const key = crypto.randomUUID();
+      const storeId = homeReads.storeId(home);
       const name =
         what.to.is === 'old'
           ? `${ home }/part/${ what.to.part }`
@@ -62,11 +64,11 @@ export const useWriting = (home: string, canWrite: boolean) => {
 
         return false;
       }
-      if (!isTyped(name)) keepPartDraft(name, { ...what, home, key });
+      if (!isTyped(name)) keepPartDraft(name, { ...what, home, key, storeId });
       if (from) {
         from.letGo();
         // a full localStorage has room for them now
-        keepPartDraft(name, { ...what, home, key });
+        keepPartDraft(name, { ...what, home, key, storeId });
       }
       open(name);
 
