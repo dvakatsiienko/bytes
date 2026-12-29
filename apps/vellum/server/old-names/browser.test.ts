@@ -1,5 +1,6 @@
 import { expect, it, vi } from 'vitest';
 
+import later from './browser-later.json' with { type: 'json' };
 import browser from './browser.json' with { type: 'json' };
 
 /** a browser as the build before the names changed left it, frozen; and one a tab of that build still writes into */
@@ -28,6 +29,7 @@ vi.stubGlobal('location', {
 });
 const { createDrafts } = await import('@/drafts');
 const { createOutbox } = await import('@/outbox/outbox.ts');
+const { noteAsComment } = await import('@/outbox/note-as-comment.ts');
 const { nameInOurs } = await import('../../wire/old-names.ts');
 
 it('has his half-typed words in their line, and once sent they stay gone', () => {
@@ -142,4 +144,54 @@ it('has the presses that were not sent, and knows what landed', async () => {
   stop();
   expect(Object.keys(local)).toContain('landed-press/shop');
   expect(textOf(local)).not.toContain('pick «three»');
+});
+
+/** what the build after this one left, made by its own writer: a decision is `decision` there, and his words hold both names */
+it('has all that waits in a browser of the build after it, for the way back', () => {
+  vi.stubGlobal('localStorage', new Kept(later));
+  // what this build's own writer calls it
+  const [ written ] = noteAsComment({
+    decision: 'ask-7',
+    id:       'n1',
+    question: 'q?',
+    round:    1,
+    screen:   'a.dc.html',
+    text:     'x',
+  }).body.writes;
+  const [ field = '' ] =
+    Object.entries(written ?? {}).find(
+      ([ , value ]) => typeof value === 'object',
+    ) ?? [];
+  const his =
+    'keep "decision": and "ask": as they are, {"ask":"ask-9","decision":"x"} too';
+  const linesIn = (store: string) =>
+    Object.values(createDrafts(store).now()).map(
+      (line) => line as typeof line & Record<string, unknown>,
+    );
+  expect(
+    linesIn('unsaved-notes').map((line) => [ line[ field ], line.text ]),
+  ).toEqual([
+    [ 'decision-60', his ],
+    [ 'ask-2', 'three, for the high wall' ],
+  ]);
+  // the given note he was changing
+  expect(linesIn('unsaved-notes')[ 1 ]?.over).toEqual([
+    linesIn('unsaved-notes')[ 1 ]?.edits,
+  ]);
+  expect(linesIn('unsaved-comments').map(({ text }) => text)).toEqual([
+    `lamp ${ his }`,
+  ]);
+  const { presses } = createOutbox(undefined, {} as LockManager).read();
+  expect(presses.map(({ body, text }) => [ body, text ])).toMatchObject([
+    [{ id: 'ask-1', note: `answer ${ his }` }, `answer ${ his }` ],
+    [
+      { writes: [{ [ field ]: { id: 'ask-3' }, text: `comment ${ his }` }] },
+      `comment ${ his }`,
+    ],
+  ]);
+  // and the word of the build before
+  vi.stubGlobal('localStorage', new Kept(browser.local));
+  expect(linesIn('unsaved-notes').map((line) => line[ field ])).toEqual([
+    'ask-2',
+  ]);
 });
