@@ -7,6 +7,7 @@ import {
   heldFrom,
   isNews,
   isSameQuestion,
+  isSomething,
   NOTHING_SAID,
   stateOfStand,
 } from '../../wire/index.ts';
@@ -279,8 +280,11 @@ const withoutNotes = (
       .map((id) => deleted.get(id))
       .find((id) => id !== undefined && changed.get(id)?.note === reply.note);
     // brought back with no tick, and in no handover, it goes with the next tick alone: the line that was ticked stays without it
+    // and one that was read meanwhile was read without its words: they are new
     const isBack =
-      back !== undefined && (reply.ready || isSentBefore(back, reply));
+      back !== undefined &&
+      (reply.ready || isSentBefore(back, reply)) &&
+      !readIn(before(reply), [{ replies }]).has(back);
     if (isBack) unsaid.delete(back);
     const [ first, ...more ] = isBack ? [ back ] : over;
     const isAsBefore =
@@ -409,15 +413,21 @@ export const standingOf = (replies: readonly Reply[]): Standing => {
 const heardOf = (log: Log, thread: Thread): Told | undefined => {
   const sent = thread.replies.filter(({ id }) => log.sentReplies.has(id));
   const last = thread.replies.findLastIndex((reply) => sent.includes(reply));
-  if (last !== -1)
+  if (last !== -1) {
+    const said = standingOf(thread.replies.slice(0, last + 1));
+    const notes = wordsIn(sent);
+    // it was a note alone, taken away before anybody read it: the designer knows of nothing
+    if (said.ready && !isSomething(said, notes)) return undefined;
+
     return {
-      ...standingOf(thread.replies.slice(0, last + 1)),
+      ...said,
       as:    cameTo(thread, last),
-      notes: wordsIn(sent).map((note) => ({
+      notes: notes.map((note) => ({
         ...note,
         isRead: log.readReplies.has(note.id),
       })),
     };
+  }
 
   // it takes back an answer whose round is gone
   return thread.replies[ 0 ]?.kind === 'reopen'

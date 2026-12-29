@@ -801,6 +801,27 @@ describe('what nobody read yet', () => {
     expect([ ...(await waitPrints()), await read() ].join()).not.toContain(
       'fifth',
     );
+    // the same, where that note was all he said, and he looks at an option since
+    await writeAnswer(design, {
+      id:      'ask-2',
+      isReady: true,
+      key:     'n6',
+      note:    'sixth',
+      pick:    null,
+    });
+    await sendToDesigner(design);
+    await writeAnswer(design, { id: 'ask-2', note: '', pick: 1 });
+    await writeAnswer(design, {
+      id:      'ask-2',
+      isReady: false,
+      note:    '',
+      over:    [ 'n6' ],
+      pick:    null,
+    });
+    expect((await waitPrints()).join()).toMatch(
+      /he took its words back since$/u,
+    );
+    expect(await read()).toBe('');
   });
 
   it('is what he ticked, while he picks another and ticks it not', async () => {

@@ -54,6 +54,10 @@ export const describeHandover = (
       : 'taken back, open again';
     const standing = !ready && isTakenBack ? taken : words;
 
+    const notes = replies.flatMap((reply) => describeNote(log, thread, reply));
+    // it was a note alone, and he took it away before anybody read it
+    if (ready && !choice && notes.length === 0) return [];
+
     const lastId = thread.replies[ last ]?.id;
     const version = versionsOf(log, thread.ask).find(
       ({ reply }) => reply.id === lastId,
@@ -63,14 +67,16 @@ export const describeHandover = (
     return {
       name,
       ready,
-      text: [
-        `  ${ name }: ${ standing } — ${ questionOf(thread) }`,
-        ...replies.flatMap((reply) => describeNote(log, thread, reply)),
-      ].join('\n'),
+      text: [ `  ${ name }: ${ standing } — ${ questionOf(thread) }`, ...notes ].join(
+        '\n',
+      ),
     };
   });
   const head = `round ${ parts[ 0 ]?.round } handed over (${ parts[ 0 ]?.by })`;
-  if (answers.length === 0) return [ `${ head }: comments alone` ];
+  if (answers.length === 0)
+    return [
+      `${ head }: ${ given.size > 0 ? 'he took its words back since' : 'comments alone' }`,
+    ];
   const count = answers.filter(({ ready }) => ready).length;
   const open = answers.length - count;
 
