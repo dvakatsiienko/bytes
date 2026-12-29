@@ -19,9 +19,14 @@ export interface Told extends Standing {
   notes: readonly Note[];
 }
 
-/** «ready» and «taken back» go with the next send; the next three are how far the last one came */
+/**
+ * «ready»: ticked, and in no handover yet; «taken back»: the tick is off an answer the designer has. Both go with the
+ * next wake. «changed»: it has one and he says another since, which goes nowhere before its tick. The next three are how
+ * far the last handover came.
+ */
 export type AskStand =
   | 'applied'
+  | 'changed'
   | 'read'
   | 'ready'
   | 'sent'
@@ -76,7 +81,14 @@ export const askStandOf = (
   notes: readonly Note[],
   told: Told | undefined,
 ): AskStand => {
-  if (!now.ready) return told?.ready ? 'taken back' : 'with him';
+  if (!now.ready) {
+    if (!told?.ready) return 'with him';
+    const isNothing = now.pick === null && !now.youDecide && notes.length === 0;
+
+    return isNothing || !isNews({ ...now, ready: true }, notes, told)
+      ? 'taken back'
+      : 'changed';
+  }
 
   return told && !isNews(now, notes, told) ? told.as : 'ready';
 };
@@ -91,7 +103,7 @@ const isSettled = (
   (told.pick !== null || told.youDecide || told.notes.length > 0) &&
   !isNews(now, notes, told);
 
-/** what a send takes along; one whose screen lost its pin waits for that */
+/** what a wake takes along; one whose screen lost its pin waits for that */
 export const goesWithSend = (stand: AskStand) =>
   stand === 'ready' || stand === 'taken back';
 
@@ -130,6 +142,7 @@ export const afterPress = (
 
 const STATE_OF = {
   applied:      'applied',
+  changed:      'open',
   read:         'read',
   ready:        'answered',
   sent:         'answered',
@@ -167,7 +180,7 @@ export const withAnswer = (
   const inForce = notes.filter(({ isSent }) => isSent !== undefined);
   const now =
     press === 'reopen'
-      ? NOTHING_SAID
+      ? { pick: before.picked, ready: false, youDecide: before.youDecide }
       : afterPress(
           {
             pick:      before.picked,
@@ -211,9 +224,8 @@ export const withAskSent = (ask: AskView): AskView => {
   if (!(ask.answer && goesWithSend(ask.stand))) return ask;
   const { answer } = ask;
   const isReady = ask.stand === 'ready';
-  // a send that only takes a tick back leaves a note nobody was told of with him
   const notes = answer.notes.map((note) =>
-    note.isSent === undefined || !isReady ? note : { ...note, isSent: true },
+    note.isSent === undefined ? note : { ...note, isSent: true },
   );
   const said = {
     pick:      answer.picked,

@@ -11,25 +11,22 @@ const sawApplied = z.string().optional();
 
 /** what dima says about one ask: a choice, a note, a tick, or all at once */
 export const answerBody = z.object({
-  id:          z.string(),
+  id:      z.string(),
   /**
    * The tick: true makes the ask ready, false takes that back. Left out, any
-   * change opens the ask, but one that brings back what the designer has; a page from before the tick never sends it, so its
-   * picks are kept and close no round.
+   * change opens the ask, but one that brings back what the designer has.
    */
-  isReady:     z.boolean().optional(),
+  isReady: z.boolean().optional(),
   /** made by the page, one a press: the same press heard twice does nothing the second time */
-  key:         pressKey,
+  key:     pressKey,
   /** a note to add to the thread, or '' for none */
-  note:        z.string(),
+  note:    z.string(),
   /** the notes these words stand in for: they stood in the line and he changed them, whether the designer has them or not */
-  over:        z.array(z.string()).optional(),
-  /** words he typed under another ask, not ticked, hold the round: this tick closes nothing */
-  isRoundKept: z.boolean().optional(),
+  over:    z.array(z.string()).optional(),
   /** the words of the picked option as the page showed them */
-  option:      z.string().optional(),
+  option:  z.string().optional(),
   /** the option to pick, one of the two words, or null to keep the current choice */
-  pick:        z.union([
+  pick:    z.union([
     z.number().int().nonnegative(),
     z.enum([ 'none', 'you decide' ]),
     z.null(),
@@ -37,7 +34,7 @@ export const answerBody = z.object({
   /** the question as the page showed it */
   question: z.string().optional(),
   sawApplied,
-  /** the ask goes to the designer now, and every ready one with it */
+  /** the tick wakes the designer too */
   sendNow:  z.boolean().optional(),
 });
 export const reopenBody = z.object({
@@ -46,9 +43,7 @@ export const reopenBody = z.object({
   sawApplied,
 });
 export const sendBody = z.object({
-  /** it came with a tick he held: with nothing to take along it is done, whatever else is not ticked */
-  isOfHold: z.boolean().optional(),
-  key:      pressKey,
+  key: pressKey,
 });
 
 /** `ask-1` for the last answer the designer was given, `ask-1@2` for its second one */

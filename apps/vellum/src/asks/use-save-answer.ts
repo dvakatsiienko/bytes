@@ -3,7 +3,6 @@ import { askPath } from '../../wire/index.ts';
 import {
   hasChoice,
   isLastOpen,
-  isLocked,
   isOwnAnswer,
   nextOpenAsk,
 } from '@/asks/ask-order.ts';
@@ -35,7 +34,7 @@ export const useSaveAnswer = (
   const save = (ask: AskView, change: Change, draft?: Draft) => {
     // locked, it takes no answer
     if (ask.isMoved) return;
-    const { isReady, isRoundKept, pick = null, sendNow } = change;
+    const { isReady, pick = null, sendNow } = change;
     const option = typeof pick === 'number' ? ask.options[ pick ] : undefined;
     if (typeof pick === 'number' && option === undefined) return;
     const id = draft?.key ?? crypto.randomUUID();
@@ -46,7 +45,6 @@ export const useSaveAnswer = (
         body:   {
           id:         ask.id,
           isReady,
-          isRoundKept,
           key:        id,
           note,
           option,
@@ -128,7 +126,6 @@ export const useSaveAnswer = (
   /** what stands is ready; with nothing said yet, the recommendation is. Then the next one that waits for him opens */
   const tick = (pressed: AskView, sendNow: boolean) => {
     const ask = standing(pressed);
-    const asks = readAsks();
     const name = draftKey(designName, ask);
     const edited = editedIn(ask, draftOf(name));
     // opened to change and left as it was: there is nothing new in it
@@ -152,12 +149,6 @@ export const useSaveAnswer = (
       ask,
       {
         isReady: true,
-        // the server knows nothing of words typed under another one
-        isRoundKept:
-          asks.some(
-            (other) =>
-              other.id !== ask.id && !isLocked(other) && hasWords(other),
-          ) || undefined,
         pick:    isSaid ? choiceOf(ask) : ask.recommend,
         sendNow: sendNow || undefined,
       },
@@ -202,8 +193,7 @@ const saidOf = (
 };
 
 interface Change {
-  isReady?:     boolean;
-  isRoundKept?: boolean | undefined;
-  pick?:        AnswerInput[ 'pick' ] | undefined;
-  sendNow?:     boolean | undefined;
+  isReady?: boolean;
+  pick?:    AnswerInput[ 'pick' ] | undefined;
+  sendNow?: boolean | undefined;
 }

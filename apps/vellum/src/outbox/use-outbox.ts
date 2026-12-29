@@ -12,10 +12,10 @@ export const startSending = outbox.start;
 /** what a send is called on a drawing, wherever it can be pressed */
 export const WAKE = 'wake an agent';
 /** hands over all he said there until now */
-export const pressSend = (home: string, says: string, isOfHold?: true) => {
+export const pressSend = (home: string, says: string) => {
   const id = crypto.randomUUID();
   addPress({
-    body:   { isOfHold, key: id },
+    body:   { key: id },
     call:   'send',
     id,
     design: home,

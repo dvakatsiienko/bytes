@@ -53,12 +53,8 @@ export const hasChoice = (ask: AskView) =>
   ask.answer !== undefined &&
   (ask.answer.picked !== null || ask.answer.youDecide);
 
-/** the designer has his answer, and he picked another one since: nothing of that goes before its tick */
-export const isRepicked = ({ answer, stand, told }: AskView) =>
-  stand === 'taken back' &&
-  answer !== undefined &&
-  (answer.picked !== null || answer.youDecide) &&
-  !(answer.picked === told?.pick && answer.youDecide === told?.youDecide);
+/** the designer has his answer, and he says another since: nothing of that goes before its tick */
+export const isRepicked = ({ stand }: AskView) => stand === 'changed';
 
 /** ticked with a note and no option: the note is the answer, and it lights «you decide» */
 export const isOwnAnswer = (ask: AskView) =>

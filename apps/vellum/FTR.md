@@ -37,7 +37,7 @@
   - given an ask whose pin is gone from its screen
   - when vellum loads
   - then the ask says «its spot is gone, the designer marks it anew» and the view frames the whole screen, never an empty zoom
-  - and the ask is locked until the designer pins it again: no pick, no note, no reopen; it is left out of the open count, the bar, «send to designer» and «all answered», and an answer it already had stays on file, unsent
+  - and the ask is locked until the designer pins it again: no pick, no note, no reopen; it is left out of the open count, the bar and every wake, and an answer it already had stays on file, unsent
   - and so is one whose screen has no file: it neither holds the round nor goes with a send, and the bar says what waits for its pin, never «sent», under the asks, and under the comments too once the design has one
   - and the designer is told: the next handover, a `wait` that starts and `vellum round` name the answer as stuck, and what to put back; it goes with dima's next send after that
   - and with every other ask answered the panel says «yours are all answered, 1 waits for the designer»; the ask has a line for his words at once, which `⏎` saves as a comment on it
@@ -57,19 +57,16 @@
 - ✅ ticking an answer
   - given a pick, «you decide» or a note
   - when dima presses the tick beside the line, or Enter
-  - then the ask reads «ready» and waits for the round; pressed again it is open, its pick and notes kept; any change takes the tick off
+  - then the ask reads «ready» and waits for a wake; pressed again it is open, its pick and notes kept; any change takes the tick off
   - given an answer the designer has, sent, read or applied
   - when dima picks another option, or takes the tick off, and then brings back what he had sent, words included
   - then it stands as it did before, in both tabs and after a reload: nothing waits to be sent, and no `wait` hears of it; words typed and rubbed out are nothing new, words that stay in the line wait for the tick
-  - and a pick that brings it back sends nothing else that is ready: only a tick closes the round
   - decision: «If I bring it back when I tweak around the peaks, it should bring the settled state back as well» (dima, 2026-12-24)
   - and with nothing picked or written the tick is off and says why, while Enter takes the recommendation and ticks it
   - and the next ask that waits for him opens by itself, its element in sight; with none left the ticked one stays open
   - and what he presses in the first 0.4 s there answers nothing: he has not read it; where none opens, a second press that soon after the tick takes nothing back
   - given the tick is held for 1.1 s, or ⌘Enter
   - then the ask is sent at once, and every ready one with it; let go after the fill shows, nothing happens
-  - given one open ask is left
-  - then its tick, once he picked or wrote something, reads «send the round» and sends it, once; words half typed under another ask stay in its line and keep the round here
   - given the server is down
   - then the page says the pick or the tick is not saved, and it lands by itself once the server is back: see «a press is never lost»
   - given a pick and Enter that come faster than the page draws
@@ -124,11 +121,10 @@
   - then the words stand in that ask's line as he left them, no file has them, and the list and the bar say «not ticked» with the ask's name
   - and the tick or Enter takes them, with the pick; a second note goes under the first, each with its time
   - and words saved with no tick, by an older build or by a tick he took back, stand in the line again, his to change; what he makes of them takes their place, and words the designer has read already stay on file
-  - and no send takes a note with no tick, whichever press makes it; words left in the line under an answer the designer has change nothing; when he takes its tick off, or an older build saved such a note, the answer is taken back, and the designer hears «taken back» without the words
+  - and no send takes a note with no tick, whichever press makes it; words left in the line under an answer the designer has change nothing, and saved there by an older build they wait for his tick, the old answer with the designer until then
   - and with no room in the browser for them the line says so in red, «a reload loses them», and the page asks before a reload
   - and with one design open in two tabs, each shows the words last typed in the other, and the newest stay whatever is typed or closed after; words that two tabs hold for one line with no room to keep them are both there once there is room, the newer in the line and the others beside it, as soon as he is back in that tab
   - and words that an older build kept in its other store stand in their line; where the line has other words already, the newer ones stand in it and the others beside it, next in the line once it is empty; a known limit: with not one letter of room left in the browser, those he saved can stand in the line again after a reload
-  - and words that wait under one ask keep the round here when he ticks the last other one
   - and a note he gave stands as text, whole, with its links, and «edit» puts it in the line; the old words stand until he ticks the new ones, «keep the old words» leaves them with an undo, and the page says which of the two counts; Esc before he changed a word closes it
   - and an ask that opens, or gets a note, comes to rest with its last note above the line where he types; one with no note shows its question, and no choice is cut by the line, at 390 px too
   - and the designer reads the change once, «note, changed, before it was «…»», or «note taken away: «…»»; the file keeps every word he gave it
@@ -137,7 +133,7 @@
   - decision: he wants a way to edit the notes he sent (dima, 2026-12-23)
   - decision: leaving a line saved it as a note, and he read that as ticked; now only a tick applies it (dima, 2026-12-23)
   - decision: five typed notes were lost because only Enter saved one (dima, 2026-12-10: «I worried that some of my replies didn't reach you and I spent a lot of time writing them»)
-  - decision: an answer is the pick plus a thread of notes; a note never clears the pick, and a reopen keeps the notes (dima, 2026-10-02)
+  - decision: an answer is the pick plus a thread of notes; a note never clears the pick, and a reopen keeps the notes (dima, 2026-10-02) and the pick (dima, 2026-12-26: «the option stays, only the ask's state changes»)
 - ✅ a press is never lost
   - given a server that is down or hangs, or a page closed or reloaded in the middle
   - when dima picks, ticks, holds, reopens, sends, resolves, takes back or writes
@@ -712,13 +708,15 @@
 
 ## the designer's side
 
-- ✅ the designer wakes once per round: all answered, or send to designer
+- ⬜ a tick wakes nobody, dima's own press does
   - makes: a `sent` line beside the replies it took, naming them
   - given the designer runs `vellum wait` and 2 asks are open
-  - when dima ticks the first, then the last
-  - then nothing wakes on the first; one block with both answers wakes the designer within 5 s of the last
-  - and what he changes and ticks after the round went, or sends before the last tick, goes as a handover of its own
-  - and a save of the designer's never hands anything over: the last open ask losing its pin leaves the ticked ones waiting, and the bar says «send all» sends them
+  - when dima ticks both
+  - then `wait` prints nothing; the wake prints one block with both answers within 5 s
+  - and it carries what was ticked, or taken back, since the one before, and nothing the designer was given already; with nothing new there is no handover
+  - given an answer the designer has
+  - when dima picks another option or writes words under it, and ticks nothing
+  - then no wake tells of it: the designer keeps the old answer until the new one is ticked
   - given the server died in the middle of a handover
   - then its press, sent again by itself, finishes that same handover, its comments too
   - given a handover was made while no `wait` ran
@@ -734,9 +732,10 @@
   - given a new round replaced asks with staged answers
   - then the next handover takes them, with their old questions; one he picked, or wrote a note on, and never ticked says «not ticked»
   - given a page opened before the tick existed
-  - then its picks and notes are kept, each ask stays open, and no round is handed over by them
+  - then its picks and notes are kept and each ask stays open
   - decision: the designer reads a round as one batch, never one answer at a time (dima, 2026-10-02)
-  - decision: a pick is no answer yet, the tick makes it one (dima, 2026-11-23); a tick after the round was sent is the last one again, so it sends the change
+  - decision: a pick is no answer yet, the tick makes it one (dima, 2026-11-23)
+  - decision: «each ticked ask slipstreams its message to the designer and wakes nobody», and a button of its own wakes it (dima, 2026-12-26)
 - ✅ who listens
   - given the page open and no `vellum wait` on the design
   - then the bar says «nobody listens now; it waits here» while something waits for his press, «saved. the designer gets it when they are back» for what he just sent, «what you sent is saved» once a send of a round before lies there that no `wait` printed, and «the designer is listening» within seconds of a `wait`; once all he can send is sent, one line alone says whether the designer has it, and none who listens; another page never counts, and a server just started says neither for 5 s
@@ -747,7 +746,7 @@
   - given three asks ready, one picked and not ticked, one open
   - when dima presses «send 3 now» in the panel; with nothing left open it is «send all»
   - then the bar reads «3 of 5 ready, 1 picked, not ticked» until the press (an ask whose spot is gone is locked and left out), the button's title says what sends them, the press hands the three over as one block, the other two stay, and the bar says in one line whether it arrived: «saved. the designer gets it when they are back», «sent at HH:MM, not read yet» or «the designer has it since HH:MM», a changed answer by that name, with what is still open or waits for its pin; under the comments it speaks of the comments
-  - and an answer the designer has and dima unticked, changed or reopened waits too: the bar says «1 taken back, not sent», or «1 changed, not ticked» when he picked another option, and then the button waits for the tick and says so, and with something else to send its title says that this one goes as «taken back» until the tick; with nothing else to send the one button says «send «taken back»», the option the designer has is marked «you sent this», it goes with whatever is sent next, and the designer reads «taken back»; ticked again unchanged, or picked again as it was sent, nothing is told; an ask picked or noted and not ticked stays open and is not sent
+  - and an answer the designer has and dima unticked or reopened waits too, and one he changed waits for its tick: the bar says «1 taken back, not sent», or «1 changed, not ticked» when he picked another option, and then the button waits for the tick and says so, and with something else to send its title says that this one goes as «taken back» until the tick; with nothing else to send the one button says «send «taken back»», the option the designer has is marked «you sent this», it goes with whatever is sent next, and the designer reads «taken back»; ticked again unchanged, or picked again as it was sent, nothing is told; an ask picked or noted and not ticked stays open and is not sent
 - ✅ the designer marks many answers in one call
   - given ten answers handed over
   - when it runs the `mark` line the block ends on, or `vellum mark <design> ask-1@2 ask-2@1 applied v1.20`

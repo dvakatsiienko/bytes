@@ -58,8 +58,8 @@ export const routeDesign = async (
       return send(res, 200, { ok: true });
     }
     case 'POST send': {
-      const { isOfHold, key } = asked(sendBody, await readBody(req));
-      await sendToDesigner(design.dir, key, isOfHold);
+      const { key } = asked(sendBody, await readBody(req));
+      await sendToDesigner(design.dir, key);
 
       return send(res, 200, { ok: true });
     }

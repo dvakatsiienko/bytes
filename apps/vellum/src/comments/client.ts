@@ -143,7 +143,7 @@ export const useWriteComment = (design: string) => {
         says: markSaid(is, { to: { comment: number } }),
       });
     }
-    if (sendNow) pressSend(design, 'send what was ready', true);
+    if (sendNow) pressSend(design, 'send what was ready');
   };
 
   const takeBack = (comment: CommentView) => {

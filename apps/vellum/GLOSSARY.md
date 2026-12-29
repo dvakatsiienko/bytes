@@ -49,7 +49,7 @@ The set of asks the designer writes at once; dima gets one link per round, in th
 _Avoid_: batch, phase
 
 **Handover**:
-The moment a round's answers go back to the designer, all at once: by itself when the last open ask is ticked, or early when dima sends. It takes every ready ask and leaves the others open; an ask its round dropped goes as it stands, since nobody can tick it any more. It names the replies it takes, so what was sent never depends on time. The comments with a word of dima's not sent yet go with it; they never go by themselves, but his press can send them alone.
+What dima's press gives the designer, all at once, and wakes it with: never a tick by itself. It takes every ask ticked or taken back since the one before and leaves the others; an ask its round dropped goes as it stands, since nobody can tick it any more. It names the replies it takes, so what was sent never depends on time. The comments with a word of dima's not sent yet go with it, or alone.
 _Avoid_: submit, push
 
 **Reply**:
@@ -69,7 +69,7 @@ Dima's word that an ask is answered: it makes the ask **ready**. A pick or a not
 _Avoid_: submit, confirm, approve
 
 **Taken back**:
-An answer the designer has and dima unticked, changed or reopened. It waits like a ready ask, and the designer is told once; ticked again unchanged, or his old pick brought back, it stands as it was and nothing is told. A comment is taken back when dima removes it before any agent answered; an agent that read it is told.
+An answer the designer has and dima unticked or reopened. It waits like a ready ask, and the designer is told once; ticked again unchanged it stands as it was and nothing is told. One with another pick or new words is **changed**: the designer keeps the old answer, and hears of nothing until dima ticks the new one. A comment is taken back when dima removes it before any agent answered; an agent that read it is told.
 _Avoid_: revoked, cancelled
 
 **Settled**:

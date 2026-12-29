@@ -507,7 +507,7 @@ it('opens a note as a comment on the element that still has the pin of its ask, 
   expect(await writeDesignComments(design, 'dima', notes)).toEqual(landed);
 });
 
-it('finishes a handover that was cut short when its press comes again, a send and a last tick alike', async () => {
+it('finishes a handover that was cut short when its press comes again, a wake and a tick with one alike', async () => {
   const path = join(design, 'replies/comments.jsonl');
   const cut = () => {
     const lines = readFileSync(path, 'utf8').trimEnd().split('\n');
@@ -538,7 +538,14 @@ it('finishes a handover that was cut short when its press comes again, a send an
     }),
   );
   await writeDesignComments(design, 'dima', [ opening('two') ]);
-  const tick = { id: 'ask-1', isReady: true, key: 'tick-1', note: '', pick: 0 };
+  const tick = {
+    id:      'ask-1',
+    isReady: true,
+    key:     'tick-1',
+    note:    '',
+    pick:    0,
+    sendNow: true,
+  };
   await writeAnswer(design, tick);
   cut();
   await writeAnswer(design, tick);

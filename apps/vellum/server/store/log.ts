@@ -308,14 +308,15 @@ export const threadOf = (
     : undefined;
 };
 
-/** where a run of replies leaves the ask: the last line says it whole */
+/** where a run of replies leaves the ask: the last answer says it whole */
 export const standingOf = (replies: readonly Reply[]): Standing => {
-  const last = replies.at(-1);
+  const last = replies.findLast((reply) => reply.kind === 'answer');
 
-  return last?.kind === 'answer'
+  return last
     ? {
         pick:      last.pick,
-        ready:     last.ready,
+        // reopened, it stands as it stood, without its tick
+        ready:     last.ready && last === replies.at(-1),
         youDecide: last.youDecide === true,
       }
     : NOTHING_SAID;
@@ -359,9 +360,6 @@ export const standOf = (log: Log, thread: Thread) =>
     toldOf(log, thread),
   );
 
-const hasWords = (reply: Reply) =>
-  reply.kind === 'answer' && (reply.note !== '' || isEdit(reply));
-
 /**
  * The replies no handover took yet. What ends where the designer knows it is
  * nothing to tell: a pick taken back before anyone heard of it, an answer
@@ -376,10 +374,10 @@ export const stagedOf = (log: Log, thread: Thread) => {
 };
 
 /**
- * What the next handover takes: every ticked ask, and one whose answer the
- * designer has and dima took back. Any other ask not ticked stays, with all
- * that was said, unless its round dropped it: he can't tick it any more, so it
- * goes as it is. A moved ask is locked and waits for its pin.
+ * What the next handover takes: every ask ticked since the last one, and one
+ * whose answer the designer has and dima took back. Any other ask not ticked
+ * stays, with all that was said, unless its round dropped it: he can't tick it
+ * any more, so it goes as it is. A moved ask is locked and waits for its pin.
  */
 export const waitingThreads = (log: Log, { current, locked }: ThreadsOfAsks) =>
   log.threads.filter(
@@ -389,35 +387,6 @@ export const waitingThreads = (log: Log, { current, locked }: ThreadsOfAsks) =>
         ? goesWithSend(standOf(log, thread))
         : stagedOf(log, thread).length > 0),
   );
-
-const isUnticked = (
-  thread: Thread,
-  { current }: Pick<ThreadsOfAsks, 'current'>,
-) => current.has(thread) && !standingOf(thread.replies).ready;
-
-/** a note alone took the answer back, and no note goes without a tick: a line with no words has to tell it */
-export const isTakenBackByNote = (
-  log: Log,
-  thread: Thread,
-  asks: Pick<ThreadsOfAsks, 'current'>,
-) => {
-  const last = stagedOf(log, thread).at(-1);
-
-  return isUnticked(thread, asks) && last !== undefined && hasWords(last);
-};
-
-/** what a handover takes of one: an answer taken back goes without the notes under it, which are in his line again */
-export const takenFrom = (
-  log: Log,
-  thread: Thread,
-  asks: Pick<ThreadsOfAsks, 'current'>,
-) => {
-  const staged = stagedOf(log, thread);
-
-  return isUnticked(thread, asks)
-    ? staged.filter((reply) => !hasWords(reply))
-    : staged;
-};
 
 /** the answer the designer has, also when he took it back and that is not sent yet */
 export const lastSentOf = (log: Log, thread: Thread) => {
@@ -430,7 +399,7 @@ export const lastSentOf = (log: Log, thread: Thread) => {
     : undefined;
 };
 
-/** nothing new was said since that reply; unticked and ticked again is nothing new */
+/** the designer has nothing newer to hear than that reply; what he picks and does not tick is not for it yet */
 export const isLatest = (log: Log, thread: Thread, id: string | undefined) => {
   const last = thread.replies.findLastIndex((reply) =>
     log.sentReplies.has(reply.id),
@@ -439,7 +408,7 @@ export const isLatest = (log: Log, thread: Thread, id: string | undefined) => {
   return (
     last !== -1 &&
     reaches(thread, id, last) &&
-    stagedOf(log, thread).length === 0
+    !goesWithSend(standOf(log, thread))
   );
 };
 
