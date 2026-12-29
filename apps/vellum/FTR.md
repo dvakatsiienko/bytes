@@ -375,7 +375,7 @@
 
 > purpose: a picture of how something works, drawn by an agent with short commands and looked at by dima while it grows
 > pages: `/blueprint` every drawing, and the line for a new one · `/blueprint/<name>` a drawing · `/blueprint/<name>/<part>` with a part picked · `/blueprint/<name>/comments` the comments at the side · `/blueprint/<name>/comment/<n>` one at its place
-> states of the list of blueprints: every drawing by its name and its line, with no line for one whose file is broken, «nothing drawn yet» for an empty one · a name that two files have, no link, with «… rename one of the two files» · the line for a new one, open or shut · none yet: the new one alone · «there is no blueprint …» over it, for a link to one that is not there · «the local server does not answer», with none
+> states of the list of blueprints: every drawing by its name and a small picture of its shapes, an empty well for one with nothing in it, the name alone for one whose file is broken · a name that two files have, no link, with «… rename one of the two files» · the line for a new one, open or shut · none yet: the new one alone · «there is no blueprint …» over it, for a link to one that is not there · «the local server does not answer», with none
 > states of a drawing: a part of it picked, with its handles and its panel, or an arrow with its two grips · a card about the picked part · a part, an end or a new shape in his hand · words being typed in a part · a tool taken · a line at the foot of the drawing on what his hand did or could not, as «no smaller: its words need this room» · a level open or closed · a design's screen as its picture, awake, or gone · the comments at the side or put away, none yet, one open, or being pointed or written · nothing drawn yet · «showing the last good drawing», once its file is gone or broken, or «nothing to show» with none before · «the local server does not answer» alone in place of either of them · «no edit goes in», with the reason, over one of a newer vellum · «there is no b9 here» · changes not saved yet, or refused with the reason · an arrow with an end that is not there: named, not drawn, and nothing to press · a small link of the drawing library, «React Flow», in the corner
 
 - ✅ an agent draws with one short command a change
@@ -697,7 +697,7 @@
   - then a deleted part is back with its insides, its arrows and their old ids, or it is refused with the reason and nothing is; and any of the last 20 drawings that git or a hand replaced can be given back
 - ✅ all blueprints
   - given `/blueprint`, one press in the head from any page
-  - then every blueprint of both repos is there by its name, with a line that says what it is: its title, the text over the whole drawing, or else the names of what it shows; one with no words in it, or with a broken file, has no such line; a name both repos have is said and opens nowhere
+  - then every blueprint of both repos is there by its name and a small picture of itself: its shapes with their colours and its arrows, its levels closed, whole in its frame at 1,440 and 390 px, light and dark; only one with a title, the text over the whole drawing, says it under its name; an empty one has an empty frame, one with a broken file its name alone; a name both repos have is said and opens nowhere
 - ✅ he makes a new blueprint
   - makes: an empty drawing's file, `<repo>/vellum/<name>.blueprint.json`, for him or an agent to commit
   - given the list of blueprints

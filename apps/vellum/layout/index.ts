@@ -53,10 +53,11 @@ export {
   TEXT_PAD,
 } from './part-size.ts';
 export type { Shapes } from './part-size.ts';
+export { outlineOf } from './outline.ts';
 export { screensNamedIn, marksIn } from './parts-file.ts';
 export { onGrid, TITLE } from './place-parts.ts';
 export { readOrder } from './reading-order.ts';
-export { spotOf, tidyParts } from './tidy.ts';
+export { tidyParts } from './tidy.ts';
 export { resizeTo, sizeWithWords } from './resize.ts';
 export { canTake } from './take-in.ts';
 export type { Stop } from './resize.ts';

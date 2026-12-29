@@ -106,7 +106,7 @@ for (const [ wide, high ] of [
     );
     check(
       `${ scheme }, ${ wide } px: one that waits says its first question on two lines at most, a comment where it has no question, and bare numbers`,
-      three?.words.startsWith('which of the two rows') &&
+      three?.words?.startsWith('which of the two rows') &&
         three.lines === 2 &&
         three.counts.join() === '3' &&
         three.hover === '3 decisions' &&

@@ -1,7 +1,7 @@
 import { existsSync, lstatSync, readdirSync, readFileSync } from 'node:fs';
 import { basename, join } from 'node:path';
 
-import { drawParts, screensNamedIn } from '../../layout/index.ts';
+import { drawParts, outlineOf, screensNamedIn } from '../../layout/index.ts';
 import {
   blueprintName,
   DRAWING_ENDINGS,
@@ -16,7 +16,7 @@ import { openBlueprintComments } from './blueprint-comments.ts';
 import { readBlueprint } from './blueprint-file.ts';
 import { createBlueprintStore, shapesOf } from './blueprint-store.ts';
 import type { ShapeOf } from './blueprint-store.ts';
-import { lineOf } from './says.ts';
+import { titleIn } from './says.ts';
 
 /**
  * The blueprints of the repos, `<repo>/vellum/<name>.blueprint.json`. A name is one
@@ -156,7 +156,7 @@ export const openBlueprints = ({
           return {
             name,
             repo,
-            says: saysIn(path, fileIn(path, name)),
+            ...looksIn(path, fileIn(path, name)),
             ...(found.length > 1 ? { why: twice(name, found) } : {}),
           };
         })
@@ -191,7 +191,10 @@ const isStore = (dir: string) =>
   ].some((name) => existsSync(join(dir, name)));
 
 /** nothing for a file git takes away or links this moment, or one that holds no drawing: its own page says why */
-const saysIn = (repo: string, file: string) => {
+const looksIn = (
+  repo: string,
+  file: string,
+): Pick<BlueprintEntry, 'outline' | 'says'> | undefined => {
   if (isLinked(repo, file)) return undefined;
   let text = '';
   try {
@@ -202,7 +205,7 @@ const saysIn = (repo: string, file: string) => {
   const read = isLinked(repo, file) ? undefined : readBlueprint(text);
 
   return read && 'blueprint' in read && read.blueprint
-    ? lineOf(read.blueprint)
+    ? { outline: outlineOf(read.blueprint), says: titleIn(read.blueprint) }
     : undefined;
 };
 

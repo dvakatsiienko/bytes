@@ -441,13 +441,31 @@ export interface BlueprintView extends BlueprintComments {
 }
 
 /** one line of the list of blueprints */
+/** the shapes of a drawing in the order they are drawn, and the way of each arrow; no words */
+export interface BlueprintOutline {
+  shapes: {
+    /** its left, its top, how wide and how high */
+    at:     readonly [number, number, number, number];
+    colour: Colour | undefined;
+    kind:   Exclude<Kind, 'arrow'>;
+    /** of its corners; half of a side is a round one */
+    round:  number;
+  }[];
+  ways: {
+    colour:  Colour | undefined;
+    corners: (readonly [number, number])[];
+  }[];
+}
+
 export interface BlueprintEntry {
-  name:  string;
-  repo:  string;
-  /** what it is, in one line; none when its file can't be read now */
-  says?: string | undefined;
+  name:     string;
+  repo:     string;
+  /** none when its file can't be read now */
+  outline?: BlueprintOutline | undefined;
+  /** its title, the text that stands over all of it */
+  says?:    string | undefined;
   /** its name is taken twice, so it opens nowhere */
-  why?:  string | undefined;
+  why?:     string | undefined;
 }
 
 /** a drawing that was replaced from outside, and can be given back */

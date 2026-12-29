@@ -218,6 +218,7 @@ export type {
   HoldBody,
   Side,
   BlueprintEntry,
+  BlueprintOutline,
   BlueprintView,
   Dug,
   KeptDrawing,

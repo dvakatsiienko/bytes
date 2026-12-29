@@ -16,6 +16,7 @@ import { join } from 'node:path';
 import { afterAll, beforeAll, expect, it } from 'vitest';
 
 import { blueprintApi } from '../../wire/index.ts';
+import type { BlueprintEntry } from '../../wire/index.ts';
 import { createVellum } from './index.ts';
 
 const root = mkdtempSync(join(tmpdir(), 'vellum-blueprints-'));
@@ -159,7 +160,7 @@ it('writes through no link, and to no path', async () => {
   renameSync(other, folder);
 });
 
-it('says in a line what each drawing is, and nothing of one it can’t read', async () => {
+it('lists each drawing with its shapes and its title alone, and neither of one it can’t read', async () => {
   const drawn = {
     bad:  '{',
     bare: '{"version": 1}',
@@ -173,22 +174,23 @@ it('says in a line what each drawing is, and nothing of one it can’t read', as
   for (const [ name, text ] of Object.entries(drawn))
     writeFileSync(fileOf(name), text);
   const { said } = await call('/api/blueprints');
-  const says = new Map(
-    (said as { name: string; says?: string }[]).map((one) => [
-      one.name,
-      one.says,
+  const seen = new Map(
+    (said as BlueprintEntry[]).map(({ name, outline, says }) => [
+      name,
+      [ outline?.shapes.map(({ kind }) => kind).join(), says ],
     ]),
   );
-  expect([ ...Object.keys(drawn), 'link' ].map((name) => says.get(name))).toEqual(
-    [
-      undefined,
-      'nothing drawn yet',
-      'one, two',
-      'legend, two',
-      'how it goes',
-      undefined,
-    ],
-  );
+  expect(Object.keys(drawn).map((name) => seen.get(name))).toEqual([
+    [ undefined, undefined ],
+    [ '', undefined ],
+    [ 'box,box', undefined ],
+    [ 'text,box', undefined ],
+    [ 'box,text', 'how it goes' ],
+  ]);
+  expect(seen.get('link') ?? [ undefined, undefined ]).toEqual([
+    undefined,
+    undefined,
+  ]);
 });
 
 it('draws nothing where no place of its own was given', async () => {
