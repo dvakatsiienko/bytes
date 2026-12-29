@@ -116,7 +116,7 @@
 
   /* a ground with a picture in it stays, so it is taken off by hand */
   .part-plate,
-  .part-plate::before,
+  .part-strip,
   .part-bar::before,
   .part-list {
     background: Canvas;
@@ -199,7 +199,7 @@
   }
 
   .part-bar,
-  .part-plate::before,
+  .part-strip,
   .part-saucer,
   .part-beam,
   .part-address button,

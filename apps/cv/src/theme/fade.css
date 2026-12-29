@@ -7,6 +7,15 @@
   .part-plate > main {
     view-transition-name: page;
   }
+
+  /* over the page in the fade as without one, or a scroll in it brings words over the bar */
+  .part-strip {
+    view-transition-name: strip;
+  }
+
+  .part-bar {
+    view-transition-name: bar;
+  }
 }
 
 /* so a press reaches the ground under the fade, and `FadePress` finds what it was meant for */
@@ -21,6 +30,18 @@
 
 ::view-transition-old(*) {
   display: none;
+}
+
+::view-transition-group(page) {
+  z-index: 1;
+}
+
+::view-transition-group(strip) {
+  z-index: 2;
+}
+
+::view-transition-group(bar) {
+  z-index: 3;
 }
 
 /* never from nothing: an empty plate between two pages is a blink */

@@ -169,7 +169,7 @@
      * the ground behind the bar, so no word shows in the gap over it or past its corners. it reaches past the
      * plate as far as that one's edge and shadow do, whole over the bar and fading out beside it
      */
-    .part-plate::before {
+    .part-strip {
       --past: min(var(--side), 12px);
       --from: calc(var(--top) - var(--air));
 
@@ -187,7 +187,6 @@
       animation: show linear both;
       animation-timeline: scroll();
       animation-range: calc(var(--from) - 1px) var(--from);
-      content: '';
     }
   }
 }

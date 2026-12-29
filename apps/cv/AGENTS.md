@@ -18,7 +18,8 @@
 - css says where a part is, `move` in `src/lib/move.ts` (motion.dev's small `animate`) brings it there from where it was, and
   leaves no inline style behind. never a css transition on what slides, and never a move on what follows the pointer: it reads as a delay
 - one `<ViewTransition>` in the root layout starts the fade between pages, and `src/theme/fade.css` says the rest: the new page is there at once,
-  its content alone fades in. never two animations there that must meet: opacity runs on another thread than size, and a busy one falls behind
+  its content alone fades in, under the bar and the strip, which have layers of their own for it (a `view-transition-name`, so no pseudo element).
+  never two animations there that must meet: opacity runs on another thread than size, and a busy one falls behind
 - `src/record`: css owns the record's light (`--record-open`, `--record-lean`, `--record-light`), so the still record and the 3d
   one follow the same numbers; the still one lies under the other until that has drawn
 - a `@property` name holds for the whole site, and a token of the same name goes blank: it starts with its part's name
