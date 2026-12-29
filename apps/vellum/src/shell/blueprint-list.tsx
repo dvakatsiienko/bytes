@@ -4,9 +4,9 @@ import type { BlueprintEntry } from '../../wire/index.ts';
 import { blueprintHome, isBlueprintHome } from '../../wire/index.ts';
 import { useBlueprints, useDeletedBlueprints } from '@/blueprint';
 import { UnsavedPresses, useOutbox } from '@/outbox';
+import { endAsking, isAsked, standsHere, useArchive } from '@/shell/archive.ts';
 import { BlueprintCard } from '@/shell/blueprint-card';
 import { DeletedBlueprints } from '@/shell/deleted-blueprints';
-import type { Archive } from '@/shell/deleted-blueprints';
 import { Head } from '@/shell/head';
 import { LeftBehind } from '@/shell/left-behind';
 import { NewBlueprint } from '@/shell/new-blueprint';
@@ -17,7 +17,7 @@ import { UndoLines } from '@/undo';
 /** every drawing in the repos this server knows, also where a link to one that is not there lands */
 export const BlueprintList = (props: { missing?: string }) => {
   const blueprints = useBlueprints();
-  const deleted = useDeletedBlueprints() ?? [];
+  const { data: deleted = [], isFetching } = useDeletedBlueprints();
   const readError = useReadError(blueprints.error);
   useEffect(() => setTab('blueprints · vellum', 0), []);
 
@@ -27,16 +27,16 @@ export const BlueprintList = (props: { missing?: string }) => {
   const focusOn = (name: string | undefined) =>
     setFocused(name === undefined ? undefined : { on: name });
 
-  const [ archive, setArchive ] = useState<Archive>({ isOpen: false });
-  /** his undo of a delete came after another drawing took the name */
-  const askName = (undoes: string) =>
-    setArchive({ asks: { does: 'recover', undoes }, isOpen: true });
+  const archive = useArchive();
+  useEffect(standsHere, []);
   // it went, and its line with it: should it come back, no line opens by itself
-  if (
-    archive.asks &&
-    !deleted.some(({ undoes }) => undoes === archive.asks?.undoes)
-  )
-    setArchive({ isOpen: archive.isOpen });
+  const isOver =
+    archive.asks !== undefined &&
+    !isFetching &&
+    !deleted.some((one) => isAsked(one, archive.asks));
+  useEffect(() => {
+    if (isOver) endAsking();
+  }, [ isOver ]);
 
   const all = blueprints.data ?? [];
   const focusedName =
@@ -59,7 +59,6 @@ export const BlueprintList = (props: { missing?: string }) => {
         blueprint = { blueprint }
         blueprints = { all }
         isFocused = { focusedName === name }
-        onAskName = { askName }
         onFocus = { focusOn }
         onFocusNear = { (after) => setFocused({ after }) }
       />
@@ -106,7 +105,6 @@ export const BlueprintList = (props: { missing?: string }) => {
           archive = { archive }
           blueprints = { all }
           deleted = { deleted }
-          onArchive = { setArchive }
           onBack = { focusOn }
         />
         { /* ten seconds are short, so it stands in the window however long the list is */ }

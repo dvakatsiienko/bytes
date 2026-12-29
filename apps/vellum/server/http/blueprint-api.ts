@@ -29,7 +29,7 @@ import { findScreen, pathOf } from '../awake/index.ts';
 import type { openAwake, openPictures } from '../awake/index.ts';
 import { isAnother } from '../blueprint/index.ts';
 import type { openBlueprints } from '../blueprint/index.ts';
-import { GoneError } from '../errors.ts';
+import { GoneError, TakenError } from '../errors.ts';
 import { InputError } from '../store/index.ts';
 import { routeAddedPicture } from './added-picture.ts';
 import { screensOn } from './awake-api.ts';
@@ -100,7 +100,7 @@ export const routeBlueprint = async (
     const back = await blueprints.recover(name, kept, { to, undoes });
     if ('why' in back) {
       if (back.isGone) return sendNone(res, back);
-      throw new InputError(back.why);
+      throw back.isTaken ? new TakenError(back.why) : new InputError(back.why);
     }
     news.tell(name);
     news.tell(back.name);

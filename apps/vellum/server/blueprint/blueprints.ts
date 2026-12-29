@@ -136,13 +136,18 @@ export const openBlueprints = ({
       return { why: `${ name } is no blueprint name` };
     const found = inRepos(name);
     if (found.length > 1) return { why: twice(name, found) };
-    // its file went with a branch: what it was is still here. One he deleted since is not to turn into an older one of another repo
+    // its file went with a branch: what it was is still here. One he deleted is not to turn into an older one of another repo; in its own a delete leaves none, so what stands there is a later one
+    const gone = allDeleted().filter((one) => one.name === name);
     const [ place ] =
       found.length > 0
         ? found
-        : findDeleted(name)
-          ? []
-          : places.filter(({ repo }) => isStore(dirOf(repo, name)));
+        : places.filter(
+            ({ repo }) =>
+              isStore(dirOf(repo, name)) &&
+              !deletedAt(name) &&
+              (gone.length === 0 ||
+                gone.some((one) => one.place.repo === repo)),
+          );
     if (place) return open(place, name);
     const deleted = deletedAt(name);
 
@@ -326,8 +331,15 @@ export const openBlueprints = ({
       const ids = idIn(place, name);
       const text = readFileSync(file, 'utf8');
       ids.setOut();
-      undoes = ids.goes(text);
-      unlinkSync(file);
+      try {
+        undoes = ids.goes(text);
+        // every note is there before the file goes: a full disk stops it here, and nothing went
+        ids.callDeleted(name);
+        unlinkSync(file);
+      } catch (error) {
+        if (existsSync(file)) ids.stays();
+        throw error;
+      }
       putAway(place, name);
 
       return undefined;
@@ -375,19 +387,25 @@ export const openBlueprints = ({
     const next = to ?? found.name;
     const { repo } = place;
     const dir = dirOf(repo, folder);
+    let isTaken = false;
     const why = await (
       await open(place, folder)
     ).goes(() => {
-      const taken = whyTaken(place, next);
-      if (taken !== undefined) return taken;
+      // one whose folder could not be moved lies under its own name still
+      const taken = next === folder ? undefined : whyTaken(place, next);
+      if (taken !== undefined) {
+        isTaken = true;
+
+        return taken;
+      }
       idIn(place, folder).setOut();
-      renameSync(dir, join(dirname(dir), next));
+      if (next !== folder) renameSync(dir, join(dirname(dir), next));
       // one opened for a drawing that was never made looks in a folder of its own
       stores.delete(fileIn(place.path, next));
 
       return undefined;
     }, false);
-    if (why !== undefined) return { why };
+    if (why !== undefined) return isTaken ? { isTaken: true, why } : { why };
     const ids = idIn(place, next);
     /** nothing is lost by a try that fails */
     const back = async () => {
@@ -402,11 +420,15 @@ export const openBlueprints = ({
         ?.catch(() => undefined);
       await (opened ? opened.goes(move, false) : move());
     };
+    let isIn = false;
     try {
       const { store } = await open(place, next);
       const given = await store.giveBack('last', {
         isNew:  true,
-        onBack: ids.takeBack,
+        onBack: () => {
+          isIn = true;
+          ids.takeBack();
+        },
         ownNow: () => ids.deleted()?.text,
       });
       if (!('refused' in given))
@@ -415,8 +437,8 @@ export const openBlueprints = ({
 
       return { why: given.refused };
     } catch (error) {
-      // it stands there whole, and only what is noted after it failed
-      if (ids.isOnItsWay()) await back();
+      // with its file there it is live, and what is noted of it the next start ends
+      if (!isIn && ids.isOnItsWay()) await back();
       throw error;
     }
   };
@@ -439,7 +461,23 @@ export const openBlueprints = ({
   ): Promise<Recovered> => {
     const there = await find(name);
     const deleted = findDeleted(name);
-    if (undoes !== undefined || ('why' in there && deleted)) {
+    // a name for it means the deleted one, whatever is live
+    if (
+      undoes !== undefined ||
+      to !== undefined ||
+      ('why' in there && deleted)
+    ) {
+      // looked for first, or a slip would bring it back all the same
+      if (kept !== 'last' && deleted) {
+        const { store } = await open(deleted.place, deleted.folder);
+        const its = (await store.versions()).find((one) => one.name === kept);
+        if (its?.parts === undefined)
+          return {
+            why: its
+              ? `${ kept } was broken when it was put away`
+              : `there is no kept drawing ${ kept }`,
+          };
+      }
       const back = await recoverDeleted(name, undoes, to);
       if ('why' in back || kept === 'last') return back;
 
@@ -591,8 +629,13 @@ export const openBlueprints = ({
           for (const dir of foldersIn(join(data, folder, place.repo)))
             settleRename(place, dir);
 
+        // one that can't be settled, on a full disk, stops no other
         for (const dir of storesOf(place.repo))
-          await settleDeleted(place, basename(dir));
+          await settleDeleted(place, basename(dir)).catch((error: unknown) =>
+            console.error(
+              `vellum: blueprint ${ basename(dir) }: ${ String(error) }`,
+            ),
+          );
       }
 
       for (const { path, repo } of places)
@@ -729,7 +772,7 @@ interface Deleted {
   undoes: string;
 }
 type Recovered =
-  | { isGone?: true; why: string }
+  | { isGone?: true; isTaken?: true; why: string }
   | { name: string; parts: number | undefined; repo: string };
 
 /** what an undo names it by, or why nothing was done */

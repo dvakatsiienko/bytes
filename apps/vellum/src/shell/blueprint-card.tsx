@@ -8,6 +8,7 @@ import type { BlueprintEntry } from '../../wire/index.ts';
 import { blueprintPath, sayDeleted } from '../../wire/index.ts';
 import { deleteBlueprint, renameBlueprint } from '@/blueprint';
 import { handleLinkClick } from '@/nav';
+import { askName } from '@/shell/archive.ts';
 import { whyNoName } from '@/shell/blueprint-name.ts';
 import { DrawingPicture } from '@/shell/drawing-picture';
 import { NameLine } from '@/shell/name-line';
@@ -90,7 +91,7 @@ export const BlueprintCard = (props: BlueprintCardProps) => {
               { name, undoes },
               {
                 onBack:  props.onFocus,
-                onTaken: () => props.onAskName(undoes),
+                onTaken: (why) => askName({ undoes }, why),
               },
             ),
           { about: undoes, ...(isByKeys ? { focusAfter } : {}) },
@@ -205,6 +206,4 @@ interface BlueprintCardProps {
   onFocus:     (name: string | undefined) => void;
   /** the card after this one, once it went */
   onFocusNear: (name: string) => void;
-  /** the deleted one with this undo wants a name of its own */
-  onAskName:   (undoes: string) => void;
 }

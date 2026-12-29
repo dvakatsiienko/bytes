@@ -1,6 +1,7 @@
 import { existsSync, realpathSync } from 'node:fs';
 import { basename, dirname } from 'node:path';
 
+import { TakenError } from '../server/errors.ts';
 import { designFoldersOf } from '../server/place.ts';
 import { InputError } from '../server/store/index.ts';
 import { designApi } from '../wire/index.ts';
@@ -132,7 +133,12 @@ const answerOf = async <T>(response: Response): Promise<T> => {
   const answer: unknown = await response.json().catch(goneAway);
   if (response.ok) return answer as T;
   const { error } = answer as { error: string };
-  const { held, is } = answer as { held?: string; is?: string };
+  const { held, is, isTaken } = answer as {
+    held?:    string;
+    is?:      string;
+    isTaken?: true;
+  };
+  if (isTaken) throw new TakenError(error);
   if (is === 'not now') throw new NotNowError(error, held);
   const isRefused =
     response.status === 400 ||

@@ -490,12 +490,12 @@ export interface DeletedBlueprint {
   /** none when what is kept of it can't be read */
   outline?: BlueprintOutline | undefined;
   repo:     string;
-  /** what gives back or renames this very one */
+  /** what recovers or renames this very one */
   undoes:   string;
 }
 export const sayDeleted = (name: string) => `${ name } is deleted`;
 
-/** a drawing that was replaced from outside, and can be given back */
+/** a drawing that was replaced from outside, and can be recovered */
 export interface KeptDrawing {
   at:    string;
   name:  string;

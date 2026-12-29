@@ -708,24 +708,61 @@ try {
   );
 
   // he takes a delete back after the name went to another one
-  js(() => document.querySelector('[aria-label="delete p2"]').click());
-  await until(seen, (now) => now.undo.some((one) => one.startsWith('p2 is')));
-  await call('', { name: 'p2', repo: 'frame' });
-  await until(seen, ({ names: all }) => all.includes('p2'));
+  await list();
+  await does('delete', 'p2');
+  await until(
+    seen,
+    ({ names: all, undo: lines }) =>
+      !all.includes('p2') && lines.some((one) => one.startsWith('p2 is')),
+  );
+  newLine();
+  await until(
+    () => js(() => document.activeElement.tagName),
+    (tag) => tag === 'INPUT',
+  );
+  type('p2');
+  ab('press', 'Enter');
+  await until(
+    () => js(() => location.pathname),
+    (path) => path === '/blueprint/p2',
+  );
   const fresh = readFileSync(fileOf('p2'));
+  // no list of drawings stands there
+  js(() => document.querySelector('a[href="/"]').click());
+  await until(seen, ({ undo: lines }) => lines.length > 0);
   undo();
   const late2 = await until(seen, ({ field }) => field === 'new name of p2');
   type('p2-back');
   ab('press', 'Enter');
   const both = await until(seen, ({ field }) => field === 'p2-back');
   check(
-    'the undo of a delete asks the same way once another one has the name',
+    'the undo of a delete asks the same way once another one has the name, also from the list of designs',
     late2.deleted.length === 1 &&
       both.names.includes('p2') &&
       both.names.includes('p2-back') &&
       readFileSync(fileOf('p2')).equals(fresh) &&
       readFileSync(fileOf('p2-back'), 'utf8').includes('s1'),
     { both, late2 },
+  );
+
+  // a name no list shows: a branch took the file, and what was said on it is kept
+  await call('', { draw: 'box one: x', name: 'away', repo: 'frame' });
+  await call('/away/delete', {});
+  await call('', { draw: 'box one: y', name: 'away', repo: 'frame' });
+  unlinkSync(fileOf('away'));
+  await list();
+  if (!js(() => Boolean(document.querySelector('[data-deleted] ul'))))
+    await openArchive();
+  await does('recover', 'away');
+  const held = await until(archive, (all) => all.some(({ why }) => why !== ''));
+  type('away-2');
+  ab('press', 'Enter');
+  const freed = await until(seen, ({ field }) => field === 'away-2');
+  check(
+    'a name that only a branch’s drawing has is asked for the same way, with why',
+    held.some(({ field, why }) => field === 'away' && why.includes('before')) &&
+      freed.names.includes('away-2'),
+    { freed, held },
   );
 
   // the last one of all

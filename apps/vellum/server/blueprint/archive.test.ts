@@ -285,3 +285,64 @@ it('a build that knows no archive gives one back, or renames it, under the name 
   expect(blueprints.deleted()).toMatchObject([{ name: 'later' }]);
   expect(statSync(one.store(`later-${ KEY }`)).isDirectory()).toBe(true);
 });
+
+describe('a disk that takes one note and not the next', () => {
+  /** nothing can be written there */
+  const full = (store: string, note: string) =>
+    mkdirSync(join(store, `${ note }.new`), { recursive: true });
+
+  it('a delete stops before the file goes, and all stays as it was', async () => {
+    const one = disk();
+    const blueprints = await startedOn(one.base);
+    full(one.store('test'), 'deleted-name');
+    await expect(blueprints.delete('test')).rejects.toThrow();
+    expect(await told(blueprints, 'test')).toMatchObject({ ...HIS, id });
+    unlinkSync(one.file('test'));
+    expect(blueprints.deleted()).toEqual([]);
+  });
+
+  it('a recover that wrote the file leaves it with all that is its own', async () => {
+    const one = disk();
+    const blueprints = await startedOn(one.base);
+    await blueprints.delete('test');
+    const [ { folder } = { folder: '' } ] = blueprints.deleted();
+    full(one.store(folder), 'returned');
+    await expect(blueprints.recover('test', 'last')).rejects.toThrow();
+    expect(await told(blueprints, 'test')).toMatchObject({ ...HIS, id });
+    rmSync(join(one.store('test'), 'returned.new'), { recursive: true });
+    expect(await told(await startedOn(one.base), 'test')).toMatchObject({
+      ...HIS,
+      id,
+    });
+  });
+
+  it('one store that can’t be settled stops no other at a start', async () => {
+    const one = disk();
+    cpSync(one.store('test'), one.store('other'), { recursive: true });
+
+    for (const name of [ 'other', 'test' ]) noteOf(one.store(name));
+    full(one.store('other'), 'deleted-name');
+    unlinkSync(one.file('test'));
+    const blueprints = await serverOn(one.base);
+    expect(
+      blueprints
+        .deleted()
+        .map(({ folder }) => folder.length)
+        .toSorted((a, b) => a - b),
+    ).toEqual([ 'other'.length, archived.length ]);
+  });
+});
+
+it('one whose folder could not be moved after its file went comes back under its own name', async () => {
+  const one = disk();
+  const blueprints = await startedOn(one.base);
+  mark(one.store('test'));
+  noteOf(one.store('test'));
+  nameOn(one.store('test'));
+  unlinkSync(one.file('test'));
+  expect(
+    await blueprints.recover('test', 'last', { undoes: 'his-undo' }),
+  ).toMatchObject({ name: 'test' });
+  expect(await told(blueprints, 'test')).toMatchObject({ ...HIS, id });
+  expect(blueprints.deleted()).toEqual([]);
+});

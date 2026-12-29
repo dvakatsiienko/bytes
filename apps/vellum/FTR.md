@@ -698,7 +698,7 @@
   - decision: a server that dies between the write and its own mark, with a checkout before its next start, puts that one edit into the checked-out file
 - ✅ what went comes back
   - when an agent runs `undo`, or `recover` with a name that `kept` lists
-  - then a deleted part is back with its insides, its arrows and their old ids, or it is refused with the reason and nothing is; and any of the last 20 drawings that git or a hand replaced can be given back
+  - then a deleted part is back with its insides, its arrows and their old ids, or it is refused with the reason and nothing is; and any of the last 20 drawings that git or a hand replaced can be recovered
   - and a whole blueprint that was deleted is back by `recover last`, byte for byte, with its comments and its undo, one git never saw too; once a live one has its name, `recover last <new>` brings it back under another, and the live one is never touched: with no new name the command is refused and says the whole line to run
 - ✅ he renames a blueprint, or deletes it
   - makes: the drawing's file under its new name, or gone from `<repo>/vellum/`, for him or an agent to commit
@@ -710,7 +710,7 @@
   - and for ten seconds a line in the window has an «undo» for either; it brings the old name, or the very same file, back with all of that; after a delete by keys the focus is on that «undo», and on the next card once the line goes
   - and after it a quiet line under the list, «3 deleted», opens the archive, over a reload too: every deleted one, the last first, however long ago, with its picture, its name and its day; two of one name say the hour too, and their repos where these differ; each has «recover» and «rename deleted», and nothing goes from it by itself or for good; a recovered one stands in the list again, in sight, and a line says «map is back», with «open»
   - and its name is free at once, for a new one, a rename, an agent's command and a file git brings, and none of these touches the deleted one or shows anything of it; a link holds a name, so it opens the live one that has it
-  - and «recover», there or by the undo right after a delete, brings it back under the name it had; only where a live one has that name its line opens and asks for another one for it, and the live one stays as it is
+  - and «recover», there or by the undo right after a delete, brings it back under the name it had; only where a live one has that name its line opens and asks for another one for it, and the live one stays as it is; the same where only a branch has a drawing of that name, and a drawing made since under it is found as ever once a branch takes its file
   - and «rename deleted» opens its line in the archive, where a name is checked as on a card; no repo gets a file, and an undo line takes it back while no live one has the name; an agent does it by `blueprint <name> rename-deleted <new>`, the last one deleted where two have the name (dima, 2026-12-29: «a clash must be solvable when I want that name»)
   - and two of one name both stand there, of one repo or of both, and each comes back or takes another name alone
   - decision: a deleted one lies in the archive under a name nothing else can have, `map-<16 signs>`; a command that names that hears it is deleted and how to recover it, and changes nothing (dima, 2026-12-29: «when a blueprint goes to the archive, you give it a hash, so its name can't clash»)

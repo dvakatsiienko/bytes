@@ -255,7 +255,7 @@ const blueprintsOptions = queryOptions({
 export const useBlueprints = () => useQuery(blueprintsOptions);
 
 /** the ones he deleted, the last one first; read again with the list, whose key it is under */
-export const useDeletedBlueprints = () => useQuery(deletedOptions).data;
+export const useDeletedBlueprints = () => useQuery(deletedOptions);
 const deletedOptions = queryOptions({
   networkMode: 'always',
   queryFn:     () => api<DeletedBlueprint[]>('/api/deleted-blueprints'),
@@ -316,10 +316,11 @@ export const recoverDeleted = async (
   undoes: string,
   to?: string,
 ) => {
-  // no line offers it a second time while it is on its way; the read after it has it again if it stayed
-  queryClient.setQueryData(deletedOptions.queryKey, (all) =>
-    all?.filter((one) => one.undoes !== undoes),
-  );
+  // no line offers it a second time while it is on its way; the read after it has it again if it stayed. With a name he types his line stays till the server took it
+  if (to === undefined)
+    queryClient.setQueryData(deletedOptions.queryKey, (all) =>
+      all?.filter((one) => one.undoes !== undoes),
+    );
 
   const back = await changing(() =>
     post<{ name: string }>(blueprintApi(name, 'recover'), {

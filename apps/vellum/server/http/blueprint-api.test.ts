@@ -999,7 +999,7 @@ it('frees the name of a deleted drawing at once, for a new one, a rename and an 
   const back = (body: object = {}) =>
     call(blueprintApi('shop', 'recover'), { name: 'last', undoes, ...body });
   expect(await back()).toEqual({
-    said:   { error: 'shop is in frame already' },
+    said:   { error: 'shop is in frame already', isTaken: true },
     status: 400,
   });
   expect(await back({ to: '../out' })).toMatchObject({ status: 400 });
@@ -1023,6 +1023,52 @@ it('frees the name of a deleted drawing at once, for a new one, a rename and an 
   await rename('shop', 'shop-2');
   expect((await call(blueprintApi('shop-2'))).said).toMatchObject(HAS_WHY);
   expect(await foldersOf('shop-2')).toHaveLength(1);
+});
+
+it('means the deleted one by «recover last <new>», whatever is wrong with the live one', async () => {
+  await drawn('stall');
+  const old = readFileSync(fileOf('stall'));
+  await remove('stall');
+  await make('stall', 'frame');
+  await call(blueprintApi('stall'));
+  writeFileSync(fileOf('stall'), '{ <<<<<<<');
+  await vellum('stall', 'recover', 'last', 'stall-2');
+  expect(readFileSync(fileOf('stall'), 'utf8')).toBe('{ <<<<<<<');
+  expect(readFileSync(fileOf('stall-2')).equals(old)).toBe(true);
+  // with none deleted it is no word about the live one
+  await expect(
+    vellum('stall', 'recover', 'last', 'stall-3'),
+  ).rejects.toMatchObject({
+    stderr: expect.stringContaining('no deleted blueprint') as string,
+  });
+});
+
+it('finds a later drawing of a deleted one’s name once a branch took its file, with all said on it', async () => {
+  await drawn('reused');
+  const { undoes } = (await remove('reused')).said;
+  const { add, edit } = await drawn('reused');
+  unlinkSync(fileOf('reused'));
+  expect((await call(blueprintApi('reused'))).said).toMatchObject(HAS_WHY);
+  // it can land once the file is back
+  expect((await edit('reused', 'reused-late', add(800, 'x'))).status).not.toBe(
+    410,
+  );
+  expect(
+    await call(blueprintApi('reused', 'recover'), { name: 'last', undoes }),
+  ).toMatchObject({ said: { isTaken: true }, status: 400 });
+});
+
+it('recovers nothing for a kept drawing there is none of', async () => {
+  await drawn('slip');
+  await remove('slip');
+  expect(
+    await call(blueprintApi('slip', 'recover'), { name: '99' }),
+  ).toMatchObject({
+    said:   { error: 'there is no kept drawing 99' },
+    status: 400,
+  });
+  expect(existsSync(fileOf('slip'))).toBe(false);
+  expect(await foldersOf('slip')).toHaveLength(1);
 });
 
 it('tells a deleted one by the folder it lies in to nobody but who recovers it', async () => {

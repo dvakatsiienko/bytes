@@ -1,5 +1,6 @@
 import { blueprintPath } from '../../wire/index.ts';
 import { isTaken, recoverDeleted } from '@/blueprint';
+import { isTakenError } from '@/http';
 import { errorText } from '@/shell/section';
 import { isTyping } from '@/shell/take-focus.ts';
 import { endOfferAbout, offerUndo } from '@/undo';
@@ -15,7 +16,7 @@ export const recover = (
     isTold?: boolean;
     onBack:  (name: string) => void;
     /** a live one has its name, so he gives this one another */
-    onTaken: () => void;
+    onTaken: (why?: string) => void;
   },
 ) => {
   const { folder, name, undoes } = one;
@@ -26,17 +27,19 @@ export const recover = (
   }
 
   return orSay(`${ name } stays deleted`, async () => {
+    let back = name;
     try {
-      await recoverDeleted(folder ?? name, undoes);
+      // another tab may have given it another name since
+      back = await recoverDeleted(folder ?? name, undoes);
     } catch (error) {
-      // the list is read again by now: the name went to another one before this page heard of it
-      if (!isTaken(name)) throw error;
-      onTaken();
+      // the name went to another one before this page heard of it, or to what no list shows
+      if (!isTakenError(error)) throw error;
+      onTaken(errorText(error));
 
       return;
     }
-    sayBack(name, undoes, isTold);
-    if (!isTyping()) onBack(name);
+    sayBack(back, undoes, isTold);
+    if (!isTyping()) onBack(back);
   });
 };
 

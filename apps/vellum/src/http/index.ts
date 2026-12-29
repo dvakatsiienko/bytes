@@ -57,7 +57,10 @@ const heard = async <T>(response: Response): Promise<T> => {
   // a file somebody is writing right now, a full disk, a design folder that is away: nothing was refused
   if (response.status >= 500 || response.status === 404)
     throw new UnreachableError(errorOf(answer, response.status));
-  if (!response.ok) throw new Error(errorOf(answer, response.status));
+  if (!response.ok) {
+    const why = errorOf(answer, response.status);
+    throw isTakenIn(answer) ? new TakenError(why) : new Error(why);
+  }
 
   return answer as T;
 };
@@ -83,6 +86,13 @@ const errorOf = (body: unknown, status: number) =>
   typeof body === 'object' && body !== null && 'error' in body
     ? String(body.error)
     : `the server answered ${ status }`;
+
+const isTakenIn = (body: unknown) =>
+  typeof body === 'object' && body !== null && 'isTaken' in body;
+
+/** the name he asks for is another's */
+class TakenError extends Error {}
+export const isTakenError = (error: unknown) => error instanceof TakenError;
 
 class MissingError extends Error {}
 

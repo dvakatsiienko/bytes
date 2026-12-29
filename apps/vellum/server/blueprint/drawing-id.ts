@@ -116,6 +116,12 @@ export const openDrawingId = (
       drop(DELETED_NAME);
       drop(ON_ITS_WAY);
     },
+    /** its delete stopped before its file went */
+    stays: () => {
+      drop(DELETED);
+      drop(DELETED_NAME);
+      drop(ON_ITS_WAY);
+    },
     /** a delete or a recover is under way. Cut off there, the drawing is live where its file is, whatever a hand made of it since */
     setOut:      () => writeNote(dirNow(), ON_ITS_WAY, ''),
     arrived:     () => drop(ON_ITS_WAY),

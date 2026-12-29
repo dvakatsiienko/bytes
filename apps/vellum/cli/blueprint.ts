@@ -9,7 +9,7 @@ import {
   sayFault,
   tooFull,
 } from '../layout/index.ts';
-import { InputError } from '../server/errors.ts';
+import { InputError, TakenError } from '../server/errors.ts';
 import { dataDirOf, reposOf } from '../server/place.ts';
 import {
   blueprintApi,
@@ -111,7 +111,7 @@ export const blueprintUsage = `  ${ BLUEPRINT }                        the drawi
                                    standard input) and open <id|x,y> <words>, your question
                                    first, --ask or --pick when he can tick it, as with comments <design>
   ${ BLUEPRINT } <name> wait --as <name>   a block each time dima calls an agent, until stopped; run it under Monitor
-  ${ BLUEPRINT } <name> kept            the drawings a checkout or a hand replaced, and what gives one back
+  ${ BLUEPRINT } <name> kept            the drawings a checkout or a hand replaced, and what recovers one
   ${ BLUEPRINT } <name> recover <n>     that one again; «last» brings back a deleted blueprint, with all that was said on it
   ${ BLUEPRINT } <name> recover last <new>
                                    the same under another name, where a live one has its own by now
@@ -198,7 +198,13 @@ export const blueprint = async (args: string[]) => {
       const back = await call<{ name: string; parts: number }>(
         blueprintApi(name, 'recover'),
         { name: which, to },
-      );
+      ).catch((error: unknown) => {
+        throw error instanceof TakenError
+          ? new InputError(
+              `${ error.message }: «blueprint ${ name } recover last <new name>» brings it back under another`,
+            )
+          : error;
+      });
       console.log(
         `${ back.name } is back, ${ countOf(back.parts) }: ${ linkTo(back.name) }`,
       );
