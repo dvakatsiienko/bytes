@@ -11,8 +11,7 @@ export const Arrival = ({ at, isMissed, readAt }: ArrivalProps) => {
 
   return isMissed ? (
     <>
-      called at <Time at = { at } />, nobody listens now. the next agent who comes
-      reads them as they stand
+      called <Time at = { at } />, waits for an agent
     </>
   ) : (
     <>
@@ -26,7 +25,7 @@ export const Called = (props: { at: string; isMissed: boolean }) => {
   return (
     <>
       called <Time at = { props.at } />
-      { props.isMissed ? ', nobody listens' : null }
+      { props.isMissed ? ', waits for the designer' : null }
     </>
   );
 };

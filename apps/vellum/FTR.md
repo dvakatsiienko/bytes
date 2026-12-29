@@ -622,7 +622,7 @@
   - when he presses a part, an arrow, a section's title or an empty spot, writes and presses `⏎`
   - then the line says in words what it is on, that is lit while he writes, and the comment stands there as a mark of the same size at every zoom; a press elsewhere saves the words, and `esc` ends the pointer; when an edit moves that part, the line goes along
   - and any agent can read, answer and resolve it at once, with no send; «wake an agent» only wakes the one that listens; a tick there says «ticked, not read yet», with the same button beside those words, which rests once it is pressed
-  - and one line answers whether it arrived: «3 new, any agent can read them», then «an agent was called at 05:27», «nobody listens now. the next agent who comes reads them as they stand» or «read by an agent at 05:28»; words he changed before they were read need no new call, and one an agent read by its list or its `wait` counts as read alike
+  - and one line answers whether it arrived: «3 new, any agent can read them», then «an agent was called at 05:27», «called 05:27, waits for an agent» with nobody there, or «read by an agent at 05:28»; words he changed before they were read need no new call, and one an agent read by its list or its `wait` counts as read alike
   - and «copy link» on an open comment copies its address
   - and a mark, `p` or «list» opens the list beside the drawing, with a design's own turns; its keys too, but `⇧A` asks for a replay and `⇧R` settles, for the letters alone are the tools'; opened by its link or from the list a comment's place is framed, opened by its mark his zoom stays; `esc` or a press on the bare desk lets go of it
   - and a mark hides no words of an arrow while they are large enough to be read: it takes the nearest free spot, one on another part only where nothing else is free, for an arrow's words come first
@@ -748,7 +748,7 @@
   - when dima presses it, or `⌘⏎`, or holds a tick
   - then a `wait` that runs prints one block with all of it, and the button is gone
   - given no `wait` runs
-  - then «called 13:20, nobody listens» stands in the button's place, the next `wait` that starts prints it, once, and then the line is gone; once he ticks or says more the button is back
+  - then «called 13:20, waits for the designer» stands in the button's place, the next `wait` that starts prints it, once, and then the line is gone; once he ticks or says more the button is back
   - and beside it the bar has one line, how many wait for him under this tab, and how many wait for their pin; with none, nothing
   - and a read by the designer's own look, `replies --new` or its list of comments, takes the button away as a call does
   - decision: a dedicated button wakes the designer; the UI describes itself by its looks (dima, 2026-12-26)

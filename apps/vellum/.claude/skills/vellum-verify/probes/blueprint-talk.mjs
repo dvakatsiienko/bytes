@@ -378,7 +378,7 @@ try {
   const fresh = await look();
   const isPressed = await pressButton('wake an agent');
   const sent = await until(view, (seen) => seen.unsent === 0);
-  const missed = await until(look, ({ list }) => list?.includes('called at'));
+  const missed = await until(look, ({ list }) => list?.includes(', waits for'));
   // by the list, with no `wait`: that is how most agents read
   await call('/map/comments/read', { by: 'kit' });
   const told = await until(look, ({ list }) => list?.includes('read by an'));
@@ -388,7 +388,7 @@ try {
       fresh.list.includes(`${ arrival.comments } new, any agent can read`) &&
       isPressed &&
       sent.unsent === 0 &&
-      /called at \d\d:\d\d, nobody listens now/u.test(missed.list) &&
+      /called \d\d:\d\d, waits for an agent/u.test(missed.list) &&
       /read by an agent at \d\d:\d\d/u.test(told.list),
     unsent,
     fresh.list,

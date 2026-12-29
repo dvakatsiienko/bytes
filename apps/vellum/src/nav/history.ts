@@ -103,7 +103,7 @@ window.addEventListener(
   true,
 );
 window.addEventListener('dblclick', () => {
-  if (foldedAt !== undefined) navigate(foldedAt, IN_PLACE);
+  if (foldedAt !== undefined) leadOn(foldedAt, true);
   foldedAt = undefined;
 });
 

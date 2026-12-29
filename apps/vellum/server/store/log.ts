@@ -116,6 +116,7 @@ export const foldLog = (messages: readonly Message[]): Log => {
             applied: undefined,
             replies: [],
             read:    undefined,
+            wordsAt: [],
           };
           threads.push(thread);
         }
@@ -172,8 +173,17 @@ export const foldLog = (messages: readonly Message[]): Log => {
     }
   }
 
-  for (const thread of threads)
-    thread.replies = withoutNotes(thread.replies, messages);
+  for (const thread of threads) {
+    const said = thread.replies;
+    const last = said.findLastIndex(({ id }) => sentReplies.has(id));
+    thread.replies = withoutNotes(said, messages);
+    // a note taken away later was there when he ticked: each line is laid with the words of its own moment
+    thread.wordsAt = said.map((_, index) =>
+      index > last
+        ? wordsIn(withoutNotes(said.slice(0, index + 1), messages))
+        : [],
+    );
+  }
 
   return {
     delivered,
@@ -234,17 +244,20 @@ const withoutNotes = (
     if (reply.told?.includes(id)) return true;
     if (!replies.some((one) => one.id === id && one.round === reply.round))
       return false;
-    const before = messages.slice(
+
+    return reply.note === ''
+      ? readIn(before(reply), [{ replies }]).has(id)
+      : isSentBefore(id, reply);
+  };
+  const before = (reply: Reply) =>
+    messages.slice(
       0,
       messages.findIndex((message) => message.id === reply.id),
     );
-
-    return reply.note === ''
-      ? readIn(before, [{ replies }]).has(id)
-      : before.some(
-          (message) => message.kind === 'sent' && message.replies.includes(id),
-        );
-  };
+  const isSentBefore = (id: string, reply: Reply) =>
+    before(reply).some(
+      (message) => message.kind === 'sent' && message.replies.includes(id),
+    );
   const unsaid = new Set<string>();
   /** a deletion → the unheard note it took away: undone, that one stands again, in its place and with its time */
   const deleted = new Map<string, string>();
@@ -265,8 +278,11 @@ const withoutNotes = (
     const back = (reply.over ?? [])
       .map((id) => deleted.get(id))
       .find((id) => id !== undefined && changed.get(id)?.note === reply.note);
-    if (back !== undefined) unsaid.delete(back);
-    const [ first, ...more ] = back === undefined ? over : [ back ];
+    // brought back with no tick, and in no handover, it goes with the next tick alone: the line that was ticked stays without it
+    const isBack =
+      back !== undefined && (reply.ready || isSentBefore(back, reply));
+    if (isBack) unsaid.delete(back);
+    const [ first, ...more ] = isBack ? [ back ] : over;
     const isAsBefore =
       first !== undefined &&
       more.length === 0 &&
@@ -430,11 +446,10 @@ export const foldThread = (log: Log, thread: Thread): Held & { at: number } => {
   let held = heldFrom(heardOf(log, thread));
 
   for (let index = last + 1; index < replies.length; index += 1) {
-    const until = replies.slice(0, index + 1);
     const next = heldAfter(
       held,
-      standingOf(until),
-      wordsIn(until),
+      standingOf(replies.slice(0, index + 1)),
+      thread.wordsAt[ index ] ?? [],
       isUntick(replies, index),
     );
     if (next.stand !== 'changed' && next !== held) at = index;
@@ -619,6 +634,8 @@ export interface Thread {
   /** the last reply the designer has read */
   read:     string | undefined;
   round:    number;
+  /** a reply no handover took → the words in force right after it, by its place */
+  wordsAt:  readonly (readonly { id: string; text: string }[])[];
 }
 
 export interface Log {

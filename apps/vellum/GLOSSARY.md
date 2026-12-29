@@ -172,7 +172,7 @@ Where dima's last word on a comment is, in a word or two on its row: sent, or on
 _Avoid_: state, status
 
 **Listening**:
-A `wait` of the design or the blueprint runs right now, so a handover reaches its agent within seconds; on a blueprint dima makes one with «wake an agent». With none the page says «called 13:20, nobody listens» once he called, on a blueprint «nobody listens now», and the next `wait` gets it at its start.
+A `wait` of the design or the blueprint runs right now, so a handover reaches its agent within seconds; on a blueprint dima makes one with «wake an agent». With none the page says «called 13:20, waits for the designer» once he called, on a blueprint «called 13:20, waits for an agent», and the next `wait` gets it at its start.
 _Avoid_: online, connected
 
 **Needs you**:

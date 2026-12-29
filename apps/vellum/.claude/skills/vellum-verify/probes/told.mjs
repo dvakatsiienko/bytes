@@ -339,12 +339,12 @@ const parts = {
       await rest(700);
       const done = { bar: panel().slice(-260), ...sender() };
       check(
-        `a call on its way reads «calling» while the server hangs, and «called 13:20, nobody listens» once it is, ${ before } before it`,
+        `a call on its way reads «calling» while the server hangs, and «called 13:20, waits for the designer» once it is, ${ before } before it`,
         isRight &&
           !ready.isOff &&
           hangs.isOff &&
           hangs.says === 'calling' &&
-          /^called \d\d:\d\d, nobody listens$/u.test(done.says),
+          /^called \d\d:\d\d, waits for the designer$/u.test(done.says),
         ready,
         hangs,
         done,

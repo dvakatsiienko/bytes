@@ -118,7 +118,29 @@ export const heldAfter = (
   // with the tick off, what he says next waits for a tick of its own
   return stand === 'taken back' || stand === 'with him'
     ? before
-    : { ...before, stand: 'changed' };
+    : withoutGone({ ...before, stand: 'changed' }, notes);
+};
+
+/** a note he took away goes with no tick from before, unless the designer read it; a tick with nothing left in it is none */
+const withoutGone = (held: Held, notes: readonly Note[]): Held => {
+  const { heard, told } = held;
+  if (told?.as !== 'ready') return held;
+  const isThere = ({ id }: Note) =>
+    notes.some((note) => note.id === id) ||
+    heard?.notes.some((note) => note.id === id && note.isRead === true);
+  const left = { ...told, notes: told.notes.filter(isThere) };
+  if (left.notes.length === told.notes.length) return held;
+  if (isSomething(left, left.notes) && isNews(left, left.notes, heard))
+    return { ...held, told: left };
+  if (!heard?.ready) return { heard, stand: 'with him' };
+
+  return isSomething(left, left.notes) || !told.wasTakenBack
+    ? { heard, stand: 'changed', told: heard }
+    : {
+        heard,
+        stand: 'taken back',
+        told:  { ...NOTHING_SAID, as: 'ready', notes: [] },
+      };
 };
 
 /** before he says anything new: as the last handover left it */

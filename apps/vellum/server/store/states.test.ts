@@ -96,6 +96,15 @@ const ASKS = [
   [ 'pick, note, tick, send, delete, print', 'read' ],
   [ 'pick, note, tick, send, print, delete', 'ready' ],
   [ 'pick, note, tick, send, print, delete, send', 'sent' ],
+  [ 'pick, tick, send, print, note, tick, untick, delete', 'changed' ],
+  [ 'pick, tick, send, print, note, tick, other, delete', 'changed' ],
+  [ 'pick, tick, send, print, reopen, note, tick, other, delete', 'changed' ],
+  [ 'pick, note, tick, none, other, delete', 'changed' ],
+  [ 'pick, note, tick, none, other, delete, send, pick', 'sent' ],
+  [ 'note, tick, other, delete', 'with him' ],
+  [ 'note, tick, delete, pick, undo', 'with him' ],
+  [ 'note, tick, delete, undo', 'ready' ],
+  [ 'pick, note, tick, delete, other, undo, send, delete, pick', 'sent' ],
   [ 'note, tick, send, edit, back', 'sent' ],
   [ 'note, tick, send, edit, send', 'sent' ],
   [ 'note, tick, edit, edit more', 'ready' ],
@@ -420,7 +429,7 @@ const land = async (dir: string, { body, call }: Press) => {
 };
 
 const isHis = (step: string) =>
-  /^(back|delete|edit|none|note|other|pick|reopen|tick|untick|you decide|he (?!opens))/u.test(
+  /^(back|delete|edit|none|note|other|pick|reopen|tick|undo|untick|you decide|he (?!opens))/u.test(
     step,
   );
 
@@ -439,6 +448,22 @@ const play = async (at: At, step: string, waiting?: Press[]) => {
     } as Press);
 
     return waiting !== undefined;
+  };
+  /** the ask as he sees it when he presses */
+  const onPage = async () => {
+    const seen = {
+      ...(await readDesign(dir)),
+      asked:       1,
+      screenFiles: '',
+      name:        'design',
+    };
+    const [ ask ] = designInForce(seen, {
+      gone:    [],
+      presses: waiting ?? [],
+    }).asks;
+    if (!ask) throw new Error('no ask');
+
+    return ask;
   };
   const answer = async (said: object) => {
     const body = {
@@ -477,7 +502,26 @@ const play = async (at: At, step: string, waiting?: Press[]) => {
     asks:        () => write(by, { ...open, asks: {} }),
     'asks anew': () => write(by, { asks: {}, kind: 'reply', text: 'And now?' }),
     back:        () => change('thin'),
-    delete:      () => answer({ isReady: true, over: [ at.note ] }),
+    // as the page presses them: an open ask keeps its tick off
+    delete:      async () => {
+      const { answer: said, state } = await onPage();
+      const hasMore =
+        said?.picked !== null || said.youDecide || said.notes.length > 1;
+      at.deleted = { key: id, wasTicked: state !== 'open' };
+      await answer({ isReady: state !== 'open' && hasMore, over: [ at.note ] });
+    },
+    undo: async () => {
+      const { answer: said, state } = await onPage();
+      const isEmpty =
+        said?.picked === null && !said.youDecide && said.notes.length === 0;
+      const { key, wasTicked } = at.deleted ?? { key: '', wasTicked: false };
+      at.note = id;
+      await answer({
+        isReady: wasTicked && (state !== 'open' || isEmpty),
+        note:    'thin',
+        over:    [ key ],
+      });
+    },
     edit:        () => change('thick'),
     'edit more': () => change('thicker'),
     'no file':   () => unlinkSync(join(dir, 'screens/a.dc.html')),
@@ -571,9 +615,11 @@ type Design = Pick<
 >;
 
 interface At {
-  dir:  string;
+  /** the note he took away last, for its undo */
+  deleted?: { key: string; wasTicked: boolean };
+  dir:      string;
   /** the note he said last */
-  note: string;
+  note:     string;
   /** how many words of agents he has seen */
-  saw:  number;
+  saw:      number;
 }

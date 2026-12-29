@@ -78,7 +78,7 @@ const foot = () =>
   });
 const WAKE = 'wake the designer';
 const CALLED = /^\|unlit\|called \d\d:\d\d$/;
-const UNHEARD = /^\|unlit\|called \d\d:\d\d, nobody listens$/;
+const UNHEARD = /^\|unlit\|called \d\d:\d\d, waits for the designer$/;
 const QUIET = '|unlit|';
 const { screen } = (await view()).asks[ 0 ];
 const comment = (text) => ({
@@ -343,7 +343,7 @@ wait();
 await rest(2000);
 waiter.kill('SIGKILL');
 check(
-  'called with nobody there: «called 13:20, nobody listens» in its place, the button again once he says more; the next `wait` has both calls, the one after it none',
+  'called with nobody there: «called 13:20, waits for the designer» in its place, the button again once he says more; the next `wait` has both calls, the one after it none',
   UNHEARD.test(missed[ 0 ]) &&
     missed[ 1 ] === `${ WAKE }|unlit|` &&
     UNHEARD.test(missed[ 2 ]) &&
@@ -353,6 +353,24 @@ check(
     !said.includes('handed over'),
   missed,
   firstSaid.slice(0, 400),
+  said.slice(0, 200),
+);
+
+// the designer comes by itself, with no `wait`: the call is spent, and so is its line
+await write('answer', { id: 'ask-2', isReady: true, note: '', pick: 1 });
+await until(foot, (now) => now.startsWith(WAKE));
+await pressButton(WAKE);
+const alone = [ await until(foot, (now) => UNHEARD.test(now)) ];
+vellum('', 'replies', design, '--new');
+alone.push(await until(foot, (now) => now === QUIET));
+said = '';
+wait();
+await rest(2000);
+waiter.kill('SIGKILL');
+check(
+  'called with nobody there, then read by `replies --new`: «waits for the designer» goes, and the next `wait` prints nothing of it',
+  UNHEARD.test(alone[ 0 ]) && alone[ 1 ] === QUIET && !said.includes('handed over'),
+  alone,
   said.slice(0, 200),
 );
 
