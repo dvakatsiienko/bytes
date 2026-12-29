@@ -397,26 +397,76 @@ try {
     })),
   });
   await open('/blueprint/mods');
-  const numbersNow = () =>
-    js(() =>
-      [ ...document.querySelectorAll('[data-bubble]') ].map(
-        (one) => one.dataset.bubble,
-      ),
-    );
-  const crowded = numbersNow();
+  const canvasNow = () =>
+    js(() => ({
+      numbers: document.querySelectorAll('[data-bubble]').length,
+      tiles:   [ ...document.querySelectorAll('.react-flow__node') ].filter((one) =>
+        /, \d+ comments?/u.test(one.innerText),
+      ).length,
+    }));
+  const marksOf = () =>
+    js((part) => {
+      const rectOf = (one) => {
+        const { bottom, left, right, top } = one.getBoundingClientRect();
+
+        return { bottom, left, right, top };
+      };
+      const own = rectOf(
+        document.querySelector(`.react-flow__node [data-id="${ part }"]`),
+      );
+      const marks = [ ...document.querySelectorAll('[data-bubble]') ]
+        .map(rectOf)
+        .filter(
+          (one) =>
+            one.bottom > own.top - 200 &&
+            one.bottom <= own.top + 2 &&
+            one.left > own.left - 40 &&
+            one.right < own.right + 40,
+        );
+
+      return marks.length;
+    }, idOf.dima);
+  // a level a link opened stays open, and an open one counts nothing
+  js(() =>
+    document.querySelector('[aria-label="close all that is open"]').click(),
+  );
+  await settled();
+  const shown = canvasNow();
+  const over = marksOf();
   await inkey('n');
-  const each = numbersNow();
-  await inkey('n');
-  const asBefore = numbersNow();
+  const none = canvasNow();
+  await open('/blueprint/mods');
+  const reloaded = canvasNow();
   check(
-    '`n` shows the number of every comment in place of «+6», and hides them again',
-    crowded.includes('more') &&
-      !each.includes('more') &&
-      each.length >= crowded.length + 5 &&
-      asBefore.join(' ') === crowded.join(' '),
-    crowded,
-    each,
-    asBefore,
+    'each comment has its number, many on one part over that part; `n` takes every trace of them away, the count on a closed level too, over a reload',
+    shown.numbers > 20 &&
+      shown.tiles > 0 &&
+      over >= 12 &&
+      [ none, reloaded ].every(
+        ({ numbers, tiles }) => numbers === 0 && tiles === 0,
+      ),
+    shown,
+    over,
+    none,
+    reloaded,
+  );
+  const { comments } = await call('/mods');
+  const [ first ] = comments.filter(({ spot }) => spot?.part === idOf.dima);
+  await open(`/blueprint/mods/comment/${ first.number }`);
+  const own = js(() =>
+    [ ...document.querySelectorAll('[data-bubble]') ].map(
+      (one) => one.dataset.bubble,
+    ),
+  );
+  await inkey('Escape');
+  await inkey('c');
+  await inkey('Escape');
+  const anew = canvasNow();
+  check(
+    'with them off the one he opened from the list has its number, and `c` turns all on',
+    own.join() === String(first.number) && anew.numbers === shown.numbers,
+    own,
+    anew,
   );
 
   ab('set', 'viewport', '1440', '633');
@@ -448,7 +498,7 @@ try {
   );
   ab('screenshot', join(tmpdir(), `vellum-about-390-${ port }.png`));
   const under = js(() =>
-    [ ...document.querySelectorAll('main button, main a[href]') ]
+    [ ...document.querySelectorAll('main button:enabled, main a[href]') ]
       // one that is not drawn at this width covers nothing
       .filter(
         (one) =>

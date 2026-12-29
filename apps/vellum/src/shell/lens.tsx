@@ -42,8 +42,8 @@ import type { DesignInForce } from '@/outbox';
 import type { Spot } from '@/screen';
 import {
   CommentPointer,
-  useAllNumbers,
   useCommentPointer,
+  useNumbers,
 } from '@/shell/comment-pointer';
 import { DesignList } from '@/shell/design-list';
 import { UnfoldButton, useFold } from '@/shell/fold';
@@ -126,7 +126,7 @@ const Design = (props: DesignProps) => {
   const settled = useSettled(design, askId);
   const pointer = useCommentPointer<Spot>();
   const tie = useTie(openComment);
-  const all = useAllNumbers(design.comments.length);
+  const all = useNumbers(design.comments.length);
   const { spot } = pointer;
   const writingNow = spot && lineName(design.name, 'open', spot.id);
   const [ withResolved, setWithResolved ] = useState(false);
@@ -213,7 +213,7 @@ const Design = (props: DesignProps) => {
             <Surface
               design = { design.name }
               framed = { framed }
-              hasAllNumbers = { all.isOn }
+              hasNumbers = { all.isOn }
               isPointing = { pointer.isPointing }
               isTied = { tie.isOn }
               openComment = { openComment }
@@ -224,7 +224,7 @@ const Design = (props: DesignProps) => {
               comments = { shownComments(
                 design.comments,
                 openComment,
-                withResolved || all.isOn,
+                withResolved,
               ) }
               line = {
                 spot && {

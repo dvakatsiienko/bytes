@@ -300,8 +300,10 @@
   - and what he picked stays framed until he is done with the words, also with an ask open
   - and its bubble sits on the element, also after a reload; the pointer stays on for the next one until Esc, `c` or its button
   - and while it is on, the cursor is a comment mark, on a blueprint too: what lies under its tip gets the comment, at every zoom
-  - and many bubbles stand side by side, each opened by one click with the view unmoved; a screen zoomed far out shows their count
-  - and `n`, or the button beside «comment», shows the number of every comment, far out and a resolved one too, and hides them again; with no comments the button is off
+  - and many bubbles stand side by side, each opened by one click with the view unmoved, far out too
+  - and `n`, or the button beside «comment», takes every number off the canvas, with the counts on closed levels, and puts them back; the panel and the marks of decisions stay. on is how it begins, his choice holds over a reload, for every design and drawing in this browser; with no comments the button rests
+  - and with them off one he opens from the panel shows its own number till he closes it, and `c` turns all on; a resolved one has its number only while the list shows the resolved ones
+  - decision: on or off, with nothing between (dima, 2026-12-29: «When «show all comments» is off, no comments are shown on the canvas at all. When it's on, the comments' indicators are shown and interactive.»)
   - and words typed when the server is down go by themselves once it is back; words in a line whose page went away are kept, said beside the asks too, and saved by one press; none is saved twice
   - and with one comment open in two tabs, the words are the tab's he types them in: the other saves none of them when it goes elsewhere or is closed, and they stand under «typed and not saved» once that tab is gone
   - and no button saves it; saved, any agent can read it, and «wake the designer» in the bar calls it
@@ -638,7 +640,7 @@
   - and «copy link» on an open comment copies its address
   - and a mark, `p` or «list» opens the list beside the drawing, with a design's own turns; its keys too, but `⇧A` asks for a replay and `⇧R` settles, for the letters alone are the tools'; opened by its link or from the list a comment's place is framed, opened by its mark his zoom stays; `esc` or a press on the bare desk lets go of it
   - and a mark hides no words of an arrow while they are large enough to be read: it takes the nearest free spot, one on another part only where nothing else is free, for an arrow's words come first
-  - and many comments on one part stand over that part, never over the one beside it; those with no room there are counted by one mark, «+6», which opens the first of them; `n`, or the button beside «comment», shows each of them, and those of a closed level stay counted on its tile
+  - and many comments on one part stand over that part, in rows no wider than it, each with its number; those of a closed level are counted on its tile, and `n` takes that away too
   - and a drawing that is renamed, or moved to the other repo, has its comments, its undos and its numbers under the new name: a rename by its card or by `blueprint <name> rename <new>`, a move by the two `mv` of `AGENTS.md`; with the file moved by hand alone they stay under the old name
   - and one whose part or section was deleted stays in the list, marked «gone», with no mark on the drawing, until an undo brings it back
   - and words the server does not have open the list by themselves, are named there and land once it is back

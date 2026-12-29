@@ -284,7 +284,7 @@ export const Screen = (props: ScreenProps) => {
         boxes = { boxes }
         comments = { props.comments }
         design = { props.design }
-        hasAllNumbers = { props.hasAllNumbers }
+        hasNumbers = { props.hasNumbers }
         openComment = { props.openComment }
         screen = { props.screen }
         zoom = { props.zoom }
@@ -388,41 +388,41 @@ const CHIP_PX = 200;
 const LINE_NEAR_PX = 48;
 
 interface ScreenProps {
-  screen:        ScreenView;
+  screen:      ScreenView;
   /** the ones to show on this screen */
-  comments:      readonly CommentView[];
+  comments:    readonly CommentView[];
   /** where the design's screens are served */
-  files:         string;
-  isLive:        boolean;
+  files:       string;
+  isLive:      boolean;
   /** a click means «comment on this», not «play» */
-  isPointing:    boolean;
+  isPointing:  boolean;
   /** the open comment has its line and outline */
-  isTied:        boolean;
+  isTied:      boolean;
   /** its name, for the links of its comments */
-  design:        string;
-  left:          number;
+  design:      string;
+  left:        number;
   /** where he is writing a new comment, and its line */
-  line:          (Spot & { node: ReactNode }) | undefined;
+  line:        (Spot & { node: ReactNode }) | undefined;
   /** which comments the drawn screen has the element of */
-  onDrawn:       (drawn: ReadonlyMap<number, boolean>) => void;
+  onDrawn:     (drawn: ReadonlyMap<number, boolean>) => void;
   /** a screen name makes it live, null makes every screen a cover again */
-  onLive:        (screen: string | null) => void;
+  onLive:      (screen: string | null) => void;
   /** keyboard focus landed on the screen's cover */
-  onReveal:      (screen: string) => void;
-  onSpot:        (spot: Spot) => void;
+  onReveal:    (screen: string) => void;
+  onSpot:      (spot: Spot) => void;
   /** a press on the number of the open comment */
-  onTie:         (() => void) | undefined;
+  onTie:       (() => void) | undefined;
   /** each comment by its number, however far out */
-  hasAllNumbers: boolean;
+  hasNumbers:  boolean;
   /** where the open ask's pin or the open comment's element is, in the screen's own px, each time that changes */
-  onTarget:      (key: string, box: ElementBox) => void;
-  openComment:   number | undefined;
+  onTarget:    (key: string, box: ElementBox) => void;
+  openComment: number | undefined;
   /** the open ask's pin on this screen, ringed */
-  pinId:         string | undefined;
+  pinId:       string | undefined;
   /** what tells its title from the others', for a screen too narrow for all of it */
-  shortTitle:    string | undefined;
-  top:           number;
-  zoom:          number;
+  shortTitle:  string | undefined;
+  top:         number;
+  zoom:        number;
 }
 
 interface Hover {

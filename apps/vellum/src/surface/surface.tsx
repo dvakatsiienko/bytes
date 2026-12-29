@@ -416,7 +416,7 @@ export const Surface = (props: SurfaceProps) => {
         comments = { props.comments.filter((one) => one.screen === screen.file) }
         design = { props.design }
         files = { props.screenFiles }
-        hasAllNumbers = { props.hasAllNumbers }
+        hasNumbers = { props.hasNumbers }
         isLive = { liveScreen === screen.name }
         isPointing = { isPointing }
         isTied = { props.isTied }
@@ -601,30 +601,30 @@ interface Wanted {
 
 interface SurfaceProps {
   /** where the design's screens are served */
-  screenFiles:   string;
-  screens:       readonly ScreenView[];
+  screenFiles: string;
+  screens:     readonly ScreenView[];
   /** the ones that show a bubble */
-  comments:      readonly CommentView[];
+  comments:    readonly CommentView[];
   /** the screen to frame, by name; none frames them all */
-  framed:        string | undefined;
+  framed:      string | undefined;
   /** a click on a screen picks an element for a comment */
-  isPointing:    boolean;
+  isPointing:  boolean;
   /** the open comment has its line and outline */
-  isTied:        boolean;
-  design:        string;
-  line:          (Spot & { node: ReactNode }) | undefined;
-  onDrawn:       (drawn: ReadonlyMap<number, boolean>) => void;
+  isTied:      boolean;
+  design:      string;
+  line:        (Spot & { node: ReactNode }) | undefined;
+  onDrawn:     (drawn: ReadonlyMap<number, boolean>) => void;
   /** a press anywhere on the desk or a screen */
-  onPress:       () => void;
-  onSpot:        (spot: Spot) => void;
+  onPress:     () => void;
+  onSpot:      (spot: Spot) => void;
   /** a press on the number of the open comment */
-  onTie:         (() => void) | undefined;
+  onTie:       (() => void) | undefined;
   /** each comment by its number, however far out */
-  hasAllNumbers: boolean;
-  openComment:   number | undefined;
+  hasNumbers:  boolean;
+  openComment: number | undefined;
   /** the element to ring, and the file of its screen */
-  pin:           { screen: string; id: string } | undefined;
+  pin:         { screen: string; id: string } | undefined;
   /** what the path opened; a new one frames again */
-  place:         string;
-  title:         string;
+  place:       string;
+  title:       string;
 }

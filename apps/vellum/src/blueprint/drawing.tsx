@@ -12,7 +12,7 @@ import type { ReactFlowInstance } from '@xyflow/react';
 import { Background, ConnectionMode, ReactFlow } from '@xyflow/react';
 
 import { seenWith } from '../../layout/index.ts';
-import type { BlueprintSpot } from '../../wire/index.ts';
+import type { BlueprintSpot, CommentView } from '../../wire/index.ts';
 import {
   blueprintHome,
   blueprintPath,
@@ -905,7 +905,7 @@ export const Drawing = (props: DrawingProps) => {
   const { edges, nodes } = useFlow({
     awake:    awake?.id,
     screens,
-    comments: talk?.comments,
+    comments: talk?.hasNumbers ? talk.comments : undefined,
     copy:     held?.isCopy ? hand.moved : undefined,
     cut:      copies.cutNow,
     drawn,
@@ -968,16 +968,23 @@ export const Drawing = (props: DrawingProps) => {
       note.of === `comment ${ talk?.openComment }`);
   const isSaid = isNoted ? note.says : undefined;
   const { shape } = pen;
+  const { comments = NONE, hasNumbers, openComment } = talk ?? {};
+  const numbered = useMemo(
+    () =>
+      hasNumbers
+        ? comments
+        : comments.filter(({ number }) => number === openComment),
+    [ comments, hasNumbers, openComment ],
+  );
   const marks = talk && {
-    before:        held?.resize && rects,
-    comments:      talk.comments,
-    home:          blueprintHome(name),
+    before:      held?.resize && rects,
+    comments:    numbered,
+    home:        blueprintHome(name),
     isAway,
     open,
-    openComment:   talk.openComment,
-    hasAllNumbers: talk.hasAllNumbers,
-    rects:         rectsNow,
-    routes:        routesNow,
+    openComment: talk.openComment,
+    rects:       rectsNow,
+    routes:      routesNow,
     seen,
   };
   const arrow = pen.arrow ?? newArrow;
@@ -1191,6 +1198,7 @@ export const Drawing = (props: DrawingProps) => {
 const glideMs = () =>
   matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 200;
 
+const NONE: readonly CommentView[] = [];
 const partIn = (spot: BlueprintSpot | undefined) =>
   spot && 'part' in spot ? spot.part : undefined;
 const sectionIn = (spot: BlueprintSpot) =>
