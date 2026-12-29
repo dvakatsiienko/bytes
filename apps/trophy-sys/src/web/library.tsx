@@ -11,7 +11,7 @@ import {
   PLATINUM_MODE_ORDER,
   type PlatinumMode,
 } from './helpers/game-sort.ts';
-import { useGame, useGames } from './hooks/queries.ts';
+import { isGameUnknown, useGame, useGames } from './hooks/queries.ts';
 import { useStored } from './hooks/use-stored.ts';
 
 /**
@@ -97,6 +97,13 @@ export const LibraryGame = () => {
   const games = useGames();
   const game = useGame(gameId);
 
+  if (game.isLoadingError && isGameUnknown(game.error))
+    return (
+      <section className = 'panel grid place-items-center text-dim'>
+        { game.error.message }
+      </section>
+    );
+
   // Most reloads land here and not on the bare /library, so a list that failed
   // beside the game is said, and asked for again, from this panel.
   if (game.isLoadingError)
@@ -112,6 +119,11 @@ export const LibraryGame = () => {
     );
 
   return (
-    <GamePanel error = { game.error?.message ?? null } game = { game.data ?? null } />
+    // The key empties the filter for each game; a refresh of the same one keeps it.
+    <GamePanel
+      key = { gameId }
+      error = { game.error?.message ?? null }
+      game = { game.data ?? null }
+    />
   );
 };

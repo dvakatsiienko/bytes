@@ -1,21 +1,48 @@
-import type { GameDrift, GameTrophy, NewsFeed } from '../shared/types.ts';
+import type { Game, GameDrift, GameTrophy, NewsFeed } from '../shared/types.ts';
+import { hiddenIds } from './hidden.ts';
 import { libraryFetch, trophiesFetch } from './psn.ts';
 import { stateLoad, stateSave } from './state.ts';
 
 const SCAN_LIMIT = 15;
 
-export const newsFetch = async ({
+/** The feed whole, and the library it was read from: `newsVisible` needs the names. */
+interface NewsScan {
+  feed:  NewsFeed;
+  games: Game[];
+}
+
+export const newsFetch = async (options: { commit: boolean }) =>
+  newsVisible(await newsScan(options));
+
+/**
+ * The feed minus the hidden titles. Only the answer: the scan and the baseline
+ * stay whole, or an unhidden game would come back with all its trophies as news.
+ */
+export const newsVisible = async ({
+  feed,
+  games,
+}: NewsScan): Promise<NewsFeed> => {
+  const hidden = await hiddenIds(games);
+
+  return {
+    ...feed,
+    drifted:  feed.drifted.filter((entry) => !hidden.has(entry.gameId)),
+    trophies: feed.trophies.filter((trophy) => !hidden.has(trophy.gameId)),
+  };
+};
+
+export const newsScan = async ({
   commit,
 }: {
   commit: boolean;
-}): Promise<NewsFeed> => {
+}): Promise<NewsScan> => {
   const state = await stateLoad();
   const isBaseline = Object.keys(state).length === 0;
-  const games = (await libraryFetch()).games.slice(0, SCAN_LIMIT);
+  const { games } = await libraryFetch();
   const fresh: GameTrophy[] = [];
   const drifted: GameDrift[] = [];
 
-  for (const game of games) {
+  for (const game of games.slice(0, SCAN_LIMIT)) {
     // Sequential on purpose: PSN rate-limits, and each title costs two calls.
     const { trophies, version } = await trophiesFetch(game);
     const earned = trophies.filter((trophy) => trophy.earned);
@@ -57,5 +84,5 @@ export const newsFetch = async ({
 
   fresh.sort((a, b) => (b.earnedAt ?? '').localeCompare(a.earnedAt ?? ''));
 
-  return { drifted, isBaseline, trophies: fresh };
+  return { feed: { drifted, isBaseline, trophies: fresh }, games };
 };

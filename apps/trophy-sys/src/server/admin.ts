@@ -4,6 +4,7 @@ import type { Game } from '../shared/types.ts';
 import { isNonGame } from '../shared/types.ts';
 import { sessionReset } from './auth.ts';
 import { errorLog } from './error-log.ts';
+import { hiddenIds } from './hidden.ts';
 import { libraryFetch } from './psn.ts';
 import {
   type FailureCounter,
@@ -201,17 +202,6 @@ const stringList = (value: unknown): string[] | null =>
 
 /** The body carries the complete new set — a replace, never a merge. */
 /**
- * Whether a title is hidden right now. Both stores hold only *deviations* from
- * the auto-hide rule — `hidden` the ids it would show, `shown` the ids it would
- * hide — so a soundtrack bought tomorrow is hidden with nothing written for it,
- * and a title unhidden today stays unhidden through every later sync.
- */
-const hiddenIs = (game: Game, hidden: Set<string>, shown: Set<string>) =>
-  isNonGame(game.name, game.productId)
-    ? !shown.has(game.id)
-    : hidden.has(game.id);
-
-/**
  * The body says what to do — hide or show these ids — rather than carrying a
  * finished set. With a rule in play a set no longer expresses intent: leaving a
  * rule-hidden id out of it is indistinguishable from asking to show it.
@@ -292,26 +282,16 @@ export const npssoSet = async (value: unknown) => {
  * is the public library with the hidden ones gone.
  */
 export const gamesView = async (limit: number, all: boolean) => {
-  const [ library, hidden, shown ] = await Promise.all([
-    // The unfiltered library, shared with `gameDetailFetch` so a deep link to a
-    // hidden game still resolves from the same fetch.
-    libraryFetch(),
-    // Read every time, never memoised: a flip shows on the next read, on every
-    // instance.
-    hiddenLoad(),
-    shownLoad(),
-  ]);
+  // The unfiltered library, shared with `gameDetailFetch` so a deep link to a
+  // hidden game still resolves from the same fetch.
+  const library = await libraryFetch();
+  const hidden = await hiddenIds(library.games);
   const games = library.games.slice(0, limit);
-  const hiddenIds = new Set(hidden);
-  const shownIds = new Set(shown);
 
   return {
     games: all
-      ? games.map((game): Game => ({
-          ...game,
-          hidden: hiddenIs(game, hiddenIds, shownIds),
-        }))
-      : games.filter((game) => !hiddenIs(game, hiddenIds, shownIds)),
+      ? games.map((game): Game => ({ ...game, hidden: hidden.has(game.id) }))
+      : games.filter((game) => !hidden.has(game.id)),
     readAt: library.readAt,
   };
 };
