@@ -147,9 +147,9 @@ export const TABLE = [
   {
     act: 'send',
     on:  {
-      asks:      [ 'answer', 'tick and wake, or hold the tick' ],
+      asks:      [ 'answer', 'tick and wake the designer' ],
       blueprint: [ 'comments', 'tick and wake' ],
-      comments:  [ 'answer', 'tick and wake, or hold the tick' ],
+      comments:  [ 'answer', 'tick and wake the designer' ],
     },
     press: '⌘ ⏎',
   },
@@ -257,9 +257,9 @@ export const TABLE = [
   {
     act: 'allComments',
     on:  {
-      asks:      [ 'look around', 'all comments: show, hide' ],
-      blueprint: [ 'comments', 'all of them: show, hide' ],
-      comments:  [ 'look around', 'all comments: show, hide' ],
+      asks:      [ 'look around', 'show all comments' ],
+      blueprint: [ 'comments', 'show all of them' ],
+      comments:  [ 'look around', 'show all comments' ],
     },
     outOfScreen: true,
     press:       'n',
@@ -276,7 +276,7 @@ export const TABLE = [
     on:  {
       asks:      [ 'look around', 'back to panning' ],
       blueprint: [ 'pick', 'come back out' ],
-      comments:  [ 'look around', 'back to panning' ],
+      comments:  [ 'look around', 'line off; back to panning' ],
       list:      [ 'keys', 'close it' ],
     },
     press: 'esc',

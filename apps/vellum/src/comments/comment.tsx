@@ -294,13 +294,13 @@ const NumberMark = (props: {
     <Mark
       data-lamp = { props.isSource || undefined }
       { ...(tie && {
-        'aria-label':   `${ number }, the line to its spot`,
+        'aria-label':   `${ number }, the line: show, hide`,
         'aria-pressed': tie.isOn,
         onClick:        (event: MouseEvent<HTMLElement>) => {
           tie.toggle();
           dropFocus(event);
         },
-        title: 'the line to its spot',
+        title: 'the line: show, hide',
         type:  'button',
       }) }
       className = { cn(

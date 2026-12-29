@@ -39,7 +39,7 @@ export const Toolbar = (props: ToolbarProps) => {
         disabled = { !props.all.canShow }
         icon = { MessagesSquareIcon }
         isOn = { props.all.isOn }
-        label = 'all comments'
+        label = 'show all comments'
         name = 'allComments'
         onPress = { props.all.toggle }
       />

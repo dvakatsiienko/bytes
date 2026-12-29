@@ -44,7 +44,7 @@ const seen = () =>
       (one) => one.innerText,
     ),
     isOn: document
-      .querySelector('button[aria-label="all comments"]')
+      .querySelector('button[aria-label="show all comments"]')
       ?.getAttribute('aria-pressed'),
     numbers: [ ...document.querySelectorAll('[data-bubble]') ]
       .filter((one) => one.checkVisibility())
@@ -81,7 +81,7 @@ const all = await seen();
 key('n');
 await rest(300);
 const again = await seen();
-press(middle('button[aria-label="all comments"]'));
+press(middle('button[aria-label="show all comments"]'));
 await rest(300);
 const byButton = await seen();
 const isEach = ({ counted, isOn, numbers: shown }) =>

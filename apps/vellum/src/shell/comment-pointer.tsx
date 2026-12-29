@@ -85,10 +85,10 @@ export const CommentPointer = (props: {
         <MessageSquarePlusIcon aria-hidden /> comment <KeyCaps of = 'comment' />
       </Button>
       <Button
-        aria-label = 'all comments'
+        aria-label = 'show all comments'
         aria-pressed = { all.isOn }
         disabled = { !all.canShow }
-        title = { `all comments (${ hintOf('allComments') })` }
+        title = { `show all comments (${ hintOf('allComments') })` }
         variant = 'ghost'
         className = { cn(
           'key size-9 rounded-xl p-0 aria-pressed:bg-primary aria-pressed:text-primary-foreground',

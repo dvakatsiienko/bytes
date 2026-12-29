@@ -233,6 +233,7 @@
   - when dima presses the comment's number, in the list or on the screen, or `esc`
   - then both are off till he presses the number, whatever he moves; the comment stays open, and the next one starts with its own; while they are only at rest a press on the number shows them
   - and `esc` is first for the list of keys, the comment pointer and a live screen
+  - and the number says «the line: show, hide» on hover, in the list and on the screen, and `?` has `esc` for it
   - decision: «a click on the comment's purple icon in the sidebar turns the pointer and the outline on, another click turns them off», and «standing still hides it, moving shows it» (dima, 2026-12-26)
 - ✅ a click on the minimap goes there
   - given any zoom
