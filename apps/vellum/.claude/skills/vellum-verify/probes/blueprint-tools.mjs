@@ -1061,8 +1061,8 @@ const looks = async () => {
                 ? 'data-about'
                 : one.className,
             ),
-          // what a press there would hit
-          isFree: [ ...bar.querySelectorAll('button') ].every((one) => {
+          // what a press there would hit; one that is off takes none
+          isFree: [ ...bar.querySelectorAll('button:enabled') ].every((one) => {
             const { left, top } = rectOf(one);
 
             return one.contains(document.elementFromPoint(left + 9, top + 9));

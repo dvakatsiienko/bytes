@@ -162,7 +162,7 @@ const isUnread = ({ behind, readers, state, words }: Comment) =>
   (!readers.includes(DESIGNER) &&
     (state === 'open' || (state === 'resolved' && words.at(-1)?.by === DIMA)));
 
-/** that handover brought a comment the designer has not read */
+/** that handover brought a comment the designer has not read, or tells what another agent said to one: only a `wait` prints that */
 export const hasUnreadComments = async (
   designDir: string,
   handover: string,
@@ -173,11 +173,21 @@ export const hasUnreadComments = async (
     (line) =>
       line.kind === 'sent' &&
       line.handover === handover &&
-      line.comments.some((number) => {
+      (line.comments.some((number) => {
         const comment = comments.get(number);
 
         return comment !== undefined && isUnread(comment);
-      }),
+      }) ||
+        line.done.some((number) => {
+          const comment = comments.get(number);
+
+          // he spoke after it, and that goes with a call of its own
+          return (
+            comment !== undefined &&
+            comment.state !== 'taken back' &&
+            comment.words.at(-1)?.by !== DIMA
+          );
+        })),
   );
 };
 

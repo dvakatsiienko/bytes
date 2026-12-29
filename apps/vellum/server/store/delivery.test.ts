@@ -1006,6 +1006,21 @@ describe('what nobody read yet', () => {
     },
   );
 
+  it('keeps a call that tells of a comment another agent resolved', async () => {
+    await comment();
+    await sendToDesigner(design);
+    await designCommentsToAgents(design).read('designer');
+    await spendCalls(design);
+    await designCommentsToAgents(design).read('clio');
+    await writeDesignComments(design, 'clio', [
+      { comment: 1, id: 'c2', kind: 'resolve', text: 'done' },
+    ]);
+    await tick('ask-1', 0, { sendNow: true });
+    await readNew();
+    await spendCalls(design);
+    expect((await waitPrints()).join('\n')).toContain('ask-1@1');
+  });
+
   it('is nothing while he has only changed what the designer has', async () => {
     await tick('ask-1');
     await readNew();

@@ -133,7 +133,7 @@ const ToolButton = (props: ToolButtonProps) => {
       title = { `${ label } (${ key })` }
       variant = 'ghost'
       className = { cn(
-        'h-12 w-9 flex-col gap-0.5 rounded-xl px-0 @3xl:w-11 aria-pressed:bg-primary aria-pressed:text-primary-foreground',
+        'h-12 w-8 flex-col gap-0.5 rounded-xl px-0 @3xl:w-11 aria-pressed:bg-primary aria-pressed:text-primary-foreground',
         props.className,
       ) }
       onClick = { (event) => {

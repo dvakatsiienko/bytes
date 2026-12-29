@@ -37,13 +37,14 @@ export const useCommentPointer = <Spot extends object>(canPoint = true) => {
 /** every number at once, on with `n` or its button, off with either */
 export const useAllNumbers = (count: number) => {
   const [ isAsked, setIsAsked ] = useState(false);
+  // unseen, it would be on by itself with his next first comment
+  if (isAsked && count === 0) setIsAsked(false);
   const toggle = () => {
-    // unseen, it would be on by itself with his first comment
     if (count > 0) setIsAsked((is) => !is);
   };
   useKeys('numbers', { does: { toggle }, is: { isThere: true } });
 
-  return { canShow: count > 0, isOn: isAsked && count > 0, toggle };
+  return { canShow: count > 0, isOn: isAsked, toggle };
 };
 
 export const CommentPointer = (props: {
