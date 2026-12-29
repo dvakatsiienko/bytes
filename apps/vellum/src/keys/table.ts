@@ -292,6 +292,13 @@ const SPOKEN: Record<string, string> = {
   esc: 'Esc',
 };
 
+/** the keys a cap stands for, in order: the first option has the first of `1–9` */
+export const keysOf = (act: KeyAct) => {
+  const cap = capsOf(act).at(-1) ?? '';
+
+  return KEYS_OF[ cap ] ?? [ cap ];
+};
+
 /** the key of this act is down, with each sign it asks for; what else is down is for who takes it to say */
 export const isKey = (press: Pressed, act: KeyAct, isDrawing = false) => {
   const caps = capsOf(act, isDrawing);

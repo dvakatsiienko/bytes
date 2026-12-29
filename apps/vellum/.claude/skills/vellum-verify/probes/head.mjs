@@ -51,6 +51,8 @@ const PAGES = {
   [ `/${ LONG }` ]:           'designs',
   [ `/blueprint/${ LONG }` ]: 'blueprints',
 };
+/** a design he came to from a drawing: the way back stands under the head */
+const BACK = 'back to a drawing';
 const SIZES = [
   [ 1440, 900 ],
   [ 1030, 800 ],
@@ -82,6 +84,20 @@ const head = () =>
           return box.width < 20 || !button.contains(top);
         })
         .map((button) => button.getAttribute('aria-label') ?? button.innerText),
+      back: (() => {
+        const back = document.querySelector('a[title^="back to"]');
+        const box = back?.getBoundingClientRect();
+
+        return (
+          box &&
+          back.contains(
+            document.elementFromPoint(
+              box.x + box.width / 2,
+              box.y + box.height / 2,
+            ),
+          )
+        );
+      })(),
       current: [ ...one.querySelectorAll('nav [aria-current]') ].map((mode) =>
         mode.getAttribute('aria-label'),
       ),
@@ -101,8 +117,9 @@ const head = () =>
       ),
     };
   });
-const isGood = (seen, mode) =>
+const isGood = (seen, mode, back) =>
   seen !== null &&
+  seen.back === back &&
   seen.at.join() === '12,12' &&
   seen.covered.length === 0 &&
   seen.current.join() === mode &&
@@ -147,8 +164,23 @@ try {
   for (const [ width, height ] of SIZES) {
     ab('set', 'viewport', String(width), String(height));
 
-    for (const [ path, mode ] of Object.entries(PAGES)) {
-      await go(path);
+    for (const [ path, mode ] of [ ...Object.entries(PAGES), [ BACK, 'designs' ]]) {
+      const back = path === BACK ? true : undefined;
+      if (back) {
+        await go(`/${ LONG }`);
+        js((design) => {
+          sessionStorage.setItem(
+            'came-from',
+            JSON.stringify({
+              blueprint: design,
+              comments:  3,
+              design,
+              part:      'b1',
+            }),
+          );
+        }, LONG);
+      }
+      await go(back ? `/${ LONG }` : path);
       const plain = head();
       const isOpen = path.length > 12;
       if (isOpen) {
@@ -157,12 +189,13 @@ try {
         await rest(300);
       }
       const pointing = head();
-      if (!isGood(plain, mode) || !isGood(pointing, mode))
+      if (!isGood(plain, mode, back) || !isGood(pointing, mode, back))
         seen.push({ path, plain, pointing, width });
+      if (back) js(() => sessionStorage.removeItem('came-from'));
     }
   }
   check(
-    'the head stands in one corner of all four pages, whole and under nothing, at four widths, with a long name, the panel put away or back, and the comment pointer on',
+    'the head stands in one corner of all four pages, whole and under nothing, at four widths, with a long name, the panel put away or back, the way back to a drawing, and the comment pointer on',
     seen.length === 0,
     seen,
   );
@@ -243,30 +276,43 @@ try {
 
   await go(`/${ LONG }`);
   const steps = {};
+  const stood = {};
 
   for (const [ name, key ] of [
     [ 'm', 'm' ],
     [ 'm again', 'm' ],
     [ 'd', 'd' ],
+    [ 'd again', 'd' ],
     [ 'away', 'p' ],
     [ 'd from away', 'd' ],
   ]) {
     keyDown(key);
-    await rest(300);
+    // a glide of the view is over by then
+    await rest(900);
     const { at, tab } = now();
+    stood[ name ] = js(() =>
+      [
+        history.length,
+        document.querySelector('.react-transform-component').style.transform,
+      ].join(' '),
+    );
     steps[ name ] = `${ at.replace(`/${ LONG }`, '') } ${ tab }`;
   }
   check(
-    '`m` and `d` do what a press on their tab does, twice the same, and bring back the panel',
-    JSON.stringify(steps) ===
-      JSON.stringify({
-        m:             '/comments comments',
-        'm again':     '/comments comments',
-        d:             '/ask/1 decisions',
-        away:          '/ask/1 null',
-        'd from away': '/ask/1 decisions',
-      }),
+    '`m` and `d` do what a press on their tab does, a second press adds no step and moves nothing, and they bring back the panel',
+    stood[ 'm again' ] === stood.m &&
+      stood[ 'd again' ] === stood.d &&
+      JSON.stringify(steps) ===
+        JSON.stringify({
+          m:             '/comments comments',
+          'm again':     '/comments comments',
+          d:             '/ask/1 decisions',
+          'd again':     '/ask/1 decisions',
+          away:          '/ask/1 null',
+          'd from away': '/ask/1 decisions',
+        }),
     steps,
+    stood,
   );
 
   await go(`/blueprint/${ LONG }`);

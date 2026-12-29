@@ -1,4 +1,4 @@
-import { isKey, wayOf } from '@/keys/table.ts';
+import { isKey, keysOf, wayOf } from '@/keys/table.ts';
 import type { KeyAct, Pressed, Way } from '@/keys/table.ts';
 
 /**
@@ -302,7 +302,8 @@ const ask: Taker = (press, { asks }) => {
   if (isKey(press, 'settled')) return [ 'asks', 'toggleSettled' ];
   if (!asks.open) return undefined;
   if (isKey(press, 'youDecide')) return [ 'asks', 'pick', 'you decide' ];
-  if (isKey(press, 'option')) return [ 'asks', 'pick', Number(press.key) - 1 ];
+  if (isKey(press, 'option'))
+    return [ 'asks', 'pick', keysOf('option').indexOf(press.key) ];
 
   return isKey(press, 'tick') && asks.open === 'to tick'
     ? [ 'asks', 'tick', false ]

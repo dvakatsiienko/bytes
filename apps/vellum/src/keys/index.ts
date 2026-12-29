@@ -5,6 +5,7 @@ export {
   goesOutOfScreen,
   hintOf,
   isKeyOf,
+  keysOf,
   listOf,
   spokenOf,
 } from './table.ts';

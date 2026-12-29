@@ -12,7 +12,7 @@ import { reopenAsk } from '@/asks/client.ts';
 import { draftKey, useDrafts } from '@/asks/drafts.ts';
 import { NoteLine } from '@/asks/note-line';
 import { clockOf } from '@/clock';
-import { hintOf } from '@/keys';
+import { hintOf, keysOf } from '@/keys';
 import { handleLinkClick } from '@/nav';
 import { ignoreRepeat } from '@/tick';
 import { LinkedWords, plainWords, WordCard } from '@/words';
@@ -30,7 +30,7 @@ export const Ask = (props: AskProps) => {
     return (
       <Choice
         key = { option }
-        digit = { index + 1 }
+        digit = { keysOf('option')[ index ] }
         isDisabled = { isLocked(props.ask) }
         isPicked = { picked === index }
         isRecommended = { index === props.ask.recommend }
@@ -272,7 +272,7 @@ const Choice = (props: ChoiceProps) => {
 
 interface ChoiceProps {
   children:       string;
-  digit:          number | string;
+  digit:          string | undefined;
   isDisabled:     boolean;
   isPicked:       boolean;
   isRecommended?: boolean;

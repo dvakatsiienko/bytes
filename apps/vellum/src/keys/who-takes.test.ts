@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import type { KeyPage } from './table.ts';
-import { capsOf, hintOf, isKeyOf, listOf, TABLE } from './table.ts';
+import { capsOf, hintOf, isKeyOf, keysOf, listOf, TABLE } from './table.ts';
 import type { Now, Press } from './who-takes.ts';
 import { actOf } from './who-takes.ts';
 
@@ -785,6 +785,14 @@ describe('a key is changed in its row alone', () => {
       Object.assign(row, { press: was });
     }
   });
+});
+
+it('the digit on an option is the key that picks it', () => {
+  expect(
+    keysOf('option').map((digit) =>
+      actOf({ ...pressOf(digit, {}), isInDrawing: false }, ASKS),
+    ),
+  ).toEqual(keysOf('option').map((_, index) => [ 'asks', 'pick', index ]));
 });
 
 type Row = Record<Key, string>;
