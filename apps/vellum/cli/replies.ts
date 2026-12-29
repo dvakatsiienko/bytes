@@ -11,7 +11,7 @@ import {
   unreadOf,
 } from '../server/store/index.ts';
 import type { Log, Thread } from '../server/store/index.ts';
-import { isDecisionSaid } from '../wire/index.ts';
+import { decisionNameOf, isDecisionSaid } from '../wire/index.ts';
 import type { HandedOver } from '../wire/index.ts';
 import { post } from './client.ts';
 import { describeHandedOver, designCall } from './comment-words.ts';
@@ -74,7 +74,7 @@ export const replies = async (designDir: string, filters: string[]) => {
 
   for (const decision of gone)
     console.log(
-      `${ decision.id }, round ${ decision.round }, cleared — ${ decision.question }`,
+      `${ decisionNameOf(decision.id) }, round ${ decision.round }, cleared — ${ decision.question }`,
     );
 
   if (threads.length === 0 && gone.length > 0) return;

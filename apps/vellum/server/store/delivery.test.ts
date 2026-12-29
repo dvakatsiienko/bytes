@@ -103,7 +103,7 @@ describe('a handover', () => {
     });
     await sendToDesigner(design);
     expect(await printed()).toEqual([
-      'round 1 handed over (send to designer): 1 answer\n  ask-1@1: «x» — x or y?\n    note: first\n    note: second',
+      'round 1 handed over (send to designer): 1 answer\n  decision-1@1: «x» — x or y?\n    note: first\n    note: second',
     ]);
   });
 
@@ -121,7 +121,7 @@ describe('a handover', () => {
       note:    '',
       pick:    1,
     });
-    expect((await printed())[ 0 ]).toContain('ask-1@1: «x»');
+    expect((await printed())[ 0 ]).toContain('decision-1@1: «x»');
   });
 
   it('tells the designer an answer was taken back, and nothing of the words after it', async () => {
@@ -141,7 +141,7 @@ describe('a handover', () => {
     await sendToDesigner(design);
     expect(await printed()).toHaveLength(2);
     expect((await printed())[ 1 ]).toContain(
-      'ask-1@2: taken back, open again — x or y?',
+      'decision-1@2: taken back, open again — x or y?',
     );
     expect((await printed())[ 1 ]).not.toContain('not this');
   });
@@ -175,7 +175,7 @@ describe('a handover', () => {
     const [ , second, third ] = await printed();
     expect(second).not.toContain('ask-1');
     expect(third).toContain(
-      'ask-1@2: «x» — x or y?\n    note: left and edited',
+      'decision-1@2: «x» — x or y?\n    note: left and edited',
     );
     expect(third?.split('note:')).toHaveLength(2);
   });
@@ -223,7 +223,7 @@ describe('a handover', () => {
     pin('ask-3');
     writeDecisions(2, [ decision('ask-3', 'something new?') ]);
     await sendToDesigner(design);
-    expect((await printed())[ 0 ]).toContain('ask-1@1: «y» — x or y?');
+    expect((await printed())[ 0 ]).toContain('decision-1@1: «y» — x or y?');
   });
 
   it('of two rounds is given whole when a wait reads between its parts', async () => {
@@ -300,7 +300,7 @@ describe('a handover', () => {
     });
     expect([ await printed(), (await readDesign(design)).unsent ]).toEqual([
       [
-        'round 1 handed over (send to designer): 2 answers\n  ask-1@1: «x» — x or y?\n  ask-3@1: you decide — and then?',
+        'round 1 handed over (send to designer): 2 answers\n  decision-1@1: «x» — x or y?\n  decision-3@1: you decide — and then?',
       ],
       [],
     ]);
@@ -325,8 +325,8 @@ describe('a handover', () => {
     writeDecisions(2, [ decision('ask-3', 'something new?') ]);
     await sendToDesigner(design);
     const [ block ] = await printed();
-    expect(block).toContain('ask-1@1: «y», not ticked');
-    expect(block).toContain('ask-2@1: a note, not ticked');
+    expect(block).toContain('decision-1@1: «y», not ticked');
+    expect(block).toContain('decision-2@1: a note, not ticked');
     expect(await replies()).toContain('a note, not ticked + note: wider');
   });
 
@@ -363,7 +363,7 @@ describe('a handover', () => {
     await sendToDesigner(design);
     const block = (await printed()).at(-1);
     expect(block).toContain(
-      'ask-1@2: taken back, now «x», not ticked — x or y?\n    note: smaller',
+      'decision-1@2: taken back, now «x», not ticked — x or y?\n    note: smaller',
     );
   });
 
@@ -413,8 +413,8 @@ describe('a handover', () => {
     await sendToDesigner(design);
     const [ , ...changes ] = await printed();
     expect(changes).toEqual([
-      'round 1 handed over (send to designer): 1 answer\n  ask-1@2: his own answer — x or y?\n    note, changed, before it was «told»: told anew\n    he changed or took away this note since: a later handover says how',
-      'round 1 handed over (send to designer): 1 answer\n  ask-1@3: «y» — x or y?\n    note taken away: «told anew»',
+      'round 1 handed over (send to designer): 1 answer\n  decision-1@2: his own answer — x or y?\n    note, changed, before it was «told»: told anew\n    he changed or took away this note since: a later handover says how',
+      'round 1 handed over (send to designer): 1 answer\n  decision-1@3: «y» — x or y?\n    note taken away: «told anew»',
     ]);
     const log = await readDesignLog(design);
     expect(
@@ -450,9 +450,11 @@ describe('a handover', () => {
     expect((await readDesignLog(design)).handovers).toHaveLength(length);
     const all = (await printed()).join('\n');
     expect(all).not.toContain('never said');
-    expect(all.split('\n').filter((line) => line.includes('ask-1@'))).toEqual([
-      expect.stringContaining('ask-1@1: his own answer'),
-      expect.stringContaining('ask-1@2: his own answer'),
+    expect(
+      all.split('\n').filter((line) => line.includes('decision-1@')),
+    ).toEqual([
+      expect.stringContaining('decision-1@1: his own answer'),
+      expect.stringContaining('decision-1@2: his own answer'),
     ]);
     expect(all).toContain('note, changed, before it was «told»: new');
   });
@@ -601,13 +603,17 @@ describe('a mark', () => {
     });
     const { marked, refused } = await markDecisions(design, {
       as:        'seen',
-      decisions: [ 'ask-1@1', 'ask-9', 'ask-2@1' ],
+      decisions: [ 'decision-1@1', 'ask-9', 'decision-2@1' ],
     });
     expect([
       marked,
       refused.map((one) => one.decision),
       (await readDesign(design)).decisions.map((one) => one.state),
-    ]).toEqual([[ 'ask-2@1' ], [ 'ask-1@1', 'ask-9' ], [ 'answered', 'read' ]]);
+    ]).toEqual([
+      [ 'decision-2@1' ],
+      [ 'decision-1@1', 'ask-9' ],
+      [ 'answered', 'read' ],
+    ]);
   });
 });
 
@@ -647,7 +653,7 @@ describe('a reused decision id', () => {
     });
     writeDecisions(2, [{ ...decision('ask-1', 'a new question?'), round: 1 }]);
     await expect(claimPush(design)).rejects.toThrow(
-      'ask-1 asks something new under an old round',
+      'decision-1 asks something new under an old round',
     );
   });
 
@@ -679,7 +685,7 @@ describe('a reused decision id', () => {
       sendNow: true,
     });
     expect(await printed()).toEqual([
-      'round 2 handed over (send to designer): 2 answers\n  ask-1@1: «x» — x or y?\n    note: old\n  ask-1@2: «y» — a new question?\n    note: new',
+      'round 2 handed over (send to designer): 2 answers\n  decision-1@1: «x» — x or y?\n    note: old\n  decision-1@2: «y» — a new question?\n    note: new',
     ]);
   });
 });
@@ -715,7 +721,7 @@ describe('what is left for the designer', () => {
 
     await markDelivered(design, handover?.id ?? '', 1);
     expect([ await left(), (await firstDecision())?.state ]).toEqual([
-      [ 'ask-1@1', 'ask-2@1' ],
+      [ 'decision-1@1', 'decision-2@1' ],
       'read',
     ]);
 
@@ -873,7 +879,7 @@ describe('what nobody read yet', () => {
     await writeAnswer(design, { id: 'ask-1', note: '', pick: 0 });
     const taken: string[] = [];
     expect(await readNew(undefined, taken)).toEqual([ 'ask-1' ]);
-    expect(taken.join()).toMatch(/^ask-1[^\n]*\n[^\n]*reopened\n/u);
+    expect(taken.join()).toMatch(/^decision-1[^\n]*\n[^\n]*reopened\n/u);
     expect([ await readNew(), await waitPrints() ]).toEqual([[], []]);
   });
 
@@ -919,7 +925,7 @@ describe('what nobody read yet', () => {
     expect(await waitPrints()).toEqual([]);
     // one that wakes and was read before its wake went out still wakes
     await tick('ask-1', 0, { key: 'k1', sendNow: true });
-    expect((await waitPrints()).join()).toContain('ask-2@1');
+    expect((await waitPrints()).join()).toContain('decision-2@1');
   });
 
   it('is read once, and wakes no wait', async () => {
@@ -933,7 +939,7 @@ describe('what nobody read yet', () => {
     ]);
 
     await tick('ask-1', 1, { sendNow: true });
-    expect((await waitPrints()).join('\n')).toMatch(/ask-1@2: «y»/u);
+    expect((await waitPrints()).join('\n')).toMatch(/decision-1@2: «y»/u);
     expect((await waitPrints()).join('\n')).not.toContain('ask-2');
   });
 
@@ -981,7 +987,7 @@ describe('what nobody read yet', () => {
     await tick('ask-2', 0, { sendNow: true });
     expect(await readNew()).toEqual([ 'ask-2' ]);
     expect(await stands()).toEqual([ 'read', 'read' ]);
-    expect((await waitPrints()).join('\n')).toContain('ask-2@1');
+    expect((await waitPrints()).join('\n')).toContain('decision-2@1');
   });
 
   it('spends a call with a comment in it once both its parts were read, in either order', async () => {
@@ -1026,7 +1032,7 @@ describe('what nobody read yet', () => {
       ]);
       await tick('ask-1', 0, { sendNow: true });
       await readNew();
-      expect((await waitPrints()).join('\n')).toContain('ask-1@1');
+      expect((await waitPrints()).join('\n')).toContain('decision-1@1');
       await list();
       expect((await waitPrints()).length > 0).toBe(isKept);
     },
@@ -1044,7 +1050,7 @@ describe('what nobody read yet', () => {
     await tick('ask-1', 0, { sendNow: true });
     await readNew();
     await spendCalls(design);
-    expect((await waitPrints()).join('\n')).toContain('ask-1@1');
+    expect((await waitPrints()).join('\n')).toContain('decision-1@1');
   });
 
   it('is nothing while he has only changed what the designer has', async () => {
@@ -1060,7 +1066,7 @@ describe('what nobody read yet', () => {
           /\d\d.{14}/gu,
           'then',
         ),
-    ]).toEqual([[], 'ask-1, round 1, read — x or y?\n  then  «x»' ]);
+    ]).toEqual([[], 'decision-1, round 1, read — x or y?\n  then  «x»' ]);
     await markDecisions(design, {
       as:        'applied',
       decisions: [ 'ask-1' ],
@@ -1308,7 +1314,7 @@ describe('clearing', () => {
     );
     writeDecisions(2, file.decisions);
     expect((await clear()).kept).toEqual([
-      { round: 1, why: "ask-1 is still open and holds dima's replies" },
+      { round: 1, why: "decision-1 is still open and holds dima's replies" },
     ]);
   });
 
@@ -1327,8 +1333,8 @@ describe('clearing', () => {
     await markDelivered(design, first?.id ?? '', process.pid);
     expect((await clear()).cleared).toEqual([ 1 ]);
     expect([ old[ 0 ], (await printed())[ 0 ] ]).toEqual([
-      expect.stringContaining('ask-1@1: «x»'),
-      expect.stringContaining('ask-1@2: «y»'),
+      expect.stringContaining('decision-1@1: «x»'),
+      expect.stringContaining('decision-1@2: «y»'),
     ]);
   });
 

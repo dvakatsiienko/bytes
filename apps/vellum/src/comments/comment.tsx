@@ -14,6 +14,7 @@ import {
   blueprintHome,
   commentPath,
   commentsPath,
+  decisionNameOf,
   decisionPath,
   isSaidOn,
   saySaidThen,
@@ -72,7 +73,7 @@ export const Comment = (props: CommentProps) => {
   const rowRef = useRef<HTMLLIElement>(null);
   useInSight(rowRef, isOpen);
   const element = comment.decision
-    ? `your answer to ${ comment.decision.id }`
+    ? `your answer to ${ decisionNameOf(comment.decision.id) }`
     : spokenName(comment.address);
   // a drawing has no screen: there the part says where it is
   const screenName = comment.spot
@@ -344,17 +345,18 @@ const DecisionName = (props: {
   design:   CommentHome;
 }) => {
   const { decision, design } = props;
+  const name = decisionNameOf(decision.id);
   const isThere = design.decisions.some((one) =>
     isSaidOn(decision, one, design.round),
   );
-  if (!isThere) return <span className = 'mr-1.5'>{ decision.id }</span>;
+  if (!isThere) return <span className = 'mr-1.5'>{ name }</span>;
 
   return (
     <a
       className = 'mr-1.5 rounded-sm font-medium text-foreground underline underline-offset-2 outline-none hover:text-muted-foreground focus-visible:ring-2 focus-visible:ring-ring'
       href = { decisionPath(design.name, decision.id) }
       onClick = { handleLinkClick }>
-      { decision.id }
+      { name }
     </a>
   );
 };

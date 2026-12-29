@@ -5,6 +5,7 @@ import {
   BLUEPRINT,
   commentPath,
   commentsPath,
+  decisionNameOf,
   decisionPath,
   NUMBER,
   OLD_VERB,
@@ -28,7 +29,7 @@ export const round = async (designDir: string) => {
   // beside that line: an id given to another question under a cleared round would hide here
   if (cleared.length > 0)
     console.error(
-      `vellum: ${ cleared.length } ${ cleared.length === 1 ? 'decision reads' : 'decisions read' } «cleared», dima does not see them as open: ${ cleared.map((decision) => decision.id).join(', ') }`,
+      `vellum: ${ cleared.length } ${ cleared.length === 1 ? 'decision reads' : 'decisions read' } «cleared», dima does not see them as open: ${ cleared.map(({ id }) => decisionNameOf(id)).join(', ') }`,
     );
 
   for (const line of [

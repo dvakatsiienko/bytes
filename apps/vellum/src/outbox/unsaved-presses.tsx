@@ -1,6 +1,10 @@
 import { Button } from '@ui/kit/components/button';
 
-import { addedPicture, isHomeBefore } from '../../wire/index.ts';
+import {
+  addedPicture,
+  decisionNameOf,
+  isHomeBefore,
+} from '../../wire/index.ts';
 import { timeOf } from '@/clock';
 import { SERVER_AWAY } from '@/http';
 import { isStopped } from '@/outbox/in-force.ts';
@@ -327,7 +331,7 @@ const asWords = (press: Press): Press => {
       ? {
           ...press,
           body: { id, key, note, over, pick: null, question },
-          says: `a note on ${ id }`,
+          says: `a note on ${ decisionNameOf(id) }`,
         }
       : press;
   }

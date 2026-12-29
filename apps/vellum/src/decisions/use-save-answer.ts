@@ -3,7 +3,11 @@ import type {
   DecisionView,
   DesignView,
 } from '../../wire/index.ts';
-import { decisionPath, isSameDecision } from '../../wire/index.ts';
+import {
+  decisionNameOf,
+  decisionPath,
+  isSameDecision,
+} from '../../wire/index.ts';
 import { useReadDecisions } from '@/decisions/client.ts';
 import {
   hasChoice,
@@ -190,11 +194,11 @@ export const useSaveAnswer = (
       decision,
       {
         isReady: wasTicked && (hasChoice(decision) || notes.length > 1),
-        says:    `delete your note on ${ decision.id }`,
+        says:    `delete your note on ${ decisionNameOf(decision.id) }`,
       },
       { key, over: [ noteId ], text: '' },
     );
-    offerUndo(`your note on ${ decision.id } is deleted`, () => {
+    offerUndo(`your note on ${ decisionNameOf(decision.id) } is deleted`, () => {
       const now = standing(decision);
       const isEmpty = !hasChoice(now) && notesOnFile(now).length === 0;
       save(
@@ -202,7 +206,7 @@ export const useSaveAnswer = (
         {
           // what he said meanwhile and did not tick stays so
           isReady: wasTicked && (now.state !== 'open' || isEmpty),
-          says:    `bring back your note on ${ decision.id }`,
+          says:    `bring back your note on ${ decisionNameOf(decision.id) }`,
         },
         { key: crypto.randomUUID(), over: [ key ], text: note.text },
       );
@@ -231,11 +235,12 @@ const saidOf = (
   { isReady, pick = null, sendNow }: Change,
   option: string | undefined,
 ) => {
-  const what = option === undefined ? id : `«${ option }» on ${ id }`;
+  const name = decisionNameOf(id);
+  const what = option === undefined ? name : `«${ option }» on ${ name }`;
   if (sendNow) return `tick ${ what } and ${ WAKE_DESIGNER }`;
   if (isReady !== undefined) return `${ isReady ? 'tick' : 'untick' } ${ what }`;
-  if (pick === 'none') return `take the pick off ${ id }`;
-  if (pick === 'you decide') return `«you decide» on ${ id }`;
+  if (pick === 'none') return `take the pick off ${ name }`;
+  if (pick === 'you decide') return `«you decide» on ${ name }`;
 
   return `pick ${ what }`;
 };

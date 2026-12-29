@@ -6,7 +6,7 @@ import {
   versionsOf,
 } from '../server/store/index.ts';
 import type { Log, Reply, Thread } from '../server/store/index.ts';
-import { answeredIn, isDecisionSaid } from '../wire/index.ts';
+import { answeredIn, decisionNameOf, isDecisionSaid } from '../wire/index.ts';
 import type { DecisionView, DesignView } from '../wire/index.ts';
 
 /** the log in the designer's words: a handover as `wait` prints it, and the replies it asks for */
@@ -62,7 +62,7 @@ export const describeHandover = (
     const version = versionsOf(log, thread.decision).find(
       ({ reply }) => reply.id === lastId,
     );
-    const name = `${ thread.decision }@${ version?.version }`;
+    const name = `${ decisionNameOf(thread.decision) }@${ version?.version }`;
 
     return {
       name,
@@ -153,14 +153,15 @@ export const describePinless = (
   withOpen: boolean,
 ) => {
   const place = (decision: DecisionView) => {
-    const { screen, id } = decision;
+    const { screen } = decision;
+    const name = decisionNameOf(decision.id);
     const said = answeredIn(decision, { comments, round })
       .map((number) => `, he answered in #${ number }`)
       .join('');
 
     return screens.some(({ file }) => file === screen)
-      ? `${ id } (no pin on ${ screen }${ said })`
-      : `${ id } (the screen ${ screen } is gone${ said })`;
+      ? `${ name } (no pin on ${ screen }${ said })`
+      : `${ name } (the screen ${ screen } is gone${ said })`;
   };
   const answered = decisions.filter(({ id }) => stuck.includes(id));
   const open = withOpen
@@ -170,7 +171,7 @@ export const describePinless = (
   return [
     ...(answered.length > 0
       ? [
-          `stuck, dima's answer cannot be handed over: ${ answered.map(place).join(', ') } — put id="${ answered[ 0 ]?.id }" back on its element, and it goes with his next send`,
+          `stuck, dima's answer cannot be handed over: ${ answered.map(place).join(', ') } — put id="${ decisionNameOf(answered[ 0 ]?.id ?? '') }" back on its element, and it goes with his next send`,
         ]
       : []),
     ...(open.length > 0
@@ -221,7 +222,7 @@ export const describeThread = (log: Log, thread: Thread) => {
     state === 'applied' ? `applied in ${ thread.applied?.in }` : state;
 
   return [
-    `${ thread.decision }, round ${ thread.round }, ${ standing } — ${ questionOf(thread) }`,
+    `${ decisionNameOf(thread.decision) }, round ${ thread.round }, ${ standing } — ${ questionOf(thread) }`,
     ...thread.replies
       .map((reply, index) => ({
         hasNotes: notesIn(thread.replies.slice(0, index + 1)).length > 0,

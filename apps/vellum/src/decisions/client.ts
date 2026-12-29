@@ -1,7 +1,12 @@
 import { queryOptions, useQueries, useQuery } from '@tanstack/react-query';
 
 import type { DecisionView } from '../../wire/index.ts';
-import { decisionKeyOf, designApi, viewInOurs } from '../../wire/index.ts';
+import {
+  decisionKeyOf,
+  decisionNameOf,
+  designApi,
+  viewInOurs,
+} from '../../wire/index.ts';
 import { nextLapse } from '@/clock';
 import {
   api,
@@ -127,7 +132,7 @@ export const reopenDecision = (design: string, decision: DecisionView) => {
     call: 'reopen',
     id,
     design,
-    says: `reopen ${ decision.id }`,
+    says: `reopen ${ decisionNameOf(decision.id) }`,
   });
 };
 

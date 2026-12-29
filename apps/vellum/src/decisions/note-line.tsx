@@ -2,6 +2,7 @@ import { Button } from '@ui/kit/components/button';
 import { Textarea } from '@ui/kit/components/textarea';
 
 import type { Answer, DecisionView, ScreenView } from '../../wire/index.ts';
+import { decisionNameOf } from '../../wire/index.ts';
 import {
   hasChoice,
   isHandedOver,
@@ -78,10 +79,10 @@ export const NoteLine = (props: NoteLineProps) => {
           value = { props.line }
           aria-label = {
             isComment
-              ? `answer ${ decision.id } in a comment`
+              ? `answer ${ decisionNameOf(decision.id) } in a comment`
               : props.edited
-                ? `change your note on ${ decision.id }`
-                : `add a note to ${ decision.id }`
+                ? `change your note on ${ decisionNameOf(decision.id) }`
+                : `add a note to ${ decisionNameOf(decision.id) }`
           }
           onChange = { (event) => props.onType(event.target.value) }
           onKeyDown = { (event) => {
@@ -194,8 +195,9 @@ export const LeftDrafts = (props: {
             variant = 'ghost'
             onClick = { () => {
               dropDraft(key);
-              offerUndo(`thrown away: your words on ${ decision }`, () =>
-                restoreDraft(key, draft, isPressed),
+              offerUndo(
+                `thrown away: your words on ${ decisionNameOf(decision) }`,
+                () => restoreDraft(key, draft, isPressed),
               );
             } }>
             throw away

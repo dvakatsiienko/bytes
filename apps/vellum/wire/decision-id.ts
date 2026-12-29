@@ -10,6 +10,10 @@ export const decisionNumberOf = (id: string) => {
   return number === undefined ? undefined : Number(number);
 };
 
+/** what he and an agent read, whichever form it was born in; what stands behind its number, as `@2`, stays */
+export const decisionNameOf = (id: string) =>
+  id.replace(/^ask-(?=\d+(?:@|$))/u, 'decision-');
+
 /** what a map or a set holds it under: the same for both forms, and what the stores hold already */
 export const decisionKeyOf = (id: string) => {
   const number = decisionNumberOf(id);

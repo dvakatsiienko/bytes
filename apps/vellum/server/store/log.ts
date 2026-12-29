@@ -2,6 +2,7 @@ import { z } from 'zod';
 
 import type { DecisionState, Held, Standing, Told } from '../../wire/index.ts';
 import {
+  decisionNameOf,
   goesWithSend,
   heldAfter,
   heldFrom,
@@ -353,7 +354,12 @@ export const leftOf = (
     const version = versionsOf(log, thread.decision).at(-1);
 
     return version
-      ? [{ name: `${ thread.decision }@${ version.version }`, thread }]
+      ? [
+          {
+            name: `${ decisionNameOf(thread.decision) }@${ version.version }`,
+            thread,
+          },
+        ]
       : [];
   });
 

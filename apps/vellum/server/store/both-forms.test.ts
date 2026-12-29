@@ -10,6 +10,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
+import { decisionNameOf } from '../../wire/index.ts';
 import { addressOfPin, findElements } from '../numbers/find-elements.ts';
 import {
   claimPush,
@@ -267,4 +268,19 @@ it('an agent finds a pin by its number in either form', () => {
   expect(
     findElements(html, 'ask-3').map(({ address }) => address.text),
   ).toEqual([ 'here' ]);
+});
+
+it('says «decision-3» of either form, with the version behind it, and leaves any other name', () => {
+  expect(
+    [ 'ask-3', 'decision-3', 'ask-3@2', 'ask-3b', 'task-3', 'ask-' ].map(
+      decisionNameOf,
+    ),
+  ).toEqual([
+    'decision-3',
+    'decision-3',
+    'decision-3@2',
+    'ask-3b',
+    'task-3',
+    'ask-',
+  ]);
 });

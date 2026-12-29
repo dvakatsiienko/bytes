@@ -1,4 +1,5 @@
 import { InputError } from '../server/store/index.ts';
+import { decisionNameOf } from '../wire/index.ts';
 import type { Marked } from '../wire/index.ts';
 import { post } from './client.ts';
 
@@ -18,12 +19,15 @@ export const mark = async (designDir: string, args: string[]) => {
   });
   if (marked.length > 0)
     console.log(
-      `vellum: ${ marked.join(', ') } ${ as }${ version ? ` in ${ version }` : '' }`,
+      `vellum: ${ marked.map(decisionNameOf).join(', ') } ${ as }${ version ? ` in ${ version }` : '' }`,
     );
   if (refused.length > 0)
     throw new InputError(
       refused
-        .map(({ decision, why }) => `${ decision } not marked: ${ why }`)
+        .map(
+          ({ decision, why }) =>
+            `${ decisionNameOf(decision) } not marked: ${ why }`,
+        )
         .join('\n        '),
     );
 };

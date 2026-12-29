@@ -18,6 +18,7 @@ export {
 export {
   DECISION_ID,
   decisionKeyOf,
+  decisionNameOf,
   isDecisionSaid,
   isSameDecision,
   pinFor,

@@ -14,6 +14,7 @@ import {
   afterPress,
   backTo,
   decisionKeyOf,
+  decisionNameOf,
   isDecisionSaid,
   isSameDecision,
 } from '../../wire/index.ts';
@@ -98,10 +99,12 @@ const writeAnswerNow = async (designDir: string, input: AnswerInput) => {
     return;
   }
   if (!decision)
-    throw new InputError(`${ input.id } is not in the design's decisions`);
+    throw new InputError(
+      `${ decisionNameOf(input.id) } is not in the design's decisions`,
+    );
   if (isReworded)
     throw new InputError(
-      `${ input.id } asks something else now: read it again, your words are still here`,
+      `${ decisionNameOf(input.id) } asks something else now: read it again, your words are still here`,
     );
   const option = optionOf(decision, input);
   const thread = threadOf(before, decision, decisions.round);
@@ -111,11 +114,13 @@ const writeAnswerNow = async (designDir: string, input: AnswerInput) => {
       'nothing in this answer: no option, no note and no tick; a page opened before the last update sends this, so reload it',
     );
   if (decisionStateOf(decision, decisions, before) === 'cleared')
-    throw new InputError(`${ input.id } belongs to a round that was cleared`);
+    throw new InputError(
+      `${ decisionNameOf(input.id) } belongs to a round that was cleared`,
+    );
   const moved = await movedOnDisk(designDir, decisions, before);
   if (moved.has(decision.id))
     throw new InputError(
-      `${ input.id }'s spot is gone: it is locked until the designer marks it anew`,
+      `${ decisionNameOf(input.id) }'s spot is gone: it is locked until the designer marks it anew`,
     );
 
   if (input.pick !== null || input.isReady !== undefined)
@@ -182,7 +187,7 @@ const writeAnswerNow = async (designDir: string, input: AnswerInput) => {
   const hasNotes = note !== '' || notes.some((one) => !over.includes(one));
   if (ready && choice.pick === null && !choice.youDecide && !hasNotes)
     throw new InputError(
-      `${ input.id } has nothing to tick: no pick and no note`,
+      `${ decisionNameOf(input.id) } has nothing to tick: no pick and no note`,
     );
 
   if (isChanged || ready !== standing.ready) {
@@ -191,7 +196,9 @@ const writeAnswerNow = async (designDir: string, input: AnswerInput) => {
       join(screensDirOf(designDir, decisions), decision.screen),
     ).catch((error: NodeJS.ErrnoException) => {
       if (error.code !== 'ENOENT') throw error;
-      throw new InputError(`${ input.id }'s screen has no file right now`);
+      throw new InputError(
+        `${ decisionNameOf(input.id) }'s screen has no file right now`,
+      );
     });
     await appendLog(designDir, decisions.round, [
       {
@@ -235,7 +242,9 @@ const checkApplied = (
 ) => {
   const version = thread?.applied?.in ?? '';
   if (sawApplied !== undefined && version !== sawApplied)
-    throw new InputError(`${ id } was applied in ${ version } since`);
+    throw new InputError(
+      `${ decisionNameOf(id) } was applied in ${ version } since`,
+    );
 };
 
 /** the words of the option the page names; null for none of them */
@@ -243,9 +252,13 @@ const optionOf = (decision: Decision, input: AnswerInput) => {
   if (typeof input.pick !== 'number') return null;
   const option = decision.options[ input.pick ];
   if (option === undefined)
-    throw new InputError(`${ input.id } has no option ${ input.pick + 1 }`);
+    throw new InputError(
+      `${ decisionNameOf(input.id) } has no option ${ input.pick + 1 }`,
+    );
   if (input.option !== undefined && input.option !== option)
-    throw new InputError(`${ input.id }'s options changed: pick again`);
+    throw new InputError(
+      `${ decisionNameOf(input.id) }'s options changed: pick again`,
+    );
 
   return option;
 };
@@ -465,13 +478,13 @@ export const reopenDecision = (designDir: string, input: ReopenInput) =>
       (await movedOnDisk(designDir, decisions, log)).has(decision.id)
     )
       throw new InputError(
-        `${ id }'s spot is gone: it is locked until the designer marks it anew`,
+        `${ decisionNameOf(id) }'s spot is gone: it is locked until the designer marks it anew`,
       );
     if (
       !decision ||
       [ 'cleared', 'open' ].includes(decisionStateOf(decision, decisions, log))
     )
-      throw new InputError(`${ id } has no answer to reopen`);
+      throw new InputError(`${ decisionNameOf(id) } has no answer to reopen`);
     checkApplied(threadOf(log, decision, decisions.round), input);
     await appendLog(designDir, decisions.round, [
       {
@@ -650,11 +663,13 @@ const finishedIn = (designDir: string, decisions: Decisions, log: DesignLog) =>
       const unread = log.broken.find((place) => place.startsWith(`${ name } `));
       const why =
         (unread && `${ unread } cannot be read, so a reply may be in it`) ??
-        (staged && `${ staged.decision } has a reply that is not sent yet`) ??
+        (staged &&
+          `${ decisionNameOf(staged.decision) } has a reply that is not sent yet`) ??
         (undelivered ? 'it holds a handover no wait has printed' : undefined) ??
         (leaned &&
-          `${ leaned.decision } was touched again in a later round, and its answer is in here`) ??
-        (open && `${ open.id } is still open and holds dima's replies`);
+          `${ decisionNameOf(leaned.decision) } was touched again in a later round, and its answer is in here`) ??
+        (open &&
+          `${ decisionNameOf(open.id) } is still open and holds dima's replies`);
 
       return { round, why };
     });
@@ -754,7 +769,7 @@ const checkClaim = async (designDir: string, decisions: Decisions) => {
   });
   if (reused)
     throw new InputError(
-      `${ reused.id } asks something new under an old round: give it a new id or drop its \`round\``,
+      `${ decisionNameOf(reused.id) } asks something new under an old round: give it a new id or drop its \`round\``,
     );
   const twins = twinIn(decisions.decisions.map(({ id }) => id));
   if (twins)

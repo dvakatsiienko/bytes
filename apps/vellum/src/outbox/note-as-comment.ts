@@ -1,3 +1,4 @@
+import { decisionNameOf } from '../../wire/index.ts';
 import type { NewPress } from '@/outbox/outbox.ts';
 
 /** a note its decision cannot take goes to the element it was asked about: tied to the decision while that stands, else with the question, since nothing else tells it */
@@ -26,7 +27,7 @@ export const noteAsComment = ({
     },
     call: 'comments',
     id,
-    says: `a comment, from a note on ${ decision }`,
+    says: `a comment, from a note on ${ decisionNameOf(decision) }`,
     text,
   }) satisfies Omit<NewPress, 'design'>;
 

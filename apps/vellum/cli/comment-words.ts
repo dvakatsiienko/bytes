@@ -1,5 +1,6 @@
 import type { CommentView, HandedOver } from '../wire/index.ts';
 import {
+  decisionNameOf,
   isAnswerToOther,
   oneLine,
   sayMaybeOn,
@@ -68,7 +69,7 @@ export const describeComment = (comment: CommentView, reader?: string) => {
   return [
     ...(decision
       ? [
-          `${ decision.id }, answered in a comment since its pin was gone — ${ indent(decision.question, 2) }`,
+          `${ decisionNameOf(decision.id) }, answered in a comment since its pin was gone — ${ indent(decision.question, 2) }`,
         ]
       : []),
     `#${ number } on ${ spot ? sayPlace(spot) : screen.replace(SCREEN_SUFFIX, '') }: ${ oneLine(address.name, MOST_NAME) }${ address.number ? ` (data-vellum=${ oneLine(address.number, MOST_NAME) })` : '' }`,

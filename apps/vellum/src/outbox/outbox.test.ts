@@ -78,7 +78,7 @@ it('holds no tick of another decision behind a refused one, only what wakes', as
   vi.stubGlobal('fetch', async (_path: string, { body }: RequestInit) =>
     String(body).includes('"id":"ask-1"')
       ? Response.json(
-          { error: 'ask-1 decisions something else now' },
+          { error: 'ask-1 asks something else now' },
           { status: 400 },
         )
       : Response.json(SAVED),

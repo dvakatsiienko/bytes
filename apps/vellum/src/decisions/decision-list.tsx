@@ -6,6 +6,7 @@ import type { DecisionView, DesignView } from '../../wire/index.ts';
 import {
   answeredIn,
   decisionKeyOf,
+  decisionNameOf,
   decisionPath,
   designPath,
 } from '../../wire/index.ts';
@@ -99,9 +100,10 @@ export const DecisionList = (props: DecisionListProps) => {
       !(isActive || decision.isMoved) &&
       decision.state !== 'open' &&
       saidOf(decision).length > 0;
+    const called = decisionNameOf(decision.id);
     const name = decision.applied
-      ? `${ decision.id }, ${ decision.applied.in }`
-      : decision.id;
+      ? `${ called }, ${ decision.applied.in }`
+      : called;
 
     return (
       // by keyboard its link opens it, and the arrow keys
@@ -153,7 +155,7 @@ export const DecisionList = (props: DecisionListProps) => {
             />
             <span
               className = { cn('font-medium tabular-nums', isBrief && 'sr-only') }>
-              { isBrief ? name : decision.id }
+              { isBrief ? name : called }
             </span>
             { word ? <span className = 'ml-auto'>{ word }</span> : null }
             { isActive ? null : (
@@ -231,7 +233,7 @@ export const DecisionList = (props: DecisionListProps) => {
               if (!draft) return;
               dropDraft(draftKey(designName, decision));
               if (!isUnticked(decision, draft)) return;
-              offerUndo(`your change on ${ decision.id } is thrown away`, () =>
+              offerUndo(`your change on ${ called } is thrown away`, () =>
                 restoreDraft(draftKey(designName, decision), draft, isPressed),
               );
             } }
