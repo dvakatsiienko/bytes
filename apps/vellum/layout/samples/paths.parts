@@ -3,6 +3,6 @@ box store: the store
 box page: the page
 next
 box log: the log
-cli -> store: server/canvas/canvas-store.ts
-store -> page: told by server/http/canvas-news.ts at once
-store -> log: server/canvas/edit-log.ts
+cli -> store: server/blueprint/blueprint-store.ts
+store -> page: told by server/http/blueprint-news.ts at once
+store -> log: server/blueprint/edit-log.ts

@@ -36,20 +36,20 @@ import { offerUndo } from '@/undo';
 import { LinkedWords } from '@/words';
 
 /**
- * The job's comments, one open at a time: first what he said and did not send, then what waits for his word, then
+ * The design's comments, one open at a time: first what he said and did not send, then what waits for his word, then
  * what an agent resolved since he looked, then what waits for an agent.
  */
 export const CommentPanel = (props: CommentPanelProps) => {
-  const { job, openComment, write } = props;
-  const open = job.comments.find(({ number }) => number === openComment);
+  const { design, openComment, write } = props;
+  const open = design.comments.find(({ number }) => number === openComment);
   const ownLines =
     openComment === undefined
       ? []
       : [
           open
-            ? replyLine(job.name, open)
-            : lineName(job.name, 'reply', openComment),
-          lineName(job.name, 'reword', openComment),
+            ? replyLine(design.name, open)
+            : lineName(design.name, 'reply', openComment),
+          lineName(design.name, 'reword', openComment),
         ];
   const drafts = useDrafts();
   const [ isInLine, setIsInLine ] = useState(false);
@@ -63,7 +63,7 @@ export const CommentPanel = (props: CommentPanelProps) => {
   )
     setPlaced({ group, number: open.number });
   const groups = groupsOf(
-    job.comments,
+    design.comments,
     props.withResolved,
     isTyping ? placed : undefined,
   );
@@ -75,14 +75,14 @@ export const CommentPanel = (props: CommentPanelProps) => {
     ...groups.resolved,
   ];
   const isListed = open !== undefined && order.includes(open);
-  const resolvedCount = job.comments.filter(
+  const resolvedCount = design.comments.filter(
     ({ isNew, state }) => state === 'resolved' && !isNew,
   ).length;
 
   // opened and left: what an agent resolved is no news any more
   const leftRef = useRef(openComment);
   const lookedAt = useEffectEvent((number: number | undefined) => {
-    const left = job.comments.find((comment) => comment.number === number);
+    const left = design.comments.find((comment) => comment.number === number);
     if (left?.isNew)
       write.write(`look at #${ left.number }`, [ lookedOf(left) ], true);
   });
@@ -96,7 +96,7 @@ export const CommentPanel = (props: CommentPanelProps) => {
   // nobody has read it yet: it opened by itself a moment ago, or an agent said more on it just now
   const { isResting, rest } = useJustPressed();
   const restNow = useEffectEvent(() => rest());
-  // a job may open on it by itself
+  // a design may open on it by itself
   useEffect(() => restNow(), []);
   const saw = open && sawOf(open);
   const sawRef = useRef({ number: open?.number, saw });
@@ -107,7 +107,7 @@ export const CommentPanel = (props: CommentPanelProps) => {
   }, [ open?.number, saw ]);
   const lateWords = useLateWords<{ line: string; number: number }>(
     ({ line, number }, words) => {
-      const comment = job.comments.find((one) => one.number === number);
+      const comment = design.comments.find((one) => one.number === number);
       if (comment?.state !== 'open') return false;
       // with no room in the browser a ticked line stays until it lands
       const typed = draftOf(line);
@@ -115,10 +115,10 @@ export const CommentPanel = (props: CommentPanelProps) => {
       const before = draftOf(line)?.text ?? '';
       typeLine(
         line,
-        { job: job.name, kind: 'reply', to: { comment: number } },
+        { design: design.name, kind: 'reply', to: { comment: number } },
         before.trim() === '' ? words : `${ before }\n${ words }`,
       );
-      navigate(commentPath(job.name, number));
+      navigate(commentPath(design.name, number));
       focusLine(line);
 
       return true;
@@ -126,12 +126,12 @@ export const CommentPanel = (props: CommentPanelProps) => {
   );
   const openNext = (after: number) => {
     const next = nextNeedsYou(
-      job.comments.map((comment) => commentNow(job.name, comment)),
+      design.comments.map((comment) => commentNow(design.name, comment)),
       after,
     );
     if (next === undefined) return;
     rest();
-    navigate(commentPath(job.name, next));
+    navigate(commentPath(design.name, next));
   };
   /** false when nothing was answered: he has not read what he pressed on, or resolved it */
   const answerAsk = (
@@ -140,9 +140,9 @@ export const CommentPanel = (props: CommentPanelProps) => {
     sendNow: boolean,
   ) => {
     // on its way to be resolved, it asks nothing any more
-    if (isResting() || commentNow(job.name, comment).state !== 'open')
+    if (isResting() || commentNow(design.name, comment).state !== 'open')
       return false;
-    const line = replyLine(job.name, comment);
+    const line = replyLine(design.name, comment);
     write.mark(comment, is, sendNow);
     if (is === 'off') return true;
     lateWords({ line, number: comment.number });
@@ -155,11 +155,11 @@ export const CommentPanel = (props: CommentPanelProps) => {
   /** Enter on an open one that asks */
   const pressTick = (sendNow: boolean) => {
     if (!open) return;
-    const now = commentNow(job.name, open);
+    const now = commentNow(design.name, open);
     const { asks } = now;
     if (!asks || !isFromPage()) return;
     // words a reload left in the line are not in the answer yet
-    const name = replyLine(job.name, open);
+    const name = replyLine(design.name, open);
     const hasWords = !isEmpty(draftOf(name));
     if (sendNow) {
       if (hasWords || !isSent(now))
@@ -180,7 +180,7 @@ export const CommentPanel = (props: CommentPanelProps) => {
       index === -1
         ? (groups.needsYou[ 0 ] ?? order[ 0 ])
         : order[ (index + direction + order.length) % order.length ];
-    if (next) navigate(commentPath(job.name, next.number));
+    if (next) navigate(commentPath(design.name, next.number));
   };
   const asks = open?.asks !== undefined && open.state === 'open';
   useKeys('comments', {
@@ -206,11 +206,11 @@ export const CommentPanel = (props: CommentPanelProps) => {
         <Comment
           key = { comment.number }
           comment = { comment }
+          design = { design }
           isMoved = { props.isMoved(comment) }
           isNext = { openComment === undefined && comment === groups.needsYou[ 0 ] }
           isOpen = { comment.number === openComment }
           isUnread = { () => isResting() }
-          job = { job }
           write = { write }
           onDone = { () => openNext(comment.number) }
           onMark = { answerAsk }
@@ -227,13 +227,13 @@ export const CommentPanel = (props: CommentPanelProps) => {
       onFocus = { ({ target }) =>
         setIsInLine(target instanceof HTMLTextAreaElement)
       }>
-      { job.brokenComments.length > 0 ? (
+      { design.brokenComments.length > 0 ? (
         <p className = 'px-5.5 pt-3 text-sm text-destructive' role = 'alert'>
-          a comment cannot be read: { job.brokenComments.join(', ') }
+          a comment cannot be read: { design.brokenComments.join(', ') }
         </p>
       ) : null }
       <LeftLines
-        job = { job }
+        design = { design }
         write = { write }
         writingNow = { [ props.writingNow, ...ownLines ] }
       />
@@ -242,7 +242,7 @@ export const CommentPanel = (props: CommentPanelProps) => {
           there is no comment { openComment } here; it may be one you took back
         </p>
       ) : null }
-      { job.comments.length === 0 ? (
+      { design.comments.length === 0 ? (
         <p className = 'px-5.5 pt-4 text-sm text-muted-foreground'>
           no comments yet: press <Kbd>c</Kbd> and click what you mean
         </p>
@@ -257,7 +257,7 @@ export const CommentPanel = (props: CommentPanelProps) => {
             <div className = 'flex h-10 items-end justify-between px-5.5 pb-1 text-xs text-muted-foreground'>
               <h2 className = 'font-semibold'>
                 { id === 'waiting'
-                  ? // on a canvas whoever comes may take what no agent has yet
+                  ? // on a blueprint whoever comes may take what no agent has yet
                     comments.some((one) => waitsFor(one) === ANY_AGENT)
                     ? `for ${ ANY_AGENT }`
                     : `with ${ agentNames(comments.map(waitsFor)) }`
@@ -311,35 +311,35 @@ const lookedOf = (comment: CommentView) => ({
   saw:     sawOf(comment),
 });
 
-/** an answer in his name never comes while a board of a drawing runs; keys out of any other are the guard's, `src/nav` */
+/** an answer in his name never comes while a screen of a drawing runs; keys out of any other are the guard's, `src/nav` */
 const isFromPage = () => document.querySelector('[data-awake]') === null;
 
-/** the words of this job that are typed and not saved: no line open on screen holds them, and no open comment that asks: there only his tick gives them, and its row says so */
+/** the words of this design that are typed and not saved: no line open in the window holds them, and no open comment that asks: there only his tick gives them, and its row says so */
 export const useLeftLines = (
-  { comments, name: job }: CommentHome,
+  { comments, name: design }: CommentHome,
   writingNow: readonly (string | undefined)[],
 ) => {
   const asking = askingIn(comments);
 
   return Object.entries(useDrafts()).filter(
     ([ name, draft ]) =>
-      draft.job === job &&
+      draft.design === design &&
       !isEmpty(draft) &&
       !writingNow.includes(name) &&
-      !asking.some((number) => isReplyLine(name, job, number)),
+      !asking.some((number) => isReplyLine(name, design, number)),
   );
 };
 
 /** the comments that ask and hold words of his with no tick, by name: nobody has these words yet, and the bar says so */
 export const useUntickedWords = ({
   comments,
-  name: job,
+  name: design,
 }: Pick<CommentHome, 'comments' | 'name'>) => {
   const drafts = useDrafts();
 
   return askingIn(comments).flatMap((number) =>
     Object.entries(drafts).some(
-      ([ name, draft ]) => isReplyLine(name, job, number) && !isEmpty(draft),
+      ([ name, draft ]) => isReplyLine(name, design, number) && !isEmpty(draft),
     )
       ? [ `#${ number }` ]
       : [],
@@ -352,15 +352,15 @@ const askingIn = (comments: CommentHome[ 'comments' ]) =>
 
 /** beside the asks: that there are such words, and the way to them */
 export const LeftNote = (
-  props: Pick<CommentPanelProps, 'job' | 'writingNow'>,
+  props: Pick<CommentPanelProps, 'design' | 'writingNow'>,
 ) => {
-  const { length } = useLeftLines(props.job, [ props.writingNow ]);
+  const { length } = useLeftLines(props.design, [ props.writingNow ]);
   if (length === 0) return null;
 
   return (
     <a
       className = 'border-t px-5.5 py-2.5 text-sm text-destructive outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset'
-      href = { commentsPath(props.job.name) }
+      href = { commentsPath(props.design.name) }
       onClick = { handleLinkClick }>
       words on { length === 1 ? 'a comment are' : `${ length } comments are` } not
       saved yet
@@ -370,17 +370,17 @@ export const LeftNote = (
 
 /** words a reload cut off before he left their line: his to save or to throw away */
 const LeftLines = (props: {
-  job:        CommentHome;
+  design:     CommentHome;
   write:      ReturnType<typeof useWriteComment>;
   writingNow: readonly (string | undefined)[];
 }) => {
-  const left = useLeftLines(props.job, props.writingNow);
+  const left = useLeftLines(props.design, props.writingNow);
   if (left.length === 0) return null;
   const lineListJSX = left.map(([ name, draft ]) => {
     const { to } = draft;
     const comment =
       'comment' in to
-        ? props.job.comments.find(({ number }) => number === to.comment)
+        ? props.design.comments.find(({ number }) => number === to.comment)
         : undefined;
 
     return (
@@ -392,7 +392,7 @@ const LeftLines = (props: {
         <p className = 'whitespace-pre-wrap select-text'>
           <LinkedWords>{ draft.text }</LinkedWords>
         </p>
-        <AddedPictures home = { draft.job } names = { draft.pictures ?? [] } />
+        <AddedPictures home = { draft.design } names = { draft.pictures ?? [] } />
         <Refusals name = { name } />
         <div className = '-ml-2.5 flex gap-1'>
           <Button
@@ -440,13 +440,13 @@ const LeftLines = (props: {
 const nameIn = (to: NewPlace) => ('spot' in to ? to.called : to.address.name);
 
 interface CommentPanelProps {
-  /** its element is not in the board any more */
+  /** its element is not in the screen any more */
   isMoved:        (comment: CommentView) => boolean;
-  job:            CommentHome;
+  design:         CommentHome;
   onShowResolved: (shows: boolean) => void;
   openComment:    number | undefined;
   withResolved:   boolean;
   write:          ReturnType<typeof useWriteComment>;
-  /** the line that is open on a board right now */
+  /** the line that is open on a screen right now */
   writingNow:     string | undefined;
 }

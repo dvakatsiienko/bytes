@@ -11,7 +11,7 @@ import { devCrash, isDev } from '@/shell/dev-crash.ts';
 export const Section = (props: SectionProps) => {
   return (
     <ErrorBoundary
-      // a new ask or board in the path clears the error by itself
+      // a new ask or screen in the path clears the error by itself
       resetKeys = { [ usePath() ] }
       // fallbackRender is react-error-boundary's render prop: the boundary calls it as a function and it needs this section's name, so it is not a component with state
       // oxlint-disable-next-line react/no-unstable-nested-components
@@ -27,7 +27,7 @@ export const Section = (props: SectionProps) => {
 /** the last net, when a render fails outside both sections */
 export const RootFallback = (props: FallbackProps) => {
   return (
-    <main className = 'loupe-desk grid h-dvh place-items-center p-6'>
+    <main className = 'lens-desk grid h-dvh place-items-center p-6'>
       <div
         className = 'slab flex max-w-lg flex-col gap-3 rounded-3xl p-7'
         role = 'alert'>
@@ -91,7 +91,7 @@ const sections = {
   comments: 'the comments',
   drawing:  'the drawing',
   panel:    'the ask panel',
-  surface:  'the boards',
+  surface:  'the screens',
 } as const;
 
 type SectionName = keyof typeof sections;

@@ -39,21 +39,21 @@ export {
 } from './levels.ts';
 export type { Hold, Seen } from './levels.ts';
 export {
-  boardTitleHigh,
+  screenTitleHigh,
   closedSize,
   largestLetters,
   LETTERS,
   lettersOf,
   LINE,
   hasLineUnder,
-  saysBoard,
+  saysScreen,
   sidePad,
   SIGN,
   sizeFor,
   TEXT_PAD,
 } from './part-size.ts';
 export type { Shapes } from './part-size.ts';
-export { boardsNamedIn, marksIn } from './parts-file.ts';
+export { screensNamedIn, marksIn } from './parts-file.ts';
 export { onGrid, TITLE } from './place-parts.ts';
 export { readOrder } from './reading-order.ts';
 export { spotOf, tidyParts } from './tidy.ts';

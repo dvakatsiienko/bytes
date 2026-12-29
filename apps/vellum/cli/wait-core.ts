@@ -2,10 +2,10 @@ import { inParts } from './in-parts.ts';
 import { oneAtATime } from './one-at-a-time.ts';
 
 /**
- * A `wait`, for a job and a canvas alike: what is new is printed, then said to
+ * A `wait`, for a design and a blueprint alike: what is new is printed, then said to
  * be printed, and what fails is tried again. No word is lost: what was not
  * printed is not marked, and what could not be marked is marked later. None is
- * printed twice by one `wait`; a job's log also tells which print another
+ * printed twice by one `wait`; a design's log also tells which print another
  * `wait` began, so a repeat of it says so there.
  */
 export const waitOn = async (
@@ -146,7 +146,7 @@ const messageOf = (error: unknown) =>
 const HOLD_MS = 2000;
 const LONGEST_MS = 5000;
 
-/** where the words come from: a job by its files, a canvas by its server */
+/** where the words come from: a design by its files, a blueprint by its server */
 export interface WaitSource {
   /** before a print: this one began */
   begin?: (id: string) => Promise<unknown>;

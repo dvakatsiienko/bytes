@@ -4,13 +4,13 @@ import { cn } from 'cn';
 import { askPath } from '../../wire/index.ts';
 import { dropFocus, handleLinkClick } from '@/nav';
 
-/** a jump to an ask's spot; the open ask clicked again frames its board again, after a pan */
+/** a jump to an ask's spot; the open ask clicked again frames its screen again, after a pan */
 export const AskLink = (props: AskLinkProps) => {
   return (
     <a
       aria-current = { props.isCurrent ? 'true' : undefined }
       draggable = { false }
-      href = { askPath(props.job, props.ask) }
+      href = { askPath(props.design, props.ask) }
       className = { cn(
         'rounded-sm outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset',
         props.className,
@@ -30,5 +30,5 @@ interface AskLinkProps {
   children:  ReactNode;
   className: string;
   isCurrent: boolean;
-  job:       string;
+  design:    string;
 }

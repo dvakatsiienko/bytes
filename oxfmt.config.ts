@@ -13,6 +13,7 @@ export default {
     '.vscode/**',
     // one part a line, in vellum's own order
     '**/*.canvas.json',
+    '**/*.blueprint.json',
   ],
   sortTailwindcss: false,
 };

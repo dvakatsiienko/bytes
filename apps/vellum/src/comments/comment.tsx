@@ -13,7 +13,7 @@ import {
 import type { CommentView, CommentWord } from '../../wire/index.ts';
 import {
   askPath,
-  canvasHome,
+  blueprintHome,
   commentPath,
   commentsPath,
   isSaidOn,
@@ -73,10 +73,10 @@ import { LinkedWords, plainWords } from '@/words';
 
 /** one comment of the list: its topic first, what it is on last; open, it shows all that was said and takes his answer */
 export const Comment = (props: CommentProps) => {
-  const { comment, isMoved, isOpen, job, write } = props;
+  const { comment, isMoved, isOpen, design, write } = props;
   const rowRef = useRef<HTMLLIElement>(null);
   useInSight(rowRef, isOpen);
-  const board = job.boards.find(({ file }) => file === comment.board);
+  const screen = design.screens.find(({ file }) => file === comment.screen);
   const [ first, ...rest ] = comment.words;
   const last = rest.findLast(({ mark, text }) => text !== '' || mark);
   const pictureCount = countIn(comment.words);
@@ -87,8 +87,8 @@ export const Comment = (props: CommentProps) => {
   const isUnsaved = write.isUnsaved(comment.number);
   const drafts = useDrafts();
   const isAsking = comment.asks !== undefined && comment.state === 'open';
-  const isTyped = isAsking && !isEmpty(drafts[ replyLine(job.name, comment) ]);
-  const aside = isAsking ? asideOf(drafts, job.name, comment) : [];
+  const isTyped = isAsking && !isEmpty(drafts[ replyLine(design.name, comment) ]);
+  const aside = isAsking ? asideOf(drafts, design.name, comment) : [];
   const hasWords = isTyped || aside.length > 0;
   const standing = (() => {
     if (isTyped) return 'words, not ticked';
@@ -112,7 +112,7 @@ export const Comment = (props: CommentProps) => {
         isOpen
           ? undefined
           : (event) =>
-              handleRowClick(event, commentPath(job.name, comment.number))
+              handleRowClick(event, commentPath(design.name, comment.number))
       }>
       { /* the mark stands in the line, so what wraps goes under it */ }
       <p
@@ -133,7 +133,7 @@ export const Comment = (props: CommentProps) => {
       <a
         aria-current = { isOpen ? 'true' : undefined }
         draggable = { false }
-        href = { commentPath(job.name, comment.number) }
+        href = { commentPath(design.name, comment.number) }
         className = { cn(
           'order-last flex items-center gap-2 rounded-b-2xl px-3.5 pt-1 pb-3 text-xs text-muted-foreground transition-colors outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset',
           isOpen && 'mt-1.5',
@@ -151,9 +151,9 @@ export const Comment = (props: CommentProps) => {
             ? `your answer to ${ comment.ask.id }`
             : spokenName(comment.address) }
         </MiddleCut>
-        { job.boards.length > 1 ? (
+        { design.screens.length > 1 ? (
           <MiddleCut className = 'max-w-[40%] shrink-0'>
-            { board?.title ?? comment.board }
+            { screen?.title ?? comment.screen }
           </MiddleCut>
         ) : null }
         { isMoved ? (
@@ -178,11 +178,11 @@ export const Comment = (props: CommentProps) => {
           { first ? <SaidBy word = { first } /> : null }
           { first ? <AgentsPick word = { first } /> : null }
           { first?.pictures ? (
-            <AddedPictures isSaved home = { job.name } names = { first.pictures } />
+            <AddedPictures isSaved home = { design.name } names = { first.pictures } />
           ) : null }
           { comment.ask ? (
             <p className = 'text-sm text-muted-foreground select-text'>
-              <AskName ask = { comment.ask } job = { job } />
+              <AskName ask = { comment.ask } design = { design } />
               <LinkedWords>{ comment.ask.question }</LinkedWords>
             </p>
           ) : null }
@@ -191,9 +191,9 @@ export const Comment = (props: CommentProps) => {
               { sayTwin(comment.twinOf) }
             </p>
           ) }
-          <Words home = { job.name } words = { rest } />
+          <Words home = { design.name } words = { rest } />
           <UnsavedWords
-            home = { job.name }
+            home = { design.name }
             words = { write.unsavedWordsOf(comment.number) }
           />
           { isMoved ? <MovedNote comment = { comment } /> : null }
@@ -220,7 +220,7 @@ export const Comment = (props: CommentProps) => {
             <AsideWords
               aside = { aside }
               onBringBack = { (name) => {
-                const line = replyLine(job.name, comment);
+                const line = replyLine(design.name, comment);
                 bringBack(name, line);
                 focusLine(line);
               } }
@@ -228,8 +228,8 @@ export const Comment = (props: CommentProps) => {
           ) : null }
           <Answer
             comment = { comment }
+            design = { design.name }
             isUnread = { props.isUnread }
-            job = { job.name }
             write = { write }
             onDone = { props.onDone }
             onMark = { props.onMark }
@@ -255,7 +255,7 @@ export const Comment = (props: CommentProps) => {
   );
 };
 
-/** its number as it stands on the board or the drawing; lit, it is the open one or the next that waits for him, and the line to its spot starts here */
+/** its number as it stands on the screen or the drawing; lit, it is the open one or the next that waits for him, and the line to its spot starts here */
 const NumberMark = (props: {
   comment:  CommentView;
   isLit:    boolean;
@@ -292,17 +292,17 @@ const Said = (props: { word: CommentWord }) => {
 
 /** the way to the ask it answers, while that one still asks the same: an id is used again */
 const AskName = (props: {
-  ask: NonNullable<CommentView[ 'ask' ]>;
-  job: CommentHome;
+  ask:    NonNullable<CommentView[ 'ask' ]>;
+  design: CommentHome;
 }) => {
-  const { ask, job } = props;
-  const isThere = job.asks.some((one) => isSaidOn(ask, one, job.round));
+  const { ask, design } = props;
+  const isThere = design.asks.some((one) => isSaidOn(ask, one, design.round));
   if (!isThere) return <span className = 'mr-1.5'>{ ask.id }</span>;
 
   return (
     <a
       className = 'mr-1.5 rounded-sm font-medium text-foreground underline underline-offset-2 outline-none hover:text-muted-foreground focus-visible:ring-2 focus-visible:ring-ring'
-      href = { askPath(job.name, ask.id) }
+      href = { askPath(design.name, ask.id) }
       onClick = { handleLinkClick }>
       { ask.id }
     </a>
@@ -315,7 +315,7 @@ const quoted = (words: string) => `«${ plainWords(words).slice(0, 160) }»`;
 /** the element is gone: what it was about is still said, in words */
 const MovedNote = (props: { comment: CommentView }) => {
   const { address, place, spot } = props.comment;
-  const why = place.is === 'moved' ? place.why : 'it is gone from the board';
+  const why = place.is === 'moved' ? place.why : 'it is gone from the screen';
 
   return (
     <output className = 'well flex gap-2 rounded-xl px-3 py-2.5 text-sm'>
@@ -418,15 +418,15 @@ const UnsavedWords = (props: {
 
 /** his line under it, and what else he can do with it */
 const Answer = (
-  props: Omit<CommentProps, 'isMoved' | 'isNext' | 'isOpen' | 'job'> & {
-    job: string;
+  props: Omit<CommentProps, 'isMoved' | 'isNext' | 'isOpen' | 'design'> & {
+    design: string;
   },
 ) => {
-  const { comment, job, write } = props;
+  const { comment, design, write } = props;
   const { asks, number } = comment;
-  const reply = replyLine(job, comment);
-  const reword = lineName(job, 'reword', number);
-  const about = { job, kind: 'reply', to: { comment: number } } as const;
+  const reply = replyLine(design, comment);
+  const reword = lineName(design, 'reword', number);
+  const about = { design, kind: 'reply', to: { comment: number } } as const;
   // new words a reload cut off open their line again
   const [ isRewording, setIsRewording ] = useState(
     () => draftOf(reword) !== undefined,
@@ -445,12 +445,12 @@ const Answer = (
     if (!isAsSaid(draft, opening))
       typeLine(
         reply,
-        { job, kind: 'reply', to: draft.to },
+        { design, kind: 'reply', to: draft.to },
         typed?.text ? `${ typed.text }\n${ draft.text }` : draft.text,
         [ ...(typed?.pictures ?? []), ...(draft.pictures ?? []) ],
       );
     dropDraft(reword);
-  }, [ canReword, isRewording, job, opening, reply, reword ]);
+  }, [ canReword, isRewording, design, opening, reply, reword ]);
   const saw = sawOf(comment);
   const isOwn = comment.words[ 0 ]?.by === 'dima';
   const reopen = () => {
@@ -510,7 +510,8 @@ const Answer = (
   };
   const pressResolve = () => {
     // the second press of a double click on the one before
-    if (props.isUnread() || commentNow(job, comment).state !== 'open') return;
+    if (props.isUnread() || commentNow(design, comment).state !== 'open')
+      return;
     props.onRest();
     write.resolve(comment);
     // the press kept the focus in the line, and he is done with it
@@ -520,7 +521,7 @@ const Answer = (
   };
 
   // there the letters alone are the tools'
-  const isOnDrawing = job.startsWith(canvasHome(''));
+  const isOnDrawing = design.startsWith(blueprintHome(''));
 
   return (
     <div className = 'flex flex-col gap-2'>
@@ -614,7 +615,7 @@ const Answer = (
             className = 'key h-9 rounded-xl px-3'
             disabled = { !comment.isUnsent }
             variant = 'ghost'
-            onClick = { () => pressSend(job, WAKE) }
+            onClick = { () => pressSend(design, WAKE) }
             onMouseDown = { keepFocus }>
             { WAKE }
           </Button>
@@ -668,13 +669,13 @@ const Answer = (
             variant = 'ghost'
             onClick = { () => {
               write.takeBack(comment);
-              // the boards stay where he looks
-              navigate(commentsPath(job), IN_PLACE);
+              // the screens stay where he looks
+              navigate(commentsPath(design), IN_PLACE);
             } }>
             take back
           </Button>
         ) : null }
-        <CopyLink path = { commentPath(job, number) } />
+        <CopyLink path = { commentPath(design, number) } />
       </div>
     </div>
   );
@@ -697,7 +698,7 @@ const AsideWords = (props: {
         <p className = 'wrap-break-word whitespace-pre-wrap select-text'>
           <LinkedWords>{ draft.text }</LinkedWords>
         </p>
-        <AddedPictures home = { draft.job } names = { draft.pictures ?? [] } />
+        <AddedPictures home = { draft.design } names = { draft.pictures ?? [] } />
         <div className = '-ml-2.5 flex flex-wrap gap-1'>
           <Button
             size = 'sm'
@@ -823,7 +824,7 @@ interface CommentProps {
   isUnread: () => boolean;
   /** for a moment no press on the list does anything */
   onRest:   () => void;
-  job:      CommentHome;
+  design:   CommentHome;
   /** he answered or resolved it */
   onDone:   () => void;
   /** he answered one that asks, or took that back; false when the press came too soon to count */

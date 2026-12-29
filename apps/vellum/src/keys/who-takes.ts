@@ -16,19 +16,20 @@ const ofPicked: Taker = (
   { hasAlt, hasCommand, hasSelection, hasShift, isAgain, key, on },
   now,
 ) => {
-  const { drawing: canvas, keys, pointer, tools } = now;
-  if (!canvas || !hasCommand || hasAlt || hasShift) return undefined;
+  const { drawing: blueprint, keys, pointer, tools } = now;
+  if (!blueprint || !hasCommand || hasAlt || hasShift) return undefined;
   if (!'acdvx'.includes(key) || on === 'line') return undefined;
   const isBusy =
     on === 'dialog' ||
     keys?.isOpen ||
-    canvas.isAwake ||
-    canvas.isHolding ||
+    blueprint.isAwake ||
+    blueprint.isHolding ||
     pointer?.isOn ||
     tools?.isDrawing ||
     tools?.tool;
 
-  const hasPicked = canvas.picked !== undefined && canvas.picked !== 'covered';
+  const hasPicked =
+    blueprint.picked !== undefined && blueprint.picked !== 'covered';
   if (key === 'c' || key === 'x')
     return isBusy || !hasPicked || hasSelection || isAgain
       ? undefined
@@ -77,12 +78,12 @@ const button: Taker = ({ key, on }) =>
 /** with ⌘ or ⌥ a key is the browser's, but for the one that sends and those that change a drawing */
 const command: Taker = (press, now) => {
   const { hasAlt, hasCommand, isAgain, key } = press;
-  const { comments, drawing: canvas, pointer, tools } = now;
+  const { comments, drawing: blueprint, pointer, tools } = now;
   // of a closed level ⏎ alone opens it
-  if (key === 'Enter' && hasAlt && !hasCommand && canvas)
+  if (key === 'Enter' && hasAlt && !hasCommand && blueprint)
     return !isAgain &&
-      (canvas.picked === 'part' || canvas.picked === 'words') &&
-      !canvas.isAwake &&
+      (blueprint.picked === 'part' || blueprint.picked === 'words') &&
+      !blueprint.isAwake &&
       !pointer?.isOn &&
       !tools?.tool
       ? [ 'drawing', 'reword' ]
@@ -96,10 +97,10 @@ const command: Taker = (press, now) => {
 };
 
 /** he is on an end of the picked arrow: the arrow keys move that, and Tab goes from the one to the other and on */
-const arrowEnd: Taker = (press, { drawing: canvas }) => {
+const arrowEnd: Taker = (press, { drawing: blueprint }) => {
   const { hasAlt, hasCommand, hasShift, isAgain, isInDrawing, key, on } = press;
-  if (!canvas?.end || on !== 'page' || hasCommand) return undefined;
-  const { end, isHolding } = canvas;
+  if (!blueprint?.end || on !== 'page' || hasCommand) return undefined;
+  const { end, isHolding } = blueprint;
   if (key === 'Tab') {
     // his mouse has one, and there is no way from it; from outside of the drawing it goes through the page
     if (hasAlt || (end === 'none' && (hasShift || isHolding || !isInDrawing)))
@@ -192,7 +193,7 @@ export const isArrowTool = (tool: Tool | undefined): tool is ArrowTool =>
 
 const changing: Taker = (
   { hasAlt, hasCommand, hasShift, isAgain, key },
-  { drawing: canvas, pointer, tools },
+  { drawing: blueprint, pointer, tools },
 ) => {
   if (key === 'z' && hasCommand && !hasAlt)
     return isAgain ? 'its own' : [ 'drawing', hasShift ? 'redo' : 'undo' ];
@@ -200,13 +201,13 @@ const changing: Taker = (
   return isWay(key) &&
     hasAlt &&
     !hasCommand &&
-    canvas?.picked &&
-    canvas.picked !== 'covered' &&
-    (canvas.isHolding || !canvas.isAwake) &&
+    blueprint?.picked &&
+    blueprint.picked !== 'covered' &&
+    (blueprint.isHolding || !blueprint.isAwake) &&
     !pointer?.isOn &&
     !tools?.tool &&
     // several have no one size
-    !(hasShift && canvas.picked === 'several')
+    !(hasShift && blueprint.picked === 'several')
     ? [ 'drawing', hasShift ? 'stretch' : 'nudge', key ]
     : undefined;
 };
@@ -236,9 +237,9 @@ const comment: Taker = ({ hasShift, isAgain, key }, { comments, tools }) => {
   return key === 'r' ? [ 'comments', 'resolve' ] : undefined;
 };
 
-/** a board that runs while he is beside it */
+/** a screen that runs while he is beside it */
 const awake: Taker = ({ key }, { drawing }) =>
-  key === 'Escape' && drawing?.isAwake ? [ 'drawing', 'letBoardGo' ] : undefined;
+  key === 'Escape' && drawing?.isAwake ? [ 'drawing', 'letScreenGo' ] : undefined;
 
 /** what he cut stays where it is */
 const cut: Taker = ({ key }, { drawing }) =>
@@ -309,7 +310,7 @@ const drawing: Taker = ({ hasShift, isAgain, isInDrawing, key, on }, now) => {
   }
 };
 const ENTER = {
-  board:   'wake',
+  screen:  'wake',
   covered: 'openOver',
   part:    'goIn',
   words:   'reword',
@@ -412,7 +413,7 @@ export interface KeyParts {
       leavePanel:    () => void;
       /** onto a grip of the picked arrow, or back to the arrow */
       goToEnd:       (end: 'from' | 'none' | 'to') => void;
-      letBoardGo:    () => void;
+      letScreenGo:   () => void;
       moveEnd:       (does: EndMove, way: Way) => void;
       /** the picked part, one step of the grid that way */
       nudge:         (way: Way) => void;
@@ -455,7 +456,7 @@ export interface KeyParts {
       /** he holds a part */
       isHolding:  boolean;
       /** `covered`: away in a closed level; `several`: more than one part; `words`: nothing is ever in it but words */
-      picked:     'board' | 'covered' | 'part' | 'several' | 'words' | undefined;
+      picked:     'screen' | 'covered' | 'part' | 'several' | 'words' | undefined;
     };
   };
   keys: {

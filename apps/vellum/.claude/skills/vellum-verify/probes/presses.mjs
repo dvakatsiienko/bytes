@@ -1,4 +1,4 @@
-// presses.mjs gone|hung <port> <job> <pid> <session> — what he presses while nobody hears it, one `✅` or `🐞` line a check.
+// presses.mjs gone|hung <port> <design> <pid> <session> — what he presses while nobody hears it, one `✅` or `🐞` line a check.
 // gone: the server is dead, the page is closed, two tabs, a kill in the middle, a full browser. hung: a frozen server, a
 // frozen tab, a world that changed meanwhile. Both stop <pid> and start servers of their own, and print the last pid.
 import { randomUUID } from 'node:crypto';
@@ -7,7 +7,7 @@ import { join } from 'node:path';
 
 import { drive, fromKit } from './drive.mjs';
 
-const { job, part, pid, port, session } = fromKit('gone', 'hung');
+const { design, part, pid, port, session } = fromKit('gone', 'hung');
 const {
   ab,
   button,
@@ -27,7 +27,7 @@ const {
   write,
   isUp,
   tabs,
-} = drive(port, job, session);
+} = drive(port, design, session);
 
 let server = pid;
 const kill = async (signal = 'SIGTERM') => {
@@ -41,7 +41,7 @@ const start = async () => {
   while (!(await isUp())) await rest(50);
 };
 const linesOf = (file) => {
-  const path = join(job, 'replies', file);
+  const path = join(design, 'replies', file);
 
   return existsSync(path)
     ? readFileSync(path, 'utf8')
@@ -99,7 +99,7 @@ const say = (by, ...writes) =>
   });
 const comment = (text) => ({
   address: ADDRESS,
-  board:   'Main.dc.html',
+  screen:  'Main.dc.html',
   kind:    'open',
   text,
 });
@@ -301,7 +301,7 @@ const gone = async () => {
     words,
   );
 
-  // a browser with no room, and the jobs page
+  // a browser with no room, and the designs page
   await open('/ask/2');
   await kill();
   js(() => {
@@ -328,7 +328,7 @@ const gone = async () => {
     (many) => many > had,
   );
   check(
-    'a browser with no room: the page says to stay open, the jobs page says it too, and the press lands from there',
+    'a browser with no room: the page says to stay open, the designs page says it too, and the press lands from there',
     full.includes('leave this page open') &&
       home.includes('1 of yours not saved in ') &&
       now === had + 1,
@@ -416,7 +416,7 @@ const hung = async () => {
   key('Escape');
   await rest(200);
   ab('open', 'about:blank');
-  const path = join(job, 'asks.json');
+  const path = join(design, 'asks.json');
   const asks = JSON.parse(readFileSync(path, 'utf8'));
   asks.asks[ 0 ].options.reverse();
   writeFileSync(path, JSON.stringify(asks));
@@ -439,7 +439,7 @@ const hung = async () => {
   await at('/ask/1');
   const wordsOf = ({ words }) => words.map(({ text }) => text).join('|');
   check(
-    'his options turned round and clio asked meanwhile: the pick, its tick and the tick behind it stand on the page and nothing is ticked; the resolve says why, the jobs page counts them; his words on another comment go all the same',
+    'his options turned round and clio asked meanwhile: the pick, its tick and the tick behind it stand on the page and nothing is ticked; the resolve says why, the designs page counts them; his words on another comment go all the same',
     stopped === 4 &&
       home.includes('4 not saved yet') &&
       round().length === lines &&

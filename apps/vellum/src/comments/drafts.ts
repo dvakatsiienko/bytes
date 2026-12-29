@@ -1,11 +1,12 @@
 import type {
   Address,
-  CanvasSpot,
+  BlueprintSpot,
   CommentView,
   CommentWord,
-  JobView,
+  DesignView,
   Near,
 } from '../../wire/index.ts';
+import { nameInOurs } from '../../wire/index.ts';
 import { spokenName, typedIn } from '@/comments/spoken.ts';
 import { createDrafts } from '@/drafts';
 import { plainWords } from '@/words';
@@ -23,17 +24,17 @@ export const settleDraft = lines.settle;
 export const restoreDraft = lines.restore;
 
 export const lineName = (
-  job: string,
+  design: string,
   kind: 'open' | 'reply' | 'reword',
   what: number | string,
-) => `${ job }/${ kind }/${ what }`;
+) => `${ design }/${ kind }/${ what }`;
 
 /** the line of his answer: under one that asks it belongs to the question that stands there now, not to the number alone */
 export const replyLine = (
-  job: string,
+  design: string,
   { asks, number, words }: Pick<CommentView, 'asks' | 'number' | 'words'>,
 ) => {
-  const line = lineName(job, 'reply', number);
+  const line = lineName(design, 'reply', number);
   // an earlier build kept them by the number alone: for which question is not known, so they stand aside
   if (!asks) return line;
   const asked = words.filter(
@@ -44,8 +45,8 @@ export const replyLine = (
 };
 
 /** every line of words under one comment, the ones he typed for an earlier question too */
-export const isReplyLine = (name: string, job: string, number: number) => {
-  const line = lineName(job, 'reply', number);
+export const isReplyLine = (name: string, design: string, number: number) => {
+  const line = lineName(design, 'reply', number);
 
   return name === line || name.startsWith(`${ line }/`);
 };
@@ -53,13 +54,13 @@ export const isReplyLine = (name: string, job: string, number: number) => {
 /** words he typed for a question that an agent changed since: they answer nothing until he brings them back */
 export const asideOf = (
   drafts: Readonly<Record<string, Draft>>,
-  job: string,
+  design: string,
   comment: Pick<CommentView, 'asks' | 'number' | 'words'>,
 ) =>
   Object.entries(drafts).filter(
     ([ name, draft ]) =>
-      isReplyLine(name, job, comment.number) &&
-      name !== replyLine(job, comment) &&
+      isReplyLine(name, design, comment.number) &&
+      name !== replyLine(design, comment) &&
       !isEmpty(draft),
   );
 
@@ -70,7 +71,7 @@ export const bringBack = (from: string, to: string) => {
   const now = draftOf(to);
   typeLine(
     to,
-    { job: old.job, kind: 'reply', to: old.to },
+    { design: old.design, kind: 'reply', to: old.to },
     [ old.text, now?.text ].filter((text) => text?.trim()).join('\n'),
     [ ...new Set([ ...(old.pictures ?? []), ...(now?.pictures ?? []) ]) ],
   );
@@ -125,7 +126,12 @@ const typedHere = (() => {
     const left = sessionStorage.getItem(TYPED_HERE) ?? '[]';
     sessionStorage.removeItem(TYPED_HERE);
 
-    return new Map<string, string>(JSON.parse(left));
+    return new Map(
+      (JSON.parse(left) as [string, string][]).map(([ name, key ]) => [
+        nameInOurs(name),
+        key,
+      ]),
+    );
   } catch {
     return new Map<string, string>();
   }
@@ -178,15 +184,15 @@ export const calledIn = (to: Draft[ 'to' ]) => {
   return 'spot' in to ? plainWords(to.called) : spokenName(to.address);
 };
 
-/** where comments are said, a job or a canvas: a canvas has no asks and no boards, and its name is its home */
+/** where comments are said, a design or a blueprint: a blueprint has no asks and no screens, and its name is its home */
 export type CommentHome = Pick<
-  JobView,
-  'asks' | 'boards' | 'brokenComments' | 'comments' | 'name' | 'round'
+  DesignView,
+  'asks' | 'screens' | 'brokenComments' | 'comments' | 'name' | 'round'
 >;
 
 /** where a new comment goes */
 export type NewPlace =
-  | { address: Address; board: string }
+  | { address: Address; screen: string }
   | {
       called:  string;
       drawing: number;
@@ -194,12 +200,12 @@ export type NewPlace =
       near?:   Near | undefined;
       /** the words of the part as he pressed it */
       said?:   string | undefined;
-      spot:    CanvasSpot;
+      spot:    BlueprintSpot;
     };
 
 export interface Draft {
-  /** the job, or the home of a canvas */
-  job:       string;
+  /** the design, or the home of a blueprint */
+  design:    string;
   /** the id the written line will carry */
   key:       string;
   kind:      'open' | 'reply' | 'resolve' | 'reword';

@@ -5,7 +5,7 @@ import {
   kindOf,
   sectionsAround,
 } from '../wire/index.ts';
-import type { CanvasPart, Placed } from '../wire/index.ts';
+import type { BlueprintPart, Placed } from '../wire/index.ts';
 import { inBestGaps } from './best-gaps.ts';
 import { sayFault } from './check.ts';
 import type { Fault } from './check.ts';
@@ -50,8 +50,8 @@ export const tidyParts = (
   const made = tidiedWith(added);
   if (added.size === 0 || parts.size > MANY_PARTS) return made;
   const isRead = (one: Tidied, [ id, late ]: readonly [string, Order]) =>
-    'canvas' in one &&
-    orderIn(one.canvas, id).join() === orderWith(parts, id, late).join();
+    'blueprint' in one &&
+    orderIn(one.blueprint, id).join() === orderWith(parts, id, late).join();
   const isAsWritten = (one: Tidied) =>
     [ ...added ].every((late) => isRead(one, late));
   if (isAsWritten(made)) return made;
@@ -96,10 +96,10 @@ const tidied = (
   const since = dug && { ...dug, added: new Map() };
 
   // the new places may read in another order now, round a pinned part above all: a second tidy finds nothing left to do
-  for (let again = 0; again < AGAIN && 'canvas' in made; again += 1) {
+  for (let again = 0; again < AGAIN && 'blueprint' in made; again += 1) {
     if (parts.size > MANY_PARTS) break;
-    const next = tidyOnce(made.canvas, section, shapes, since);
-    if ('refused' in next || isSame(next.canvas, made.canvas)) break;
+    const next = tidyOnce(made.blueprint, section, shapes, since);
+    if ('refused' in next || isSame(next.blueprint, made.blueprint)) break;
     made = next;
   }
 
@@ -110,9 +110,9 @@ const AGAIN = 3;
 const MANY_PARTS = 600;
 /** the last ones of a section that a new part may stand in line with */
 const MANY_LINES = 12;
-/** a board that never had a page is as large as its words */
+/** a screen that never had a page is as large as its words */
 const isSizedByWords = (part: Placed, size: Placed[ 'size' ]) => {
-  const sized = sizeFor('board', part);
+  const sized = sizeFor('screen', part);
 
   return 'size' in sized && sized.size.join() === size.join();
 };
@@ -156,10 +156,10 @@ const tidyOnce = (
             : [ w, h ],
       };
     }
-    // a design board that is not there now keeps the shape its page had
-    const isThere = 'board' in part && shapes.has(part.board);
+    // a design's screen that is not there now keeps the shape its page had
+    const isThere = 'screen' in part && shapes.has(part.screen);
     const isAway =
-      'board' in part && !isThere && !isSizedByWords(part, part.size);
+      'screen' in part && !isThere && !isSizedByWords(part, part.size);
     if (
       kind === 'arrow' ||
       (dug && !isThere && !dug.isSaid(id)) ||
@@ -250,10 +250,10 @@ const tidyOnce = (
       const places = placeParts(group, gap, depth);
 
       return {
-        canvas: new Map(
+        blueprint: new Map(
           [ ...parts ].map(([ id, part ]) => [
             id,
-            { ...part, ...places.get(id) } as CanvasPart,
+            { ...part, ...places.get(id) } as BlueprintPart,
           ]),
         ),
         places,
@@ -267,7 +267,7 @@ const tidyOnce = (
         !wasThere(one) || one.parts.some((id) => isLaid(id, places)),
     },
   );
-  if ('laid' in laid) return { canvas: laid.laid.canvas };
+  if ('laid' in laid) return { blueprint: laid.laid.blueprint };
   const stuck = laid.faults.filter(isStuck);
   const say = (one: Fault) => sayFault(one, dug?.called);
 
@@ -286,7 +286,7 @@ const whatOf = (section: string | undefined, dug: Dug | undefined) => {
 
   return dug
     ? `${ section } can't be laid out well`
-    : `${ section } alone can't be laid out well, so tidy the whole canvas`;
+    : `${ section } alone can't be laid out well, so tidy the whole blueprint`;
 };
 
 /** the parts of a section in the order they are read in, but for the ones a hand put there and these */
@@ -446,7 +446,7 @@ export const spotOf = ([ id, { at, size }]: Named) => ({
   y:         at[ 1 ],
 });
 
-type Parts = ReadonlyMap<string, CanvasPart>;
+type Parts = ReadonlyMap<string, BlueprintPart>;
 /** what is new in a section, by the section: its places say nothing yet */
 type Added = ReadonlyMap<string, Order>;
 
@@ -461,4 +461,4 @@ interface Dug {
   isSaid: (id: string) => boolean;
 }
 
-export type Tidied = { canvas: Parts } | { refused: string };
+export type Tidied = { blueprint: Parts } | { refused: string };

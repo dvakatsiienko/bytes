@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { kindOf, placeOf, SIDES } from '../wire/index.ts';
-import type { Canvas, CanvasPart, Placed, Side } from '../wire/index.ts';
+import type { Blueprint, BlueprintPart, Placed, Side } from '../wire/index.ts';
 import { applyEdit, applyUndo } from './edit.ts';
 import { isCutAt } from './part-size.ts';
 import { resizeTo } from './resize.ts';
@@ -9,13 +9,13 @@ import { tidyParts } from './tidy.ts';
 
 const LONG = 'the user opens shop page and pays';
 const WORDS = 'some words that go on over a line or two';
-const DRAWN: Canvas = new Map<string, CanvasPart>([
+const DRAWN: Blueprint = new Map<string, BlueprintPart>([
   [ 'b1', { at: [ 400, 400 ], size: [ 200, 100 ], text: WORDS }],
   [ 'c1', { at: [ 800, 400 ], size: [ 260, 160 ], text: WORDS }],
   [ 't1', { at: [ 1200, 400 ], size: [ 200, 60 ], text: WORDS }],
   [
     'd1',
-    { at: [ 400, 800 ], board: 'own/a.html', size: [ 320, 240 ], text: 'a page' },
+    { at: [ 400, 800 ], screen: 'own/a.html', size: [ 320, 240 ], text: 'a page' },
   ],
   [ 's1', { at: [ 1000, 800 ], size: [ 400, 300 ], text: 'the shop' }],
   [ 'b2', { at: [ 60, 80 ], in: 's1', size: [ 120, 52 ], text: 'a list' }],
@@ -26,15 +26,16 @@ const DRAWN: Canvas = new Map<string, CanvasPart>([
   [ 'a1', { from: 'b1', to: 'b2' }],
 ]);
 const PAGES = new Map([[ 'own/a.html', [ 1440, 900 ] as const ]]);
-const placed = (canvas: Canvas, id: string) => canvas.get(id) as Placed;
+const placed = (blueprint: Blueprint, id: string) =>
+  blueprint.get(id) as Placed;
 const resize = (
   id: string,
   side: Side,
   size: [number, number],
-  canvas = DRAWN,
+  blueprint = DRAWN,
 ) => {
   const made = applyEdit(
-    canvas,
+    blueprint,
     { by: 'dima', does: 'resize', id: 'x', part: id, side, size },
     {},
     PAGES,
@@ -52,9 +53,9 @@ const byMore = (id: string, side: Side, more: number) => {
     /[ns]/u.test(side) ? h + more : h,
   ]);
 };
-const edges = (canvas: Canvas, id: string) => {
-  const [ x, y ] = placeOf(canvas, id);
-  const [ w, h ] = placed(canvas, id).size;
+const edges = (blueprint: Blueprint, id: string) => {
+  const [ x, y ] = placeOf(blueprint, id);
+  const [ w, h ] = placed(blueprint, id).size;
 
   return { e: x + w, n: y, s: y + h, w: x };
 };
@@ -64,9 +65,9 @@ describe.each([ 'b1', 'c1', 't1', 'd1', 's1' ])('%s', (id) => {
     'is resized by %s: that side goes, the other ones stay',
     (side) => {
       for (const more of [ 80, -40, -4000 ]) {
-        const { canvas, changes } = byMore(id, side, more);
-        const [ was, is ] = [ edges(DRAWN, id), edges(canvas, id) ];
-        const part = placed(canvas, id);
+        const { blueprint, changes } = byMore(id, side, more);
+        const [ was, is ] = [ edges(DRAWN, id), edges(blueprint, id) ];
+        const part = placed(blueprint, id);
         const isShaped = id === 'd1' || (id === 't1' && /[ew]/u.test(side));
 
         for (const one of [ 'e', 'n', 's', 'w' ] as const) {
@@ -87,24 +88,24 @@ describe.each([ 'b1', 'c1', 't1', 'd1', 's1' ])('%s', (id) => {
         // all else is where it was, and what stands in it too
         for (const other of DRAWN.keys())
           if (other !== id && other !== 'a1')
-            expect(placeOf(canvas, other)).toEqual(placeOf(DRAWN, other));
-        const back = applyUndo(canvas, id, changes);
-        expect('canvas' in back && back.canvas).toEqual(DRAWN);
+            expect(placeOf(blueprint, other)).toEqual(placeOf(DRAWN, other));
+        const back = applyUndo(blueprint, id, changes);
+        expect('blueprint' in back && back.blueprint).toEqual(DRAWN);
       }
     },
   );
 
   it('keeps its size in a tidy', () => {
-    const { canvas } = byMore(id, 'se', 60);
-    const tidy = tidyParts(canvas, undefined, PAGES);
+    const { blueprint } = byMore(id, 'se', 60);
+    const tidy = tidyParts(blueprint, undefined, PAGES);
     if ('refused' in tidy) throw new Error(tidy.refused);
-    expect(placed(tidy.canvas, id)).toEqual(placed(canvas, id));
+    expect(placed(tidy.blueprint, id)).toEqual(placed(blueprint, id));
   });
 });
 
 it('makes a text as high as its lines', () => {
   const high = (w: number) =>
-    placed(resize('t1', 'e', [ w, 60 ]).canvas, 't1').size;
+    placed(resize('t1', 'e', [ w, 60 ]).blueprint, 't1').size;
   expect(high(600)).toEqual([ 600, 40 ]);
   expect(high(120)).toEqual([ 120, 80 ]);
 });
@@ -112,7 +113,7 @@ it('makes a text as high as its lines', () => {
 it.each([ 'b1', 'c1', 't1', 's1', 's3', 's8', 's9' ])(
   'grows %s for large letters as far as its words need, and moves nothing else',
   (id) => {
-    const canvas = new Map(DRAWN)
+    const blueprint = new Map(DRAWN)
       .set('s9', {
         at:    [ 2000, 400 ],
         level: true,
@@ -125,7 +126,7 @@ it.each([ 'b1', 'c1', 't1', 's1', 's3', 's8', 's9' ])(
         size: [ 224, 100 ],
         text: 'all that the shop has and does',
       });
-    const to = (from: Canvas, letters: string | null) => {
+    const to = (from: Blueprint, letters: string | null) => {
       const made = applyEdit(
         from,
         { does: 'change', id: 'x', part: id, set: { letters } },
@@ -133,16 +134,16 @@ it.each([ 'b1', 'c1', 't1', 's1', 's3', 's8', 's9' ])(
       );
       if ('refused' in made) throw new Error(made.refused);
       expect(made.changes.map((one) => one.id)).toEqual([ id ]);
-      const part = placed(made.canvas, id);
+      const part = placed(made.blueprint, id);
       expect(isCutAt(kindOf(id), part, part.size)).toBe(false);
 
       return made;
     };
-    const large = to(canvas, 'large');
-    expect(placed(large.canvas, id).at).toEqual(placed(canvas, id).at);
-    const back = applyUndo(large.canvas, id, large.changes);
-    expect('canvas' in back && back.canvas).toEqual(canvas);
-    to(to(large.canvas, null).canvas, 'small');
+    const large = to(blueprint, 'large');
+    expect(placed(large.blueprint, id).at).toEqual(placed(blueprint, id).at);
+    const back = applyUndo(large.blueprint, id, large.changes);
+    expect('blueprint' in back && back.blueprint).toEqual(blueprint);
+    to(to(large.blueprint, null).blueprint, 'small');
   },
 );
 
@@ -167,14 +168,14 @@ it('says what it stops at', () => {
 
 it('holds a section to what stands in it, with room round it', () => {
   const by = (side: Side) =>
-    placed(resize('s1', side, [ 40, 40 ]).canvas, 's1').size;
+    placed(resize('s1', side, [ 40, 40 ]).blueprint, 's1').size;
   // s2 reaches to 360, 260; b2 begins at 60, 80
   expect(by('se')).toEqual([ 396, 296 ]);
   expect(by('nw')).toEqual([ 400 - (60 - 36), 300 - (80 - 56) ]);
 });
 
 it('keeps the shape of a page, and of anything with ⇧', () => {
-  const page = placed(resize('d1', 'e', [ 480, 0 + 240 ]).canvas, 'd1');
+  const page = placed(resize('d1', 'e', [ 480, 0 + 240 ]).blueprint, 'd1');
   expect(page.size).toEqual([ 480, 300 + 40 ]);
   const box = resizeTo(DRAWN, 'b1', {
     isEven: true,
@@ -221,12 +222,12 @@ it('keeps the shape of a page, and of anything with ⇧', () => {
     {},
   );
   if ('refused' in even) throw new Error(even.refused);
-  expect(placed(even.canvas, 'b1').size).toEqual([ 400, 200 ]);
+  expect(placed(even.blueprint, 'b1').size).toEqual([ 400, 200 ]);
 });
 
 it('takes back his size alone, and leaves what an agent did in the section where it is', () => {
   const sized = resize('s1', 'nw', [ 600, 500 ]);
-  let { canvas } = sized;
+  let { blueprint } = sized;
   const agents = [
     { at: [ 20, 60 ], does: 'move', id: 'y', part: 'b2' },
     {
@@ -238,12 +239,12 @@ it('takes back his size alone, and leaves what an agent did in the section where
   ] as const;
 
   for (const edit of agents) {
-    const made = applyEdit(canvas, structuredClone(edit) as never, {});
+    const made = applyEdit(blueprint, structuredClone(edit) as never, {});
     if ('refused' in made) throw new Error(made.refused);
-    ({ canvas } = made);
+    ({ blueprint } = made);
   }
   const back = applyUndo(
-    canvas,
+    blueprint,
     's1',
     sized.changes,
     new Map([
@@ -254,14 +255,14 @@ it('takes back his size alone, and leaves what an agent did in the section where
   if ('refused' in back) throw new Error(back.refused);
 
   for (const id of [ 'b2', 'b3', 'b4', 's2' ])
-    expect(placeOf(back.canvas, id)).toEqual(placeOf(canvas, id));
+    expect(placeOf(back.blueprint, id)).toEqual(placeOf(blueprint, id));
   // it reaches as far as what came into it since, and is its old self at the other sides
-  const [ was, is ] = [ edges(DRAWN, 's1'), edges(back.canvas, 's1') ];
+  const [ was, is ] = [ edges(DRAWN, 's1'), edges(back.blueprint, 's1') ];
   expect([ is.e, is.s ]).toEqual([ was.e, was.s ]);
-  expect(placed(back.canvas, 'b2').at).toEqual([ 36, 56 ]);
-  expect(placed(back.canvas, 's1').pin).toBeUndefined();
-  const again = applyUndo(back.canvas, 's1', back.changes);
-  expect('canvas' in again && again.canvas).toEqual(canvas);
+  expect(placed(back.blueprint, 'b2').at).toEqual([ 36, 56 ]);
+  expect(placed(back.blueprint, 's1').pin).toBeUndefined();
+  const again = applyUndo(back.blueprint, 's1', back.changes);
+  expect('blueprint' in again && again.blueprint).toEqual(blueprint);
 });
 
 // found by the review of bytes#290: a narrower one of these can need more height, and the search passed over that
@@ -269,39 +270,39 @@ it.each([
   [
     'd1',
     's',
-    { at: [ 0, 0 ], board: 'own/a.html', size: [ 320, 240 ], text: LONG },
+    { at: [ 0, 0 ], screen: 'own/a.html', size: [ 320, 240 ], text: LONG },
   ],
   [
     'd1',
     'n',
-    { at: [ 0, 0 ], board: 'own/a.html', size: [ 320, 240 ], text: LONG },
+    { at: [ 0, 0 ], screen: 'own/a.html', size: [ 320, 240 ], text: LONG },
   ],
   [
     'd1',
     'e',
-    { at: [ 0, 0 ], board: 'own/a.html', size: [ 320, 240 ], text: LONG },
+    { at: [ 0, 0 ], screen: 'own/a.html', size: [ 320, 240 ], text: LONG },
   ],
   [
     'd1',
     'se',
-    { at: [ 0, 0 ], board: 'own/a.html', size: [ 320, 240 ], text: LONG },
+    { at: [ 0, 0 ], screen: 'own/a.html', size: [ 320, 240 ], text: LONG },
   ],
   [
     'd1',
     's',
-    { at: [ 0, 0 ], board: 'own/a.html', size: [ 240, 212 ], text: LONG },
+    { at: [ 0, 0 ], screen: 'own/a.html', size: [ 240, 212 ], text: LONG },
   ],
   [
     'd1',
     'n',
-    { at: [ 0, 0 ], board: 'own/a.html', size: [ 160, 160 ], text: LONG },
+    { at: [ 0, 0 ], screen: 'own/a.html', size: [ 160, 160 ], text: LONG },
   ],
   [ 'c1', 'e', { at: [ 0, 0 ], size: [ 164, 72 ], text: `${ LONG } for` }],
   [ 'c1', 'w', { at: [ 0, 0 ], size: [ 212, 100 ], text: `${ LONG } for` }],
 ] as [string, Side, Placed][])(
   '%s pulled in by %s gets no larger with any step, and lands as he saw it',
   (id, side, part) => {
-    const canvas = new Map([[ id, part as CanvasPart ]]);
+    const blueprint = new Map([[ id, part as BlueprintPart ]]);
     let [ wide, high ] = part.size;
 
     for (let by = 0; by <= 240; by += 4) {
@@ -309,10 +310,10 @@ it.each([
         part.size[ 0 ] - (/[ew]/u.test(side) ? by : 0),
         part.size[ 1 ] - (/[ns]/u.test(side) ? by : 0),
       ];
-      const seen = resizeTo(canvas, id, { side, size }, PAGES);
+      const seen = resizeTo(blueprint, id, { side, size }, PAGES);
       if (!seen) throw new Error(`no ${ id }`);
       expect(
-        placed(resize(id, side, seen.size, canvas).canvas, id).size,
+        placed(resize(id, side, seen.size, blueprint).blueprint, id).size,
       ).toEqual(seen.size);
       expect(seen.size[ 0 ]).toBeLessThanOrEqual(wide);
       // with a line more of its title a narrower page can be higher
@@ -326,6 +327,6 @@ it('gives no level another size', () => {
   const level = new Map(DRAWN).set('s1', {
     ...placed(DRAWN, 's1'),
     level: true,
-  } as CanvasPart);
+  } as BlueprintPart);
   expect(() => resize('s1', 'e', [ 600, 300 ], level)).toThrow('is a level');
 });

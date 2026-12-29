@@ -4,7 +4,7 @@
   "title": "Design System: vellum",
   "extensions": {
     "colorMeta": {
-      "loupe": {
+      "lens": {
         "role": "primary",
         "displayName": "Lamp Purple",
         "canonical": "oklch(0.49 0.22 314)",
@@ -19,17 +19,17 @@
           "oklch(95% 0.022 314)"
         ]
       },
-      "loupe-dark": {
+      "lens-dark": {
         "role": "primary",
         "displayName": "Lamp Purple, dark theme",
         "canonical": "oklch(0.76 0.16 314)"
       },
-      "loupe-ink": {
+      "lens-ink": {
         "role": "primary",
         "displayName": "Lamp Ink",
         "canonical": "#ffffff"
       },
-      "loupe-ink-dark": {
+      "lens-ink-dark": {
         "role": "primary",
         "displayName": "Lamp Ink, dark theme",
         "canonical": "#1f0a28"
@@ -238,7 +238,7 @@
     "typographyMeta": {
       "display": {
         "displayName": "Display",
-        "purpose": "the title of the jobs page."
+        "purpose": "the title of the designs page."
       },
       "headline": {
         "displayName": "Headline",
@@ -246,15 +246,15 @@
       },
       "title": {
         "displayName": "Title",
-        "purpose": "the open question, an open comment, a job name."
+        "purpose": "the open question, an open comment, a design name."
       },
       "wordmark": {
         "displayName": "Wordmark",
-        "purpose": "loupe in the panel head, the title of the about card, a part that stopped drawing."
+        "purpose": "lens in the panel head, the title of the about card, a part that stopped drawing."
       },
       "body": {
         "displayName": "Body",
-        "purpose": "questions, the why, notes, status, board titles."
+        "purpose": "questions, the why, notes, status, screen titles."
       },
       "body-strong": {
         "displayName": "Body Strong",
@@ -278,7 +278,7 @@
       {
         "name": "tile",
         "value": "inset 0 1px 0 var(--edge-light), 0 1px 2px rgb(var(--cast) / 0.12), 0 10px 22px -10px rgb(var(--cast) / calc(var(--cast-slab) * 0.7))",
-        "purpose": "the open ask or comment, the current tab, a job card."
+        "purpose": "the open ask or comment, the current tab, a design card."
       },
       {
         "name": "well",
@@ -298,7 +298,7 @@
       {
         "name": "sheet",
         "value": "0 0 0 calc(1px / var(--zoom, 1)) var(--edge-dark), 0 calc(2px / var(--zoom, 1)) calc(4px / var(--zoom, 1)) rgb(var(--cast) / 0.08), 0 calc(18px / var(--zoom, 1)) calc(36px / var(--zoom, 1)) calc(-14px / var(--zoom, 1)) rgb(var(--cast) / var(--cast-slab))",
-        "purpose": "a board on the desk, zoom-proof."
+        "purpose": "a screen on the desk, zoom-proof."
       },
       {
         "name": "ring",
@@ -363,7 +363,7 @@
       "refersTo": "key-lit",
       "description": "the one key that is next: flat purple, no gradient.",
       "html": "<button class=\"ds-lit\"><svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M20 6 9 17l-5-5\"/></svg>tick</button>",
-      "css": ".ds-lit { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-width: 88px; height: 44px; border: 0; border-radius: 14px; background: var(--grain) 0 0 / 120px var(--loupe); color: var(--loupe-ink); font: 500 14px/20px 'Hanken Grotesk Variable', system-ui, sans-serif; cursor: pointer; box-shadow: 0 0 0 1px var(--edge-dark), 0 2px 4px -1px rgb(var(--cast) / var(--cast-key)); transition: translate 120ms ease-out; } .ds-lit:hover { background: var(--grain) 0 0 / 120px color-mix(in srgb, var(--loupe) 90%, var(--foreground)); } .ds-lit:active { translate: 0 1px; } .ds-lit:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }"
+      "css": ".ds-lit { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-width: 88px; height: 44px; border: 0; border-radius: 14px; background: var(--grain) 0 0 / 120px var(--lens); color: var(--lens-ink); font: 500 14px/20px 'Hanken Grotesk Variable', system-ui, sans-serif; cursor: pointer; box-shadow: 0 0 0 1px var(--edge-dark), 0 2px 4px -1px rgb(var(--cast) / var(--cast-key)); transition: translate 120ms ease-out; } .ds-lit:hover { background: var(--grain) 0 0 / 120px color-mix(in srgb, var(--lens) 90%, var(--foreground)); } .ds-lit:active { translate: 0 1px; } .ds-lit:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }"
     },
     {
       "name": "Note Line",
@@ -379,7 +379,7 @@
       "refersTo": "tile",
       "description": "the tile raised for him: the lamp, the id, the large question.",
       "html": "<div class=\"ds-tile\"><div class=\"ds-head\"><span class=\"ds-lamp\"></span>ask-5</div><p class=\"ds-question\">the settings open as a small window over the page. or should they get a page of their own?</p></div>",
-      "css": ".ds-tile { padding: 12px 14px; border-radius: 18px; background: var(--grain) 0 0 / 120px var(--card); color: var(--foreground); font-family: 'Hanken Grotesk Variable', system-ui, sans-serif; box-shadow: inset 0 1px 0 var(--edge-light), 0 1px 2px rgb(var(--cast) / 0.12), 0 10px 22px -10px rgb(var(--cast) / calc(var(--cast-slab) * 0.7)); } .ds-head { display: flex; align-items: center; gap: 10px; padding-bottom: 4px; color: var(--muted-foreground); font-size: 12px; font-weight: 500; } .ds-question { margin: 0; font-size: 17px; line-height: 24px; font-weight: 600; letter-spacing: -0.01em; } .ds-lamp { width: 8px; height: 8px; flex: none; border-radius: 999px; background: var(--loupe); box-shadow: 0 0 0 3px color-mix(in srgb, var(--loupe) 20%, transparent); }"
+      "css": ".ds-tile { padding: 12px 14px; border-radius: 18px; background: var(--grain) 0 0 / 120px var(--card); color: var(--foreground); font-family: 'Hanken Grotesk Variable', system-ui, sans-serif; box-shadow: inset 0 1px 0 var(--edge-light), 0 1px 2px rgb(var(--cast) / 0.12), 0 10px 22px -10px rgb(var(--cast) / calc(var(--cast-slab) * 0.7)); } .ds-head { display: flex; align-items: center; gap: 10px; padding-bottom: 4px; color: var(--muted-foreground); font-size: 12px; font-weight: 500; } .ds-question { margin: 0; font-size: 17px; line-height: 24px; font-weight: 600; letter-spacing: -0.01em; } .ds-lamp { width: 8px; height: 8px; flex: none; border-radius: 999px; background: var(--lens); box-shadow: 0 0 0 3px color-mix(in srgb, var(--lens) 20%, transparent); }"
     },
     {
       "name": "Answered Line",
@@ -409,7 +409,7 @@
       "refersTo": "lamp",
       "description": "a lit point: this waits for you.",
       "html": "<p class=\"ds-waits\"><span class=\"ds-lamp\"></span>5 asks, 3 comments</p>",
-      "css": ".ds-waits { display: flex; align-items: center; gap: 12px; margin: 0; color: var(--foreground); font: 500 14px/20px 'Hanken Grotesk Variable', system-ui, sans-serif; } .ds-lamp { width: 8px; height: 8px; flex: none; border-radius: 999px; background: var(--loupe); box-shadow: 0 0 0 3px color-mix(in srgb, var(--loupe) 20%, transparent); }"
+      "css": ".ds-waits { display: flex; align-items: center; gap: 12px; margin: 0; color: var(--foreground); font: 500 14px/20px 'Hanken Grotesk Variable', system-ui, sans-serif; } .ds-lamp { width: 8px; height: 8px; flex: none; border-radius: 999px; background: var(--lens); box-shadow: 0 0 0 3px color-mix(in srgb, var(--lens) 20%, transparent); }"
     },
     {
       "name": "Part in a section",
@@ -430,18 +430,18 @@
   ],
   "narrative": {
     "northStar": "One Matte Ceramic Tool on a Desk",
-    "overview": "boards lie on a stone-coloured desk, and one ceramic tool lies beside them. the slab is its body. a tile is the part raised for him, a well is pressed in and takes his words, a key sits low and sinks when it is picked. nothing shines.\n\nthe tool has one lamp, and it is purple. it is lit where something waits for him, and a thin line runs from it to the spot on the board. everything else is warm stone and warm ink. a small lime mark says a thing is settled: ready, sent, or further on.\n\nthe desk belongs to the boards, so loupe draws as little as it can on it: a title above each board, the ring, the comment bubbles, a small map. the page follows the system theme live. the boards keep their own colours in both themes, and so does the ring.",
+    "overview": "screens lie on a stone-coloured desk, and one ceramic tool lies beside them. the slab is its body. a tile is the part raised for him, a well is pressed in and takes his words, a key sits low and sinks when it is picked. nothing shines.\n\nthe tool has one lamp, and it is purple. it is lit where something waits for him, and a thin line runs from it to the spot on the screen. everything else is warm stone and warm ink. a small lime mark says a thing is settled: ready, sent, or further on.\n\nthe desk belongs to the screens, so vellum draws as little as it can on it: a title above each screen, the ring, the comment bubbles, a small map. the page follows the system theme live. the screens keep their own colours in both themes, and so does the ring.",
     "keyCharacteristics": [
       "one material: a fine-grained matte ceramic, in warm stone by day and warm near-black by night",
       "one lamp: purple means «waits for you»",
       "small lime for what is settled, and nothing else",
       "depth from tone and one soft shadow; wells go in, keys stay low",
-      "lines drawn on the boards keep their screen width at every zoom"
+      "lines drawn on the screens keep their width in the window at every zoom"
     ],
     "rules": [
       {
         "name": "The One Lamp Rule",
-        "body": "purple means «waits for you» and is the only lamp: the dot of the open or next ask, the number's mark of the open or next comment, the hairline to its spot, the ring, the tick that sends the round, a job that waits. three named exceptions are just vellum's own colour: the favicon, the caret and the text selection. nothing else is purple.",
+        "body": "purple means «waits for you» and is the only lamp: the dot of the open or next ask, the number's mark of the open or next comment, the hairline to its spot, the ring, the tick that sends the round, a design that waits. three named exceptions are just vellum's own colour: the favicon, the caret and the text selection. nothing else is purple.",
         "section": "colors"
       },
       {
@@ -461,7 +461,7 @@
       },
       {
         "name": "The One Ring Rule",
-        "body": "the ring is one purple in both themes, with a pale edge, because the boards keep their own colours.",
+        "body": "the ring is one purple in both themes, with a pale edge, because the screens keep their own colours.",
         "section": "colors"
       },
       {
@@ -491,12 +491,12 @@
       },
       {
         "name": "The Half Grain Rule",
-        "body": "on a 1x screen the grain is half as strong, since each grain is a whole pixel there.",
+        "body": "on a 1x display the grain is half as strong, since each grain is a whole pixel there.",
         "section": "elevation"
       },
       {
         "name": "The Zoom-Proof Line Rule",
-        "body": "any line loupe draws on the boards divides its width by the current zoom (`--zoom`), so it is as wide on screen at every zoom.",
+        "body": "any line vellum draws on the screens divides its width by the current zoom (`--zoom`), so it is as wide in the window at every zoom.",
         "section": "elevation"
       },
       {
@@ -506,7 +506,7 @@
       },
       {
         "name": "The Stops at the Edge Rule",
-        "body": "the line from the panel never crosses a board's art. it stops at the board's edge, level with the ring; when another board lies between, it stops beside the panel. it may run down the narrow strip beside the panel, whatever lies under it.",
+        "body": "the line from the panel never crosses a screen's art. it stops at the screen's edge, level with the ring; when another screen lies between, it stops beside the panel. it may run down the narrow strip beside the panel, whatever lies under it.",
         "section": "components"
       }
     ],
@@ -515,7 +515,7 @@
       "Do light the lamp only on what waits for him.",
       "Do say a state in shape and words too, never in colour alone.",
       "Do take behaviour from `packages/kit`, and lay the material over it in the app.",
-      "Do divide any line drawn on the boards by `--zoom`.",
+      "Do divide any line drawn on the screens by `--zoom`.",
       "Do give each new pair of colours a contrast check in both themes; muted text holds 4.7:1 or more."
     ],
     "donts": [
@@ -523,7 +523,7 @@
       "Don't use purple for hover, focus or a picked option.",
       "Don't write in lime, or put lime and purple in one mark.",
       "Don't add shine, glass or a gradient on a lit key.",
-      "Don't draw over a board more than the ring and the bubbles.",
+      "Don't draw over a screen more than the ring and the bubbles.",
       "Don't let any motion run past 200ms, or loop.",
       "Don't put brand values into kit."
     ]

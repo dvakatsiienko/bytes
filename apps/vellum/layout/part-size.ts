@@ -11,7 +11,7 @@ export const sizeFor = (
   part: Worded,
   shapes: Shapes = new Map(),
 ): Sized => {
-  const shape = kind === 'board' && shapes.get(part.board ?? '');
+  const shape = kind === 'screen' && shapes.get(part.screen ?? '');
   if (shape) return aroundPage(wordsOf(kind, part), shape);
   const words = wordsOf(kind, part);
   const { line } = lettersOf(part);
@@ -34,8 +34,9 @@ export const sizeFor = (
     if (tried.lines > lines || (tried.isBroken && !isBroken)) break;
     w = less;
   }
-  // the line that says what a board is
-  const high = (lines + (kind === 'board' && !saysBoard(part) ? 1 : 0)) * line;
+  // the line that says what a screen is
+  const high =
+    (lines + (kind === 'screen' && !saysScreen(part) ? 1 : 0)) * line;
   if (kind === 'text') return { size: [ w, high + 2 * TEXT_PAD ] };
   if (kind === 'circle')
     return { size: aroundWords(part, w, words.length, fill) };
@@ -50,7 +51,7 @@ const widthFor = (width: number, part: Titled) =>
 /** small ones are wider for their size, so words that filled the widest part still do in as many lines */
 const widestFor = (part: Titled) => Math.max(WIDEST, widthFor(WIDEST, part));
 
-/** a design board has its page's own shape under its title, the whole of it */
+/** a design's screen has its page's own shape under its title, the whole of it */
 const aroundPage = (
   words: Lines,
   [ wide, high ]: readonly [number, number],
@@ -68,7 +69,7 @@ const aroundPage = (
     title = lines * LINE;
   }
 };
-/** the most a board takes, its title and its page */
+/** the most a screen takes, its title and its page */
 const PAGE = [ 320, 480 ] as const;
 
 /** the words over a whole drawing: as few lines as `most` lets them have */
@@ -141,7 +142,7 @@ export const heightFor = (kind: Kind, part: Worded, w: number) => {
   const words = wordsOf(kind, part);
   const wide = w - 2 * (kind === 'text' ? 0 : sidePad(w));
   const { isBroken, lines, widest: seen } = linesOf(words, wide);
-  const own = kind === 'board' && !saysBoard(part) ? 1 : 0;
+  const own = kind === 'screen' && !saysScreen(part) ? 1 : 0;
   const { line } = lettersOf(part);
   const high = (lines + own) * line + 2 * TEXT_PAD;
   if (kind !== 'circle') return { high, isBroken };
@@ -157,27 +158,27 @@ export const heightFor = (kind: Kind, part: Worded, w: number) => {
   };
 };
 
-/** how high a design board so wide is, with its page's own shape under its title; none where that has no room */
-export const boardHigh = (
+/** how high a design's screen so wide is, with its page's own shape under its title; none where that has no room */
+export const screenHigh = (
   part: Worded,
   w: number,
   [ wide, high ]: readonly [number, number],
 ) => {
-  const { isBroken, lines } = linesOf(wordsOf('board', part), w - 2 * PAD);
+  const { isBroken, lines } = linesOf(wordsOf('screen', part), w - 2 * PAD);
 
   return isBroken || lines > MOST_LINES
     ? undefined
     : onGrid((w * high) / wide) + lines * LINE + 2 * TEXT_PAD;
 };
 
-/** how high the title over a board's picture is, all of it */
-export const boardTitleHigh = (part: Worded, w: number) =>
-  linesOf(wordsOf('board', part), w - 2 * sidePad(w)).lines * LINE +
+/** how high the title over a screen's picture is, all of it */
+export const screenTitleHigh = (part: Worded, w: number) =>
+  linesOf(wordsOf('screen', part), w - 2 * sidePad(w)).lines * LINE +
   2 * TEXT_PAD;
 
-/** under all of a board's title there is room for one more line, which says that it is a board, or gone */
+/** under all of a screen's title there is room for one more line, which says that it is a screen, or gone */
 export const hasLineUnder = (part: Worded, [ w, h ]: readonly [number, number]) =>
-  boardTitleHigh(part, w) + LINE <= h;
+  screenTitleHigh(part, w) + LINE <= h;
 
 /** the page draws so many whole lines of a part's words, and here that is not all of them */
 export const isCutAt = (
@@ -234,12 +235,12 @@ const faceOf = (
 ): Face => (letters ? `${ letters } ${ face }` : face);
 
 /** its own words tell what it is, so no line under them has to */
-export const saysBoard = ({ board = '', text }: Worded) =>
-  /\bboard\b/iu.test(text || board);
+export const saysScreen = ({ screen = '', text }: Worded) =>
+  /\bscreen\b/iu.test(text || screen);
 
 /** a part's words in the letters the page gives them */
 const wordsOf = (kind: Kind, part: Worded): Lines => {
-  const { board = '', look, text } = part;
+  const { screen = '', look, text } = part;
   const faceAt = (index: number) => {
     if (kind === 'text') return 'plain';
     if (kind === 'section') return 'title';
@@ -248,7 +249,7 @@ const wordsOf = (kind: Kind, part: Worded): Lines => {
     return index === 0 ? 'title' : 'plain';
   };
 
-  return (text || board)
+  return (text || screen)
     .split('\n')
     .map((line, index) => ({ face: faceOf(faceAt(index), part), text: line }));
 };
@@ -272,11 +273,11 @@ export interface Titled {
 
 /** what of a part says how many words it has, and in which letters */
 interface Worded extends Titled {
-  board?: string | undefined;
+  screen?: string | undefined;
   /** a section that opens and closes */
-  level?: boolean | undefined;
-  look?:  string | undefined;
+  level?:  boolean | undefined;
+  look?:   string | undefined;
 }
-/** how wide and how high the page of each design board is, by the words that name it; none for one that is not there */
+/** how wide and how high the page of each design's screen is, by the words that name it; none for one that is not there */
 export type Shapes = ReadonlyMap<string, readonly [number, number]>;
 export type Sized = { lines: number } | { size: [number, number] };

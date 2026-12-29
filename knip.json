@@ -20,7 +20,7 @@
     "apps/vellum": {
       "entry": [
         "server/main.ts",
-        "src/in-board/in-board.ts",
+        "src/in-screen/in-screen.ts",
         ".claude/skills/*/probes/*.{js,mjs}"
       ]
     },

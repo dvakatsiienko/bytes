@@ -1,5 +1,5 @@
 import { EDGES, isLevel, isPlaced, kindOf, readPlace } from '../wire/index.ts';
-import type { CanvasPart, Edge, EndPlace } from '../wire/index.ts';
+import type { BlueprintPart, Edge, EndPlace } from '../wire/index.ts';
 import type { Point, Rect } from './arrows.ts';
 
 /**
@@ -9,7 +9,7 @@ import type { Point, Rect } from './arrows.ts';
 
 /** how round a part's corners are drawn (`parts.tsx`); a circle is round all over */
 export const roundnessOf = (
-  parts: ReadonlyMap<string, CanvasPart>,
+  parts: ReadonlyMap<string, BlueprintPart>,
   id: string,
 ): Roundness => {
   const part = parts.get(id);
@@ -22,7 +22,7 @@ export const roundnessOf = (
   return ROUND[ kind ];
 };
 /** in what is drawn a closed level holds nothing */
-const isOpen = (parts: ReadonlyMap<string, CanvasPart>, id: string) => {
+const isOpen = (parts: ReadonlyMap<string, BlueprintPart>, id: string) => {
   for (const part of parts.values())
     if (isPlaced(part) && part.in === id) return true;
 
@@ -30,16 +30,16 @@ const isOpen = (parts: ReadonlyMap<string, CanvasPart>, id: string) => {
 };
 /** a part taken out of a drawing with nothing in it: an open level is a section then, so its corners stay */
 export const partAlone = (
-  parts: ReadonlyMap<string, CanvasPart>,
+  parts: ReadonlyMap<string, BlueprintPart>,
   id: string,
-): CanvasPart | undefined => {
+): BlueprintPart | undefined => {
   const part = parts.get(id);
 
   return part && isLevel(part) && isOpen(parts, id)
     ? { ...part, level: undefined }
     : part;
 };
-const ROUND = { arrow: 0, board: 8, box: 14, text: 0 } as const;
+const ROUND = { arrow: 0, screen: 8, box: 14, text: 0 } as const;
 export type Roundness = number | 'ellipse';
 
 /** the sides as the ways they look: right, down, left, up */

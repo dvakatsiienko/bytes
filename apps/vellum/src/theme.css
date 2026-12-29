@@ -6,27 +6,27 @@
   --font-sans: 'Hanken Grotesk Variable', system-ui, sans-serif;
   --color-desk: var(--desk);
   --color-desk-ink: var(--desk-ink);
-  --color-loupe: var(--loupe);
-  --color-loupe-ink: var(--loupe-ink);
+  --color-lens: var(--lens);
+  --color-lens-ink: var(--lens-ink);
   --color-done: var(--done);
   --color-done-ink: var(--done-ink);
 }
 
 /* one matte ceramic tool on a desk. the slab is its body, a tile the part that is raised for him,
    a well is pressed in and takes words, a key is low and sinks when it is picked. nothing shines.
-   the loupe colour is the one lamp: it is on where he should look, and nowhere else */
+   the lens colour is the one lamp: it is on where he should look, and nowhere else */
 :root {
   --desk: #cfcbc2;
   --desk-ink: #4b473f;
   --desk-dot: #bcb7ac;
   --tray: #c3beb3;
-  /* a purple on the red side: the boards of speak have a blue one of their own. 6:1 on every part of the slab */
-  --loupe: oklch(0.49 0.22 314);
+  /* a purple on the red side: the screens of speak have a blue one of their own. 6:1 on every part of the slab */
+  --lens: oklch(0.49 0.22 314);
   /* ready and sent, a small fill with dark ink on it; as text it would fail on the light slab */
   --done: oklch(0.88 0.2 124);
   --done-ink: #20260a;
-  --loupe-ink: #ffffff;
-  /* the boards keep their colours in both themes, and so does what is drawn on them */
+  --lens-ink: #ffffff;
+  /* the screens keep their colours in both themes, and so does what is drawn on them */
   --ring-line: oklch(0.56 0.26 314);
   /* the bubble it leaves, and its tip is the point it pins */
   --comment-cursor: url('./comment-cursor.svg') 2 30, crosshair;
@@ -61,8 +61,8 @@
   --desk-ink: #97918a;
   --desk-dot: #242220;
   --tray: #1b1917;
-  --loupe: oklch(0.76 0.16 314);
-  --loupe-ink: #1f0a28;
+  --lens: oklch(0.76 0.16 314);
+  --lens-ink: #1f0a28;
   --done: oklch(0.88 0.19 124);
 
   --background: #211f1d;
@@ -108,8 +108,8 @@
   }
   body {
     @apply bg-desk font-sans text-foreground antialiased;
-    accent-color: var(--loupe);
-    caret-color: var(--loupe);
+    accent-color: var(--lens);
+    caret-color: var(--lens);
     scrollbar-color: color-mix(in srgb, var(--foreground) 22%, transparent)
       transparent;
     scrollbar-width: thin;
@@ -123,26 +123,26 @@
     cursor: not-allowed;
   }
   ::selection {
-    color: var(--loupe-ink);
-    background: var(--loupe);
+    color: var(--lens-ink);
+    background: var(--lens);
   }
 }
 
-/* the boards run on under the slab: the view is framed beside it, the desk is one */
-.loupe-desk {
+/* the screens run on under the slab: the view is framed beside it, the desk is one */
+.lens-desk {
   --dots: radial-gradient(var(--desk-dot) 1.1px, transparent 1.2px);
   background: var(--grain) 0 0 / 120px var(--desk);
 }
-.loupe-desk:not(:has(.loupe-surface, .drawing)) {
+.lens-desk:not(:has(.lens-surface, .drawing)) {
   background:
     var(--grain) 0 0 / 120px,
     var(--dots) 0 0 / 22px 22px var(--desk);
 }
-.loupe-desk .loupe-surface {
+.lens-desk .lens-surface {
   overflow: visible !important;
 }
-/* the library's own grid travels with the boards; it stops at the edge of the view */
-.loupe-desk .loupe-surface [class*='infiniteGrid'] {
+/* the library's own grid travels with the screens; it stops at the edge of the view */
+.lens-desk .lens-surface [class*='infiniteGrid'] {
   inset: 0 -420px 0 0;
   background-image: var(--dots);
 }
@@ -157,16 +157,16 @@
   );
 }
 
-/* the surface pans: a grab cursor, and the board covers stay grabbable */
-.loupe-surface {
+/* the surface pans: a grab cursor, and the screen covers stay grabbable */
+.lens-surface {
   cursor: grab;
 }
-.loupe-surface:active {
+.lens-surface:active {
   cursor: grabbing;
 }
 
 /* zoom-independent lines: the content element carries --zoom, set on every transform */
-.loupe-ring::after {
+.lens-ring::after {
   content: '';
   position: absolute;
   inset: calc(-5px / var(--zoom, 1));
@@ -178,7 +178,7 @@
     calc(2px / var(--zoom, 1)) rgb(0 0 0 / 0.22);
 }
 /* a sheet on the desk */
-.loupe-sheet {
+.lens-sheet {
   box-shadow:
     0 0 0 calc(1px / var(--zoom, 1)) var(--edge-dark),
     0 calc(2px / var(--zoom, 1)) calc(4px / var(--zoom, 1))
@@ -186,30 +186,30 @@
     0 calc(18px / var(--zoom, 1)) calc(36px / var(--zoom, 1))
       calc(-14px / var(--zoom, 1)) rgb(var(--cast) / var(--cast-slab));
 }
-/* a mark that keeps its size on screen. its tip stands on the element's corner, so it covers none of it */
-.loupe-bubble {
+/* a mark that keeps its size in the window. its tip stands on the element's corner, so it covers none of it */
+.lens-bubble {
   transform: scale(calc(1 / var(--zoom, 1))) translate(0, -100%);
   transform-origin: 0 0;
 }
-.loupe-crowd {
+.lens-crowd {
   transform: translate(-50%, -50%) scale(calc(1 / var(--zoom, 1)));
 }
-/* the hairline from what is open to its spot on the board */
-.loupe-leader {
+/* the hairline from what is open to its spot on the screen */
+.lens-leader {
   fill: none;
-  stroke: var(--loupe);
+  stroke: var(--lens);
   stroke-width: 1.25;
 }
-/* over his boards it only hints at the way */
-.loupe-leader-quiet {
+/* over his screens it only hints at the way */
+.lens-leader-quiet {
   stroke-width: 1;
   opacity: 0.55;
 }
-.loupe-pointing,
-.loupe-pointing button {
+.lens-pointing,
+.lens-pointing button {
   cursor: var(--comment-cursor);
 }
-.loupe-board-live {
+.lens-screen-live {
   outline: calc(2px / var(--zoom, 1)) solid var(--primary);
 }
 
@@ -271,14 +271,14 @@
 }
 /* the one key that is next */
 .key-lit:not([aria-pressed='true']):not(:disabled) {
-  background: var(--grain) 0 0 / 120px var(--loupe);
-  color: var(--loupe-ink);
+  background: var(--grain) 0 0 / 120px var(--lens);
+  color: var(--lens-ink);
   box-shadow:
     0 0 0 1px var(--edge-dark),
     0 2px 4px -1px rgb(var(--cast) / var(--cast-key));
   &:hover {
     background: var(--grain) 0 0 / 120px
-      color-mix(in srgb, var(--loupe) 90%, var(--foreground));
+      color-mix(in srgb, var(--lens) 90%, var(--foreground));
   }
 }
 [data-slot='kbd'] {
@@ -309,8 +309,8 @@
   height: 8px;
   flex: none;
   border-radius: 999px;
-  background: var(--loupe);
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--loupe) 20%, transparent);
+  background: var(--lens);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--lens) 20%, transparent);
 }
 
 /* a drawing: its parts stand on the desk as plain tiles, a section is a shallow tray cut in it.
@@ -458,7 +458,7 @@
   ) {
   cursor: grab;
 }
-/* closed from the press on; and a board that runs lets the view be dragged with no hand taken */
+/* closed from the press on; and a screen that runs lets the view be dragged with no hand taken */
 .drawing[data-hand] .react-flow__pane:active,
 .drawing[data-hand] .react-flow__pane:active *,
 .drawing:has(.react-flow__pane.dragging) * {
@@ -500,10 +500,10 @@
 .drawing .arrow-selected {
   stroke-width: 2.5;
 }
-/* the board he is in: over all parts, under the marks */
+/* the screen he is in: over all parts, under the marks */
 .awake {
   z-index: 3500;
-  /* never hidden: that can be scrolled, and the board tries */
+  /* never hidden: that can be scrolled, and the screen tries */
   overflow: clip;
   pointer-events: all;
 }
@@ -621,7 +621,7 @@
   }
 }
 
-/* while he holds a file over the page, no board under the pointer may take it */
+/* while he holds a file over the page, no screen under the pointer may take it */
 [data-files-over] iframe {
   pointer-events: none !important;
 }

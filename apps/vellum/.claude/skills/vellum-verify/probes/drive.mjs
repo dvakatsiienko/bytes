@@ -1,4 +1,4 @@
-// the hands of a probe: a real browser on one job of a private server, and its checks, one `✅` or `🐞` line each
+// the hands of a probe: a real browser on one design of a private server, and its checks, one `✅` or `🐞` line each
 import { execFileSync, spawn, spawnSync } from 'node:child_process';
 import { basename, dirname, join } from 'node:path';
 
@@ -10,21 +10,21 @@ export const PNG = Buffer.from(
   'base64',
 );
 
-/** what the kit gave a check of the loupe: the part, one of `parts`, and its private job, server and browser */
+/** what the kit gave a check of the lens: the part, one of `parts`, and its private design, server and browser */
 export const fromKit = (...parts) => {
-  const [ , file, part, port, job, pid, session, ...more ] = process.argv;
-  if (parts.includes(part) && port && job && pid && session)
-    return { job, more, part, pid: Number(pid), port, session };
+  const [ , file, part, port, design, pid, session, ...more ] = process.argv;
+  if (parts.includes(part) && port && design && pid && session)
+    return { design, more, part, pid: Number(pid), port, session };
   console.error(
-    `${ basename(file, '.mjs') }: ${ parts.join('|') } <port> <job> <pid> <session>`,
+    `${ basename(file, '.mjs') }: ${ parts.join('|') } <port> <design> <pid> <session>`,
   );
 
   return process.exit(2);
 };
 
-export const drive = (port, job, session) => {
+export const drive = (port, design, session) => {
   const url = `http://localhost:${ port }`;
-  const page = `${ url }/${ basename(job) }`;
+  const page = `${ url }/${ basename(design) }`;
 
   const browser = 'agent-browser';
   const ab = (...args) =>
@@ -42,8 +42,8 @@ export const drive = (port, job, session) => {
 
     return typeof value === 'string' ? JSON.parse(value) : value;
   };
-  /** the same inside a board: it has no origin, so the page can't look in, and the browser can */
-  const inBoard = (frame, read, ...given) => {
+  /** the same inside a screen: it has no origin, so the page can't look in, and the browser can */
+  const inScreen = (frame, read, ...given) => {
     ab('frame', frame);
     try {
       return js(read, ...given);
@@ -66,10 +66,10 @@ export const drive = (port, job, session) => {
     return read();
   };
   const view = async () =>
-    (await fetch(`${ url }/api/jobs/${ basename(job) }`)).json();
+    (await fetch(`${ url }/api/designs/${ basename(design) }`)).json();
   const write = async (call, body) =>
     (
-      await fetch(`${ url }/api/jobs/${ basename(job) }/${ call }`, {
+      await fetch(`${ url }/api/designs/${ basename(design) }/${ call }`, {
         body:    JSON.stringify(body),
         headers: { 'content-type': 'application/json' },
         method:  'POST',
@@ -173,14 +173,14 @@ export const drive = (port, job, session) => {
         history.pushState(null, '', path);
         dispatchEvent(new PopStateEvent('popstate'));
       },
-      `/${ basename(job) }${ to }`,
+      `/${ basename(design) }${ to }`,
     );
   /** the server again, on its port; gives its pid */
   const serve = () => {
     const child = spawn('node', [ 'server/main.ts' ], {
       cwd:      app,
       detached: true,
-      env:      { ...process.env, PORT: port, VELLUM_JOBS: dirname(job) },
+      env:      { ...process.env, PORT: port, VELLUM_DESIGNS: dirname(design) },
       stdio:    'ignore',
     });
     child.unref();
@@ -201,7 +201,7 @@ export const drive = (port, job, session) => {
   /** the command, on this server */
   const forCommand = () => ({
     cwd: app,
-    env: { ...process.env, VELLUM_JOBS: dirname(job), VELLUM_URL: url },
+    env: { ...process.env, VELLUM_DESIGNS: dirname(design), VELLUM_URL: url },
   });
   const vellum = (args, input) => {
     const { status, stderr, stdout } = spawnSync(
@@ -224,7 +224,11 @@ export const drive = (port, job, session) => {
   };
   /** `vellum wait` beside the checks, and all it printed; each print goes to `onPrint` too */
   const startWait = (onPrint) => {
-    const child = spawn('node', [ 'cli/vellum.ts', 'wait', job ], forCommand());
+    const child = spawn(
+      'node',
+      [ 'cli/vellum.ts', 'wait', design ],
+      forCommand(),
+    );
     let said = '';
     child.stdout.on('data', (chunk) => {
       said += chunk;
@@ -245,7 +249,7 @@ export const drive = (port, job, session) => {
     ab,
     button,
     check,
-    inBoard,
+    inScreen,
     isUp,
     js,
     key,

@@ -1,5 +1,7 @@
 # A drawing is laid out by our own rules, and no arrow's way is saved
 
+> written with the names before 28 Dec 2026; `GLOSSARY.md` has each word of today with the one it had
+
 An agent writes the parts and the order they are read in; `layout/` makes the places and the sizes, and runs the same for the command, the server and the page. It follows the order of the lines and guesses at no meaning, so a drawing changes where its words changed and nowhere else. Only places and sizes go into the file. The way of each arrow is worked out from the parts, anew at every change, so a hand edit or a checkout can leave no stale line.
 
 ## Considered options

@@ -1,13 +1,13 @@
-// first-pick.mjs all <port> <job> <pid> <session> — another option picked right after a refresh, with a second tab of the job open,
+// first-pick.mjs all <port> <design> <pid> <session> — another option picked right after a refresh, with a second tab of the design open,
 // and with the server's news late. One `✅` or `🐞` line a check.
 import { join } from 'node:path';
 
 import { drive, fromKit } from './drive.mjs';
 
-const { job, port, session } = fromKit('all');
+const { design, port, session } = fromKit('all');
 const { ab, check, js, key, page, rest, tally, until, view, tabs } = drive(
   port,
-  job,
+  design,
   session,
 );
 const ready = async () => {

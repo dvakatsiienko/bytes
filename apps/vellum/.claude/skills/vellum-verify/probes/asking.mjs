@@ -1,12 +1,12 @@
-// asking.mjs job|canvas <port> <job> <pid> <session> — a comment that asks him: tick, replay, a next round, one `✅` or `🐞` line
-// a check, on a job's boards or on a drawing. It stops <pid> and starts servers of its own, and ends them.
+// asking.mjs design|blueprint <port> <design> <pid> <session> — a comment that asks him: tick, replay, a next round, one `✅` or `🐞` line
+// a check, on a design's screens or on a drawing. It stops <pid> and starts servers of its own, and ends them.
 import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { basename, join } from 'node:path';
 
 import { drive, fromKit } from './drive.mjs';
 
-const { job, part, pid, port, session } = fromKit('job', 'canvas');
+const { design, part, pid, port, session } = fromKit('design', 'blueprint');
 const root = mkdtempSync(join(tmpdir(), 'vellum-asking-'));
 mkdirSync(join(root, 'repo'));
 process.env.VELLUM_REPOS = join(root, 'repo');
@@ -26,7 +26,7 @@ const {
   until,
   isUp,
   vellumOrThrow: vellum,
-} = drive(port, job, session);
+} = drive(port, design, session);
 process.kill(pid);
 await rest(500);
 let server = serve();
@@ -42,16 +42,18 @@ process.on('exit', () => {
 const url = `http://localhost:${ port }`;
 await until(isUp, Boolean);
 
-const isCanvas = part === 'canvas';
+const isBlueprint = part === 'blueprint';
 /** where he draws, the letter alone is a tool's */
-const ANEW = isCanvas ? '⇧a' : 'a';
-const home = isCanvas ? 'canvas/map' : basename(job);
-const api = `${ url }/api/${ isCanvas ? 'canvases/map' : `jobs/${ home }` }`;
-const agent = isCanvas ? 'clio' : 'designer';
-const desk = isCanvas ? [ 'canvas', 'map', 'comments' ] : [ 'comments', job ];
-if (isCanvas)
+const ANEW = isBlueprint ? '⇧a' : 'a';
+const home = isBlueprint ? 'blueprint/map' : basename(design);
+const api = `${ url }/api/${ isBlueprint ? 'blueprints/map' : `designs/${ home }` }`;
+const agent = isBlueprint ? 'clio' : 'designer';
+const desk = isBlueprint
+  ? [ 'blueprint', 'map', 'comments' ]
+  : [ 'comments', design ];
+if (isBlueprint)
   vellum([
-    'canvas',
+    'blueprint',
     'map',
     'draw',
     'repo',
@@ -62,7 +64,7 @@ let spot = 0;
 const ask = (words, ...flags) => askAs(agent, words, ...flags);
 const askAs = (author, words, ...flags) => {
   spot += 40;
-  const where = isCanvas ? [ `${ spot },40` ] : [ 'Main', 'Jessica' ];
+  const where = isBlueprint ? [ `${ spot },40` ] : [ 'Main', 'Jessica' ];
   const said = vellum([
     ...desk,
     'open',
@@ -128,7 +130,7 @@ const command = (name) =>
   }, name);
 const inLine = () =>
   js(() => document.querySelector('[data-line*="/reply/"]').focus());
-const SEND = isCanvas ? 'wake an agent' : 'send …';
+const SEND = isBlueprint ? 'wake an agent' : 'send …';
 const handedOver = async () =>
   (await (await fetch(api)).json()).unsent === 0 ||
   (await (await fetch(api)).json()).unsentComments === 0;
@@ -163,7 +165,7 @@ await open(first);
 const back = row(first);
 check(
   'his tick and his words are there after a reload',
-  back.tick?.startsWith(isCanvas ? 'ticked' : 'ready') &&
+  back.tick?.startsWith(isBlueprint ? 'ticked' : 'ready') &&
     back.line === '' &&
     (await of(first)).words.filter(({ by }) => by === 'dima').length === 1,
   back,
@@ -242,7 +244,7 @@ check(
 js(() => document.activeElement.blur());
 await rest(700);
 const wasLeft = row(second).standing;
-// the bar under both lists of a job, and under the one of a drawing
+// the bar under both lists of a design, and under the one of a drawing
 const barNow = () =>
   js(() => document.querySelector('output:not([data-notices])').innerText);
 const goTo = async (path) => {
@@ -254,7 +256,7 @@ const goTo = async (path) => {
 };
 const barsNow = async () => {
   const bars = [ barNow() ];
-  if (isCanvas) return bars;
+  if (isBlueprint) return bars;
   const path = js(() => location.pathname);
   await goTo(`/${ home }`);
   bars.push(barNow());
@@ -265,7 +267,7 @@ const barsNow = async () => {
 const barsLeft = await barsNow();
 check(
   'the bar names the comment whose words he left with no tick, under the asks too',
-  barsLeft.length === (isCanvas ? 1 : 2) &&
+  barsLeft.length === (isBlueprint ? 1 : 2) &&
     barsLeft.every((bar) =>
       bar.includes(`not ticked: your words on #${ second }`),
     ) &&
@@ -483,7 +485,7 @@ check(
   withThem.words,
 );
 
-// a key out of a live board is no answer of his
+// a key out of a live screen is no answer of his
 const third = ask('Keep the footer?', '--pick', 'keep it');
 await open(third);
 js(() => {
@@ -498,7 +500,7 @@ js(() => {
 await rest(400);
 const inFrame = js(() => document.activeElement.id);
 check(
-  'a key while a board has the focus answers nothing',
+  'a key while a screen has the focus answers nothing',
   inFrame === 'probe' && (await of(third)).words.length === 1,
   inFrame,
   await of(third),
@@ -740,7 +742,7 @@ press(tickAt(told2));
 await rest(400);
 const taken = row(told2);
 await walkTo(ended);
-key(isCanvas ? '⇧r' : 'r');
+key(isBlueprint ? '⇧r' : 'r');
 await rest(500);
 await walkTo(ended);
 key('Enter');
@@ -767,16 +769,16 @@ check(
   errorSaid(),
 );
 
-// a job with no open question opens by itself on its first comment
-if (!isCanvas) {
-  const file = join(job, 'asks.json');
+// a design with no open question opens by itself on its first comment
+if (!isBlueprint) {
+  const file = join(design, 'asks.json');
   writeFileSync(
     file,
     JSON.stringify({ ...JSON.parse(readFileSync(file, 'utf8')), asks: [] }),
   );
   const waits = ask('Shall I start?', '--ask');
   ab('open', `${ url }/`);
-  const jobLink = await until(
+  const designLink = await until(
     () =>
       js((path) => {
         const found = document.querySelector(`a[href="/${ path }"]`);
@@ -802,8 +804,8 @@ if (!isCanvas) {
   await rest(500);
   const opened = Number(at?.split('/').at(-1));
   check(
-    'Enter as a job opens by itself on a comment that asks answers nothing',
-    jobLink && opened > 0 && (await of(opened)).asks?.is === 'open',
+    'Enter as a design opens by itself on a comment that asks answers nothing',
+    designLink && opened > 0 && (await of(opened)).asks?.is === 'open',
     at,
     waits,
     await of(opened),

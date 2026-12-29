@@ -186,7 +186,7 @@ export const readComments = async (
   return { broken, comments: shown };
 };
 
-/** all dima said since the last handover goes with this one, and on a canvas what he drew; with nothing new there is none */
+/** all dima said since the last handover goes with this one, and on a blueprint what he drew; with nothing new there is none */
 export const sendComments = async (
   path: string,
   handover: string,

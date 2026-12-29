@@ -1,5 +1,7 @@
 # What dima says is kept as lines that are only added, a file per round
 
+> written with the names before 28 Dec 2026; `GLOSSARY.md` has each word of today with the one it had
+
 Every reply, handover, delivery, seen and applied is one line in the job's `replies/round-<n>.jsonl`, and everything the page and the designer see is read back from it. The file before it, `answers.json`, held one record per ask that each change rewrote, and compared times to guess what had been sent: seven ways an answer never reached the designer came from that. A line is never changed, so a handover can name the exact replies it took, and an older version of an answer is still there to read.
 
 ## Considered options

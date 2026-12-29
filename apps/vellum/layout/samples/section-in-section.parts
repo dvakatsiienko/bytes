@@ -2,7 +2,7 @@ section mac: the mac
   section server down: the server
     box api: takes an edit
     card log: the log\nkept first
-  box file: the canvas file
+  box file: the blueprint file
 section page: the page
   box draws: draws the parts
 api -> log

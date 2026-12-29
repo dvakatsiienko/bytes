@@ -6,7 +6,7 @@ import type { CommentView } from './comments.ts';
 /** what the page, the server and the command say to each other */
 
 const pressKey = z.string().min(1).optional();
-/** the board version he saw the answer applied in, '' for none: a press that waited for hours may meet a newer one */
+/** the screen version he saw the answer applied in, '' for none: a press that waited for hours may meet a newer one */
 const sawApplied = z.string().optional();
 
 /** what dima says about one ask: a choice, a note, a tick, or all at once */
@@ -53,7 +53,7 @@ export const sendBody = z.object({
 
 /** `ask-1` for the last answer the designer was given, `ask-1@2` for its second one */
 const askVersions = z.array(z.string()).min(1);
-/** the designer's side: the answers it was given are applied in a board version; `seen` is for one that read them with no `wait`, whose print says it */
+/** the designer's side: the answers it was given are applied in a screen version; `seen` is for one that read them with no `wait`, whose print says it */
 export const markBody = z.discriminatedUnion('as', [
   z.object({ as: z.literal('seen'), asks: askVersions }),
   z.object({
@@ -83,16 +83,16 @@ export interface Marked {
 }
 
 /** what `vellum round` did: a round is announced once, and after that only comments no link told of */
-export interface Announced extends NumberedBoards {
+export interface Announced extends NumberedScreens {
   /** the comments of the designer this link is the first to tell of */
   comments: number[];
   /** the asks were announced before */
   isAgain:  boolean;
 }
 
-/** the boards that got hidden numbers when a round was announced, and the ones that could not */
-export interface NumberedBoards {
-  failed:  { board: string; why: string }[];
+/** the screens that got hidden numbers when a round was announced, and the ones that could not */
+export interface NumberedScreens {
+  failed:  { screen: string; why: string }[];
   written: string[];
 }
 
@@ -119,9 +119,9 @@ export interface Answer {
 /** an ask as the page shows it */
 export interface AskView {
   answer:     Answer | undefined;
-  /** the board version the answer landed in */
+  /** the screen version the answer landed in */
   applied:    { in: string } | undefined;
-  board:      string;
+  screen:     string;
   id:         string;
   isMoved:    boolean;
   kind:       'pick' | 'confirm' | 'compare' | 'open';
@@ -141,8 +141,8 @@ export interface AskView {
   why?:       string | undefined;
 }
 
-export interface BoardView {
-  /** against the round before, in the first one against the boards as it was announced; nothing from a server older than this */
+export interface ScreenView {
+  /** against the round before, in the first one against the screens as it was announced; nothing from a server older than this */
   change?: 'changed' | 'new' | undefined;
   file:    string;
   h:       number;
@@ -154,11 +154,11 @@ export interface BoardView {
   y:       number;
 }
 
-export interface JobView {
+export interface DesignView {
   asks:           AskView[];
-  /** where its boards are served, locked in */
-  boardFiles:     string;
-  boards:         BoardView[];
+  /** where its screens are served, locked in */
+  screenFiles:    string;
+  screens:        ScreenView[];
   /** the lines of the comments' file that nobody can read, by place */
   brokenComments: readonly string[];
   /** the same of the rounds' files */
@@ -167,11 +167,11 @@ export interface JobView {
   comments:       CommentView[];
   /** whether a `wait` runs for the designer; the server adds it, and right after its start it can't know */
   listens?:       'no' | 'unknown' | 'yes';
-  /** when a file of it last changed: a board, an ask, or something somebody said */
+  /** when a file of it last changed: a screen, an ask, or something somebody said */
   movedAt:        string;
   name:           string;
   round:          number;
-  /** his last sends, by the id of the press: one the server has is not laid over the job again */
+  /** his last sends, by the id of the press: one the server has is not laid over the design again */
   sends?:         readonly string[] | undefined;
   /** every handover so far, oldest first */
   sent: {
@@ -184,7 +184,7 @@ export interface JobView {
     printedAt?: string | undefined;
     round:      number;
   }[];
-  /** answers no handover can take: their asks have no pin, or no board */
+  /** answers no handover can take: their asks have no pin, or no screen */
   stuck:            string[];
   title:            string;
   /** the asks changed since the last handover */
@@ -197,17 +197,17 @@ export interface JobView {
 
 /** `GET /api/health`: which server this is, and which code it runs */
 export interface Health {
-  app:      'vellum';
+  app:        'vellum';
   /** the repos whose drawings it writes, and where it keeps their edits */
-  canvases: { data?: string | undefined; repos: readonly string[] };
+  blueprints: { data?: string | undefined; repos: readonly string[] };
   /** the build of the page it hands out now; an open page of another one is old */
-  page?:    string;
+  page?:      string;
   /** a hash of the server's source as it was at the start; another one on disk means a restart is due */
-  code:     string;
-  /** the folder that holds the jobs */
-  jobs:     string;
-  pid:      number;
-  started:  string;
+  code:       string;
+  /** the folder that holds the designs */
+  designs:    string;
+  pid:        number;
+  started:    string;
 }
 
 /** the page's own answer says so when another page led the tab there */

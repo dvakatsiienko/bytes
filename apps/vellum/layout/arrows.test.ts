@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest';
 
 import { isArrow, isPlaced } from '../wire/index.ts';
-import type { CanvasPart as Part } from '../wire/index.ts';
+import type { BlueprintPart as Part } from '../wire/index.ts';
 import { faultsOf, rectsOf, routesAfter, routesOf, sayFault } from './index.ts';
 import { randomFrom } from './random.ts';
 
@@ -11,10 +11,10 @@ const box = (x: number, y: number, more = {}): Part => ({
   text: '',
   ...more,
 });
-const canvasOf = (parts: Record<string, Part>) =>
+const blueprintOf = (parts: Record<string, Part>) =>
   new Map(Object.entries(parts));
 const wayOf = (parts: Record<string, Part>, id = 'a1') =>
-  routesOf(canvasOf(parts))
+  routesOf(blueprintOf(parts))
     .get(id)
     ?.corners.map(({ x, y }) => [ x, y ]);
 
@@ -46,7 +46,7 @@ it('an arrow runs straight with nothing on its way, and round what stands there'
     [ 116, 50 ],
   ]);
 
-  const round = canvasOf({ ...row, b3: box(200, 0) });
+  const round = blueprintOf({ ...row, b3: box(200, 0) });
   expect(routesOf(round).get('a1')?.corners.length).toBeGreaterThan(2);
   expect(faultsOf(round)).toEqual([]);
   // walled in on all sides it runs behind, and is told of
@@ -57,7 +57,7 @@ it('an arrow runs straight with nothing on its way, and round what stands there'
     b6: box(140, -40, { size: [ 24, 100 ] }),
   };
   expect(
-    faultsOf(canvasOf({ ...row, ...walls })).map((one) => sayFault(one)),
+    faultsOf(blueprintOf({ ...row, ...walls })).map((one) => sayFault(one)),
   ).toEqual([ 'a1 runs behind b6' ]);
 });
 
@@ -69,7 +69,7 @@ it('there and back are two lines, and only a fork shares one', () => {
     a2: { from: 'b2', to: 'b1' },
     a3: { from: 'b1', to: 'b2' },
   };
-  expect(faultsOf(canvasOf(pair))).toEqual([]);
+  expect(faultsOf(blueprintOf(pair))).toEqual([]);
   const ways = [ 'a1', 'a2', 'a3' ].map((id) =>
     JSON.stringify(wayOf(pair, id)?.toSorted()),
   );

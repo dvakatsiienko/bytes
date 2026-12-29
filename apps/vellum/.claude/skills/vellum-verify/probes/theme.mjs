@@ -1,6 +1,6 @@
 /**
  * The theme he sets: `node theme.mjs <port>`. The gear stands in the head of every page and holds three choices, by mouse
- * and by keys; with the Mac on light and «dark» set, each page, another tab, a board's picture and the page before its script runs
+ * and by keys; with the Mac on light and «dark» set, each page, another tab, a screen's picture and the page before its script runs
  * are dark; «by the Mac» follows it again. In its own temp folder. Exit 1 on a miss.
  */
 import { openHandRoom } from './hand-room.mjs';
@@ -108,7 +108,7 @@ const run = async () => {
   ab('set', 'media', 'light');
   // the script of the page never comes: what is painted first is painted by the head alone
   ab('network', 'route', '**/assets/*.js', '--abort');
-  ab('open', `${ url }/canvas/map`);
+  ab('open', `${ url }/blueprint/map`);
   const bare = [ 'dark', 'light', '' ].map((theme) => {
     inTab((text) => localStorage.setItem('vellum:theme', text), theme);
     ab('reload');
@@ -162,16 +162,16 @@ const run = async () => {
     120,
   );
   check(
-    'the picture of a board is the dark one too',
+    'the picture of a screen is the dark one too',
     pictures.pictures.length > 0 &&
       pictures.pictures.every((one) => one === 'dark'),
     pictures,
   );
 
   for (const [ name, path ] of [
-    [ 'jobs', '/' ],
-    [ 'canvases', '/canvas' ],
-    [ 'loupe', '/own' ],
+    [ 'designs', '/' ],
+    [ 'blueprints', '/blueprint' ],
+    [ 'lens', '/own' ],
   ])
     for (const width of [ 1440, 390 ]) {
       ab('set', 'viewport', String(width), '900');
@@ -197,7 +197,7 @@ const run = async () => {
   );
   const blocked = [];
 
-  for (const path of [ '/', '/canvas' ]) {
+  for (const path of [ '/', '/blueprint' ]) {
     await hand.send('Page.navigate', { url: `${ url }${ path }` });
     const now = await until(
       () =>
@@ -236,7 +236,7 @@ const run = async () => {
 
   // two tabs: one is told, the other follows
   await open();
-  ab('tab', 'new', `${ url }/canvas`);
+  ab('tab', 'new', `${ url }/blueprint`);
   const there = await until(
     () => inTab(looks),
     ({ isDark }) => isDark,

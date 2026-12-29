@@ -1,0 +1,8 @@
+{
+  "$schema": "https://turborepo.dev/schema.json",
+  "extends": ["//"],
+  "tasks": {
+    // server/old-words.test.ts reads AGENTS.md too, which the root leaves out
+    "test": { "inputs": ["$TURBO_DEFAULT$"] },
+  },
+}

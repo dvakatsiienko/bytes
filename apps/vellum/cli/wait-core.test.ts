@@ -3,7 +3,7 @@ import { expect, it, vi } from 'vitest';
 import { lookerOf } from './wait-core.ts';
 import type { Block, WaitSource } from './wait-core.ts';
 
-/** one send that waits, as a job or a canvas tells of it: new until it is printed or marked */
+/** one send that waits, as a design or a blueprint tells of it: new until it is printed or marked */
 const newWait = (block: Partial<Block> = {}) => {
   const out: string[] = [];
   const marked: string[] = [];
@@ -61,7 +61,7 @@ it('prints and marks a send behind one whose mark is refused for good', async ()
   const wait = newWait();
   const { read } = wait.source;
   const all = read.getMockImplementation();
-  // one at a time, as a canvas gives them
+  // one at a time, as a blueprint gives them
   read.mockImplementation(async (printed) => ({
     blocks: ((await all?.(printed))?.blocks ?? []).slice(0, 1),
   }));

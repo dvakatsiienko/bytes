@@ -4,7 +4,7 @@ import { timeOf } from '@/clock';
 export const NOT_READ = 'sent, not read yet';
 export const HAS_IT = 'the designer has it';
 
-/** did his last press arrive: the one line that answers it, on a job and on a canvas alike */
+/** did his last press arrive: the one line that answers it, on a design and on a blueprint alike */
 export const Arrival = ({ at, isMissed, readAt, to }: ArrivalProps) => {
   const says = WORDS[ to ];
   if (readAt === undefined && isMissed)

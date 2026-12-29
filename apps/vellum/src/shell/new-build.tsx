@@ -4,7 +4,7 @@ import { Button } from '@ui/kit/components/button';
 
 import type { Health } from '../../wire/index.ts';
 import { useNoteDrafts, useNotesKept } from '@/asks';
-import { usePartsKept } from '@/canvas';
+import { usePartsKept } from '@/blueprint';
 import { useLineDrafts, useLinesKept } from '@/comments';
 import { api, isTold } from '@/http';
 import { useOutbox } from '@/outbox';
@@ -46,11 +46,11 @@ export const NewBuild = () => {
       isKept &&
       !isEditing &&
       !document.activeElement?.matches('textarea, input') &&
-      // his hands in a live board are never heard out here, what he draws or points at is in no line yet, and how the rest
+      // his hands in a live screen are never heard out here, what he draws or points at is in no line yet, and how the rest
       // stands aside for a part he put beside an open level is in no file; what he can still undo to, and why a picture was
       // not added, are in this page alone
       !document.querySelector(
-        '.loupe-board-live, .loupe-pointing, [data-awake], [data-in-hand], [data-tool], [data-pointing], [data-typed], [data-stands-aside], [data-undo] > *, [data-refused]',
+        '.lens-screen-live, .lens-pointing, [data-awake], [data-in-hand], [data-tool], [data-pointing], [data-typed], [data-stands-aside], [data-undo] > *, [data-refused]',
       ) &&
       Date.now() - quietSince() >= QUIET_MS;
     // once a build: a page that comes back old would load for ever

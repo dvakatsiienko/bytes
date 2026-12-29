@@ -100,7 +100,7 @@ const NOTHING = {
   tools:   { isDrawing: false, tool: undefined },
 } satisfies Now;
 const picked = (
-  is: 'board' | 'covered' | 'part' | 'several' | 'words',
+  is: 'screen' | 'covered' | 'part' | 'several' | 'words',
 ): Now => ({
   ...NOTHING,
   drawing: { isAwake: false, isHolding: false, picked: is },
@@ -149,7 +149,7 @@ const ANSWERS = {
 };
 const AWAKE: Now = {
   ...NOTHING,
-  drawing: { isAwake: true, isHolding: false, picked: 'board' },
+  drawing: { isAwake: true, isHolding: false, picked: 'screen' },
 };
 
 /** `keys-table.md` of slice 8, a state a line: what of it is other than with nothing on top */
@@ -221,7 +221,10 @@ const STATES: Record<
     picked('part'),
     { ...CHANGES, Enter: 'drawing.goIn()', '⌥Enter': 'drawing.reword()' },
   ],
-  'a design board':                     [ picked('board'), { ...CHANGES, Enter: 'drawing.wake()' }],
+  'a design’s screen': [
+    picked('screen'),
+    { ...CHANGES, Enter: 'drawing.wake()' },
+  ],
   'a level that covers what is picked': [
     picked('covered'),
     { Enter: 'drawing.openOver()' },
@@ -275,20 +278,20 @@ const STATES: Record<
     { ...NONE, Escape: 'keys.close()' },
     'line',
   ],
-  'a board awake, he is beside it': [
+  'a screen awake, he is beside it': [
     AWAKE,
-    { Enter: 'drawing.wake()', Escape: 'drawing.letBoardGo()' },
+    { Enter: 'drawing.wake()', Escape: 'drawing.letScreenGo()' },
   ],
-  'a board awake, pointing': [
+  'a screen awake, pointing': [
     { ...AWAKE, pointer: { isOn: true } },
     { Enter: 'drawing.pointAtPicked()', Escape: 'pointer.end()' },
   ],
-  'a board awake, a question open': [
+  'a screen awake, a question open': [
     {
       ...QUESTION,
       drawing: { isAwake: true, isHolding: false, picked: undefined },
     },
-    { ...ANSWERS, Escape: 'drawing.letBoardGo()' },
+    { ...ANSWERS, Escape: 'drawing.letScreenGo()' },
   ],
   'a question open, pointing': [
     { ...QUESTION, pointer: { isOn: true } },
@@ -364,7 +367,7 @@ const STATES: Record<
     NONE,
     'line',
   ],
-  'a tool on, a board awake': [
+  'a tool on, a screen awake': [
     { ...AWAKE, tools: { isDrawing: false, tool: 'box' } },
     { Enter: 'tools.place()', Escape: 'tools.drop()' },
   ],
@@ -411,16 +414,16 @@ const HAS_MORE_ON_TOP: ReadonlySet<string> = new Set([
   'pointing, nothing picked',
   'pointing, a part picked',
   '«?» open over a question',
-  'a board awake, he is beside it',
-  'a board awake, pointing',
-  'a board awake, a question open',
+  'a screen awake, he is beside it',
+  'a screen awake, pointing',
+  'a screen awake, a question open',
   'a question open, pointing',
   'a part in his hand, a question open',
   'a large picture',
   'a tool on, a part picked',
   'a tool on, a question open',
   'a tool on, its button has the focus',
-  'a tool on, a board awake',
+  'a tool on, a screen awake',
   'a shape under his pen, a question open',
 ]);
 
@@ -510,17 +513,17 @@ describe('who has which key on a drawing', () => {
     });
   });
 
-  it('in the loupe nobody draws, and the letters alone are the comment’s', () => {
-    const { drawing: _drawing, tools: _tools, ...loupe } = QUESTION as Now;
+  it('in the lens nobody draws, and the letters alone are the comment’s', () => {
+    const { drawing: _drawing, tools: _tools, ...lens } = QUESTION as Now;
     expect(
-      [ 'a', 'r', 'o', 's', 'v' ].map((key) => says(pressOf(key), loupe)),
+      [ 'a', 'r', 'o', 's', 'v' ].map((key) => says(pressOf(key), lens)),
     ).toEqual([ 'comments.replay()', 'comments.resolve()', '·', '·', '·' ]);
   });
 
   it('with ⌘ or ⌥ every other key is the browser’s', () => {
     const theirs = [ '⌘c', '⇧⌘a', '⌘r', '⌘ArrowUp', '⌥Enter', '⌥x', '⌥⌘z' ];
-    const { drawing: _drawing, ...loupe } = QUESTION;
-    expect(says(pressOf('⌘z'), loupe)).toBe('·');
+    const { drawing: _drawing, ...lens } = QUESTION;
+    expect(says(pressOf('⌘z'), lens)).toBe('·');
 
     expect(theirs.map((key) => says(pressOf(key), QUESTION))).toEqual(
       theirs.map(() => '·'),
@@ -538,8 +541,8 @@ const BY_TAB: Now = {
     picked:    'words',
   },
 };
-/** the open comment, in the loupe */
-const LOUPE: readonly Now[] = [
+/** the open comment, in the lens */
+const LENS: readonly Now[] = [
   QUESTION,
   SAID,
   STATES[ 'pointing, nothing picked' ]![ 0 ],
@@ -602,24 +605,24 @@ describe('what «?» says, against the keys the page answers', () => {
 
   it('on a drawing', () => {
     const states = Object.values(STATES).map(([ now ]) => now);
-    expect(inOrder([ ...listed('canvas'), ...UNLISTED ])).toEqual(
+    expect(inOrder([ ...listed('blueprint'), ...UNLISTED ])).toEqual(
       inOrder(answered([ ...states, BY_TAB ])),
     );
   });
 
-  it('on the comments of a job', () => {
+  it('on the comments of a design', () => {
     expect(inOrder([ ...listed('comments'), '?' ])).toEqual(
-      inOrder(answered(LOUPE)),
+      inOrder(answered(LENS)),
     );
   });
 
   // `use-ask-keys.test.ts` holds the rest of that list
-  it('on the asks of a job, what the page itself answers there', () => {
+  it('on the asks of a design, what the page itself answers there', () => {
     const own = listed('asks').filter((key) =>
       [ 'c', 'Escape', 'j', 'k', 'p' ].includes(key),
     );
     expect(inOrder([ ...own, '?' ])).toEqual(
-      inOrder(answered(LOUPE.filter(({ comments }) => !comments?.open))),
+      inOrder(answered(LENS.filter(({ comments }) => !comments?.open))),
     );
   });
 });

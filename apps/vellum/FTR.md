@@ -6,50 +6,50 @@
 - decision: lines record a choice and its reason
 - held against the app on 2026-12-25, not proven whole: walked twice, from «typed words are never lost» up to «his own pictures with his words», and from «what went comes back» to the end; the rest once. the second walk found 27 more wrong lines in 302
 
-## / — the loupe: the boards and the ask panel
+## / — the lens: the screens and the ask panel
 
-> purpose: the loupe mode: a job's live boards on one pan/zoom surface, the open asks beside them
-> pages: `/` every job · `/<job>` its boards, with the asks at the side · `/<job>/ask/<n>` one ask at its pin · `/<job>/board/<name>` one board · `/<job>/comments` the comments at the side · `/<job>/comment/<n>` one at its element · no page of «not found»: any other address under a job is its overview
+> purpose: the lens mode: a design's live screens on one pan/zoom surface, the open asks beside them
+> pages: `/` every design · `/<design>` its screens, with the asks at the side · `/<design>/ask/<n>` one ask at its pin · `/<design>/screen/<name>` one screen · `/<design>/comments` the comments at the side · `/<design>/comment/<n>` one at its element · no page of «not found»: any other address under a design is its overview
 > states of every page: light or dark, wide or a narrow window with the side below · «a new version is here» · a page, or a part of it, that «stopped drawing», with «try again» · the bare desk while it loads
-> states of the list of jobs: the jobs, those that wait first · a job being read, «reading it», or that «cannot be read» · none yet · «no job named …» over it, for a link to one that is not there · presses and words of a job it can't show, «not saved», with a way to throw them away · «the local server does not answer», with no job
-> states of a job: an ask opened by link · an ask with no options, for his own words · an ask whose spot is gone, or whose board is gone, with a line for his words · an ask number or a board that never was: the overview, no word of it · a board made interactive · every ask answered · no asks in this round yet · in the list, an ask not ticked, not saved, ready, sent, with the designer, applied or cleared · settled asks away, or all in the list · the panel put away · no comments yet · a comment open, or being pointed or written · «there is no comment 9 here» · presses and words not saved yet, the server gone or a press refused · «vellum cannot read the job», under the last good page or alone, with no boards folder too
+> states of the list of designs: the designs, those that wait first · a design being read, «reading it», or that «cannot be read» · none yet · «no design named …» over it, for a link to one that is not there · presses and words of a design it can't show, «not saved», with a way to throw them away · «the local server does not answer», with no design
+> states of a design: an ask opened by link · an ask with no options, for his own words · an ask whose spot is gone, or whose screen is gone, with a line for his words · an ask number or a screen that never was: the overview, no word of it · a screen made interactive · every ask answered · no asks in this round yet · in the list, an ask not ticked, not saved, ready, sent, with the designer, applied or cleared · settled asks away, or all in the list · the panel put away · no comments yet · a comment open, or being pointed or written · «there is no comment 9 here» · presses and words not saved yet, the server gone or a press refused · «vellum cannot read the design», under the last good page or alone, with no screens folder too
 
 - ✅ a deep link opens an ask at its pin
-  - given a job's boards and asks.json with 3 asks
+  - given a design's screens and asks.json with 3 asks
   - when dima opens `/speak/ask/2`, cold or from another ask
-  - then the pin is in sight with its board around it, never closer than life size, and a ring frames it within 2 px, at zoom 0.37 and 2.0, in Chrome
+  - then the pin is in sight with its screen around it, never closer than life size, and a ring frames it within 2 px, at zoom 0.37 and 2.0, in Chrome
   - and when it is in sight already at a zoom he can read, the view stays; out of sight it comes at his zoom; the link pressed again shows it anew
-  - and the ring follows its pin when the board's own layout moves: late fonts, a panel opened in a live board, a scroll
-  - decision: the ring is drawn by the app over the board, never injected into the comp — the board stays the comp
-  - decision: the link is a path (`/speak/ask/2`, `/speak/board/<name>`), the job in its first segment — an ask is a place (bytes AGENTS.md, url shape); moves are client-side, so the boards never reload (dima, 2026-10-02)
+  - and the ring follows its pin when the screen's own layout moves: late fonts, a panel opened in a live screen, a scroll
+  - decision: the ring is drawn by the app over the screen, never injected into the comp — the screen stays the comp
+  - decision: the link is a path (`/speak/ask/2`, `/speak/screen/<name>`), the design in its first segment — an ask is a place (bytes AGENTS.md, url shape); moves are client-side, so the screens never reload (dima, 2026-10-02)
 - ✅ a refresh opens in place
-  - given an ask, a comment, a board or all of them open, at the view vellum chose or one he panned and zoomed to
+  - given an ask, a comment, a screen or all of them open, at the view vellum chose or one he panned and zoomed to
   - when dima refreshes the page
   - then the first frame drawn stands where he was, and nothing slides; a window of another size, or a link he opens anew, shows what the link shows
-  - and a job's bare link begins at its first open ask, never at all the boards
+  - and a design's bare link begins at its first open ask, never at all the screens
 - ✅ a trip to another place is smooth
-  - given two asks, comments or boards
+  - given two asks, comments or screens
   - when dima goes from one to the other, by a key, a press, the minimap or `tab`
-  - then one less than a window's width away glides there, and one farther fades over where it is: no frame shows a board that lies between
+  - then one less than a window's width away glides there, and one farther fades over where it is: no frame shows a screen that lies between
   - and with reduced motion both are there at once
 - ✅ an ask whose spot is gone says so
-  - given an ask whose pin is gone from its board
+  - given an ask whose pin is gone from its screen
   - when vellum loads
-  - then the ask says «its spot is gone, the designer marks it anew» and the view frames the whole board, never an empty zoom
+  - then the ask says «its spot is gone, the designer marks it anew» and the view frames the whole screen, never an empty zoom
   - and the ask is locked until the designer pins it again: no pick, no note, no reopen; it is left out of the open count, the bar, «send to designer» and «all answered», and an answer it already had stays on file, unsent
-  - and so is one whose board has no file: it neither holds the round nor goes with a send, and under the asks and the comments alike the bar says what waits for its pin, never «sent»
+  - and so is one whose screen has no file: it neither holds the round nor goes with a send, and under the asks and the comments alike the bar says what waits for its pin, never «sent»
   - and the designer is told: the next handover, a `wait` that starts and `vellum round` name the answer as stuck, and what to put back; it goes with dima's next send after that
   - and with every other ask answered the panel says «yours are all answered, 1 waits for the designer»; the ask has a line for his words at once, which `⏎` saves as a comment on it
   - and what he writes there is a comment that belongs to the ask: the ask says «you answered in #3» with the way there, and the designer reads it under the ask, with its question; the ask stays open until it is pinned and ticked
-  - given an ask whose board left the canvas, or lost its file
-  - then that ask alone says «its board is gone»; the page, the other boards and the other asks stand
+  - given an ask whose screen left the canvas, or lost its file
+  - then that ask alone says «its screen is gone»; the page, the other screens and the other asks stand
   - decision: a moved ask is locked, not answered blind (dima, 2026-10-02)
 - ✅ picking an answer
-  - makes: a line in the reply log, `studio/jobs/<job>/replies/round-<n>.jsonl`: the ask id and its question, the pick by its words, the note, the tick, the board revision, the time
+  - makes: a line in the reply log, `studio/jobs/<design>/replies/round-<n>.jsonl`: the ask id and its question, the pick by its words, the note, the tick, the screen revision, the time
   - given an open ask
   - when dima presses an option, or its key `1` to `9`
   - then it is picked, pressed again it is unpicked, another one moves the pick; the ask stays open and nothing is sent
-  - and with the job open in several tabs the first pick after a refresh holds as every later one does: none shows the old one again, however late the server's news comes, whichever tab sent it, one with an older page or on a drawing too
+  - and with the design open in several tabs the first pick after a refresh holds as every later one does: none shows the old one again, however late the server's news comes, whichever tab sent it, one with an older page or on a drawing too
   - and «you decide», key `0`, is a choice on every ask, and reaches the designer in those words; with a note beside it the note is his answer, and reaches it as «his own answer»
   - and the pick stays on the same option when the designer reorders them; one whose option is gone still shows its words
   - decision: buttons name the outcome («use header A»), never approve/reject — prior art: approve/reject confuses reviewers
@@ -78,13 +78,13 @@
   - and a note ticked with no option lights «you decide» by itself, and the designer reads «his own answer», never that it may decide; pressed again it goes dark and the ask is open
   - decision: his note with no option is «you decide» and «should be picked along with that automatically» (dima, 2026-12-23)
 - ✅ settled asks step aside
-  - given a job with asks he answered and sent, and others that still wait for something
+  - given a design with asks he answered and sent, and others that still wait for something
   - when dima opens it
   - then the list holds the ones that wait: open, picked or changed and not sent, with words not ticked or an agent's words he has not answered, or for the designer to pin again; one line over it says «31 settled»
   - and the counts on the tab, in the bar and in the tab's title, and what `vellum wait` prints, are the same as with all of them in the list
   - when he turns on the switch in that line, by mouse, by Tab and Space, or with `s`
   - then every settled ask stands in its old place with its answer and its version, and the open one stays in sight; off puts them away, those he sent since and one that is open too
-  - and a reload and a second tab keep his choice, and another job has its own
+  - and a reload and a second tab keep his choice, and another design has its own
   - given settled asks away
   - then `j` and `k` walk over the ones in the list alone; a link to a settled ask shows it, open, and the switch stays as it was
   - and asks sent in one press stay where they are until a reload or a new round, so the list never jumps under him, and the line over it stays or stays out as long; one that is open again comes back by itself
@@ -100,7 +100,7 @@
   - and the first ask he opens after a reload opens once, by a press or a key, as every later one does
   - decision: a link never wraps a sentence (dima, 2026-10-02; x:guide-ui-ux)
 - ✅ a link opens beside vellum
-  - given `[try](https://…)`, a bare web address or one with no `http` in front, `localhost:5181/boards/cv/try.html`, `192.168.1.5:5181/x`, `my-app.vercel.app`, in a question, its why, a note he gave, a comment, an answer or a resolve line, on a board or on a drawing
+  - given `[try](https://…)`, a bare web address or one with no `http` in front, `localhost:5181/screens/cv/try.html`, `192.168.1.5:5181/x`, `my-app.vercel.app`, in a question, its why, a note he gave, a comment, an answer or a resolve line, on a screen or on a drawing
   - then the first shows as the one word, the others as the site and the end of the way, the middle left out; under a resting mouse, or with the focus, the whole address shows
   - and a word that names another site has the real one before it, «(evil.dev) github.com»; every other word stands alone, as the agent wrote it
   - when dima presses it, or Enter on it
@@ -119,13 +119,13 @@
 - ✅ notes on an ask
   - makes: a line in the round's file for every note he ticks, with its time; nothing is overwritten
   - given an ask with option 2 picked
-  - when dima types a note and goes elsewhere: another ask, Back, the list of jobs, the boards, a pick, «send all», a reload
+  - when dima types a note and goes elsewhere: another ask, Back, the list of designs, the screens, a pick, «send all», a reload
   - then the words stand in that ask's line as he left them, no file has them, and the list and the bar say «not ticked» with the ask's name
   - and the tick or Enter takes them, with the pick; a second note goes under the first, each with its time
   - and words saved with no tick, by an older build or by a tick he took back, stand in the line again, his to change; what he makes of them takes their place, and what the designer has stays as it was
   - and no send takes a note with no tick, whichever press makes it; one left on an answer the designer has takes that answer back, and the designer hears «taken back» without the words
   - and with no room in the browser for them the line says so in red, «a reload loses them», and the page asks before a reload
-  - and with one job open in two tabs, each shows the words last typed in the other, and the newest stay whatever is typed or closed after; words that two tabs hold for one line with no room to keep them are both there once there is room, the newer in the line and the others beside it, as soon as he is back in that tab
+  - and with one design open in two tabs, each shows the words last typed in the other, and the newest stay whatever is typed or closed after; words that two tabs hold for one line with no room to keep them are both there once there is room, the newer in the line and the others beside it, as soon as he is back in that tab
   - and words that an older build kept in its other store stand in their line; where the line has other words already, the newer ones stand in it and the others beside it, next in the line once it is empty; a known limit: with not one letter of room left in the browser, those he saved can stand in the line again after a reload
   - and words that wait under one ask keep the round here when he ticks the last other one
   - and a note he gave stands as text, whole, with its links, and «edit» puts it in the line; the old words stand until he ticks the new ones, «keep the old words» leaves them with an undo, and the page says which of the two counts; Esc before he changed a word closes it
@@ -139,7 +139,7 @@
 - ✅ a press is never lost
   - given a server that is down or hangs, or a page closed or reloaded in the middle
   - when dima picks, ticks, holds, reopens, sends, resolves, takes back or writes
-  - then the page says «4 of yours not saved» and names each with its time; the list of jobs says it too
+  - then the page says «4 of yours not saved» and names each with its time; the list of designs says it too
   - and once the server is back they go by themselves, in the order he pressed over all tabs, each taken once; with the page closed they go when any page of vellum opens
   - given one that no longer fits: the options changed, the answer was applied, an agent said more, the question is gone
   - then it stands on the page with the reason, and so does each later press that leans on it, the tick and the send included, until he presses them again, saves the words alone (what he did on other asks goes too, the send does not), makes them a comment when their question is gone, or throws them away; plain words are never held back
@@ -165,19 +165,19 @@
   - then the words are still in that ask's line, or, ticked with no server, under the ask as «not saved yet»; the list marks the ask
   - and Enter in it opens the next ask that waits; a digit still typed by the same hand picks nothing there
   - given the new round dropped the question, gave its id to another, or its round is cleared
-  - then the words show apart with their old question, until dima throws them away or, while their board is there, makes them a comment with one press: on the element that still has the ask's pin, else on the whole board, with the old question in it; thrown away, they can be had back by the undo
+  - then the words show apart with their old question, until dima throws them away or, while their screen is there, makes them a comment with one press: on the element that still has the ask's pin, else on the whole screen, with the old question in it; thrown away, they can be had back by the undo
   - given an ask that loses its pin mid-line
-  - then the words stay in its line, and `⏎` saves them as a comment that stays with the ask; with its board's file gone they show as text, «your words, kept and not saved», and are back in the line with it
-- ✅ a job file that breaks keeps the page
+  - then the words stay in its line, and `⏎` saves them as a comment that stays with the ask; with its screen's file gone they show as text, «your words, kept and not saved», and are back in the line with it
+- ✅ a design file that breaks keeps the page
   - given an open page
   - when `asks.json` cannot be read
-  - then the last good version stays under a small banner naming the file; a cold open says «vellum cannot read the job»
+  - then the last good version stays under a small banner naming the file; a cold open says «vellum cannot read the design»
   - given a line of his answers, or of the comments, that nobody can read
   - then the page names it by its file and its place, all the others show as before, and the file is left as it is
 - ✅ an ask's life is visible
   - given an answered ask that was handed over
   - when a `wait` prints it to the designer, who then marks it applied
-  - then the ask says «the designer has it», by itself, then «applied in vN» with a link to its board; in the list an ask that is not open shows its pick and its mark alone, then a bare «v2.1», and a screen reader hears the rest
+  - then the ask says «the designer has it», by itself, then «applied in vN» with a link to its screen; in the list an ask that is not open shows its pick and its mark alone, then a bare «v2.1», and a screen reader hears the rest
   - and until then it says «open», «picked, not ticked», «changed, not ticked», «taken back, not sent», «ready», with «not saved yet» while the server has not got it, or «sent, not read yet»; a change made after the handover is never covered by a mark
 - ✅ the open count
   - given 3 open asks
@@ -185,38 +185,38 @@
   - and it counts the comments that wait for him too; when none of either waits, then the count is gone
   - and a press on «asks» or «comments» opens the first that waits for him there, a comment only his press will send too; with nothing waiting the view stays where he looks
   - and the counts on «asks» and «comments» hold only what waits for him, and are gone at zero; a quiet dot on «comments» says that an agent resolved some since he looked
-  - and a tab in the background follows within 15 s, or a minute once the browser slows it down; on the list of jobs the tab carries no count
+  - and a tab in the background follows within 15 s, or a minute once the browser slows it down; on the list of designs the tab carries no count
 - ✅ what is new since the last round
   - given a round that was announced before
-  - when the designer announces the next one with a board added and one changed
+  - when the designer announces the next one with a screen added and one changed
   - then those two say «new» and «changed» beside their title, a dot when zoomed far out, and are framed on the minimap; the hidden numbers count for no change
   - given the first round
-  - then a board changed after it was announced says «changed»
-- ✅ a board's name far out
-  - given boards whose names begin alike, «T1 merge · admin · night»
-  - when dima zooms out until a name has no room above its board
+  - then a screen changed after it was announced says «changed»
+- ✅ a screen's name far out
+  - given screens whose names begin alike, «T1 merge · admin · night»
+  - when dima zooms out until a name has no room above its screen
   - then it shows only what tells it from the others, «night», and never touches the next one; the hover and a copy give the whole name
   - and a name that begins like no other, «T7 columns · busy day · light», shows its first part, «T7 columns»
-  - and two that would read the same keep their whole names, cut in the middle; a board under 40 px wide shows none
-- ✅ only nearby boards are live
-  - given 20 boards
+  - and two that would read the same keep their whole names, cut in the middle; a screen under 40 px wide shows none
+- ✅ only nearby screens are live
+  - given 20 screens
   - when dima pans
-  - then only the boards in view, and those less than 480 px of screen from it, are live frames; the rest are placeholders
+  - then only the screens in view, and those less than 480 px of window from it, are live frames; the rest are placeholders
 - ✅ what is open stays in sight
   - given an open ask, or none
   - when dima makes the window smaller, down to 390 px, or larger
-  - then the question and its spot are both on screen, and the line with its tick is whole; on a phone of 390 by 844 four choices stand above it, or three and a half once the list has its line for settled asks
+  - then the question and its spot are both in the window, and the line with its tick is whole; on a phone of 390 by 844 four choices stand above it, or three and a half once the list has its line for settled asks
   - and an answered ask is one line: the question keeps at least half of it, at 390 px too, and a long answer beside it is the one cut, whole in its hint and read aloud whole; with nothing open the lamp sits on the first one that waits for him
   - and every key stands behind `?`, in groups with a title, a row a line and its keys in one column; a check holds it against the keys the page answers; its key, its button, `esc` or a press anywhere else puts it away, on a drawing too
 - ✅ the panel put away
-  - given the panel beside the boards
+  - given the panel beside the screens
   - when dima presses `p`, or its button
-  - then the boards have the whole window, a view he made by hand stays and the overview fills the room, and no answer key works unseen; «panel» with what waits stands in the corner
+  - then the screens have the whole window, a view he made by hand stays and the overview fills the room, and no answer key works unseen; «panel» with what waits stands in the corner
   - and `p`, the button, `j`, `k`, or anything he opens brings it back as it was
 - ✅ a line ties the open ask or comment to its spot
   - given an open ask or comment
-  - when dima drags or zooms the boards, clicks the minimap, or scrolls the list
-  - then the line ends on the ring in every frame, never loose; a board between is gone round where there is room, and crossed thin and quiet where there is none
+  - when dima drags or zooms the screens, clicks the minimap, or scrolls the list
+  - then the line ends on the ring in every frame, never loose; a screen between is gone round where there is room, and crossed thin and quiet where there is none
   - and with the spot out of sight it ends at the window's edge on that side, in a small arrow
   - and in a window under 768 px it is not drawn
   - decision: it shows where the thing is, even over the art (dima, 2026-12-22, after a drag left it «kind of disconnected»)
@@ -225,75 +225,75 @@
   - when dima clicks a spot on the minimap, also with a hand that shakes a few px
   - then that spot is the middle of the view, at the same zoom; a drag on it still pans
   - and in a window under 768 px it is not drawn, since it would cover the panel's buttons
-- ✅ a board reached by Tab comes into view
-  - given a board that sits half under the panel
+- ✅ a screen reached by Tab comes into view
+  - given a screen that sits half under the panel
   - when dima tabs onto it
-  - then the view pans until the whole board is on screen; focus is never hidden (dima, 2026-10-02)
-- ✅ a board's own links stay inside it
-  - given a live board whose comp has a link (the speak logo points at «/»)
+  - then the view pans until the whole screen is in the window; focus is never hidden (dima, 2026-10-02)
+- ✅ a screen's own links stay inside it
+  - given a live screen whose comp has a link (the speak logo points at «/»)
   - when dima clicks it
-  - then the board stays on screen as it was; vellum never opens inside a board
-- ✅ a board made interactive
-  - when dima clicks a board
+  - then the screen stays in the window as it was; vellum never opens inside a screen
+- ✅ a screen made interactive
+  - when dima clicks a screen
   - then it takes hover and play; Esc returns to panning
-  - and `c`, `j`, `k`, `p`, `s` and `?` still work, unless he types in the board or has half a line typed beside it; what answers in his name, the digits, Enter, `r` and `a`, does so once the board let go of them, after a press on the page, Tab or Esc there, or a second with no key (dima, 2026-12-23)
+  - and `c`, `j`, `k`, `p`, `s` and `?` still work, unless he types in the screen or has half a line typed beside it; what answers in his name, the digits, Enter, `r` and `a`, does so once the screen let go of them, after a press on the page, Tab or Esc there, or a second with no key (dima, 2026-12-23)
 - ✅ a design opened in a tab
-  - given a link to a file of the boards folder, `localhost:5181/boards/cv/try.html`, in an ask or typed
-  - then it opens at `boards.localhost:5181`, drawn, with its query, and a page that shows other boards of that folder in frames works
-- ✅ a board can't act as vellum
-  - given a board whose script reads vellum, writes to it, tells it false keys and places, or leads its frame to vellum, to a neighbour or to an empty page
-  - when it is open in the loupe, in the list of jobs or in a tab by its link
-  - then no answer, comment or send is written and it reads no job; nothing it tells breaks the page, and it moves him only while he is in it, by the keys that move, `j` or `p`, never by one that answers; the frame is led back to its board at once, and one that keeps leaving a little later each time, up to 8 s
-  - and with the server started again and a round announced meanwhile every board shows, and a half-typed line is still there
+  - given a link to a file of the screens folder, `localhost:5181/screens/cv/try.html`, in an ask or typed
+  - then it opens at `screens.localhost:5181`, drawn, with its query, and a page that shows other screens of that folder in frames works
+- ✅ a screen can't act as vellum
+  - given a screen whose script reads vellum, writes to it, tells it false keys and places, or leads its frame to vellum, to a neighbour or to an empty page
+  - when it is open in the lens, in the list of designs or in a tab by its link
+  - then no answer, comment or send is written and it reads no design; nothing it tells breaks the page, and it moves him only while he is in it, by the keys that move, `j` or `p`, never by one that answers; the frame is led back to its screen at once, and one that keeps leaving a little later each time, up to 8 s
+  - and with the server started again and a round announced meanwhile every screen shows, and a half-typed line is still there
 
-- ✅ the list of jobs
-  - given the server's jobs folder holds two jobs
-  - when dima opens `/`, or a link to a job that is not there
-  - then every job shows by name and round, one click from the first ask or comment in it that waits for his answer, or from its overview where only comments of his wait to be sent, and the missing one is named
-  - and each shows its board that waits for him, small and drawn for real, what waits there («5 asks, 3 comments») and when it last changed
+- ✅ the list of designs
+  - given the server's designs folder holds two designs
+  - when dima opens `/`, or a link to a design that is not there
+  - then every design shows by name and round, one click from the first ask or comment in it that waits for his answer, or from its overview where only comments of his wait to be sent, and the missing one is named
+  - and each shows its screen that waits for him, small and drawn for real, what waits there («5 asks, 3 comments») and when it last changed
   - and the ones that wait come first, the newest first, and they alone carry the lamp
-  - and a job's bare link, `/<job>`, opens the first ask that waits, else the first comment that waits for his answer, else the overview; inside the job the same path is the overview
-  - decision: the server holds every job, so no job is picked at its start; the logo leads here, the job's title to its overview
+  - and a design's bare link, `/<design>`, opens the first ask that waits, else the first comment that waits for his answer, else the overview; inside the design the same path is the overview
+  - decision: the server holds every design, so no design is picked at its start; the logo leads here, the design's title to its overview
 - ✅ he sets the theme, for every page at once
   - makes: his choice, kept in this browser
   - given any page of vellum, with a gear in its head
   - when he presses the gear and picks «light» or «dark», by mouse or by keys
-  - then every page and every open tab is so at once, the pictures of the design boards on a drawing too, and a reload shows nothing of the other one first
+  - then every page and every open tab is so at once, the pictures of the screens of designs on a drawing too, and a reload shows nothing of the other one first
   - and «by the Mac», as it is at the start, follows the Mac again; in a browser that lets no page keep anything his choice holds till a reload
-  - decision: a design board that runs keeps its own theme; the switch for settled asks stays by their list (dima, 2026-12-24)
-- ✅ nothing outside the jobs folder is served or written
-  - given a job with a link that leads out of the jobs folder, whatever the file is called and however many links it takes, a dead one too, or a job whose `asks.json` or comments name such a path
-  - then what lies behind it is neither read nor written, by the server or by the command, and where the job is read the link is named; another job's boards are fine
-  - and a job's folder that is changed for such a link while the server runs is no job from then on
+  - decision: a design's screen that runs keeps its own theme; the switch for settled asks stays by their list (dima, 2026-12-24)
+- ✅ nothing outside the designs folder is served or written
+  - given a design with a link that leads out of the designs folder, whatever the file is called and however many links it takes, a dead one too, or a design whose `asks.json` or comments name such a path
+  - then what lies behind it is neither read nor written, by the server or by the command, and where the design is read the link is named; another design's screens are fine
+  - and a design's folder that is changed for such a link while the server runs is no design from then on
 - ✅ a restarted server is heard
-  - given a board open while the server stops and starts again
-  - when a job file changes after it
-  - then the page shows it by itself, with no reload; so it does for a job folder that went away and came back
+  - given a screen open while the server stops and starts again
+  - when a design file changes after it
+  - then the page shows it by itself, with no reload; so it does for a design folder that went away and came back
 
 - ✅ a comment on any element
-  - given a board on screen
+  - given a screen in the window
   - when dima presses `c` or «comment» and clicks an element
   - then the element is framed as he points, a line opens beside it, and Enter or leaving the line saves the words, which the line says under it; an empty line leaves nothing
   - and `c`, `j` and `k` work on a Ukrainian layout and with Caps Lock too
   - and what he picked stays framed until he is done with the words, also with an ask open
   - and its bubble sits on the element, also after a reload; the pointer stays on for the next one until Esc, `c` or its button
-  - and while it is on, the cursor is a comment mark, on a canvas too: what lies under its tip gets the comment, at every zoom
-  - and many bubbles stand side by side, each opened by one click with the view unmoved; a board zoomed far out shows their count
+  - and while it is on, the cursor is a comment mark, on a blueprint too: what lies under its tip gets the comment, at every zoom
+  - and many bubbles stand side by side, each opened by one click with the view unmoved; a screen zoomed far out shows their count
   - and words typed when the server is down go by themselves once it is back; words in a line whose page went away are kept, said beside the asks too, and saved by one press; none is saved twice
   - and with one comment open in two tabs, the words are the tab's he types them in: the other saves none of them when it goes elsewhere or is closed, and they stand under «typed and not saved» once that tab is gone
   - and no button saves it; «send 1 comment» in the bar gives it to the designer
   - decision: no send button (dima, 2026-11-22: «I want to leave a large amount of comments everywhere randomly»)
 - ✅ the comment list
-  - given comments on a job
-  - when dima opens `/<job>/comments`, or one by its link `/<job>/comment/<n>`
+  - given comments on a design
+  - when dima opens `/<design>/comments`, or one by its link `/<design>/comment/<n>`
   - then «not sent yet» stands first, then «needs you» with its count, then «resolved, new», then the ones «with the designer», or with whoever has them; the link frames the element
   - and he answers, resolves or reopens any of them, one an agent opened too; an answer on a resolved one opens it again
   - and `r` resolves the open one
   - and after Enter on an answer to one that waited for him, or a resolve, the next one that waits for him opens by itself
   - and one an agent resolved stays until he opened it and left it, or pressed «seen all»; the resolved ones show again on demand
   - and one with a word of his says where that is, in a word or two: not sent; sent, not read yet, or on a drawing not read yet; the designer has it; read by clio; clio is on it; waiting for clio; and not saved yet, while the server has not got it. On one that asks «ticked» or «replay» stands before it, or «not ticked» with words of his alone
-  - and a comment begins with its topic, the words that opened it, in the largest letters of the list, three lines of them until it is open; its number stands in its mark, drawn as on the board, and on a canvas it is the same
-  - and what it is on stands last, small, as the link to it: the element as he would name it, «reset button in footer», or «your answer to ask-2» for words he wrote on an ask, its board where the job has several, «moved» or «gone», and where his word is; a name too long loses its middle on screen, and is copied and read aloud whole
+  - and a comment begins with its topic, the words that opened it, in the largest letters of the list, three lines of them until it is open; its number stands in its mark, drawn as on the screen, and on a blueprint it is the same
+  - and what it is on stands last, small, as the link to it: the element as he would name it, «reset button in footer», or «your answer to ask-2» for words he wrote on an ask, its screen where the design has several, «moved» or «gone», and where his word is; a name too long loses its middle in the window, and is copied and read aloud whole
   - decision: the number in the mark and the mark in the first line, so nothing stands empty under it; no line of help under the answer, under the last open one neither; tick and replay side by side under the line, one look, the tick lit only when its tap sends the round (dima, 2026-12-23)
   - decision: the topic first and the element last, since the element's line hid the question (dima, 2026-12-23)
   - and his own comment with no answer yet offers «add to it», «settle» and «take back», «reword» till an agent read it, and «copy link», nothing to answer; its key, `r`, `⇧R` on a drawing, stands in the hint
@@ -302,7 +302,7 @@
   - and one no agent has read can be reworded, one no agent has answered can be taken back
 - ✅ a comment that asks him takes orbit's answers
   - makes: a line for each tick, replay or taking back, beside his other words on the comment
-  - given an agent's comment that it opened as a question, on a board or on a drawing, with what the agent would take or without
+  - given an agent's comment that it opened as a question, on a screen or on a drawing, with what the agent would take or without
   - when dima presses «tick», or Enter
   - then it reads «ready» at once, «ticked» on a drawing, his words in the line go with it, and it goes with the next send; the same press takes it back, with no trace while nobody was told: the agent that asked by a look, the designer by a send, another agent's look tells nobody
   - and a hold of 1.1 s, or ⌘Enter, sends it at once; a hold let go late does nothing
@@ -314,7 +314,7 @@
   - and when an agent asks anew under the same number, the words he had half typed, and those an older page left there, are set aside above the line, in sight and through a reload: Enter answers the new question with none of them, «put it in the line» brings them back
   - and words pasted within five seconds after his tick, with no line in focus, stand in that comment's line, not ticked yet
   - and the next one that waits for him opens by itself, and a press in the first 0.4 s of that one, or of the list, answers and resolves nothing, nor one that comes that soon after the agent said more: his words stay in the line
-  - and a key pressed while a live board has the focus, or while a board on the drawing is awake, answers nothing; a press on the page, Tab or Esc ends the live one, and the board he left takes no key from his line
+  - and a key pressed while a live screen has the focus, or while a screen on the drawing is awake, answers nothing; a press on the page, Tab or Esc ends the live one, and the screen he left takes no key from his line
   - given a dead server, a reload or a second tab between the tick and the send
   - then both land, once, in their order
   - given a tick on its way when the agent asks anew
@@ -325,8 +325,8 @@
   - decision: only the agent says that it asks, never a «?» (dima's tick, 2026-12-23)
   - decision: a tick here is no part of the round, which still goes with its last ask; «resolve» stays, to close a question with no answer (codie, 2026-12-23)
 - ✅ his own pictures with his words
-  - makes: a file a picture, in `studio/jobs/<job>/replies/pictures/`, or beside a canvas's comments in `~/.local/share/vellum/canvases/<repo>/<name>/pictures/`; no clear takes one
-  - given a line for a comment, on a board or a drawing: a new one, an answer, new words
+  - makes: a file a picture, in `studio/jobs/<design>/replies/pictures/`, or beside a blueprint's comments in `~/.local/share/vellum/blueprints/<repo>/<name>/pictures/`; no clear takes one
+  - given a line for a comment, on a screen or a drawing: a new one, an answer, new words
   - when he drops pictures on it, or pastes them
   - then they stand small under his words, each with a ✕ that takes it out again and saves nothing; while he holds a file over the page every line says that it takes it, and a drop anywhere else does nothing
   - and Enter, a resolve, or leaving the line any way saves words and pictures as one, however soon after the drop, over a reload too, and a send right behind it takes both along; a picture alone needs no words: an agent reads «see the picture», the page shows the picture
@@ -338,27 +338,27 @@
   - and the saved comment shows each, a closed one how many; a click opens one large over the page, Esc or a press beside it puts it away, and an agent reads the path of each under the words, in a list and in a handover
   - decision: no svg, it can carry a script (codie, 2026-12-23)
 - ✅ comments, both ways
-  - makes: a line for everything said, in `studio/jobs/<job>/replies/comments.jsonl`; no line is ever changed, and no clear takes the file
-  - given comments dima left on elements of the boards
+  - makes: a line for everything said, in `studio/jobs/<design>/replies/comments.jsonl`; no line is ever changed, and no clear takes the file
+  - given comments dima left on elements of the screens
   - when he types more while an agent answers forty at once
   - then every word is kept, no two comments share a number, and a call sent twice adds nothing
   - and two agents never answer the same one, and none answers past words of dima it has not read
-  - given an element gone from its board
+  - given an element gone from its screen
   - then its comment says «moved», and finds it again when the element is back
   - and one whose element stands there with other words says «it said ‹the old words› then, and says ‹the new ones› now»
   - decision: dima can reword a comment until an agent has read it, and take it back until one has answered it (clio, 2026-12-22)
 
-## /canvas — a drawing an agent makes
+## /blueprint — a drawing an agent makes
 
 > purpose: a picture of how something works, drawn by an agent with short commands and looked at by dima while it grows
-> pages: `/canvas` every drawing, and the line for a new one · `/canvas/<name>` a drawing · `/canvas/<name>/<part>` with a part picked · `/canvas/<name>/comments` the comments at the side · `/canvas/<name>/comment/<n>` one at its place
-> states of the list of canvases: every drawing by its name and its line, with no line for one whose file is broken, «nothing drawn yet» for an empty one · the line for a new one, open or shut · none yet: the new one alone · «there is no canvas …» over it, for a link to one that is not there · «the local server does not answer», with none
-> states of a drawing: a part of it picked, with its handles and its panel, or an arrow with its two grips · a card about the picked part · a part, an end or a new shape in his hand · words being typed in a part · a tool taken · a level open or closed · a design board as its picture, awake, or gone · the comments at the side or put away, none yet, one open, or being pointed or written · nothing drawn yet · «showing the last good drawing», once its file is gone or broken, or «nothing to show» with none before · «the local server does not answer» beside either of them · «no edit goes in», with the reason, over one of a newer vellum · «there is no b9 here» · changes not saved yet, or refused with the reason · an arrow with an end that is not there: named, not drawn, and nothing to press · a small link of the drawing library, «React Flow», in the corner
+> pages: `/blueprint` every drawing, and the line for a new one · `/blueprint/<name>` a drawing · `/blueprint/<name>/<part>` with a part picked · `/blueprint/<name>/comments` the comments at the side · `/blueprint/<name>/comment/<n>` one at its place
+> states of the list of blueprints: every drawing by its name and its line, with no line for one whose file is broken, «nothing drawn yet» for an empty one · the line for a new one, open or shut · none yet: the new one alone · «there is no blueprint …» over it, for a link to one that is not there · «the local server does not answer», with none
+> states of a drawing: a part of it picked, with its handles and its panel, or an arrow with its two grips · a card about the picked part · a part, an end or a new shape in his hand · words being typed in a part · a tool taken · a level open or closed · a design's screen as its picture, awake, or gone · the comments at the side or put away, none yet, one open, or being pointed or written · nothing drawn yet · «showing the last good drawing», once its file is gone or broken, or «nothing to show» with none before · «the local server does not answer» beside either of them · «no edit goes in», with the reason, over one of a newer vellum · «there is no b9 here» · changes not saved yet, or refused with the reason · an arrow with an end that is not there: named, not drawn, and nothing to press · a small link of the drawing library, «React Flow», in the corner
 
 - ✅ an agent draws with one short command a change
-  - makes: `<repo>/vellum/<name>.canvas.json` in frame or bytes, a part a line, for the agent to commit
-  - given a canvas of 12 parts
-  - when it adds, changes, moves, connects or deletes one with `vellum canvas <name> …`
+  - makes: `<repo>/vellum/<name>.blueprint.json` in frame or bytes, a part a line, for the agent to commit
+  - given a blueprint of 12 parts
+  - when it adds, changes, moves, connects or deletes one with `vellum blueprint <name> …`
   - then the command is 60 characters or fewer, the part's words aside, and the answer is one line with the part's id and the edit's
   - and an arrow nobody can follow is told of in the answer to any edit that touches it, and in the list: «runs behind b4», «lies on a2»
   - and a name taken in the other repo, an arrow to a part that is not there, an unknown kind, a part inside itself or a flag the verb has no use for is refused with the reason, and the file stays
@@ -376,7 +376,7 @@
 - ✅ an agent gives a part a colour and a size of letters
   - when it writes `box list green large: its words` or `you -> list red` in a parts file, or `--colour green`, `--letters large` with `add` and `change`
   - then the file holds the two words, and the printed line says them: «green large letters»; `none` takes one off
-  - and there are five colours, none, blue, green, yellow and red, for any part but a board, and three sizes, small 12, normal and large 20, for any with words of its own but a board and an arrow; another word is refused with those that work
+  - and there are five colours, none, blue, green, yellow and red, for any part but a screen, and three sizes, small 12, normal and large 20, for any with words of its own but a screen and an arrow; another word is refused with those that work
   - and a part that is too small for its new letters grows as far as its words need, and nothing else moves; `undo` takes all of it back
   - and a `dig` that says a part again without them leaves them as they are, measures its new words in the letters it has, and never makes one smaller that a hand placed or sized
   - and of several arrows between the same two parts a `dig` knows one by its words, its places and its colour; one said in a third colour is a new arrow, and the others are named
@@ -405,10 +405,10 @@
   - then the command tries again for 10 s and lands once the file is mended; after that it says «not now», exit 4, nothing is saved, and the same edit sent later by its id lands once
 - ✅ he makes a part larger or smaller
   - makes: one edit by dima a drag, the part pinned with its new size in the drawing's file
-  - given a box, a circle, a text, a design board or a section picked, with a mouse
+  - given a box, a circle, a text, a design's screen or a section picked, with a mouse
   - then it has a handle at each corner and in the middle of each side, 24 px to press at any zoom and in a narrow window; a level has none, for it is as large as its title when closed and as what it holds when open, and a finger gets none, for it moves the drawing
   - when he drags one
-  - then that side goes with the mouse to the px, from the first one, the other sides stay, and nothing else moves; with `⇧` it keeps its shape, a design board always does, its height in steps of 4 px, and the lines of a text follow its width
+  - then that side goes with the mouse to the px, from the first one, the other sides stay, and nothing else moves; with `⇧` it keeps its shape, a design's screen always does, its height in steps of 4 px, and the lines of a text follow its width
   - and it stops at its words, a section at its title and at what it holds, a line says so, and no word is cut; pulled in it never gets wider, and it lands as large as it was in his hand
   - and by a section's left or top what stands in it stays where he sees it, what an agent moves or adds there meanwhile and what is said on an empty spot of it too, and one `⌘Z` takes back his size alone
   - and by keys `⌥⇧` with an arrow does it from the lower right corner by 4 px, a key that is held goes on and gets faster, as with `⌥` alone, and is one edit
@@ -426,23 +426,23 @@
   - and once he lets go his place stands: other words land, a move and a delete are refused by the part's name; past the 60 s it ends with nothing done, exit 4
   - and a tab closed in a drag lets go of it within 15 s, a server that starts anew in the middle still knows it, and a second window of his does not get the part and says why
 - ✅ an agent writes what is in it, and vellum lays it out
-  - makes: a new canvas from a parts file, a line a part, with no place and no size
+  - makes: a new blueprint from a parts file, a line a part, with no place and no size
   - given nine boxes in two sections with ten arrows, a chain, a hub with eight spokes, or a section in a section
-  - when it runs `vellum canvas <name> draw <repo> <file>`
+  - when it runs `vellum blueprint <name> draw <repo> <file>`
   - then the drawing reads in the order of the lines, no arrow runs behind a part or along another one, one between two parts almost level or almost under one another runs straight, each word stands by its own arrow, and at 1,440 by 900 the words are 11 px or more
   - and words alone over all the rest are its title: no wider than the drawing, 720 px at most in normal letters and less or more by their size, and a short one as wide as its words, on one line, and a tidy leaves it so; in a column it is as wide as the parts it stands with
   - and a line that can't be read, words too many for a part, a title of a section past 360 px in normal letters, less or more by their size, a word on an arrow past 160 px, or a name that exists is refused by its line or its part, with the limit, and nothing is saved; a path on an arrow goes on in the next line after a slash. a single edit that gives a section such a title, or an arrow such a word, is refused the same way
   - and an empty section, however it was made, has room for its first box, a new one or one moved in: one too small grows round it, and is small again once that is undone, unless something there counts on the room by then. one a hand made small stays so in a tidy
-  - decision: it draws once; from then on the canvas is the only truth and changes by single edits (clio, 2026-12-23)
+  - decision: it draws once; from then on the blueprint is the only truth and changes by single edits (clio, 2026-12-23)
 - ✅ what reads badly is named
-  - when an agent runs `vellum canvas <name> check`
+  - when an agent runs `vellum blueprint <name> check`
   - then each fault stands in a line with its parts, «a1 runs behind b4», «the words of b3 are cut», and a sound drawing says that nothing reads badly
   - and what comes of a place an end was given, two arrows on each other or one behind a part, is named too, and stops no tidy, no dig and no drawing; an arrow with a free end goes round one whose end was put there
   - and the answer to a single edit names what reads badly round the part, and what the edit made worse anywhere; the edit is saved all the same
 - ✅ a drawing begins with the whole, and goes deeper where he asks
   - makes: a section that is a level, `level` in a parts file or `--level yes`; the file holds it closed
   - given a map of nine tiles, two of them levels
-  - when an agent runs `vellum canvas <name> dig <level> <file>`
+  - when an agent runs `vellum blueprint <name> dig <level> <file>`
   - then the parts of the file stand in that level, in one edit and one `undo`, and the answer has their ids and the link that opens it; a name that is an id there means that part, which keeps its id, link and comments, and moves only to make room, never when it is pinned; what the file leaves out stays and is named, and `gone b4` takes one away
   - and a tenth part in the top view, a level or a section of such a drawing is refused by `draw` and `dig`, by name; a single edit into a level that is full is refused too, and in the top view or a section of its own it goes in and says so
   - and a dig is not taken back while a later part sits in it or a later arrow ends on it: the answer names that one
@@ -456,7 +456,7 @@
   - and a dig into a closed one changes its count alone; into an open one the part at the middle of his window stays within 2 px
   - and with some or all of nine levels open and all in sight on 1,440 by 900, each title of the top view is 11 px or more: what stands beside the open ones is drawn larger for it, and has its own size back once they are closed
   - and Enter on a comment of a level's own title answers it and opens nothing, and his view stands still, after an agent's next edit too
-  - and a dig while a board of the drawing is awake leaves that board where it was, once he lets it go
+  - and a dig while a screen of the drawing is awake leaves that screen where it was, once he lets it go
   - and `picture` shows the levels closed, `picture <level>` that one open; `check` looks at them closed and open; in a drawing with levels a place on another part is refused, a part that leaves a level with no place gets a free one, and a level that stops being one moves what stands beside it aside, but never what a hand put there, nor what that lies on: with no room left it is refused, «s1 needs the room where b5 stands», and so is an undo that would do it, till that part is moved or free; asked once more with the part still there, it says that the next undo goes past it, and that one takes back the edit before
   - and a dig is judged as a new drawing is: what `draw` refuses is refused with the same words, and nothing is saved; a fault that stood there before stops nothing, and a part the file only names, or whose own words it says again, keeps its size
   - decision: the file has the closed places alone, so opening writes nothing (clio, 2026-12-23)
@@ -466,23 +466,23 @@
   - then a card shows its name and the words, a web link in them works, and the part stands beside the card and not under it; the next part he picks fills the same card, one with no words has none, and Esc or its cross goes one step out
   - and the card is away while he points at a spot and writes a comment there, and the view stays
   - decision: the card stands over the drawing, and over the list when that is open, and never in place of the comments: he reads both (codie, 2026-12-24)
-  - and with the list open the card stands over the list; in a narrow window it stands below the drawing, over the buttons, and the keys of a picked board over it
+  - and with the list open the card stands over the list; in a narrow window it stands below the drawing, over the buttons, and the keys of a picked screen over it
 - ✅ a drawing changed by hand is tidied
   - given parts added, reworded and moved by single edits
-  - when an agent runs `vellum canvas <name> tidy`, for all of it or one section
+  - when an agent runs `vellum blueprint <name> tidy`, for all of it or one section
   - then it is laid out anew in the order it is read now, every id, word, arrow, link and comment stays, and a pinned part stays where it was put; of his the answer says «dima placed 6 parts, they stay»
   - and one `undo` gives every old place back, and words changed since stay, unless a part the tidy moved was moved or deleted since, or an agent asks and another hand put a part where it stands since, on the very spot or in a section that went; two pinned parts on each other are named and nothing changes, with the part that has the pin, «free b12 in s1», and that one free the same tidy is done; an arrow whose end is gone stops nothing, stays as it is and is named
   - decision: a place given by hand is never overruled, `free` takes the pin off, and so does a move that names only a section, since that place was for the old one (dima's `decided` in the ticket)
 - ✅ an agent sees what dima sees
   - makes: a png, its path the one thing printed
-  - when it runs `vellum canvas <name> picture`, for all of it or one part, light or dark
+  - when it runs `vellum blueprint <name> picture`, for all of it or one part, light or dark
   - then it is there within 5 s, and no window opens or comes to the front
 - ✅ the drawing is live
-  - given a canvas open in two windows
+  - given a blueprint open in two windows
   - when an agent changes it
   - then both show it within a second, and his place, his zoom and his selected part stay
   - and the part he writes on, else the one with an open comment, else the picked one stays where he sees it; one the edit moved, a section it put more into and one out of his sight hold nothing: then the nearest to the middle that he sees does
-  - and another drawing under the same name, brought by git, is looked at from the start, all of it in the window, or the part the path names when it has one; a board he has awake stays
+  - and another drawing under the same name, brought by git, is looked at from the start, all of it in the window, or the part the path names when it has one; a screen he has awake stays
 - ✅ he looks, and the view goes where he wants it
   - given a drawing open, by mouse or by keys alone
   - then the wheel, one finger or `⇧` with an arrow key pans, a pinch, `⌘` with the wheel, `+` and `-` zoom, `f` fits it all, each arrow and its words too, a press selects a part and the arrow keys walk from part to part, `⏎` goes into a section and `esc` out of it; an empty section or level says «nothing inside», which goes once he picks something else, and the view stands still
@@ -496,15 +496,15 @@
   - and Tab leads into the drawing in one stop, to the part that is read first, or with a comment open to nothing, so that one stays, and the next Tab goes past all its parts; `esc` with nothing picked puts the comments beside it away, and in a half typed line the first `esc` only leaves the line, its words saved
   - and after a press by mouse on «+», «-» or «fit» the next `⏎` is for the picked part; «list» pressed by keyboard gives the focus to the button that hides it again
   - and at 1,440 px twelve parts fit with words of 11 px or more; at 390 one press brings a part's words to 12 or more, in light and dark
-  - and a drawing of 2,000 parts pans and zooms at the screen's own speed, with an edit a second too
+  - and a drawing of 2,000 parts pans and zooms at the display's own speed, with an edit a second too
 - ✅ he moves a part
   - makes: one edit by dima a drag, the part pinned at its new place in the drawing's file
   - given a drawing open, with a mouse
-  - when he drags a box, a circle, a text, a design board or a closed level by any spot, or an open section by its title or its edge
-  - then it stays right under the mouse, on no grid, with all that is in it and its own arrows, whatever an agent does meanwhile and however the view moves; where he lets go it stands, picked, and no other part moves, in the file or on the screen, nor beside an open level that gets larger by it
+  - when he drags a box, a circle, a text, a design's screen or a closed level by any spot, or an open section by its title or its edge
+  - then it stays right under the mouse, on no grid, with all that is in it and its own arrows, whatever an agent does meanwhile and however the view moves; where he lets go it stands, picked, and no other part moves, in the file or in the window, nor beside an open level that gets larger by it
   - and beside an open level, where the drawing only seems to have room, an outline shows the place it will take, and its size there when that is another, with a line to it from more than 60 px away; let go outside of the window it comes into view, his zoom as it was; of a section larger than the window he keeps the piece he sees
   - and `esc`, a second button, a press the browser takes away, the drawing replaced or its section deleted under his hand put it back and write nothing; a window that loses the focus ends the drag where it stands
-  - and its arrows are drawn in every frame, run straight to it meanwhile and find their way round the rest once he lets go, so a drawing of 2,000 parts, or a part with 200 arrows, moves at the screen's own speed, with an edit of an agent a second too
+  - and its arrows are drawn in every frame, run straight to it meanwhile and find their way round the rest once he lets go, so a drawing of 2,000 parts, or a part with 200 arrows, moves at the display's own speed, with an edit of an agent a second too
   - and a press that shook by less than 4 px picks and moves nothing; a finger moves the drawing and no part
   - and let go of so that it covers other parts whole it stays there, and a line says which one it lies on, by its words or its kind, or how many; one that the page draws over it, a smaller one or a section that comes later, lies on it now, not inside it, and the line says that; what it covers only in part, or lay on before, is not said
   - and by keys `⌥` with an arrow moves the picked part by 4 px; held down it goes on and gets faster by the time he holds it, up to a speed he can stop at, near and far out alike, and the whole hold is one edit; `?` says «hold it»; beside an open level one press goes on to the next place that lasts
@@ -514,16 +514,16 @@
   - when he drags over empty room, on the desk, on an arrow or in the room of a section
   - then a frame follows the mouse, under an arrow cursor, the view stands still, and each part it touches is lit, and picked once he lets go; a section he sees into counts once the frame goes over its edge, `⇧` adds to what was picked, `esc` drops the frame, and one that touches nothing lets go of all
   - and `⇧` with a press adds a part or drops one, and opens no level; `⌘A` picks all parts of the level he is in, the one round what he picked, else the whole; a press alone picks that one, `esc` lets go of all; an arrow is never one of them, it goes with its ends
-  - and a drag from one of them, or `⌥` with an arrow key, moves them all, a section and a part inside it once; each goes into the section its middle comes to, the one he holds into the one under his mouse; one press in the panel beside them, colours alone, colours them all, design boards left out; `⌘D` copies them; `⌫` deletes them and says so, with the undo to press; one `⌘Z` gives all of it back
+  - and a drag from one of them, or `⌥` with an arrow key, moves them all, a section and a part inside it once; each goes into the section its middle comes to, the one he holds into the one under his mouse; one press in the panel beside them, colours alone, colours them all, screens of designs left out; `⌘D` copies them; `⌫` deletes them and says so, with the undo to press; one `⌘Z` gives all of it back
   - and when an agent changed or deleted one of them meanwhile none is changed, a line names that part, they stay picked and he can press again; an undo after an agent's later edit leaves what the agent said
-  - and a reload lets go of them, for the path names one part; beside a design board that runs a drag still moves the view
+  - and a reload lets go of them, for the path names one part; beside a design's screen that runs a drag still moves the view
   - decision: a frame picks what it touches, as he is used to; the view moves by the wheel, the hand or a finger (dima, 2026-12-26)
 - ✅ he draws a box, a circle, a section or a text
   - makes: one edit by dima a shape, pinned where he drew it in the drawing's file
   - given a drawing open, an empty one too, with a mouse or by keys
   - when he takes a tool from the bar below, or by the letter under it, `r` box, `o` circle, `s` section, `t` text, and drags on the drawing
   - then the shape begins right where he pressed, at any zoom, its far corner goes with the mouse, however small it is, with `⇧`, pressed or let go of at any moment, both sides are equal, a square or a true circle, and it stands as he let go of it in the section he began in, picked, the view stands still, and the tool stays on for the next one, till `v` or `esc` puts it down; a press alone on the bare desk makes one of the usual size, `⏎` one in the section he is at while it has room, else in the middle of what he sees, on nothing else
-  - and no line opens by itself: a double press on a part writes in it, with a tool on too, which is put down then, and draws nothing; one press alone on a part, in the room of a section or on a design board draws nothing either, and a line says so; a press with the text tool in a section's room begins a text there
+  - and no line opens by itself: a double press on a part writes in it, with a tool on too, which is put down then, and draws nothing; one press alone on a part, in the room of a section or on a design's screen draws nothing either, and a line says so; a press with the text tool in a section's room begins a text there
   - and `v` or its button right after it, before it is saved too, only puts the tool down: nothing is picked and no colours open, the next press picks what it lands on, the new shape too; so with an arrow and a text; `esc` puts the tool down and keeps it picked, and a part he pressed himself stays picked with `v` (dima, 2026-12-28)
   - and a text has its line at once, and the tool goes back to `v` select: once he leaves it, by `esc`, `⌘⏎` or a press elsewhere, the text and its words are one edit, and it is picked by a key; with no words it was never there; the `⏎` that opened it writes nothing into it, however long he holds it. pressed on a part that has words, the text tool writes in that one
   - and the words of a new shape or arrow half typed on an older page, where a line opened by itself, are in their line again
@@ -573,7 +573,7 @@
   - makes: one edit by dima a press, taken back by one `⌘Z`
   - given a part is picked: a box, a circle, a text, a section, a level or an arrow
   - then a small panel stands beside it, over nothing of it, no mark and no card, in a narrow window at the lower edge; where there is no such room, near a part that fills the window or in a low window with the card open, there is none until he zooms out or closes the card, and `.` says so
-  - and it holds only what fits the part: five colours, none, blue, green, yellow and red, each named to a screen reader alone; small, normal and large letters for all but an arrow; plain, card and pill for a box, a thin line between those and the letters, each group with its own name for a screen reader; its four kinds for an arrow; a design board has no panel
+  - and it holds only what fits the part: five colours, none, blue, green, yellow and red, each named to a screen reader alone; small, normal and large letters for all but an arrow; plain, card and pill for a box, a thin line between those and the letters, each group with its own name for a screen reader; its four kinds for an arrow; a design's screen has no panel
   - when he presses one, or by keys goes in with `.`, walks with the arrow keys, picks with `⏎` and is back with `esc`
   - then it shows at once, beside whatever an agent changed meanwhile, and as not saved until it is
   - and a part too small for its new letters or look grows as far as its words need, and nothing else moves
@@ -590,7 +590,7 @@
   - makes: one edit by dima a line he leaves with other words, the part as large as they need
   - given a drawing open
   - when he double-clicks a box, a circle, a text, an arrow or a section, in its room too, or presses `⏎` on a picked box, circle, text or arrow, `⌥⏎` on a section or a level
-  - then a line with its words opens in its place and look, never smaller than 12 px on the screen: `⏎` is a new line, `esc`, `⌘⏎` and a press elsewhere keep the words, and nothing he did not change is written
+  - then a line with its words opens in its place and look, never smaller than 12 px in the window: `⏎` is a new line, `esc`, `⌘⏎` and a press elsewhere keep the words, and nothing he did not change is written
   - and the part grows with them where it stands, no word is cut, and one `⌘Z` brings the words and the size back; a text he empties goes, and a line says so
   - and the words are kept from the first key: after a reload or in the next window they are in the line again, a new text too; one window at a time writes in a part
   - and when an agent moves the part the line goes along; when it changed the words he sees them and says which stay; when the part is gone his words go into a new one, if he likes; when the section of a new shape is gone the shape lands on the desk where he sees it
@@ -601,10 +601,10 @@
   - makes: one edit by dima a press
   - given a part picked, no comment open and no line being written
   - when he presses `⌫`
-  - then it goes with all that is in it and the arrows on it, a line says «deleted» for 8 s with an undo to press, which brings back that part and no other edit, and a comment on it says «gone»; a part he can't see and a board that runs stay (🐞 one he panned out of the window goes; one in a closed level stays); nothing else moves by it, but an open level takes the room it made along
+  - then it goes with all that is in it and the arrows on it, a line says «deleted» for 8 s with an undo to press, which brings back that part and no other edit, and a comment on it says «gone»; a part he can't see and a screen that runs stay (🐞 one he panned out of the window goes; one in a closed level stays); nothing else moves by it, but an open level takes the room it made along
   - and `⌘Z` takes back his last edit of this drawing, whichever tab he made it in, and once more the one before, until a line says nothing is left; what an agent said or did since stays; pressed after an edit that is then refused, it waits with that one and takes back no older edit; `⇧⌘Z` does each again; two buttons beside the zoom do the same, dim while there is nothing to do; in a line of words both keys are the line's own
 - ✅ a part, an arrow and a comment have their links
-  - given `/canvas/<name>/<part>`, an arrow's too, or `/canvas/<name>/comment/<n>`
+  - given `/blueprint/<name>/<part>`, an arrow's too, or `/blueprint/<name>/comment/<n>`
   - then the page opens with that part selected and in sight, or that comment open beside it; one that was deleted is said, and nothing is selected
 - ✅ he comments on the drawing itself
   - given a drawing with a part in it, and `c` or the comment tool pressed
@@ -613,7 +613,7 @@
   - and any agent can read, answer and resolve it at once, with no send; «wake an agent» only wakes the one that listens; a tick there says «ticked, not read yet», with the same button beside those words, which rests once it is pressed
   - and one line answers whether it arrived: «3 new, any agent can read them», then «an agent was called at 05:27», «nobody listens now. the next agent who comes reads them as they stand» or «read by an agent at 05:28»; words he changed before they were read need no new call, and one an agent read by its list or its `wait` counts as read alike
   - and «copy link» on an open comment copies its address
-  - and a mark, `p` or «list» opens the list beside the drawing, with a job's own turns and keys; opened by its link or from the list a comment's place is framed, opened by its mark his zoom stays; `esc` or a press on the bare desk lets go of it
+  - and a mark, `p` or «list» opens the list beside the drawing, with a design's own turns and keys; opened by its link or from the list a comment's place is framed, opened by its mark his zoom stays; `esc` or a press on the bare desk lets go of it
   - and a mark hides no words of an arrow while they are large enough to be read: it takes the nearest free spot, one on another part only where nothing else is free, for an arrow's words come first
   - and many comments on one part stand over that part, never over the one beside it; those with no room there are counted by one mark, «+6», which opens the first of them
   - and a drawing that is renamed, or moved to the other repo, has its comments, its undos and its numbers under the new name once its folder was moved along with its file, by the two `mv` of `AGENTS.md`; with the file moved alone they stay under the old name
@@ -622,47 +622,47 @@
   - and a comment on an empty spot holds to the part it stood nearest to in the same section: a move, a resize, a tidy or a dig takes it along at the same distance from that part's edge, and an agent reads which part that is; with that part deleted the mark stays where it was last, whatever size of its section git brought back before, and he and any agent read that the drawing changed since and what is gone, until it is back
   - and once the part says something else than when he pressed it, he and any agent read «it said ‹the old words› then» beside today's words; with the old words back it is gone
   - and words he typed on a part that an agent takes away before Enter land all the same: the comment says «gone», and the agent reads what the part was; only a number higher than any there was is refused, and that stops no other write; an agent who comments on a part that is gone is told «there is no b2 here»
-  - and a comment on an empty spot of the canvas belongs to the drawing he saw as he pressed it, however late his words land: with another drawn under the name it says «its drawing is gone», until git brings the first one back; one that came back with none of its first parts, or with no part at all, is taken for the newest
+  - and a comment on an empty spot of the blueprint belongs to the drawing he saw as he pressed it, however late his words land: with another drawn under the name it says «its drawing is gone», until git brings the first one back; one that came back with none of its first parts, or with no part at all, is taken for the newest
   - decision: a picture an agent takes shows no comments (codie, open for dima)
 - ✅ he tells an agent what he drew
   - given a drawing he changed since the last «wake an agent»
   - when he presses it, with a comment or with none
   - then each agent that waits hears once of each part he drew, moved, reworded, sized, gave another colour or other letters, joined anew or threw away, with its id, its words and how it stands now, and never of one he drew and threw away again, nor of one he put back; what agents did meanwhile is not told as his
   - and with nothing new the button is dim, and the line beside it says when an agent was called last
-- 🐞 a design board stands in the drawing, and one press wakes it
-  - given a board part `<job>/<file>`
-  - then vellum says which board it is, or why there is none: no such job, no such board, a job with no folder of its own for its boards, a name that is no `<job>/<file>`, a file that is a link out of its folder, a job nobody can read now; and it writes nothing in the job
-  - given it is drawn, added with no size, given another board, or tidied
-  - then the part has its page's own shape under its title, all lines of it, within 320 by 480, whatever stands beside it; one whose board is away keeps the shape it had
+- 🐞 a design's screen stands in the drawing, and one press wakes it
+  - given a screen part `<design>/<file>`
+  - then vellum says which screen it is, or why there is none: no such design, no such screen, a design with no folder of its own for its screens, a name that is no `<design>/<file>`, a file that is a link out of its folder, a design nobody can read now; and it writes nothing in the design
+  - given it is drawn, added with no size, given another screen, or tidied
+  - then the part has its page's own shape under its title, all lines of it, within 320 by 480, whatever stands beside it; one whose screen is away keeps the shape it had
   - and it goes by its name until its picture is there, and then shows it whole, light or dark as he looks
-  - and a picture an agent takes of the drawing has the boards' pictures in it, also when nobody has opened it yet
-  - given a board that is awake and whose script is hostile
-  - then it reaches no call of vellum, no other job, not the page round it, loads nothing from the web but the fonts and the runtime's scripts, keeps nothing, opens no window, leads neither the page nor itself away, and in a tab of its own it does not run
-  - and what no browser can stop, a prerender link and WebRTC, could tell the web what stands in the board's own folder, and nothing else
-  - and it looks as in the loupe, and Esc pressed in it reaches the page
-  - given a board he pressed, which wakes none
+  - and a picture an agent takes of the drawing has the screens' pictures in it, also when nobody has opened it yet
+  - given a screen that is awake and whose script is hostile
+  - then it reaches no call of vellum, no other design, not the page round it, loads nothing from the web but the fonts and the runtime's scripts, keeps nothing, opens no window, leads neither the page nor itself away, and in a tab of its own it does not run
+  - and what no browser can stop, a prerender link and WebRTC, could tell the web what stands in the screen's own folder, and nothing else
+  - and it looks as in the lens, and Esc pressed in it reaches the page
+  - given a screen he pressed, which wakes none
   - when he presses «wake it» under it, or Enter
-  - then it fills the window and has the pointer and the keys, one board at a time, and the line under it says «a design to try, nothing you change is kept» (🐞 under a high board in a wide window the bar of tools covers it, with «let it go»; Esc and a press beside the board work); one that is not there says why instead
+  - then it fills the window and has the pointer and the keys, one screen at a time, and the line under it says «a screen to try, nothing you change is kept» (🐞 under a high screen in a wide window the bar of tools covers it, with «let it go»; Esc and a press beside the screen work); one that is not there says why instead
   - given words typed in it, then the canvas panned and zoomed round it, and an agent that moves its part, saves its file or deletes the part
   - then it runs on in its place with his words, and nothing it does moves the canvas
   - when he presses Esc, «let it go», or beside it
   - then it is a picture again, its address is dead, and he is back where he was, unless he moved the view meanwhile
   - and with the comment pointer on, a press on it means a comment on its part, and it runs on
-  - given boards in view
+  - given screens in view
   - then each gets a picture of its whole page, light or dark as he looks, one after another, nine within 30 s; one that never rests is taken as it is after 8 s; one whose script runs on for ever holds up the rest once, half a minute at most, and gets its next turn later each time
   - given a stylesheet two of them share is saved ten times in 10 s
   - then each of the two gets one new picture and the others none; the old one stays until the new one is whole, over a killed server too
-  - given a board that had a picture, its file or its job gone, or a server without the job
+  - given a screen that had a picture, its file or its design gone, or a server without the design
   - then it keeps its picture, shape, place, arrows and comments, says «gone since 23 Dec», the day vellum first missed it, over a restart too, and once picked says why; it comes back by itself within 5 s
-  - given a comment on a board
-  - then it holds to the whole part, and «open in the loupe» under it leads to that board there, where its elements take comments; neither a repo nor the job's folder gets a file by it
-  - and the loupe says at its top how he gets back, «back to morning», and «1 comment there» when something is open on that board in the drawing; a click leads to the board there; it never stands under «comment», at 390 either
-  - decision: locked in as every board is, with an address that lives for one wake (clio, 2026-12-23)
+  - given a comment on a screen
+  - then it holds to the whole part, and «open in the lens» under it leads to that screen there, where its elements take comments; neither a repo nor the design's folder gets a file by it
+  - and the lens says at its top how he gets back, «back to morning», and «1 comment there» when something is open on that screen in the drawing; a click leads to the screen there; it never stands under «comment», at 390 either
+  - decision: locked in as every screen is, with an address that lives for one wake (clio, 2026-12-23)
 - ✅ no edit is lost, and none lands twice
   - given 20 edits at once and the server killed among them
   - then each one the command called saved is in the file once, one it called not saved is not, and one cut off says «unknown» with its id: the same command with `--edit <id>` is safe to run again
 - ✅ git may change the file at any time
-  - given an open canvas
+  - given an open blueprint
   - when a checkout, a merge or a hand changes its file, breaks it or takes it away
   - then the page shows the new state within 2 s, or says what is wrong and where, over the last good drawing; the command says the same, and no edit writes the old state back or touches a broken file
   - and an arrow with an end that is not there is named and not drawn, and stays in the file through every later edit
@@ -672,15 +672,34 @@
 - ✅ what went comes back
   - when an agent runs `undo`, or `give-back` with a name that `kept` lists
   - then a deleted part is back with its insides, its arrows and their old ids, or it is refused with the reason and nothing is; and any of the last 20 drawings that git or a hand replaced can be given back
-- ✅ all canvases
-  - given `/canvas`, one press from the jobs and back
-  - then every canvas of both repos is there by its name, with a line that says what it is: its title, the text over the whole drawing, or else the names of what it shows; one with no words in it, or with a broken file, has no such line; a name both repos have is said and opens nowhere
-- ✅ he makes a new canvas
-  - makes: an empty drawing's file, `<repo>/vellum/<name>.canvas.json`, for him or an agent to commit
-  - given the list of canvases
-  - when he presses «new canvas», types a name, picks the repo and presses `⏎` or «make it»
+- ✅ all blueprints
+  - given `/blueprint`, one press from the designs and back
+  - then every blueprint of both repos is there by its name, with a line that says what it is: its title, the text over the whole drawing, or else the names of what it shows; one with no words in it, or with a broken file, has no such line; a name both repos have is said and opens nowhere
+- ✅ he makes a new blueprint
+  - makes: an empty drawing's file, `<repo>/vellum/<name>.blueprint.json`, for him or an agent to commit
+  - given the list of blueprints
+  - when he presses «new blueprint», types a name, picks the repo and presses `⏎` or «make it»
   - then the empty drawing opens, and says how to start
   - and a name that either repo has, or that is none, is told beside the line as he types; one that git brought in meanwhile is told as he presses. nothing is made then, and nothing is written over
+
+- ⬜ whatever was made before the rename is still there
+  - given a drawing, its comments, its edits and its kept drawings under the names before 28 Dec 2026, or a browser with half-typed words and presses of that time
+  - when he opens the page
+  - then all of it stands in its place under the new names, and what he sent or cleared stays gone after a reload
+  - and an old link, to a drawing, to a part or a comment in it, or to a screen, opens the right page at the same spot, and its address is the new one
+  - and a design is found in `studio/designs` and in `studio/jobs`; one that stands in both says so
+
+- ⬜ one command moves the drawings' files to their new names
+  - makes: `<repo>/vellum/<name>.blueprint.json` with its store under `~/.local/share/vellum/blueprints/`, and a copy of all as it was in `~/.local/share/vellum/before-rename-<time>/`
+  - given vellum's server is stopped
+  - when an agent runs `bun run files:rename`
+  - then it says how many moved and how many files hold the same before and after; run again, or after a stop anywhere, it goes on or says that nothing is left
+  - and beside a server that runs it moves nothing
+  - and `--back` puts all under the old names, with what was drawn and said since, for the build before
+
+- ⬜ the command's old verb still runs
+  - when an agent runs it the old way, with the old word for a drawing and for a screen
+  - then it does the same, and says the new words
 
 ## the designer's side
 
@@ -710,10 +729,10 @@
   - decision: the designer reads a round as one batch, never one answer at a time (dima, 2026-10-02)
   - decision: a pick is no answer yet, the tick makes it one (dima, 2026-11-23); a tick after the round was sent is the last one again, so it sends the change
 - ✅ who listens
-  - given the page open and no `vellum wait` on the job
+  - given the page open and no `vellum wait` on the design
   - then the bar says «nobody listens now; it waits here» while something waits for his press, «saved. the designer gets it when they are back» for what he just sent, «what you sent is saved» once a send of a round before lies there that no `wait` printed, and «the designer is listening» within seconds of a `wait`; once all he can send is sent, one line alone says whether the designer has it, and none who listens; another page never counts, and a server just started says neither for 5 s
   - given the server dies
-  - then the bar says so within 5 s, and who starts it again: any agent's vellum command; the boards and the words stay
+  - then the bar says so within 5 s, and who starts it again: any agent's vellum command; the screens and the words stay
   - and with something not saved, the block that names it says it instead, so it is said in one place
 - ✅ sending before the last tick
   - given three asks ready, one picked and not ticked, one open
@@ -722,7 +741,7 @@
   - and an answer the designer has and dima unticked, changed or reopened waits too: the bar says «1 taken back, not sent», or «1 changed, not ticked» when he picked another option, and then the button waits for the tick and says so, and with something else to send its title says that this one goes as «taken back» until the tick; with nothing else to send the one button says «send «taken back»», the option the designer has is marked «you sent this», it goes with whatever is sent next, and the designer reads «taken back»; ticked again unchanged, or picked again as it was sent, nothing is told; an ask picked or noted and not ticked stays open and is not sent
 - ✅ the designer marks many answers in one call
   - given ten answers handed over
-  - when it runs the `mark` line the block ends on, or `vellum mark <job> ask-1@2 ask-2@1 applied v1.20`
+  - when it runs the `mark` line the block ends on, or `vellum mark <design> ask-1@2 ask-2@1 applied v1.20`
   - then all ten are marked; an id that is not there, or an ask dima changed since that version, is named, and the others are marked still
   - decision: `ask-1@2` is the second version the designer was given, so an answer handed over twice is never marked for words it did not read (clio, 2026-12-22)
 - ✅ comments go with the handover
@@ -735,13 +754,13 @@
   - decision: only his press or the last tick sends, an agent that lists them sends nothing (clio, 2026-12-22)
 - ✅ any agent reads and answers the comments
   - given 20 open comments
-  - when an agent runs `vellum comments <job> claim --as <name>`, then `answer` with a line each
-  - then all 20 are its own for ten minutes, each printed with its element, its board and all that was said; the answers show on the page without a reload
+  - when an agent runs `vellum comments <design> claim --as <name>`, then `answer` with a line each
+  - then all 20 are its own for ten minutes, each printed with its element, its screen and all that was said; the answers show on the page without a reload
   - and the same answers again add nothing; one it cannot answer is named, exit 1, and the others land; a line that starts with a comment's number, `#5`, and no verb stops the call, and any other line, one that begins with a bare «5» or with a space too, stays in the answer above it; under a `pick`, which is one line, it stops the call too
-  - and `vellum comments <job> --as <name>` lists all that is open every time; one dima took back or resolved since is told once more
+  - and `vellum comments <design> --as <name>` lists all that is open every time; one dima took back or resolved since is told once more
   - and `open` leaves a comment of its own on the element it names, once however often it runs, anew after dima resolved it or once the element has other words; words that fit several elements list them, twenty at most; its help says to begin with the question, and one that asks only further down is opened all the same, with a hint
   - and `--ask`, or `--pick` with what it would take, lets dima tick it; a list prints «open», «ticked», «answered» (a tick with words of his) or «replay» and what to do next, and a `pick` line under a `reply` is the next round's own; a tick resolves nothing, the agent does once it is done
-  - given two servers on one job that open a comment in the same moment, so that both are #12
+  - given two servers on one design that open a comment in the same moment, so that both are #12
   - then both show, the later one as #100012 with one line that says why, and neither number moves or is given again
   - and words from before that, for #12 by somebody who may have meant either, stand on both, «maybe said on #100012», and settle neither: whoever's turn a comment was, it stays theirs after an agent's, and one he took back is told as «took it back» on both and takes neither
   - given an old comment with more in it than a new one may have
@@ -764,40 +783,40 @@
 - ✅ `asks.json` stays the designer's
   - given a save of his in the very moment that `vellum round` or `vellum clear` writes there
   - then his save stands, with the rounds put into it, and a field vellum knows nothing of is still there
-- ✅ boards that come late
-  - given an open page and a job whose boards folder is not there yet, or is taken away and made anew
-  - when a board in it is saved
-  - then the page shows it within 2 s; opened before that it says «vellum cannot read the job»
+- ✅ screens that come late
+  - given an open page and a design whose screens folder is not there yet, or is taken away and made anew
+  - when a screen in it is saved
+  - then the page shows it within 2 s; opened before that it says «vellum cannot read the design»
 - ✅ an ask never hides under an old round
   - given an ask that something was said on, whose id got another question and kept its old `round`
   - when the designer runs `vellum round`
   - then it is refused by name, with what to do; where the old round was cleared, the asks that read «cleared» are named instead; one nothing was said on shows as open
-- ✅ every element of a board has a hidden number
-  - makes: a `data-vellum` attribute on each tag a comment can point at, in the board's own file
-  - given boards with no numbers
+- ✅ every element of a screen has a hidden number
+  - makes: a `data-vellum` attribute on each tag a comment can point at, in the screen's own file
+  - given screens with no numbers
   - when the designer runs `vellum round`
-  - then each such tag has one, no two in a file share one, nothing else in the file changed, and the command names the boards to read again, or says how many they are when they are more than four
-  - given a board a script wrote anew, all its numbers gone
+  - then each such tag has one, no two in a file share one, nothing else in the file changed, and the command names the screens to read again, or says how many they are when they are more than four
+  - given a screen a script wrote anew, all its numbers gone
   - then each goes back where the element surely is, by the last round's copy, and never onto another one; the rest get new ones
   - and one that stands where it stood with other words, at least half of the old ones among them and not grown much longer (to three times its length with every old word kept, not at all with half of them), has its number back too, in one block written anew as well: its comment says «it said ‹the old words› then». a known limit: a row put in the very place of a deleted one with half its words gets that one's comment, and says so
   - given a block copied with its numbers
   - then the one that reads as it did last round keeps them and the other gets its own; when nobody can tell the two apart, both get new ones
-  - given the designer saves a board in that very moment
-  - then the save stays and gets its numbers; a known limit: one that stops half way for longer than 150 ms, in place, is taken as it stands, and what comes after that is lost; a board that is saved all the time is named and the round goes out
-  - given vellum is killed in the middle of a board
-  - then the board's file is whole, as it was or with its numbers
+  - given the designer saves a screen in that very moment
+  - then the save stays and gets its numbers; a known limit: one that stops half way for longer than 150 ms, in place, is taken as it stands, and what comes after that is lost; a screen that is saved all the time is named and the round goes out
+  - given vellum is killed in the middle of a screen
+  - then the screen's file is whole, as it was or with its numbers
   - decision: `vellum clear` leaves the last round's copies, or the next round could put nothing back (tilde, 2026-12-22)
   - decision: the machine writes the numbers, the designer never does (dima, 2026-11-23 and 2026-12-22)
 - ✅ nobody starts the server
   - given the server is down
-  - when the designer runs `vellum round` on two jobs at once
-  - then one server starts, each round is announced in its own job, and the page is built from this checkout
+  - when the designer runs `vellum round` on two designs at once
+  - then one server starts, each round is announced in its own design, and the page is built from this checkout
   - and a second server on the drawings of another one says which holds them and stops, before it writes anything; one that was killed leaves them free, and servers with folders of their own run side by side
   - given a server that runs older code than the checkout
   - then the command says so by name and restarts nothing
   - and a page that does not build stops no command: the older page stays, by name
   - given a worktree
-  - then the command names its server and jobs folder first, and with no `VELLUM_JOBS` it writes nothing, though `vellum replies` still reads any job; with `VELLUM_URL` set by hand it talks to the server named there, and writes
+  - then the command names its server and designs folder first, and with no `VELLUM_DESIGNS` it writes nothing, though `vellum replies` still reads any design; with `VELLUM_URL` set by hand it talks to the server named there, and writes
   - decision: a command talks to its own checkout's server, so code that is not merged never reaches a real round (tilde and clio, 2026-12-22)
 - ✅ one link per round
   - given the designer writes a round of 4 asks
@@ -808,8 +827,8 @@
   - decision: the link goes in the chat, no push tool (dima, W52)
 - ✅ a new build under an open page
   - given the page open while a newer one is built
-  - then it loads by itself once his hands have been still for 3 s and no board is live, and only from a server that answers; with words in a line it says «a new version is here; your words stay in their line», keeps them, and loads when he presses, or by itself once no line has words
+  - then it loads by itself once his hands have been still for 3 s and no screen is live, and only from a server that answers; with words in a line it says «a new version is here; your words stay in their line», keeps them, and loads when he presses, or by itself once no line has words
   - and a tab he does not look at loads it with words in a line too, once the browser keeps them all and no line has the cursor: they stand in their line again, in every tab; while an undo is on the page, or a picture he added is not on the disk yet, it waits
   - and a page older than its server that can't read what it is given says «this page is older than vellum, load the new one»
-  - and never while a tool is taken, he draws a shape, holds a part, has a board awake, an edit of a drawing waits for the server or the browser has no room for a press of his, points with the comment pointer or has a line of words open in a part, nor while the rest stands aside for a part he put beside an open level: then it says so, and loads once that level is closed
+  - and never while a tool is taken, he draws a shape, holds a part, has a screen awake, an edit of a drawing waits for the server or the browser has no room for a press of his, points with the comment pointer or has a line of words open in a part, nor while the rest stands aside for a part he put beside an open level: then it says so, and loads once that level is closed
   - and a drawing comes back as he left it: the place and the zoom he found himself, the levels he had open, the part he picked

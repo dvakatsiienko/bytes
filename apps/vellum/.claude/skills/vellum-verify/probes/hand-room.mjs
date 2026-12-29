@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-import { openRoom } from './canvas-room.mjs';
+import { openRoom } from './blueprint-room.mjs';
 import { handOn } from './hand.mjs';
 
 /** a drawing `map` in a room of its own, empty with `draw` null, and a hand on its page; `draw` may go by the part */
@@ -9,7 +9,7 @@ export const openHandRoom = async ({ draw: drawn = DRAW, parts } = {}) => {
   const blank = (high) =>
     `<!doctype html><html><body style="margin:0;height:${ high }px">a</body></html>`;
   const room = await openRoom({
-    jobs: {
+    designs: {
       own: {
         'a.dc.html':    [ 1440, 900, blank(900) ],
         'tall.dc.html': [ 390, 844, blank(844) ],
@@ -49,7 +49,7 @@ export const openHandRoom = async ({ draw: drawn = DRAW, parts } = {}) => {
   };
 
   const hand = {};
-  /** the whole picture, as it stands on the screen */
+  /** the whole picture, as it stands in the window */
   const look = () =>
     hand.js(() => {
       const rect = (node) => {
@@ -103,7 +103,7 @@ export const openHandRoom = async ({ draw: drawn = DRAW, parts } = {}) => {
                 ) <
                   4 / at.height;
 
-              // and by a rounded corner a little inside of it; `canvas-ends` holds the very point
+              // and by a rounded corner a little inside of it; `blueprint-ends` holds the very point
               return (off < 2 && off > -7 * zoom - 1) || isOnRound;
             }),
           );
@@ -114,7 +114,7 @@ export const openHandRoom = async ({ draw: drawn = DRAW, parts } = {}) => {
             rect(node),
           ]),
         ),
-        path:     location.pathname.replace('/canvas/map', ''),
+        path:     location.pathname.replace('/blueprint/map', ''),
         selected: getSelection().toString(),
         unsent:   Object.keys(localStorage).filter((key) =>
           key.startsWith('unsent-press/'),
@@ -138,7 +138,7 @@ export const openHandRoom = async ({ draw: drawn = DRAW, parts } = {}) => {
     return JSON.parse(before);
   };
   const open = async (path = '') => {
-    ab('open', `${ url }/canvas/map${ path }`);
+    ab('open', `${ url }/blueprint/map${ path }`);
     hand.close?.();
     Object.assign(hand, await handOn(ab, url));
 
@@ -220,7 +220,7 @@ export const openHandRoom = async ({ draw: drawn = DRAW, parts } = {}) => {
 export const DRAW = `box you: where you are now
 circle ok: it goes well
 text note: some words to be selected
-board page own/a.dc.html
+screen page own/a.dc.html
 next
 section shop: the shop
   box list: the list

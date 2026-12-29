@@ -1,14 +1,14 @@
-// way.mjs asks|comments <port> <job> <pid> <session> — the way through a round by real presses: the next one that waits, the keys
-// after a click on a board, where the view goes, and a job's bare link. One `✅` or `🐞` line a check.
+// way.mjs asks|comments <port> <design> <pid> <session> — the way through a round by real presses: the next one that waits, the keys
+// after a click on a screen, where the view goes, and a design's bare link. One `✅` or `🐞` line a check.
 import { spawnSync } from 'node:child_process';
 
 import { app, drive, fromKit } from './drive.mjs';
 
-const { job, part, port, session } = fromKit('asks', 'comments');
+const { design, part, port, session } = fromKit('asks', 'comments');
 const {
   ab,
   check,
-  inBoard,
+  inScreen,
   js,
   move,
   page,
@@ -19,11 +19,11 @@ const {
   type,
   until,
   view,
-} = drive(port, job, session);
+} = drive(port, design, session);
 
 const path = () => js(() => location.pathname.split('/').slice(2).join('/'));
 const at = (wanted) => until(path, (now) => now === wanted);
-/** one press of a real key: it goes to whatever holds the keyboard, a board included */
+/** one press of a real key: it goes to whatever holds the keyboard, a screen included */
 const key = (name) => ab('press', name);
 /** where the view is, and the ring in it, in px of the surface */
 const seen = () =>
@@ -32,7 +32,7 @@ const seen = () =>
       .querySelector('.react-transform-wrapper')
       .getBoundingClientRect();
     const ring = document.querySelector('[data-ring]')?.getBoundingClientRect();
-    const map = document.querySelector('.loupe-map')?.getBoundingClientRect();
+    const map = document.querySelector('.lens-map')?.getBoundingClientRect();
     const zoom = Number(
       document
         .querySelector('.react-transform-component > div')
@@ -67,10 +67,10 @@ const go = async (to) => {
   ab('wait', 'aside');
   await rest(2500);
 };
-const boardSpot = (name) =>
+const screenSpot = (name) =>
   js((wanted) => {
     const box = document
-      .querySelector(`[data-board="${ wanted }"]`)
+      .querySelector(`[data-screen="${ wanted }"]`)
       .getBoundingClientRect();
     const surface = document
       .querySelector('.react-transform-wrapper')
@@ -161,7 +161,7 @@ const throughAsks = async () => {
   move('/ask/2');
   await at('ask/2');
   key('1');
-  await until(view, (job) => job.asks[ 1 ].answer?.pick === 0);
+  await until(view, (design) => design.asks[ 1 ].answer?.pick === 0);
   move('/ask/1');
   await at('ask/1');
   await rest(500);
@@ -210,8 +210,8 @@ const throughAsks = async () => {
     now,
   );
 
-  // a click on a board gives it the keyboard; ours still work
-  press(await boardSpot('admin-1728'));
+  // a click on a screen gives it the keyboard; ours still work
+  press(await screenSpot('admin-1728'));
   await rest(400);
   const holder = js(() => document.activeElement.tagName);
   const picked = (await view()).asks.map(({ answer }) => answer?.pick ?? null);
@@ -220,7 +220,7 @@ const throughAsks = async () => {
   await rest(400);
   ({ asks } = await view());
   check(
-    'out of a board a digit, Enter and `r` answer nothing',
+    'out of a screen a digit, Enter and `r` answer nothing',
     holder === 'IFRAME' &&
       JSON.stringify(asks.map(({ answer }) => answer?.pick ?? null)) ===
         JSON.stringify(picked),
@@ -231,8 +231,8 @@ const throughAsks = async () => {
   check('and `k` still steps', (await at('ask/1')) === 'ask/1', await path());
   key('j');
   await at('ask/2');
-  const LIVE = '.loupe-board-live iframe';
-  inBoard(LIVE, () => {
+  const LIVE = '.lens-screen-live iframe';
+  inScreen(LIVE, () => {
     const line = document.createElement('input');
     line.id = 'typed';
     document.body.append(line);
@@ -241,21 +241,21 @@ const throughAsks = async () => {
   key('j');
   key('1');
   await rest(400);
-  const typed = inBoard(LIVE, () => document.querySelector('#typed').value);
+  const typed = inScreen(LIVE, () => document.querySelector('#typed').value);
   check(
-    'a board where he types keeps its keys',
+    'a screen where he types keeps its keys',
     (await path()) === 'ask/2' && typed === 'j1',
     await path(),
     typed,
   );
-  inBoard(LIVE, () => {
+  inScreen(LIVE, () => {
     document.querySelector('#typed').remove();
   });
   key('c');
   check(
-    '`c` on a live board starts a comment',
+    '`c` on a live screen starts a comment',
     await until(
-      () => js(() => !!document.querySelector('.loupe-pointing')),
+      () => js(() => !!document.querySelector('.lens-pointing')),
       (is) => is,
     ),
   );
@@ -263,8 +263,8 @@ const throughAsks = async () => {
 };
 
 const throughComments = async () => {
-  // three comments of an agent, on three boards
-  for (const [ board, words ] of [
+  // three comments of an agent, on three screens
+  for (const [ screen, words ] of [
     [ 'Main', 'Jessica' ],
     [ 'admin-1728', 'save' ],
     [ 'admin-900', 'save' ],
@@ -274,17 +274,17 @@ const throughComments = async () => {
       [
         'cli/vellum.ts',
         'comments',
-        job,
+        design,
         'open',
         '--as',
         'clio',
-        board,
+        screen,
         words,
         'is this right?',
       ],
       { cwd: app },
     );
-  // far out a name says what tells its board from the others
+  // far out a name says what tells its screen from the others
   await go('/comments');
   const names = js(() =>
     [ ...document.querySelectorAll('[data-title]') ]
@@ -315,7 +315,7 @@ const throughComments = async () => {
     ),
   );
   check(
-    'far out a board’s name says only what differs, and no two run together',
+    'far out a screen’s name says only what differs, and no two run together',
     names.some(({ drawn, whole }) => drawn === '900' && whole !== '900') &&
       isApart,
     names.slice(0, 8),
@@ -383,13 +383,15 @@ const throughComments = async () => {
     return [ words, document.querySelector('[data-title] [title]').title ];
   });
   check(
-    'a name cut on screen is copied whole, once',
+    'a name cut in the window is copied whole, once',
     copied[ 0 ] === copied[ 1 ] && copied[ 1 ].length > 16,
     copied,
   );
 
   await pressButton('resolve');
-  await until(view, (job) => job.comments.every(({ turn }) => turn !== 'dima'));
+  await until(view, (design) =>
+    design.comments.every(({ turn }) => turn !== 'dima'),
+  );
   await rest(500);
   const viewAt = () =>
     js(
@@ -412,10 +414,13 @@ const throughComments = async () => {
     stayed,
   );
 
-  // the overview is still there, inside the job
+  // the overview is still there, inside the design
   js(() => document.querySelector('aside h1 a').click());
   await rest(500);
-  check('the job’s title still leads to the overview', (await path()) === '');
+  check(
+    'the design’s title still leads to the overview',
+    (await path()) === '',
+  );
 
   for (const [ width, height ] of [
     [ 1024, 700 ],

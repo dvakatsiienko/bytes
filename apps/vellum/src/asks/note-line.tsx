@@ -2,7 +2,7 @@ import { useId } from 'react';
 import { Button } from '@ui/kit/components/button';
 import { Textarea } from '@ui/kit/components/textarea';
 
-import type { Answer, AskView, BoardView } from '../../wire/index.ts';
+import type { Answer, AskView, ScreenView } from '../../wire/index.ts';
 import { hasChoice, isLocked, isRepicked, isSent } from '@/asks/ask-order.ts';
 import type { Draft } from '@/asks/drafts.ts';
 import {
@@ -41,7 +41,7 @@ export const NoteLine = (props: NoteLineProps) => {
     return ask.state === 'open' ? 'send the round' : 'send the change';
   })();
   // the one line for both, so a pin that comes back while he types leaves it under his hands
-  const isComment = ask.isMoved && props.hasBoard;
+  const isComment = ask.isMoved && props.hasScreen;
   if (isLocked(ask) && !isComment)
     return (
       <>
@@ -195,13 +195,13 @@ export const NoteLine = (props: NoteLineProps) => {
 
 /** words typed for a question the designer took away: his to copy, and only he throws them away */
 export const LeftDrafts = (props: {
-  boards: readonly BoardView[];
-  drafts: [string, Draft][];
+  screens: readonly ScreenView[];
+  drafts:  [string, Draft][];
 }) => {
   if (props.drafts.length === 0) return null;
   const draftListJSX = props.drafts.map(([ key, draft ]) => {
-    const { ask, board, job, question, text } = draft;
-    const hasBoard = props.boards.some(({ file }) => file === board);
+    const { ask, screen, design, question, text } = draft;
+    const hasScreen = props.screens.some(({ file }) => file === screen);
 
     return (
       <li key = { key } className = 'flex flex-col gap-1 text-sm'>
@@ -212,7 +212,7 @@ export const LeftDrafts = (props: {
           <LinkedWords>{ draft.text }</LinkedWords>
         </p>
         <div className = '-ml-2.5 flex flex-wrap gap-1'>
-          { board !== undefined && hasBoard && text.trim() !== '' ? (
+          { screen !== undefined && hasScreen && text.trim() !== '' ? (
             <Button
               size = 'sm'
               variant = 'ghost'
@@ -221,17 +221,17 @@ export const LeftDrafts = (props: {
                   {
                     ...noteAsComment({
                       ask,
-                      board,
+                      screen,
                       id: draft.key,
                       question,
                       text,
                     }),
-                    job,
+                    design,
                   },
                   () => settleDraft(key, draft),
                 );
               } }>
-              make it a comment on its board
+              make it a comment on its screen
             </Button>
           ) : null }
           <Button
@@ -266,8 +266,8 @@ interface NoteLineProps {
   ask:        AskView;
   /** other words of this line */
   beside:     Words | undefined;
-  /** its board is on the canvas */
-  hasBoard:   boolean;
+  /** its screen is on the canvas */
+  hasScreen:  boolean;
   /** the given note that stands in the line to be changed */
   edited:     Answer[ 'notes' ][ number ] | undefined;
   /** its tick sends the round */

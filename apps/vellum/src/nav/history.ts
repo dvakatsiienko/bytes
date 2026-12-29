@@ -1,16 +1,32 @@
 import type { MouseEvent } from 'react';
 import { useSyncExternalStore } from 'react';
 
+import { pathInOurs } from '../../wire/index.ts';
+
+/** an old address is the new one before anything looks at it: as the page opens, and when Back leads to one */
+const renamePath = () => {
+  const path = pathInOurs(location.pathname);
+  if (path !== location.pathname)
+    history.replaceState(
+      history.state,
+      '',
+      `${ path }${ location.search }${ location.hash }`,
+    );
+};
+renamePath();
+window.addEventListener('popstate', renamePath);
+
 /**
  * Moving between the places `wire/links.ts` names is history.pushState, so the
- * page and its board frames never reload.
+ * page and its screen frames never reload.
  */
 export const usePath = () => useSyncExternalStore(subscribe, read);
 
 /** a link to the path already open moves nothing; this tells the surface to frame it again, and the panel to show it */
-export const REFRAME_EVENT = 'loupe:reframe';
+export const REFRAME_EVENT = 'lens:reframe';
 
-export const navigate = (path: string, state: object | null = null) => {
+export const navigate = (to: string, state: object | null = null) => {
+  const path = pathInOurs(to);
   if (path === location.pathname) {
     window.dispatchEvent(
       new CustomEvent<Reframe>(REFRAME_EVENT, {
@@ -38,7 +54,7 @@ export const leadOn = (path: string, isSeen = false) => {
 export const handleLinkClick = (event: MouseEvent<HTMLAnchorElement>) =>
   follow(event, null);
 
-/** the same for what is pressed on the boards themselves: he sees it already, so the view stays */
+/** the same for what is pressed on the screens themselves: he sees it already, so the view stays */
 export const openInPlace = (event: MouseEvent<HTMLAnchorElement>) =>
   follow(event, IN_PLACE);
 
@@ -89,7 +105,7 @@ const follow = (event: MouseEvent<HTMLAnchorElement>, state: object | null) => {
 };
 
 export interface Reframe {
-  /** pressed on the boards: he sees it already */
+  /** pressed on the screens: he sees it already */
   isInPlace: boolean;
 }
 

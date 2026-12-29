@@ -5,10 +5,10 @@ import { isDeepStrictEqual, parseArgs } from 'node:util';
 
 import { findElements } from '../server/numbers/index.ts';
 import {
-  boardsDirOf,
   InputError,
   readAsks,
-  readBoard,
+  readScreen,
+  screensDirOf,
 } from '../server/store/index.ts';
 import type {
   CommentsRead,
@@ -21,15 +21,15 @@ import { post, readFromServer } from './client.ts';
 import {
   describeAnswering,
   describeComment,
+  designCall,
   hintOnAsking,
   hintOnTopic,
-  jobCall,
 } from './comment-words.ts';
 import { origin } from './ensure-server.ts';
 import { warnBroken } from './words.ts';
 
-/** the comments on the boards, for any agent: read them, take them on, answer them, leave one */
-export const comments = async (jobDir: string, args: string[]) => {
+/** the comments on the screens, for any agent: read them, take them on, answer them, leave one */
+export const comments = async (designDir: string, args: string[]) => {
   const { positionals, values } = parseArgs({
     allowPositionals: true,
     args,
@@ -45,25 +45,25 @@ export const comments = async (jobDir: string, args: string[]) => {
       'comments needs --as <your name>, e.g. --as clio: dima reads it under your words',
     );
 
-  return runComments(deskOf(jobDir), by, positionals, asksOf(values));
+  return runComments(deskOf(designDir), by, positionals, asksOf(values));
 };
 
-const deskOf = (jobDir: string): CommentDesk => {
+const deskOf = (designDir: string): CommentDesk => {
   const desk: CommentDesk = {
-    call: jobCall(jobDir),
+    call: designCall(designDir),
     link: (comment) => {
-      const job = basename(jobDir);
+      const design = basename(designDir);
 
-      return `${ origin }${ comment === undefined ? commentsPath(job) : commentPath(job, comment) }`;
+      return `${ origin }${ comment === undefined ? commentsPath(design) : commentPath(design, comment) }`;
     },
-    open: (by, args, asks) => open(jobDir, desk, by, args, asks),
-    post: (call, body) => post(jobDir, call, body),
+    open: (by, args, asks) => open(designDir, desk, by, args, asks),
+    post: (call, body) => post(designDir, call, body),
   };
 
   return desk;
 };
 
-/** what an agent does with the comments of a job or of a canvas alike */
+/** what an agent does with the comments of a design or of a blueprint alike */
 export const runComments = (
   desk: CommentDesk,
   by: string,
@@ -259,29 +259,29 @@ type AnswerWrite = Extract<
 
 /** an agent's own comment, on the element it means: by its hidden number, its id, or words on it */
 const open = async (
-  jobDir: string,
+  designDir: string,
   desk: CommentDesk,
   by: string,
   args: string[],
   asks: Asks | undefined,
 ) => {
-  const [ boardName, element, ...said ] = args;
+  const [ screenName, element, ...said ] = args;
   const text = said.join(' ').trim();
-  if (!boardName || !element || text === '')
+  if (!screenName || !element || text === '')
     throw new Error(
-      'comments <job> open --as <name> <board> <element> <your words>',
+      'comments <design> open --as <name> <screen> <element> <your words>',
     );
-  const { boards, comments: known } = await readFromServer(jobDir);
-  const board = boards.find(({ file, name }) =>
-    [ file, name ].includes(boardName),
+  const { screens, comments: known } = await readFromServer(designDir);
+  const screen = screens.find(({ file, name }) =>
+    [ file, name ].includes(screenName),
   );
-  if (!board)
+  if (!screen)
     throw new InputError(
-      `no board ${ boardName }; there are ${ boards.map(({ name }) => name).join(', ') }`,
+      `no screen ${ screenName }; there are ${ screens.map(({ name }) => name).join(', ') }`,
     );
-  const html = await readBoard(
-    jobDir,
-    join(boardsDirOf(jobDir, await readAsks(jobDir)), board.file),
+  const html = await readScreen(
+    designDir,
+    join(screensDirOf(designDir, await readAsks(designDir)), screen.file),
   );
   const found = findElements(html, element);
   const [ only ] = found;
@@ -289,7 +289,7 @@ const open = async (
     throw new InputError(
       only
         ? [
-            `${ found.length } elements on ${ board.name } match «${ element }»; name one by the number in front:`,
+            `${ found.length } elements on ${ screen.name } match «${ element }»; name one by the number in front:`,
             ...found
               .slice(0, 20)
               .map(({ address, handle }) => `  ${ handle }  ${ address.name }`),
@@ -297,17 +297,17 @@ const open = async (
               ? [ '  … and more: say more of its words' ]
               : []),
           ].join('\n')
-        : `nothing on ${ board.name } matches «${ element }»`,
+        : `nothing on ${ screen.name } matches «${ element }»`,
     );
   const { address } = only;
   // as it comes back: a field with nothing in it is not sent
   const sent: unknown = JSON.parse(JSON.stringify(address));
   const closed = known.filter(
-    ({ address: at, board: on, state, words: [ first ] }) =>
+    ({ address: at, screen: on, state, words: [ first ] }) =>
       state !== 'open' &&
       isDeepStrictEqual(
         [ first?.by, on, at, first?.text ],
-        [ by, board.file, sent, text ],
+        [ by, screen.file, sent, text ],
       ),
   ).length;
   const [ written ] = await desk.post<Written[]>('comments', {
@@ -316,10 +316,10 @@ const open = async (
       {
         address,
         ...(asks ? { asks } : {}),
-        board: board.file,
+        screen: screen.file,
         // the same words on the same element again, a call run twice, are the same comment until it is resolved
-        id:    createHash('sha1')
-          .update(JSON.stringify([ by, board.file, address, text, closed ]))
+        id:     createHash('sha1')
+          .update(JSON.stringify([ by, screen.file, address, text, closed ]))
           .digest('hex'),
         kind: 'open',
         text,
@@ -329,7 +329,7 @@ const open = async (
   if (written && 'comment' in written) checkAsks(known, written.comment, asks);
   if (written && 'comment' in written)
     console.log(
-      `vellum: #${ written.comment } is on ${ board.name }, ${ address.name }; dima finds it under «needs you»: ${ desk.link(written.comment) }${ hintOnTopic(text) }${ asks ? '' : hintOnAsking(text) }`,
+      `vellum: #${ written.comment } is on ${ screen.name }, ${ address.name }; dima finds it under «needs you»: ${ desk.link(written.comment) }${ hintOnTopic(text) }${ asks ? '' : hintOnAsking(text) }`,
     );
   else throw new InputError(`not opened: ${ written?.why }`);
 };

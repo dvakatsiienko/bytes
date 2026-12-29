@@ -1,0 +1,326 @@
+# the places where an old word is right: canvas, job, board, loupe. a reason, then its places: the file, and the words around the old one.
+# server/old-words.test.ts reads it. a drawing is a blueprint, a designed app a design, its pictures screens, their mode the lens: GLOSSARY.md
+
+# a real path, till clio moves the folder
+.claude/skills/vellum-run/SKILL.md: lens:fixture` needs `~/projects/studio/jobs/speak/takes/merge/project`; it plants
+AGENTS.md: `VELLUM_DESIGNS`, default `~/projects/studio/jobs`. A
+FTR.md: reply log, `studio/jobs/<design>/replies/round-<n>.jsonl`: the ask
+FTR.md: picture, in `studio/jobs/<design>/replies/pictures/`, or beside
+FTR.md: said, in `studio/jobs/<design>/replies/comments.jsonl`; no line
+FTR.md: and in `studio/jobs`; one that
+GLOSSARY.md: in studio (`studio/jobs/<app>/`); its screens
+PRODUCT.md: design in `~/projects/studio/jobs` and every
+scripts/lens-fixture.ts: default dir: ~/projects/studio/jobs/speak/takes/merge/project`;
+scripts/lens-fixture.ts: ?? join(homedir(), 'projects/studio/jobs/speak/takes/merge/project'),
+
+# Claude Design's canvas and its runtime
+.claude/skills/vellum-verify/SKILL.md: in the canvas file's order,
+.gitignore: read per canvas — never
+AGENTS.md: a big canvas, and his
+AGENTS.md: from the canvas with `Artifact
+AGENTS.md: `Artifact read <canvas
+PRODUCT.md: hunting a canvas, comments on
+PRODUCT.md: Claude Design canvas lets only
+PRODUCT.md: a big canvas. vellum carries
+PRODUCT.md: hour of canvas juggling, and
+PRODUCT.md: Claude Design's canvas stays where
+server/awake/awake.ts: loads the canvas runtime as
+server/http/handler.ts: /** the canvas runtime every
+server/http/screens-api.ts: loads the canvas runtime as
+
+# the board of the cc mods, which is none of ours
+layout/samples/mods.parts: stash: the board
+layout/samples/mods.parts: the board's panel
+
+# `job` in its plain sense
+.claude/skills/vellum-verify/kit.sh: while [ "$(jobs -rp |
+docs/adr/0003-a-server-of-its-own.md: **a launchd job, always on**
+
+# the one surface of a drawing, as a place or a measure
+.claude/skills/vellum-verify/probes/blueprint-awake.mjs: while the canvas is panned
+.claude/skills/vellum-verify/probes/blueprint-awake.mjs: move the canvas; Esc, a
+FTR.md: then the canvas panned and
+FTR.md: moves the canvas
+layout/words-width.ts: line, in canvas px; the
+src/blueprint/arrow-ends.ts: on the canvas */
+src/blueprint/awake.tsx: of the canvas, and that
+src/blueprint/draw-arrow.ts: on the canvas that place
+src/blueprint/draw.ts: on the canvas */
+src/blueprint/drawing-props.ts: on the canvas */
+src/blueprint/drawing.tsx: on the canvas */
+src/blueprint/drawing.tsx: toCanvas
+src/blueprint/end-grips.tsx: take, in canvas px */
+src/blueprint/hand.ts: on the canvas */
+src/blueprint/hand.ts: on the canvas; or the
+src/blueprint/hand.ts: on the canvas; none by
+src/blueprint/marks.tsx: from the canvas's own corner:
+src/blueprint/parts.tsx: words, in canvas px */
+src/blueprint/parts.tsx: title, in canvas px */
+src/blueprint/parts.tsx: have, in canvas px */
+src/blueprint/place.ts: of the canvas */
+src/blueprint/place.ts: on the canvas; none once
+src/blueprint/use-copies.ts: toCanvas
+src/blueprint/use-copies.ts: on the canvas */
+src/blueprint/use-draw.ts: toCanvas
+src/blueprint/use-draw.ts: on the canvas */
+src/blueprint/use-ends.ts: toCanvas
+src/blueprint/use-ends.ts: on the canvas */
+src/blueprint/use-frame.ts: toCanvas
+src/blueprint/use-frame.ts: on the canvas */
+src/blueprint/use-hand.ts: toCanvas
+src/blueprint/use-hand.ts: on the canvas */
+src/blueprint/use-part-line.ts: on the canvas; none while
+src/blueprint/use-stroke.ts: on the canvas, so a
+src/blueprint/use-stroke.ts: on the canvas */
+src/blueprint/use-stroke.ts: toCanvas
+
+# html's own canvas
+src/comments/spoken.ts: canvas:   'picture'
+src/comments/spoken.test.ts: called('canvas', 'Sales')
+src/comments/spoken.test.ts: called('canvas')
+.claude/skills/vellum-verify/probes/blueprint-draw.mjs: const canvas = new
+.claude/skills/vellum-verify/probes/blueprint-draw.mjs: OffscreenCanvas
+.claude/skills/vellum-verify/probes/blueprint-draw.mjs: ink = canvas.getContext('2d');
+.claude/skills/vellum-verify/probes/blueprint-page.mjs: .createElement('canvas')
+.claude/skills/vellum-verify/probes/blueprint-panel.mjs: pen = document.createElement('canvas').getContext('2d');
+.claude/skills/vellum-verify/probes/blueprint-tools.mjs: brush = Object.assign(document.createElement('canvas'), {
+.claude/skills/vellum-verify/probes/theme.mjs: pen = document.createElement('canvas').getContext('2d');
+
+# Claude Design's file `canvas.json`
+.claude/skills/vellum-verify/probes/blueprint-room.mjs: join(dir, 'takes/canvas.json'),
+.claude/skills/vellum-verify/probes/pins.mjs: = join(screens, 'canvas.json');
+AGENTS.md: it names (`canvas.json` + `*.dc.html`);
+scripts/lens-fixture.ts: if (!existsSync(join(source, 'canvas.json'))) {
+scripts/lens-fixture.ts: console.error(`lens:fixture: no canvas.json in ${
+server/http/blueprint-api.test.ts: }/${ screens }/canvas.json`, list);
+server/http/handler.test.ts: join(root, design, 'screens/canvas.json'),
+server/http/handler.test.ts: writeFileSync(join(outside, 'canvas.json'), '{"boards":{}}');
+server/http/handler.test.ts: join(root, 'nested/screens/canvas.json'),
+server/http/handler.test.ts: writeFileSync(join(root, design, 'screens/canvas.json'), '{"boards":{}}');
+server/http/handler.test.ts: join(root, 'strays/screens/canvas.json'),
+server/http/handler.test.ts: writeFileSync(join(root, 'asks-out/screens/canvas.json'), '{"boards":{}}');
+server/http/handler.test.ts: 'canvas.json',
+server/http/handler.test.ts: writeFileSync(join(outside, 'canvas.json'), '{"boards":{},"title":"SECRET"}');
+server/http/handler.test.ts: 'screens/canvas.json': { boards:
+server/http/handler.test.ts: 'out-blueprint': { 'screens/canvas.json': join(outside, 'canvas.json')
+server/http/handler.test.ts: 'screens/canvas.json': join(outside, 'canvas.json') },
+server/store/comments.test.ts: join(design, 'screens/canvas.json'),
+server/store/comments.test.ts: writeFileSync(join(design, 'screens/canvas.json'), '{"boards":{}}');
+server/store/delivery.test.ts: join(design, 'screens/canvas.json'),
+server/store/design-view.ts: join(screensDir, 'canvas.json'),
+server/store/design.test.ts: join(design, 'screens/canvas.json'),
+server/store/design.test.ts: = join(design, 'screens/canvas.json');
+server/store/index.ts: names, holding `canvas.json` and the
+server/store/screens.ts: inDesigns(designDir, join(screensDir, 'canvas.json')),
+server/store/states.test.ts: join(dir, 'screens/canvas.json'),
+
+# Claude Design's key `boards` in that file
+.claude/skills/vellum-verify/probes/blueprint-room.mjs: boards: Object.fromEntries(
+.claude/skills/vellum-verify/probes/pins.mjs: delete json.boards[ third.screen ];
+.claude/skills/vellum-verify/probes/pins.mjs: = Object.keys(JSON.parse(readFileSync(canvas, 'utf8')).boards).find(
+server/awake/find-screen.ts: const { boards: screens }
+server/http/blueprint-api.test.ts: = { boards: { 'a.dc.html':
+server/http/handler.test.ts: JSON.stringify({ boards: { 'a.dc.html':
+server/http/handler.test.ts: writeFileSync(join(outside, 'canvas.json'), '{"boards":{}}');
+server/http/handler.test.ts: '{"boards":{"sub/b.dc.html":{"h":1,"w":1,"x":0,"y":0}}}',
+server/http/handler.test.ts: design, 'screens/canvas.json'), '{"boards":{}}');
+server/http/handler.test.ts: '{"boards":{"b.dc.html":{"h":1,"w":1,"x":0,"y":0}}}',
+server/http/handler.test.ts: writeFileSync(join(root, 'asks-out/screens/canvas.json'), '{"boards":{}}');
+server/http/handler.test.ts: writeFileSync(join(outside, 'canvas.json'), '{"boards":{},"title":"SECRET"}');
+server/http/handler.test.ts: 'screens/canvas.json': { boards: { 'b.html':
+server/store/ask-state.ts: const { boards: screens }
+server/store/comments.test.ts: JSON.stringify({ boards: { 'a.dc.html':
+server/store/comments.test.ts: writeFileSync(join(design, 'screens/canvas.json'), '{"boards":{}}');
+server/store/delivery.test.ts: JSON.stringify({ boards: { 'a.dc.html':
+server/store/design-comments.ts: const { boards: screens }
+server/store/design-view.ts: Object.entries(canvas.boards).map(async ([ file,
+server/store/design.test.ts: boards: {
+server/store/design.test.ts: const { boards: screens }
+server/store/design.test.ts: JSON.stringify({ boards: { ...screens,
+server/store/screens.ts: boards: z.record(
+server/store/states.test.ts: JSON.stringify({ boards: { 'a.dc.html':
+
+# the one surface, in the small map's check
+.claude/skills/vellum-verify/probes/minimap.mjs: draws the canvas small, so
+.claude/skills/vellum-verify/probes/minimap.mjs: scale; the canvas's own box
+.claude/skills/vellum-verify/probes/minimap.mjs: const canvas = [...view.querySelectorAll('.relative')].find((e)
+.claude/skills/vellum-verify/probes/minimap.mjs: zoom = canvas.width / width;
+.claude/skills/vellum-verify/probes/minimap.mjs: 2 - canvas.x) / zoom,
+.claude/skills/vellum-verify/probes/minimap.mjs: 2 - canvas.y) / zoom],
+.claude/skills/vellum-verify/probes/minimap.mjs: on the canvas
+
+# the one surface of a design
+.claude/skills/vellum-verify/SKILL.md: is a canvas: a screen
+.claude/skills/vellum-verify/probes/pins.mjs: leaves the canvas, then a
+.claude/skills/vellum-verify/probes/pins.mjs: off the canvas: its ask
+FTR.md: left the canvas, or lost
+GLOSSARY.md: left the canvas is locked
+server/http/handler.test.ts: in the canvas
+server/store/design-writes.ts: a `canvas.json` half saved
+server/store/screens.ts: on the canvas */
+src/asks/note-line.tsx: on the canvas */
+src/geometry/view.test.ts: on the canvas, near in
+src/geometry/view.ts: in, in canvas units; screens
+src/screen/screen.tsx: at its canvas place. It
+src/surface/surface.tsx: `canvas.json` places it
+src/surface/surface.tsx: of the canvas under it
+
+# the reader of Claude Design's `canvas.json`
+.claude/skills/vellum-verify/probes/pins.mjs: const canvas = join(screens,
+.claude/skills/vellum-verify/probes/pins.mjs: edit(canvas, (text) =>
+.claude/skills/vellum-verify/probes/pins.mjs: other = Object.keys(JSON.parse(readFileSync(canvas, 'utf8')).boards).find(
+server/store/ask-state.ts: readCanvas
+server/store/design-comments.ts: readCanvas
+server/store/design-view.ts: readCanvas
+server/store/design-view.ts: const canvas = await
+server/store/design-view.ts: Object.entries(canvas.boards).map(async ([ file,
+server/store/design-view.ts: title:            canvas.title ?? basename(designDir),
+server/store/design.test.ts: const canvas = join(design,
+server/store/design.test.ts: } = JSON.parse(readFileSync(canvas, 'utf8'));
+server/store/design.test.ts: canvas,
+server/store/index.ts: readCanvas
+server/store/screens.ts: canvasSchema
+server/store/screens.ts: readCanvas
+
+# an ADR's file name, links lead to it
+AGENTS.md: `0004-a-canvas-is-gits-file.md` — why
+AGENTS.md: is saved; `0006-a-board-on-a-canvas-is-locked-in.md` — why
+AGENTS.md: nobody's rights; `0007-every-board-is-locked-in.md` — why
+docs/adr/0004-a-canvas-is-gits-file.md: docs/adr/0004-a-canvas-is-gits-file.md
+docs/adr/0006-a-board-on-a-canvas-is-locked-in.md: docs/adr/0006-a-board-on-a-canvas-is-locked-in.md
+docs/adr/0007-every-board-is-locked-in.md: docs/adr/0007-every-board-is-locked-in.md
+
+# a drawn board on a wall or a picture, no word of ours
+GLOSSARY.md: artboard
+PRODUCT.md: whiteboard
+
+# a quote of dima's
+PRODUCT.md: on a canvas and reply
+
+# an ADR's old text
+docs/adr/0001-the-stack.md: shows live boards as iframes
+docs/adr/0001-the-stack.md: design-loupe is a
+docs/adr/0001-the-stack.md: and each board is the
+docs/adr/0001-the-stack.md: the studio job — `asks.json`,
+docs/adr/0001-the-stack.md: written by design-loupe — read
+docs/adr/0001-the-stack.md: because the boards must be
+docs/adr/0001-the-stack.md: a full canvas editor for
+docs/adr/0001-the-stack.md: of the boards** (`design:comp-render`) —
+docs/adr/0001-the-stack.md: and a board revision would
+docs/adr/0001-the-stack.md: into the board** — exact
+docs/adr/0001-the-stack.md: then the board is no
+docs/adr/0001-the-stack.md: wheel is design-loupe's own (`wheelView`):
+docs/adr/0001-the-stack.md: from the canvas, never committed
+docs/adr/0002-the-log.md: in the job's `replies/round-<n>.jsonl`, and
+docs/adr/0002-the-log.md: the whole job** — the
+docs/adr/0003-a-server-of-its-own.md: for every job, and it
+docs/adr/0003-a-server-of-its-own.md: holds every job in one
+docs/adr/0003-a-server-of-its-own.md: page, the boards and a
+docs/adr/0003-a-server-of-its-own.md: names the job in each
+docs/adr/0003-a-server-of-its-own.md: held one job, picked at
+docs/adr/0003-a-server-of-its-own.md: a second job needed a
+docs/adr/0003-a-server-of-its-own.md: wrote the job's files, and
+docs/adr/0003-a-server-of-its-own.md: write one job, and an
+docs/adr/0003-a-server-of-its-own.md: no default jobs folder, so
+docs/adr/0004-a-canvas-is-gits-file.md: # A canvas is a
+docs/adr/0004-a-canvas-is-gits-file.md: lives in `<repo>/vellum/<name>.canvas.json`, beside the
+docs/adr/0004-a-canvas-is-gits-file.md: may touch `*.canvas.json`.
+docs/adr/0004-a-canvas-is-gits-file.md: holds a canvas, never two:
+docs/adr/0006-a-board-on-a-canvas-is-locked-in.md: A design board on a
+docs/adr/0006-a-board-on-a-canvas-is-locked-in.md: on a canvas runs locked
+docs/adr/0006-a-board-on-a-canvas-is-locked-in.md: ADR-0007 the loupe's boards are
+docs/adr/0006-a-board-on-a-canvas-is-locked-in.md: the loupe's boards are locked
+docs/adr/0006-a-board-on-a-canvas-is-locked-in.md: that the loupe's way has
+docs/adr/0006-a-board-on-a-canvas-is-locked-in.md: was, and `/boards` with a
+docs/adr/0006-a-board-on-a-canvas-is-locked-in.md: A design board is a
+docs/adr/0006-a-board-on-a-canvas-is-locked-in.md: In the loupe it is
+docs/adr/0006-a-board-on-a-canvas-is-locked-in.md: dima. A canvas comes with
+docs/adr/0006-a-board-on-a-canvas-is-locked-in.md: So a board on a
+docs/adr/0006-a-board-on-a-canvas-is-locked-in.md: on a canvas is served
+docs/adr/0006-a-board-on-a-canvas-is-locked-in.md: too: a board can lead
+docs/adr/0006-a-board-on-a-canvas-is-locked-in.md: port for boards** — another
+docs/adr/0006-a-board-on-a-canvas-is-locked-in.md: but the board keeps an
+docs/adr/0006-a-board-on-a-canvas-is-locked-in.md: between two boards.
+docs/adr/0006-a-board-on-a-canvas-is-locked-in.md: - **the loupe's way, with
+docs/adr/0006-a-board-on-a-canvas-is-locked-in.md: names a board which writes
+docs/adr/0006-a-board-on-a-canvas-is-locked-in.md: such a board, so no
+docs/adr/0006-a-board-on-a-canvas-is-locked-in.md: and the loupe is one
+docs/adr/0006-a-board-on-a-canvas-is-locked-in.md: to the loupe's page, a
+docs/adr/0006-a-board-on-a-canvas-is-locked-in.md: page, a board would have
+docs/adr/0006-a-board-on-a-canvas-is-locked-in.md: such a board stands in
+docs/adr/0006-a-board-on-a-canvas-is-locked-in.md: `/api` and `/boards` answer no
+docs/adr/0006-a-board-on-a-canvas-is-locked-in.md: two a board could lead
+docs/adr/0006-a-board-on-a-canvas-is-locked-in.md: file under `/boards/` and run
+docs/adr/0006-a-board-on-a-canvas-is-locked-in.md: refuses a board that is
+docs/adr/0006-a-board-on-a-canvas-is-locked-in.md: - a board is drawn
+docs/adr/0006-a-board-on-a-canvas-is-locked-in.md: in the loupe: all 99
+docs/adr/0006-a-board-on-a-canvas-is-locked-in.md: so a board could tell
+docs/adr/0007-every-board-is-locked-in.md: Every design board runs locked
+docs/adr/0007-every-board-is-locked-in.md: in, the loupe's too
+docs/adr/0007-every-board-is-locked-in.md: A board is a
+docs/adr/0007-every-board-is-locked-in.md: In the loupe it ran
+docs/adr/0007-every-board-is-locked-in.md: and the board's script could
+docs/adr/0007-every-board-is-locked-in.md: read every job and answer
+docs/adr/0007-every-board-is-locked-in.md: name. The canvas's boards were
+docs/adr/0007-every-board-is-locked-in.md: The canvas's boards were locked
+docs/adr/0007-every-board-is-locked-in.md: answer under `/boards/` says `sandbox
+docs/adr/0007-every-board-is-locked-in.md: in the loupe and in
+docs/adr/0007-every-board-is-locked-in.md: list of jobs alike, with
+docs/adr/0007-every-board-is-locked-in.md: own a board gets another
+docs/adr/0007-every-board-is-locked-in.md: link to `localhost:5181/boards/<job>/<file>` leads to
+docs/adr/0007-every-board-is-locked-in.md: leads to `boards.localhost:5181`, the same
+docs/adr/0007-every-board-is-locked-in.md: nothing but boards is served.
+docs/adr/0007-every-board-is-locked-in.md: it shows boards of its
+docs/adr/0007-every-board-is-locked-in.md: of ours, `src/in-board/`. It does
+docs/adr/0007-every-board-is-locked-in.md: in the board what the
+docs/adr/0007-every-board-is-locked-in.md: - **the canvas's own way,
+docs/adr/0007-every-board-is-locked-in.md: them; the loupe shows many
+docs/adr/0007-every-board-is-locked-in.md: shows many boards at once,
+docs/adr/0007-every-board-is-locked-in.md: in the board** — exact
+docs/adr/0007-every-board-is-locked-in.md: address of job, file and
+docs/adr/0007-every-board-is-locked-in.md: — a board has no
+docs/adr/0007-every-board-is-locked-in.md: of the job's name and
+docs/adr/0007-every-board-is-locked-in.md: this mac (`board-key`, beside the
+docs/adr/0007-every-board-is-locked-in.md: the kept boards). It is
+docs/adr/0007-every-board-is-locked-in.md: - a board shares its
+docs/adr/0007-every-board-is-locked-in.md: believes a board about itself
+docs/adr/0007-every-board-is-locked-in.md: of a board may move
+docs/adr/0007-every-board-is-locked-in.md: the live board that has
+docs/adr/0007-every-board-is-locked-in.md: typed. A board could also
+docs/adr/0007-every-board-is-locked-in.md: after a board had his
+docs/adr/0007-every-board-is-locked-in.md: after a board stepped to
+docs/adr/0007-every-board-is-locked-in.md: hand. A canvas's woken board
+docs/adr/0007-every-board-is-locked-in.md: canvas's woken board is held
+docs/adr/0007-every-board-is-locked-in.md: in a board in a
+docs/adr/0007-every-board-is-locked-in.md: - a board has his
+docs/adr/0007-every-board-is-locked-in.md: that: a loupe's board is
+docs/adr/0007-every-board-is-locked-in.md: a loupe's board is a
+docs/adr/0007-every-board-is-locked-in.md: again, a canvas's runs on
+docs/adr/0007-every-board-is-locked-in.md: left its board is brought
+docs/adr/0007-every-board-is-locked-in.md: - two boards opened one
+docs/adr/0007-every-board-is-locked-in.md: for each job would shut
+docs/adr/0007-every-board-is-locked-in.md: it; all jobs are the
+docs/adr/0007-every-board-is-locked-in.md: - a board in the
+docs/adr/0007-every-board-is-locked-in.md: in the loupe has no
+docs/adr/0007-every-board-is-locked-in.md: gives a board no service
+docs/adr/0007-every-board-is-locked-in.md: worker: all boards in tabs
+docs/adr/0007-every-board-is-locked-in.md: - a board reads its
+docs/adr/0007-every-board-is-locked-in.md: its own boards folder and
+docs/adr/0007-every-board-is-locked-in.md: to. A job whose boards
+docs/adr/0007-every-board-is-locked-in.md: job whose boards lie in
+docs/adr/0007-every-board-is-locked-in.md: in the job's own folder
+docs/adr/0007-every-board-is-locked-in.md: a live board can say
+docs/adr/0007-every-board-is-locked-in.md: too: a board can tell
+
+# the glossary tells the words apart
+GLOSSARY.md: _Avoid_: loupe (its name
+GLOSSARY.md: _Avoid_: job (its name
+GLOSSARY.md: **Canvas**:
+GLOSSARY.md: is no canvas, it is
+GLOSSARY.md: _Avoid_: board (its name
+GLOSSARY.md: _Avoid_: canvas (its name
+
+# the old command and the old files, till the cleanup
+.gitignore: fixtures/*/boards/
+cli/vellum.ts: now, and «board» is «screen»:
+scripts/rename-files.ts: <name>.canvas.json is <name>.blueprint.json

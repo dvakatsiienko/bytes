@@ -1,4 +1,4 @@
-// words.mjs all <port> <job> <pid> <session> — web links in every place that draws words, and the card of a why, one `✅` or `🐞` line a check.
+// words.mjs all <port> <design> <pid> <session> — web links in every place that draws words, and the card of a why, one `✅` or `🐞` line a check.
 // It stops <pid> and starts a server of its own, with a place for a drawing, and ends it.
 import { execFileSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
@@ -8,7 +8,7 @@ import { join } from 'node:path';
 import { connect } from './chrome.mjs';
 import { drive, fromKit } from './drive.mjs';
 
-const { job, pid, port, session } = fromKit('all');
+const { design, pid, port, session } = fromKit('all');
 const root = mkdtempSync(join(tmpdir(), 'vellum-words-'));
 mkdirSync(join(root, 'repo'));
 process.env.VELLUM_REPOS = join(root, 'repo');
@@ -26,11 +26,11 @@ const {
   until,
   view,
   vellumOrThrow: vellum,
-} = drive(port, job, session);
+} = drive(port, design, session);
 const url = `http://localhost:${ port }`;
 
 const long = `${ url }/none/${ 'deep/'.repeat(12) }page_(old)?of=1`;
-const file = join(job, 'asks.json');
+const file = join(design, 'asks.json');
 const asks = JSON.parse(readFileSync(file, 'utf8'));
 asks.asks[ 0 ].question = `keep it dark? [try](${ url }/none/try) or [this](javascript:alert(1)) first`;
 asks.asks[ 0 ].why = `the page reads as one frame, as in ${ long }. try it at localhost:${ port }/none/cv/deep/try.html, or see ask.tsx:136`;
@@ -60,7 +60,7 @@ const folded = `The first line.\nThe second one.\nThe third one.\nThe fourth, an
 const comment = opened(
   vellum([
     'comments',
-    job,
+    design,
     'open',
     '--as',
     'designer',
@@ -72,7 +72,7 @@ const comment = opened(
 const near = opened(
   vellum([
     'comments',
-    job,
+    design,
     'open',
     '--as',
     'designer',
@@ -81,10 +81,16 @@ const near = opened(
     `See [near](${ url }/none/near) now`,
   ]).out,
 );
-vellum([ 'canvas', 'map', 'draw', 'repo', 'layout/samples/two-sections.parts' ]);
+vellum([
+  'blueprint',
+  'map',
+  'draw',
+  'repo',
+  'layout/samples/two-sections.parts',
+]);
 const drawn = opened(
   vellum([
-    'canvas',
+    'blueprint',
     'map',
     'comments',
     'open',
@@ -292,7 +298,7 @@ check(
 );
 check(
   'an agent reads the words as they were written',
-  vellum([ 'comments', job, '--as', 'designer', String(near) ]).out.includes(
+  vellum([ 'comments', design, '--as', 'designer', String(near) ]).out.includes(
     `See [near](${ url }/none/near) now`,
   ),
 );
@@ -521,7 +527,7 @@ check(
   why,
   picks,
 );
-ab('open', `${ url }/canvas/map/comment/${ drawn }`);
+ab('open', `${ url }/blueprint/map/comment/${ drawn }`);
 const [ there ] = await shown(`[data-comment="${ drawn }"]`);
 press(there.at);
 const fromDrawing = await newTab();

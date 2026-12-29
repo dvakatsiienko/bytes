@@ -1,15 +1,15 @@
-// line.mjs all <port> <job> <pid> <session> — the line from the panel to the open ask's spot, read in every frame
-// while a real mouse drags the boards about, at three zooms. One `✅` or `🐞` line an ask.
+// line.mjs all <port> <design> <pid> <session> — the line from the panel to the open ask's spot, read in every frame
+// while a real mouse drags the screens about, at three zooms. One `✅` or `🐞` line an ask.
 import { spawnSync } from 'node:child_process';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { app, drive, fromKit } from './drive.mjs';
 
-const { job, port, session } = fromKit('all');
+const { design, port, session } = fromKit('all');
 const { ab, check, js, page, rest, tally, until, view } = drive(
   port,
-  job,
+  design,
   session,
 );
 
@@ -21,8 +21,8 @@ const startReading = () =>
     const next = () => {
       window.lineReader = requestAnimationFrame(() => setTimeout(read));
     };
-    const isOnBoard = (x, y) =>
-      [ ...document.querySelectorAll('[data-board]') ].some((one) => {
+    const isOnScreen = (x, y) =>
+      [ ...document.querySelectorAll('[data-screen]') ].some((one) => {
         const box = one.getBoundingClientRect();
 
         return (
@@ -128,8 +128,8 @@ const startReading = () =>
         const isAtEdge =
           x <= 13 || x >= right - 1 || y <= 13 || y >= surface.bottom - 13;
         if (isDrawn && isArrow && isAtEdge) seen.arrows += 1;
-        // back in view its board still loads: the line is on the place the spot had
-        else if (!box && isDrawn && !isArrow && isOnBoard(x, y))
+        // back in view its screen still loads: the line is on the place the spot had
+        else if (!box && isDrawn && !isArrow && isOnScreen(x, y))
           seen.loading += 1;
         else
           seen.wrong.push([
@@ -211,12 +211,12 @@ const drag = async () => {
   }
   ab('mouse', 'up');
 
-  // glides of the page's own: far away, and back to the spot, whose board may have to load again
+  // glides of the page's own: far away, and back to the spot, whose screen may have to load again
   for (const isHome of [ false, true ]) {
     const to = js((isToSpot) => {
       const one = isToSpot
-        ? '.loupe-map [class*="muted-foreground/60"]'
-        : '.loupe-map';
+        ? '.lens-map [class*="muted-foreground/60"]'
+        : '.lens-map';
       const box = document.querySelector(one).getBoundingClientRect();
 
       return isToSpot
@@ -273,7 +273,7 @@ spawnSync(
   [
     'cli/vellum.ts',
     'comments',
-    job,
+    design,
     'open',
     '--as',
     'clio',
@@ -283,10 +283,10 @@ spawnSync(
   ],
   { cwd: app },
 );
-const { boards: folder } = JSON.parse(
-  readFileSync(join(job, 'asks.json'), 'utf8'),
+const { screens: folder } = JSON.parse(
+  readFileSync(join(design, 'asks.json'), 'utf8'),
 );
-const main = join(job, folder, 'Main.dc.html');
+const main = join(design, folder, 'Main.dc.html');
 const html = readFileSync(main, 'utf8');
 const { comments } = await view();
 const { address, number } = comments.at(-1);
@@ -308,14 +308,14 @@ const isSaid = js(() =>
 );
 writeFileSync(main, html);
 check(
-  'a spot taken off its board takes its line along',
+  'a spot taken off its screen takes its line along',
   wasTied && !isLeft && isSaid,
   wasTied,
   isLeft,
   isSaid,
 );
 
-// what one move of the view costs, all boards on screen
+// what one move of the view costs, all screens in the window
 ab('open', page);
 await rest(800);
 js(() => document.querySelector('[data-ask] a').click());
@@ -329,9 +329,9 @@ const cost = js(() => {
 
   return (performance.now() - start) / 100;
 });
-const boards = js(() => document.querySelectorAll('[data-board]').length);
+const screens = js(() => document.querySelectorAll('[data-screen]').length);
 check(
-  `a move of the view draws the line in ${ cost.toFixed(1) } ms with ${ boards } boards`,
+  `a move of the view draws the line in ${ cost.toFixed(1) } ms with ${ screens } screens`,
   cost < 4,
   cost,
 );

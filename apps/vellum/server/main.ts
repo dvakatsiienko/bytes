@@ -7,13 +7,13 @@ import { holdFolder } from './one-server.ts';
 import {
   appDir,
   dataDirOf,
-  jobsRootOf,
+  designsRootOf,
   portOf,
   reposOf,
   serverCode,
 } from './place.ts';
 
-/** vellum's server on localhost: this checkout's port, this checkout's jobs */
+/** vellum's server on localhost: this checkout's port, this checkout's designs */
 
 const stop = (message: string): never => {
   console.error(`vellum: ${ message }`);
@@ -21,17 +21,17 @@ const stop = (message: string): never => {
 };
 
 const port = portOf();
-const jobs =
-  jobsRootOf() ??
+const designs =
+  designsRootOf() ??
   stop(
-    'a worktree never serves the real jobs: set VELLUM_JOBS to a folder of copies',
+    'a worktree never serves the real designs: set VELLUM_DESIGNS to a folder of copies',
   );
-if (!existsSync(jobs)) stop(`no jobs folder at ${ jobs }`);
+if (!existsSync(designs)) stop(`no designs folder at ${ designs }`);
 
 const repos = reposOf();
 if (new Set(repos.map((repo) => basename(repo))).size < repos.length)
   stop(
-    'two repos of VELLUM_REPOS have one name, and a canvas says its repo by it',
+    'two repos of VELLUM_REPOS have one name, and a blueprint says its repo by it',
   );
 
 // before anything is read or written there
@@ -55,12 +55,12 @@ if (held && 'heldBy' in held)
   );
 
 const vellum = createVellum({
-  canvases: { data, repos },
-  dist:     join(appDir, 'dist'),
-  health:   {
+  blueprints: { data, repos },
+  dist:       join(appDir, 'dist'),
+  health:     {
     app:     'vellum',
     code:    serverCode(),
-    jobs,
+    designs,
     pid:     process.pid,
     started: new Date().toISOString(),
   },
@@ -73,6 +73,6 @@ server.on('error', (error: NodeJS.ErrnoException) =>
 );
 // by name, as the links have it: typed words are kept by the browser for this very address
 server.listen(port, 'localhost', () => {
-  console.log(`vellum: http://localhost:${ port }, jobs in ${ jobs }`);
+  console.log(`vellum: http://localhost:${ port }, designs in ${ designs }`);
   vellum.start();
 });

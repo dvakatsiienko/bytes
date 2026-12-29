@@ -1,9 +1,10 @@
-import { realpathSync } from 'node:fs';
+import { existsSync, realpathSync } from 'node:fs';
 import { basename, dirname } from 'node:path';
 
+import { designFoldersOf } from '../server/place.ts';
 import { InputError } from '../server/store/index.ts';
-import { jobApi } from '../wire/index.ts';
-import type { JobView } from '../wire/index.ts';
+import { designApi } from '../wire/index.ts';
+import type { DesignView } from '../wire/index.ts';
 import { ensureServer, origin } from './ensure-server.ts';
 
 /** a question to the server, or with a body a change: it alone writes */
@@ -77,14 +78,14 @@ export class NotNowError extends Error {
 }
 
 export const post = async <T>(
-  jobDir: string,
+  designDir: string,
   what: string,
   body: object = {},
-): Promise<T> => call(await jobPath(jobDir, what), body);
+): Promise<T> => call(await designPath(designDir, what), body);
 
-/** the job as the page shows it */
-export const readFromServer = async (jobDir: string): Promise<JobView> =>
-  call(await jobPath(jobDir));
+/** the design as the page shows it */
+export const readFromServer = async (designDir: string): Promise<DesignView> =>
+  call(await designPath(designDir));
 
 /** resolves when the server lets go; while it holds, dima's page says that somebody listens. A line comes for each change, and one at the start */
 export const follow = async (path: string, onLine: () => void) => {
@@ -98,18 +99,23 @@ export const follow = async (path: string, onLine: () => void) => {
   }
 };
 
-/** the path of a call; a job the server does not hold, or a server that cannot start, fails here */
-export const jobPath = async (jobDir: string, what = '') => {
-  const { jobs } = await ensureServer();
-  if (realpathSync(dirname(jobDir)) !== realpathSync(jobs))
+/** the path of a call; a design the server does not hold, or a server that cannot start, fails here */
+export const designPath = async (designDir: string, what = '') => {
+  const { designs } = await ensureServer();
+  const folders = designFoldersOf(designs).filter(existsSync);
+  if (
+    !folders.some(
+      (folder) => realpathSync(folder) === realpathSync(dirname(designDir)),
+    )
+  )
     throw new Error(
-      `${ jobDir } is not one of this server's jobs: ${ origin } holds ${ jobs }`,
+      `${ designDir } is not one of this server's designs: ${ origin } holds ${ designs }`,
     );
 
-  return jobApi(basename(jobDir), what);
+  return designApi(basename(designDir), what);
 };
 
-/** a refusal is the caller's to mend; anything else may be over in a moment. A job that has no such call is a server of older code */
+/** a refusal is the caller's to mend; anything else may be over in a moment. A design that has no such call is a server of older code */
 const answerOf = async <T>(response: Response): Promise<T> => {
   const answer: unknown = await response.json().catch(goneAway);
   if (response.ok) return answer as T;
@@ -119,7 +125,7 @@ const answerOf = async <T>(response: Response): Promise<T> => {
   const isRefused =
     response.status === 400 ||
     (response.status < 500 &&
-      !new URL(response.url).pathname.startsWith(jobApi('')));
+      !new URL(response.url).pathname.startsWith(designApi('')));
   throw isRefused ? new InputError(error) : new Error(error);
 };
 

@@ -1,0 +1,9 @@
+{
+"a1": {"from":"b2","text":"he walks in","to":"b1"},
+"b1": {"at":[36,168],"in":"s1","size":[120,52],"text":"the till, by the door"},
+"b2": {"at":[640,160],"size":[120,52],"text":"the lane"},
+"d1": {"at":[220,56],"board":"shop/Front.dc.html","in":"s1","size":[320,280],"text":"the front"},
+"d2": {"at":[900,40],"board":"shop/Shelf.dc.html","pin":true,"size":[320,240],"text":"the shelf"},
+"s1": {"at":[0,0],"size":[576,372],"text":"the shop"},
+"version": 1
+}

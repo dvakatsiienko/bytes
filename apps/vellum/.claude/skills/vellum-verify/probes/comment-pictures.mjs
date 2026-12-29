@@ -1,4 +1,4 @@
-// comment-pictures.mjs line|lost|late <port> <job> <pid> <session> — the pictures he adds to his words, one `✅` or `🐞` line a check.
+// comment-pictures.mjs line|lost|late <port> <design> <pid> <session> — the pictures he adds to his words, one `✅` or `🐞` line a check.
 // line: a full browser, dropped by chrome's own drag, pasted, taken out, refused, beside the line, reloaded, saved, read by an
 // agent. lost: a dead server, one killed in the middle of a picture, two tabs. late: a tick, a send and a reload right behind a
 // drop, and pictures that never get there. lost and late stop <pid>
@@ -20,11 +20,11 @@ import { join } from 'node:path';
 import { connect as toChrome } from './chrome.mjs';
 import { app, drive, fromKit, PNG } from './drive.mjs';
 
-const { job, part, pid, port, session } = fromKit('line', 'lost', 'late');
+const { design, part, pid, port, session } = fromKit('line', 'lost', 'late');
 const {
   ab,
   check,
-  inBoard,
+  inScreen,
   js,
   key,
   page,
@@ -40,7 +40,7 @@ const {
   write,
   isUp,
   tabs,
-} = drive(port, job, session);
+} = drive(port, design, session);
 
 const files = mkdtempSync(join(tmpdir(), 'vellum-added-'));
 const made = (name, bytes) => {
@@ -116,17 +116,17 @@ const wordsOf = async (number) =>
   (await view()).comments.find((one) => one.number === number)?.words ?? [];
 const lastOf = async (number, isWanted) =>
   until(async () => (await wordsOf(number)).at(-1), isWanted);
-const folder = join(job, 'replies/pictures');
+const folder = join(design, 'replies/pictures');
 const onDisk = () => (existsSync(folder) ? readdirSync(folder).toSorted() : []);
 const ask = async (text) => {
   const [{ comment }] = await write('comments', {
     by:     'designer',
     writes: [
       {
-        board: (await view()).asks[ 0 ].board,
-        id:    randomUUID(),
-        kind:  'open at pin',
-        pin:   'ask-1',
+        screen: (await view()).asks[ 0 ].screen,
+        id:     randomUUID(),
+        kind:   'open at pin',
+        pin:    'ask-1',
         text,
       },
     ],
@@ -294,7 +294,7 @@ if (part === 'line') {
   );
   const { stdout } = spawnSync(
     'node',
-    [ 'cli/vellum.ts', 'comments', job, '--as', 'designer' ],
+    [ 'cli/vellum.ts', 'comments', design, '--as', 'designer' ],
     { cwd: app, encoding: 'utf8' },
   );
   const paths = [ ...stdout.matchAll(/picture: (.+)$/gmu) ].map(
@@ -430,7 +430,7 @@ if (part === 'line') {
     writes: [
       {
         address:  place.address,
-        board:    place.board,
+        screen:   place.screen,
         id:       randomUUID(),
         kind:     'open',
         pictures: [ said.pictures[ 0 ] ],
@@ -614,15 +614,15 @@ if (part === 'line') {
     toldOf,
   );
 
-  // a live board has a document of its own, and he may come straight onto it
-  ab('open', `${ page }/board/admin-chain-of-one`);
-  ab('wait', '[data-board="admin-chain-of-one"] button');
+  // a live screen has a document of its own, and he may come straight onto it
+  ab('open', `${ page }/screen/admin-chain-of-one`);
+  ab('wait', '[data-screen="admin-chain-of-one"] button');
   await rest(1000);
-  ab('click', '[data-board="admin-chain-of-one"] button');
-  const board = await until(
+  ab('click', '[data-screen="admin-chain-of-one"] button');
+  const screen = await until(
     () =>
       js(() => {
-        const frame = document.querySelector('.loupe-board-live iframe');
+        const frame = document.querySelector('.lens-screen-live iframe');
         if (!frame) return null;
         const { height, width, x, y } = frame.getBoundingClientRect();
         const at = [ x + width / 2, y + height / 2 ];
@@ -633,13 +633,13 @@ if (part === 'line') {
   );
   const stands = () => [
     js(() => location.pathname),
-    inBoard('.loupe-board-live iframe', () => location.pathname),
+    inScreen('.lens-screen-live iframe', () => location.pathname),
   ];
   const before = [ stands(), ab('tab') ];
-  await drag([ one ], board);
+  await drag([ one ], screen);
   await rest(600);
   check(
-    'a file dropped straight onto a live board opens nowhere: the page, the board and the tabs stay',
+    'a file dropped straight onto a live screen opens nowhere: the page, the screen and the tabs stay',
     JSON.stringify([ stands(), ab('tab') ]) === JSON.stringify(before),
     before,
     stands(),
@@ -705,7 +705,7 @@ if (part === 'lost') {
   half.on('error', () => {});
   half.write(
     [
-      `PUT ${ new URL(page).pathname.replace('/', '/api/jobs/') }/pictures/${ randomUUID() }.png HTTP/1.1`,
+      `PUT ${ new URL(page).pathname.replace('/', '/api/designs/') }/pictures/${ randomUUID() }.png HTTP/1.1`,
       `host: localhost:${ port }`,
       `origin: ${ new URL(page).origin }`,
       'content-type: image/png',
@@ -746,20 +746,20 @@ if (part === 'lost') {
 if (part === 'late') {
   const asked = async (text) => {
     const number = await ask(text);
-    const { address, board } = (await view()).comments.find(
+    const { address, screen } = (await view()).comments.find(
       (one) => one.number === number,
     );
     const [{ comment }] = await write('comments', {
       by:     'designer',
       writes: [
-        { address, asks: {}, board, id: randomUUID(), kind: 'open', text },
+        { address, asks: {}, screen, id: randomUUID(), kind: 'open', text },
       ],
     });
 
     return comment;
   };
   const log = () =>
-    readFileSync(join(job, 'replies/comments.jsonl'), 'utf8')
+    readFileSync(join(design, 'replies/comments.jsonl'), 'utf8')
       .split('\n')
       .flatMap((line) => (line === '' ? [] : [ JSON.parse(line) ]));
   const mine = (number) =>
@@ -832,7 +832,7 @@ if (part === 'late') {
     back,
   );
 
-  // the server has the job and can't write a picture in it
+  // the server has the design and can't write a picture in it
   const third = await asked('A picture that never gets there?');
   const other = await asked('Something else?');
   chmodSync(folder, 0o555);

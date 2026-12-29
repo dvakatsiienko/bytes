@@ -43,7 +43,7 @@ export const addLine = (comments: Comments, line: CommentLine) => {
       address:    line.address,
       ask:        line.ask,
       asks:       line.asks && { is: 'open', pick: line.asks.pick },
-      board:      line.board,
+      screen:     line.screen,
       claim:      undefined,
       drawing:    line.drawing ?? 0,
       isDoneNews: false,
@@ -305,7 +305,7 @@ const change = (
             (one) => one !== line.author,
           );
         }
-        // all that heard of the tick know that he took it back; on a job the designer hears that by a send
+        // all that heard of the tick know that he took it back; on a design the designer hears that by a send
         if (
           !line.stale &&
           comment.asks &&
@@ -320,7 +320,7 @@ const change = (
       comment.behind = comment.behind.filter((one) => one !== line.author);
       if (line.stale) comment.behind.push(line.author);
       else comment.readAt = line.at;
-      // told already, by an earlier handover or a list: nothing is left to send. a canvas has no
+      // told already, by an earlier handover or a list: nothing is left to send. a blueprint has no
       // designer, so there it is all who had read it
       if (
         comment.state === 'taken back' &&
@@ -488,7 +488,7 @@ const askedBy = (comment: Pick<Comment, 'words'>) => {
     : undefined;
 };
 
-/** a look tells of his tick only the one that asked; the designer hears by a send. On a canvas nobody sends, and any agent may act on it */
+/** a look tells of his tick only the one that asked; the designer hears by a send. On a blueprint nobody sends, and any agent may act on it */
 const isTold = (comment: Comment, reader: string) =>
   comment.spot !== undefined || reader === askedBy(comment);
 
@@ -572,7 +572,7 @@ export const viewOf = (
     address,
     ask,
     asks,
-    board,
+    screen,
     isNew,
     near,
     number,
@@ -592,7 +592,7 @@ export const viewOf = (
     ask,
     asker,
     ...(asks ? { asks } : {}),
-    board,
+    screen,
     canRemove:  canRemove(comment),
     canReword:  canReword(comment),
     claim:      claimOf(comment, now),
@@ -693,7 +693,7 @@ const laid = (comment: CommentView, act: (now: Comment) => boolean) => {
     adrift,
     ask,
     asks,
-    board,
+    screen,
     isNew,
     near,
     number,
@@ -709,7 +709,7 @@ const laid = (comment: CommentView, act: (now: Comment) => boolean) => {
     address,
     ask,
     asks,
-    board,
+    screen,
     isNew,
     near,
     number,
@@ -755,9 +755,9 @@ export interface Comment {
   unheardBy?:    readonly string[] | undefined;
   /** he opened it again after it was resolved: it waits for an agent whatever he ticks */
   isReopened:    boolean;
-  board:         string;
+  screen:        string;
   claim:         { at: string; by: string } | undefined;
-  /** which of the drawings that had the canvas's name it was said on */
+  /** which of the drawings that had the blueprint's name it was said on */
   drawing:       number;
   /** another agent answered or resolved it, and the designer has not been told */
   isDoneNews:    boolean;

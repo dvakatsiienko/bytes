@@ -1,5 +1,11 @@
 import { useSyncExternalStore } from 'react';
 
+import {
+  inOldNames,
+  inOurNames,
+  nameInOld,
+  nameInOurs,
+} from '../../wire/index.ts';
 import { oldWords } from '../disk/index.ts';
 
 /**
@@ -74,8 +80,24 @@ export const createDrafts = <Draft extends Words>(storeKey: string) => {
     }
     if (next === null || next === raw) return;
     raw = next;
-    stored = parsed(next, {}) as Drafts;
+    stored = linesIn(next);
     show();
+  };
+
+  /** what is stored, each line under the name it has now. Under both, a tab of the build before typed there too: his words stand beside each other */
+  const linesIn = (text: string): Drafts => {
+    const lines: Record<string, Stored> = {};
+
+    for (const [ name, line ] of Object.entries(parsed(text, {}) as Drafts)) {
+      const now = nameInOurs(name);
+      const known = JSON.parse(inOurNames(JSON.stringify(line))) as Stored;
+      const texts = [ ...flat(lines[ now ]), ...flat(known) ].toSorted(
+        (a, b) => (b.at ?? 0) - (a.at ?? 0),
+      );
+      lines[ now ] = (lines[ now ] && nested(texts)) ?? known;
+    }
+
+    return lines;
   };
 
   /** every change starts from what is stored: another tab's words are in there. `draft` takes the place of the text in the line, or of the one with that key */
@@ -125,8 +147,9 @@ export const createDrafts = <Draft extends Words>(storeKey: string) => {
       const line = drafts[ name ];
       const next = line ? { ...others, [ name ]: line } : others;
       // no room: the page says so
-      if (!put(storeKey, next)) continue;
-      raw = JSON.stringify(next);
+      const text = asBefore(next);
+      if (!put(storeKey, text)) continue;
+      raw = text;
       stored = next;
       alone.delete(name);
     }
@@ -144,7 +167,7 @@ export const createDrafts = <Draft extends Words>(storeKey: string) => {
   const note = (took: readonly string[] = []) => {
     const list = listed();
     const isNew = took.some((called) => !list.includes(called));
-    if (isNew) put(takenKey, [ ...new Set([ ...list, ...took ]) ]);
+    if (isNew) put(takenKey, JSON.stringify([ ...new Set([ ...list, ...took ]) ]));
   };
   const listed = () => {
     try {
@@ -159,16 +182,19 @@ export const createDrafts = <Draft extends Words>(storeKey: string) => {
     load();
     const taken = takenIn();
 
-    for (const [[ , name ], old ] of found) {
-      const there = old as Old<Stored>;
+    for (const [[ , called ], old ] of found) {
+      const name = nameInOurs(called);
+      const there = JSON.parse(
+        inOurNames(JSON.stringify(old ?? null)),
+      ) as Old<Stored>;
       const now = drafts[ name ];
       if (!there || 'isGone' in there) {
-        const called = `gone ${ there?.at ?? name }`;
+        const gone = `gone ${ there?.at ?? called }`;
         // words with no time are older: that build had no room to take them out of localStorage too
-        if (!now || (there?.at ?? 1) <= (now.at ?? 0) || taken.includes(called))
+        if (!now || (there?.at ?? 1) <= (now.at ?? 0) || taken.includes(gone))
           continue;
         drop(name);
-        note([ called ]);
+        note([ gone ]);
       } else if (!taken.includes(idOf(there))) {
         const { gone = [], own = [] } = alone.get(name) ?? {};
         const line = { ...there, took: [ idOf(there) ] };
@@ -252,15 +278,26 @@ export const createDrafts = <Draft extends Words>(storeKey: string) => {
 export const NOT_KEPT =
   'your browser has no room to keep these words: a reload loses them. Save them with Enter, or copy them';
 
-const put = (key: string, value: object) => {
+const put = (key: string, text: string) => {
   try {
-    localStorage.setItem(key, JSON.stringify(value));
+    localStorage.setItem(key, text);
 
     return true;
   } catch {
     return false;
   }
 };
+
+/** a line at a time, as they are read: what one is about says which of its words are ours */
+const asBefore = (lines: Readonly<Record<string, object>>) =>
+  JSON.stringify(
+    Object.fromEntries(
+      Object.entries(lines).map(([ name, line ]) => [
+        nameInOld(name),
+        JSON.parse(inOldNames(JSON.stringify(line))) as object,
+      ]),
+    ),
+  );
 
 const parsed = (text: string | null, none: object): object => {
   try {

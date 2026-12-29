@@ -2,14 +2,14 @@ section designer: the designer
   box asks: writes the questions
   box answers: gets your answers
   next
-  box board: changes the board
+  box screen: changes the screen
   box rules: your rules
   card notes: what it knows\nthe last round
 section app: vellum
   pill link: one link for you
   card log: the log\nevery word you say, a line each, never changed
   next
-  box page: the board, live
+  box page: the screen, live
   box list: the question list
 next
 circle you
@@ -19,7 +19,7 @@ you -> list: a pick
 list <-> page
 list -> log: saved at once
 log -> answers: when all are ticked
-answers -> board
-board -> answers
-board -> page: marks it done
-notes ..> board
+answers -> screen
+screen -> answers
+screen -> page: marks it done
+notes ..> screen

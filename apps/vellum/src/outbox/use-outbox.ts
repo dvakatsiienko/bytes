@@ -14,7 +14,13 @@ export const WAKE = 'wake an agent';
 /** hands over all he said there until now */
 export const pressSend = (home: string, says: string, isOfHold?: true) => {
   const id = crypto.randomUUID();
-  addPress({ body: { isOfHold, key: id }, call: 'send', id, job: home, says });
+  addPress({
+    body:   { isOfHold, key: id },
+    call:   'send',
+    id,
+    design: home,
+    says,
+  });
 };
 /** as it is this moment, for a press that comes before the page has drawn the one before it */
 export const outboxNow = outbox.read;

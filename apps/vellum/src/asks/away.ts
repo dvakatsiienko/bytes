@@ -20,7 +20,7 @@ export const isSettled = (
 /**
  * Which asks are away. While they are hidden no ask joins them, so a send moves nothing under him: that waits for a
  * reload, a new round, or his next «hide». One that asks for him again leaves at once, and stays out. The line over the
- * list comes and goes with the job and its round alone, for it moves the list too.
+ * list comes and goes with the design and its round alone, for it moves the list too.
  */
 export const awayAfter = (
   before: Away,

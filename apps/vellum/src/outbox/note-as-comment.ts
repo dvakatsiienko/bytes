@@ -3,7 +3,7 @@ import type { NewPress } from '@/outbox/outbox.ts';
 /** a note its ask cannot take goes to the element it was asked about: tied to the ask while that stands, else with the question, since nothing else tells it */
 export const noteAsComment = ({
   ask,
-  board,
+  screen,
   id,
   round,
   question,
@@ -14,7 +14,7 @@ export const noteAsComment = ({
       by:     'dima',
       writes: [
         {
-          board,
+          screen,
           id,
           kind: 'open at pin',
           pin:  ask,
@@ -28,11 +28,11 @@ export const noteAsComment = ({
     id,
     says: `a comment, from a note on ${ ask }`,
     text,
-  }) satisfies Omit<NewPress, 'job'>;
+  }) satisfies Omit<NewPress, 'design'>;
 
 interface LeftNote {
   ask:      string;
-  board:    string;
+  screen:   string;
   /** the id the written line will carry */
   id:       string;
   /** the ask is still there and has no pin: the round it is asked in */

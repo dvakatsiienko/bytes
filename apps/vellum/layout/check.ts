@@ -1,5 +1,5 @@
 import { isArrow, isPlaced, isWithin, kindOf } from '../wire/index.ts';
-import type { Arrow, CanvasPart } from '../wire/index.ts';
+import type { Arrow, BlueprintPart } from '../wire/index.ts';
 import { rectsOf } from './arrows.ts';
 import type { Rect } from './arrows.ts';
 import { floorsIn, isStandingOn } from './grounds.ts';
@@ -250,7 +250,7 @@ const SEEN = 24;
 const fault = (is: Fault[ 'is' ], ...parts: string[]): Fault => ({ is, parts });
 
 type Named = readonly [id: string, rect: Rect];
-type Parts = ReadonlyMap<string, CanvasPart>;
+type Parts = ReadonlyMap<string, BlueprintPart>;
 
 export interface Fault {
   is:

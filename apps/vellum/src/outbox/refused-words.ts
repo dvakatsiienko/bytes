@@ -11,7 +11,7 @@ export const refusedWords = (
   presses: readonly Press[],
   home: string,
 ): RefusedWords | undefined => {
-  const mine = presses.filter((press) => press.job === home);
+  const mine = presses.filter((press) => press.design === home);
 
   for (const press of mine) {
     if (!isRefusedWords(press)) continue;
@@ -58,7 +58,7 @@ export const refusedBefore = (
   let seen = was;
 
   for (const press of onPart(
-    presses.filter(({ job }) => job === home),
+    presses.filter(({ design }) => design === home),
     part,
   ).toReversed()) {
     const words = wordsIn(press);
@@ -120,7 +120,7 @@ const wordsIn = (press: Press): { text: string; to: To } | undefined => {
       },
     };
   }
-  if (body.kind === 'board' || !body.part.at) return undefined;
+  if (body.kind === 'screen' || !body.part.at) return undefined;
   const { at, in: into, size } = body.part;
 
   const takes = body.kind === 'section' ? body.takes : undefined;

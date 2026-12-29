@@ -91,7 +91,7 @@ const isSettled = (
   (told.pick !== null || told.youDecide || told.notes.length > 0) &&
   !isNews(now, notes, told);
 
-/** what a send takes along; one whose board lost its pin waits for that */
+/** what a send takes along; one whose screen lost its pin waits for that */
 export const goesWithSend = (stand: AskStand) =>
   stand === 'ready' || stand === 'taken back';
 
@@ -244,7 +244,7 @@ export const withAskSent = (ask: AskView): AskView => {
   };
 };
 
-/** no pin, or no board: locked. One applied loses its pin on purpose, so it is moved only once it is open again and has no board */
+/** no pin, or no screen: locked. One applied loses its pin on purpose, so it is moved only once it is open again and has no screen */
 export const isMovedAsk = (ask: {
   hasFile:    boolean;
   hasPin:     boolean;

@@ -2,7 +2,8 @@ import { expect, it } from 'vitest';
 
 import { inParts } from './in-parts.ts';
 
-const again = 'all of it again: bun run vellum replies job --handover 1a2b3c4d';
+const again =
+  'all of it again: bun run vellum replies design --handover 1a2b3c4d';
 
 it('prints a short one as it is, in one part and with no call after it', () => {
   expect(inParts([ 'round 1', '  ask-1@1: «x»' ], again)).toEqual([
@@ -31,7 +32,7 @@ it('cuts a long one between two items, folds a long line, and loses no letter', 
   );
   // an odd start, so a cut by count would halve an emoji
   const solid = `x${ '😀'.repeat(650) }`;
-  const huge = `#1 on a board\n${ Array.from({ length: 60 }, (_, line) => `  line ${ line } ${ 'z'.repeat(90) }`).join('\n') }`;
+  const huge = `#1 on a screen\n${ Array.from({ length: 60 }, (_, line) => `  line ${ line } ${ 'z'.repeat(90) }`).join('\n') }`;
   const parts = inParts([ ...items, solid, huge ], again);
   const lines = parts.flatMap((part) => part.split('\n'));
 

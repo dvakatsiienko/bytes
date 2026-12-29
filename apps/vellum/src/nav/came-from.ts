@@ -1,6 +1,8 @@
+import { inOurNames } from '../../wire/index.ts';
+
 /**
- * The part of a drawing he came from, for as long as this tab is in that job. It is
- * kept by its names and never as an address: a board in the loupe can write here too.
+ * The part of a drawing he came from, for as long as this tab is in that design. It is
+ * kept by its names and never as an address: a screen in the lens can write here too.
  */
 export const rememberDrawing = (from: CameFrom) => {
   try {
@@ -18,18 +20,18 @@ export const forgetDrawing = () => {
   }
 };
 
-export const drawingBefore = (job: string): CameFrom | undefined => {
+export const drawingBefore = (design: string): CameFrom | undefined => {
   try {
     const from = JSON.parse(
-      sessionStorage.getItem(KEY) ?? 'null',
+      inOurNames(sessionStorage.getItem(KEY) ?? 'null'),
     ) as Partial<CameFrom> | null;
-    if (from?.job !== job) return undefined;
+    if (from?.design !== design) return undefined;
 
     return {
-      canvas:   String(from.canvas),
-      comments: Number(from.comments) || 0,
-      job,
-      part:     String(from.part),
+      blueprint: String(from.blueprint),
+      comments:  Number(from.comments) || 0,
+      design,
+      part:      String(from.part),
     };
   } catch {
     return undefined;
@@ -39,9 +41,9 @@ export const drawingBefore = (job: string): CameFrom | undefined => {
 const KEY = 'came-from';
 
 export interface CameFrom {
-  canvas:   string;
+  blueprint: string;
   /** what was open on that part then */
-  comments: number;
-  job:      string;
-  part:     string;
+  comments:  number;
+  design:    string;
+  part:      string;
 }

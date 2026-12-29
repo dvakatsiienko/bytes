@@ -1,7 +1,7 @@
 import { applyEdit, cornerBy } from '../../layout/index.ts';
 import type {
-  Canvas,
-  CanvasView,
+  Blueprint,
+  BlueprintView,
   CommentView,
   SeveralEdit,
 } from '../../wire/index.ts';
@@ -32,32 +32,32 @@ export const drawnWithEdits = <View extends Drawn>(
   );
   if (!parts || edits.length === 0) return view;
   let { comments } = view;
-  const told: Canvas = new Map(Object.entries(parts));
-  let canvas = told;
+  const told: Blueprint = new Map(Object.entries(parts));
+  let blueprint = told;
 
   for (const edit of edits) {
     // the server told of it already, or another of his would get its number
     const isNew = edit.does === 'add' || edit.does === 'copy';
     const made = edit.does === 'copy' ? view.copied : view.added;
     if (isNew && (!made || edit.id in made)) continue;
-    const next = applyEdit(canvas, edit, view.given ?? {});
+    const next = applyEdit(blueprint, edit, view.given ?? {});
     if ('refused' in next) {
       // it stands in what the server told already, and one of his before it was laid over that anew
       if (edit.does === 'several' && isToldIn(told, edit)) {
-        const anew = new Map(canvas);
+        const anew = new Map(blueprint);
 
         for (const id of Object.keys(edit.saw)) {
           const part = told.get(id);
           if (part) anew.set(id, part);
           else anew.delete(id);
         }
-        canvas = anew;
+        blueprint = anew;
       }
       continue;
     }
     // pressed in a tab with a newer page, in a way this one does not know
-    if (!('canvas' in next)) continue;
-    ({ canvas } = next);
+    if (!('blueprint' in next)) continue;
+    ({ blueprint } = next);
 
     for (const change of next.changes) {
       const by = cornerBy(change);
@@ -69,7 +69,7 @@ export const drawnWithEdits = <View extends Drawn>(
             : comment,
         );
     }
-    const { canvas: now } = next;
+    const { blueprint: now } = next;
     // and one that holds to a part goes where that went
     comments = comments.map((comment) =>
       comment.spot && comment.near
@@ -78,11 +78,11 @@ export const drawnWithEdits = <View extends Drawn>(
     );
   }
 
-  return { ...view, comments, parts: Object.fromEntries(canvas) };
+  return { ...view, comments, parts: Object.fromEntries(blueprint) };
 };
 
 /** all that he did to several parts is there */
-const isToldIn = (told: Canvas, { edits }: SeveralEdit) =>
+const isToldIn = (told: Blueprint, { edits }: SeveralEdit) =>
   edits.every((one) => {
     const part = told.get(one.part);
     if (one.does === 'delete') return !part;
@@ -101,11 +101,11 @@ const isToldIn = (told: Canvas, { edits }: SeveralEdit) =>
   });
 
 interface Drawn {
-  added?:   CanvasView[ 'added' ];
+  added?:   BlueprintView[ 'added' ];
   comments: readonly CommentView[] | CommentView[];
-  copied?:  CanvasView[ 'copied' ];
-  given?:   CanvasView[ 'given' ];
-  parts:    CanvasView[ 'parts' ];
+  copied?:  BlueprintView[ 'copied' ];
+  given?:   BlueprintView[ 'given' ];
+  parts:    BlueprintView[ 'parts' ];
 }
 
 /** the parts with an edit of his that is held up */

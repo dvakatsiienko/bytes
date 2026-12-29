@@ -15,7 +15,7 @@ import { isPressed } from '@/outbox';
 
 /** words that came just after his tick go to the note he ticked, and that ask opens again; false when it takes none */
 export const addLateWords = (
-  job: string,
+  design: string,
   asks: readonly AskView[],
   ticked: TickedAsk,
   words: string,
@@ -25,19 +25,19 @@ export const addLateWords = (
       id === ticked.ask.id && question === ticked.ask.question,
   );
   if (!ask || isLocked(ask)) return false;
-  const name = draftKey(job, ask);
+  const name = draftKey(design, ask);
   // with no room in the browser a ticked line stays until it lands: its words are the note already
   const typed = draftOf(name);
   if (typed && isPressed(typed.key)) dropDraft(name);
   const draft = draftOf(name);
   const isInNote =
-    ticked.note && !draft && editNote(job, ask, ticked.note, words);
+    ticked.note && !draft && editNote(design, ask, ticked.note, words);
   // the server let go of a note that says what the one before it said
   if (!isInNote) {
     const line = lineOf(ask, draft);
-    typeDraft(job, ask, line.trim() === '' ? words : `${ line }\n${ words }`);
+    typeDraft(design, ask, line.trim() === '' ? words : `${ line }\n${ words }`);
   }
-  navigate(askPath(job, ask.id));
+  navigate(askPath(design, ask.id));
   focusLineOf(ask.id);
 
   return true;

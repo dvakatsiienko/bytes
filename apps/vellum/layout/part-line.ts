@@ -1,12 +1,13 @@
 import {
   endWord,
+  inOldNames,
   isArrow,
   isLevel,
   isPlaced,
   jsonOf,
   MARK_LETTERS,
 } from '../wire/index.ts';
-import type { Canvas, CanvasPart } from '../wire/index.ts';
+import type { Blueprint, BlueprintPart } from '../wire/index.ts';
 
 /**
  * A part as an agent reads it, with its mark: a short sign of how the part stood, `b4~k3f9`. Sent back with an edit it says what the
@@ -14,19 +15,22 @@ import type { Canvas, CanvasPart } from '../wire/index.ts';
  */
 
 /** the part itself, all that sits in it at any depth, and every arrow on them */
-export const goneWith = (canvas: Canvas, id: string): ReadonlySet<string> => {
+export const goneWith = (
+  blueprint: Blueprint,
+  id: string,
+): ReadonlySet<string> => {
   const gone = new Set([ id ]);
   let count = 0;
 
   while (gone.size > count) {
     count = gone.size;
 
-    for (const [ one, part ] of canvas)
+    for (const [ one, part ] of blueprint)
       if (isPlaced(part) && part.in !== undefined && gone.has(part.in))
         gone.add(one);
   }
 
-  for (const [ one, part ] of canvas)
+  for (const [ one, part ] of blueprint)
     if (isArrow(part) && (gone.has(part.from) || gone.has(part.to)))
       gone.add(one);
 
@@ -34,42 +38,56 @@ export const goneWith = (canvas: Canvas, id: string): ReadonlySet<string> => {
 };
 
 /** the first half of a mark: the part itself */
-export const ownMark = (id: string, part: CanvasPart) =>
-  signOf(jsonOf(id, part));
+export const ownMark = (id: string, part: BlueprintPart) =>
+  signOf(markedText(id, part));
+
+/** a mark an agent has, or a press that waits in a browser, may be of the build before: a mark is made of the names that one knew, in its order */
+const markedText = (id: string, part: BlueprintPart) => {
+  const now = jsonOf(id, part);
+  const old = inOldNames(now);
+  if (old === now) return now;
+  const fields = Object.entries(JSON.parse(old) as object);
+
+  return JSON.stringify(
+    Object.fromEntries(fields.toSorted(([ a ], [ b ]) => (a < b ? -1 : 1))),
+  );
+};
 
 /** the second half: what goes with it, none when nothing does */
-export const restMark = (canvas: Canvas, id: string) => {
-  const rest = [ ...goneWith(canvas, id) ].filter((one) => one !== id).toSorted();
+export const restMark = (blueprint: Blueprint, id: string) => {
+  const rest = [ ...goneWith(blueprint, id) ]
+    .filter((one) => one !== id)
+    .toSorted();
 
   return rest.length === 0
     ? ''
     : signOf(
         rest
           .map((one) => {
-            const part = canvas.get(one);
+            const part = blueprint.get(one);
 
-            return part ? `${ one }${ jsonOf(one, part) }` : one;
+            return part ? `${ one }${ markedText(one, part) }` : one;
           })
           .join('\n'),
       );
 };
 
 /** `b4~k3f9`; an id that is not there has none */
-export const markedId = (canvas: Canvas, id: string) => {
-  const part = canvas.get(id);
+export const markedId = (blueprint: Blueprint, id: string) => {
+  const part = blueprint.get(id);
 
-  return part ? `${ id }~${ ownMark(id, part) }${ restMark(canvas, id) }` : id;
+  return part ? `${ id }~${ ownMark(id, part) }${ restMark(blueprint, id) }` : id;
 };
 
 /** the whole part in one line */
 export const partLine = (
-  canvas: Canvas,
+  blueprint: Blueprint,
   id: string,
   placedByDima: ReadonlySet<string> = new Set(),
 ) => {
-  const part = canvas.get(id);
+  const part = blueprint.get(id);
   if (!part) return `there is no ${ id }`;
-  const name = markedId(canvas, id);
+  const name = markedId(blueprint, id);
   const text = part.text ? ` ${ quoted(part.text) }` : '';
   if (isArrow(part))
     return `${ name } ${ endWord(part.from, part.fromAt) } → ${ endWord(part.to, part.toAt) }${ part.line ? ` ${ part.line }` : '' }${ part.colour ? ` ${ part.colour }` : '' }${ text }`;
@@ -81,7 +99,7 @@ export const partLine = (
     isLevel(part) && ' level',
     'colour' in part && part.colour && ` ${ part.colour }`,
     'letters' in part && part.letters && ` ${ part.letters } letters`,
-    'board' in part && ` shows ${ quoted(part.board) }`,
+    'screen' in part && ` shows ${ quoted(part.screen) }`,
   ];
   const about = part.description ? `, about ${ quoted(part.description) }` : '';
 

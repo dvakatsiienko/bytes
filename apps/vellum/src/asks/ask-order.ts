@@ -1,4 +1,4 @@
-import type { AskView, JobView } from '../../wire/index.ts';
+import type { AskView, DesignView } from '../../wire/index.ts';
 
 /** the list as he sees it: the one that is open is always in it */
 export const shownAsks = <Ask extends Pick<AskView, 'id'>>(
@@ -41,7 +41,7 @@ export const openCountOf = (
 export const looseCommentsOf = ({
   asks,
   unsentComments,
-}: Pick<JobView, 'asks' | 'unsentComments'>) =>
+}: Pick<DesignView, 'asks' | 'unsentComments'>) =>
   openCountOf(asks) === 0 ? unsentComments : 0;
 
 /** no answer goes here: its pin is gone, or its round is cleared */

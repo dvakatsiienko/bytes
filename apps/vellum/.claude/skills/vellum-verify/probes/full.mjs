@@ -1,12 +1,12 @@
-// full.mjs room|old <port> <job> <pid> <session> — a browser with no room left, and words that an older build left in the other
+// full.mjs room|old <port> <design> <pid> <session> — a browser with no room left, and words that an older build left in the other
 // store it had: one `✅` or `🐞` line a check. A tab's `sessionStorage.disk`, `silent`, makes its IndexedDB answer nothing.
 import { writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 
 import { drive, fromKit } from './drive.mjs';
 
-const { job, part, port, session } = fromKit('room', 'old');
-const script = join(dirname(job), 'disk.js');
+const { design, part, port, session } = fromKit('room', 'old');
+const script = join(dirname(design), 'disk.js');
 writeFileSync(
   script,
   `(() => {
@@ -33,7 +33,7 @@ const {
   until,
   view,
   tabs,
-} = drive(port, job, session);
+} = drive(port, design, session);
 
 const box = () =>
   js(() => document.querySelector('aside [data-open] textarea')?.value ?? null);
@@ -119,7 +119,7 @@ const plant = async (inLocal, onDisk) => {
       const made = (words) =>
         words && {
           ask:      'ask-1',
-          job:      'speak',
+          design:   'speak',
           key:      crypto.randomUUID(),
           question: name.split('/').slice(2).join('/'),
           ...words,

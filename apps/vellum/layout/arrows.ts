@@ -1,9 +1,9 @@
 import { isArrow, isPlaced, kindOf, placeOf } from '../wire/index.ts';
-import type { CanvasPart as Part } from '../wire/index.ts';
+import type { BlueprintPart as Part } from '../wire/index.ts';
 
 /** where the parts of a drawing stand, and the way an arrow takes with nothing between its two ends */
 
-/** every part but the arrows, on the canvas's own ground */
+/** every part but the arrows, on the blueprint's own ground */
 export const rectsOf = (parts: Parts): ReadonlyMap<string, Rect> =>
   new Map(
     [ ...parts ].flatMap(([ id, part ]) => {

@@ -1,5 +1,7 @@
 import type { z } from 'zod';
 
+import { inOurNames } from '../../wire/index.ts';
+
 /**
  * The lines of a log's files, in order, an id that is there twice once. A line
  * a crash cut short, or one from a newer version, is stepped over and named.
@@ -32,7 +34,7 @@ export const parseLines = <Line extends { id: string }>(
 
 const messageOf = <Line>(line: string, schema: z.ZodType<Line>) => {
   try {
-    return schema.safeParse(JSON.parse(line)).data;
+    return schema.safeParse(JSON.parse(inOurNames(line))).data;
   } catch {
     return undefined;
   }

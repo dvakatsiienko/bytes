@@ -1,11 +1,11 @@
-// settled.mjs all <port> <job> <pid> <session> — asks he is done with step aside, and one switch brings them back:
-// by its key, the mouse and Tab, over a send, a reload, a second tab, another job and a new round. One `✅` or `🐞` line a check.
+// settled.mjs all <port> <design> <pid> <session> — asks he is done with step aside, and one switch brings them back:
+// by its key, the mouse and Tab, over a send, a reload, a second tab, another design and a new round. One `✅` or `🐞` line a check.
 import { cpSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { drive, fromKit } from './drive.mjs';
 
-const { job, port, session } = fromKit('all');
+const { design, port, session } = fromKit('all');
 const {
   ab,
   check,
@@ -20,7 +20,7 @@ const {
   until,
   view,
   write,
-} = drive(port, job, session);
+} = drive(port, design, session);
 
 /** the list as he sees it, the line over it, and what the counts say */
 const seen = () =>
@@ -67,7 +67,7 @@ const switchSpot = () =>
     return [ x + width / 5, y + height / 2 ];
   });
 
-const asksPath = join(job, 'asks.json');
+const asksPath = join(design, 'asks.json');
 const asks = JSON.parse(readFileSync(asksPath, 'utf8'));
 const LONG =
   'the second one, with the wide column left as it is and the small one under it, since that is how he reads the page from top to bottom';
@@ -77,16 +77,16 @@ asks.asks[ 0 ].options[ 0 ] = LONG;
 writeFileSync(asksPath, JSON.stringify(asks));
 // the fixture's third has no pin, and here all three are his to answer
 const third = join(
-  job,
-  asks.boards,
-  asks.asks.find(({ id }) => id === 'ask-3').board,
+  design,
+  asks.screens,
+  asks.asks.find(({ id }) => id === 'ask-3').screen,
 );
 writeFileSync(
   third,
   readFileSync(third, 'utf8').replace(/<div (?!id)/u, '<div id="ask-3" '),
 );
-cpSync(job, `${ job }-two`, { recursive: true });
-const two = drive(port, `${ job }-two`, session);
+cpSync(design, `${ design }-two`, { recursive: true });
+const two = drive(port, `${ design }-two`, session);
 await go('/ask/1');
 const first = await seen();
 check(
@@ -314,7 +314,7 @@ ab('tab', 't2');
 ab('tab', 'close');
 ab('tab', 't1');
 check(
-  'a reload and a second tab keep his choice; another job has its own, and with none settled the key does nothing',
+  'a reload and a second tab keep his choice; another design has its own, and with none settled the key does nothing',
   kept.isOn &&
     second.isOn &&
     !told.isOn &&

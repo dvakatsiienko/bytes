@@ -14,9 +14,7 @@ import {
   TransformWrapper,
 } from 'react-zoom-pan-pinch';
 
-import type { BoardView, CommentView } from '../../wire/index.ts';
-import type { Spot } from '@/board';
-import { Board, MOVED_EVENT, shortTitles } from '@/board';
+import type { CommentView, ScreenView } from '../../wire/index.ts';
 import type { Rect, Size, View } from '@/geometry';
 import {
   boundsOf,
@@ -30,11 +28,13 @@ import {
 } from '@/geometry';
 import type { Reframe } from '@/nav';
 import { isInPlace, REFRAME_EVENT } from '@/nav';
+import type { Spot } from '@/screen';
+import { MOVED_EVENT, Screen, shortTitles } from '@/screen';
 import { keepView, takeView } from '@/surface/kept-view.ts';
 
 /**
- * Every board it is given on one pan / zoom surface, placed where the canvas
- * places it. A board is a cover until clicked; a click makes it live (hover,
+ * Every screen it is given on one pan / zoom surface, placed where
+ * `canvas.json` places it. A screen is a cover until clicked; a click makes it live (hover,
  * play), Esc or a click on the desk makes it a cover again.
  */
 export const Surface = (props: SurfaceProps) => {
@@ -42,43 +42,43 @@ export const Surface = (props: SurfaceProps) => {
   const contentRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<HTMLDivElement>(null);
   const deskRef = useRef<HTMLDivElement>(null);
-  /** worked out before anything is drawn, so the boards never slide into place */
+  /** worked out before anything is drawn, so the screens never slide into place */
   const [ first, setFirst ] = useState<View>();
   const mapPressRef = useRef<MapPress | null>(null);
-  const [ liveBoard, setLiveBoard ] = useState<string | null>(null);
+  const [ liveScreen, setLiveScreen ] = useState<string | null>(null);
   // the zoom in steps of a fifth: enough to say which bubbles touch, and no render for every wheel event
   const [ zoomStep, setZoomStep ] = useState(0);
-  const bounds = useMemo(() => boundsOf(props.boards), [ props.boards ]);
+  const bounds = useMemo(() => boundsOf(props.screens), [ props.screens ]);
 
   const shorts = useMemo(
-    () => shortTitles(props.boards.map(({ title }) => title)),
-    [ props.boards ],
+    () => shortTitles(props.screens.map(({ title }) => title)),
+    [ props.screens ],
   );
 
   const target = props.pin?.id ?? props.openComment?.toString();
   const targetRef = useRef<Target | undefined>(undefined);
-  /** the element that is still to be shown: a board that loads has it later, and its fonts and pictures can push it away */
+  /** the element that is still to be shown: a screen that loads has it later, and its fonts and pictures can push it away */
   const wantedRef = useRef<Wanted | undefined>(undefined);
 
   /** the view that shows an element in a surface of this size; nothing when it is in sight */
   const viewOf = (box: Rect, view: View | undefined, size?: Size) => {
     const wrapper = zoomRef.current?.instance.wrapperComponent;
-    const board = props.boards.find(({ name }) => name === props.framed);
-    if (!(wrapper && board)) return null;
-    const x = board.x - bounds.x;
-    const y = board.y - bounds.y;
+    const screen = props.screens.find(({ name }) => name === props.framed);
+    if (!(wrapper && screen)) return null;
+    const x = screen.x - bounds.x;
+    const y = screen.y - bounds.y;
 
     return frameElement(
       { h: box.h, w: box.w, x: x + box.x, y: y + box.y },
-      { h: board.h, w: board.w, x, y },
+      { h: screen.h, w: screen.w, x, y },
       view,
       size ?? sizeOf(wrapper),
-      coverOf(mapRef.current?.closest('.loupe-map'), wrapper),
+      coverOf(mapRef.current?.closest('.lens-map'), wrapper),
     );
   };
   /** where the view is on its way to, or stands since; none once his hand is on it */
   const goalRef = useRef<View>(undefined);
-  /** the boards on their way out before a far trip */
+  /** the screens on their way out before a far trip */
   const fadeRef = useRef<Animation>(undefined);
   /** a glide that still runs would write over a view set at once: only another one, of a frame, ends it */
   const land = ({ scale, x, y }: View, ms: number) => {
@@ -144,11 +144,11 @@ export const Surface = (props: SurfaceProps) => {
     wanted.isShown = true;
   };
 
-  /** shows what the path opened: an element with its board around it, a board, or all of them */
+  /** shows what the path opened: an element with its screen around it, a screen, or all of them */
   const showPlace = (from: View | undefined) => {
     wantedRef.current = undefined;
     isByHandRef.current = false;
-    clearTimeout(boardFirstRef.current);
+    clearTimeout(screenFirstRef.current);
     if (!target) return frameNow();
     const wanted = {
       from,
@@ -159,20 +159,20 @@ export const Surface = (props: SurfaceProps) => {
     wantedRef.current = wanted;
     if (targetRef.current?.key === target)
       return handleTarget(target, targetRef.current.box);
-    // a board out of reach is no live frame yet, so it comes first; one that is there tells at once
-    boardFirstRef.current = setTimeout(
+    // a screen out of reach is no live frame yet, so it comes first; one that is there tells at once
+    screenFirstRef.current = setTimeout(
       () => {
         if (wanted.isShown) return;
         frameNow();
-        // it is judged from the board it finds itself on, not from where he came
+        // it is judged from the screen it finds itself on, not from where he came
         wanted.from = undefined;
       },
-      from ? BOARD_FIRST_MS : 0,
+      from ? SCREEN_FIRST_MS : 0,
     );
   };
-  const boardFirstRef = useRef<ReturnType<typeof setTimeout>>(undefined);
-  useEffect(() => () => clearTimeout(boardFirstRef.current), []);
-  /** the view is one he made himself, and no board or place asked for since */
+  const screenFirstRef = useRef<ReturnType<typeof setTimeout>>(undefined);
+  useEffect(() => () => clearTimeout(screenFirstRef.current), []);
+  /** the view is one he made himself, and no screen or place asked for since */
   const isByHandRef = useRef(false);
   /** his own hand on the view ends all that would still move it */
   const letGo = () => {
@@ -180,39 +180,44 @@ export const Surface = (props: SurfaceProps) => {
     goalRef.current = undefined;
     stay();
     wantedRef.current = undefined;
-    clearTimeout(boardFirstRef.current);
+    clearTimeout(screenFirstRef.current);
   };
 
-  /** the view of the board the path opened, or of them all */
+  /** the view of the screen the path opened, or of them all */
   const framedIn = (size: Size) => {
-    const board = props.boards.find(({ name }) => name === props.framed);
+    const screen = props.screens.find(({ name }) => name === props.framed);
 
     return frameRect(
-      board
+      screen
         ? {
-            h: board.h,
-            w: board.w,
-            x: board.x - bounds.x,
-            y: board.y - bounds.y,
+            h: screen.h,
+            w: screen.w,
+            x: screen.x - bounds.x,
+            y: screen.y - bounds.y,
           }
         : { ...bounds, x: 0, y: 0 },
       size,
     );
   };
-  // frames on a new target only: an answer refetches the job, and the view must not jump for it
+  // frames on a new target only: an answer refetches the design, and the view must not jump for it
   const frameNow = (ms = glideMs()) => {
     const wrapper = zoomRef.current?.instance.wrapperComponent;
     if (wrapper) goTo(framedIn(sizeOf(wrapper)), ms);
   };
-  const revealBoard = (name: string) => {
+  const revealScreen = (name: string) => {
     const zoom = zoomRef.current;
     const wrapper = zoom?.instance.wrapperComponent;
-    const board = props.boards.find((candidate) => candidate.name === name);
-    if (!(zoom && wrapper && board)) return;
+    const screen = props.screens.find((candidate) => candidate.name === name);
+    if (!(zoom && wrapper && screen)) return;
     letGo();
     const { positionX, positionY, scale } = zoom.instance.state;
     const view = revealRect(
-      { h: board.h, w: board.w, x: board.x - bounds.x, y: board.y - bounds.y },
+      {
+        h: screen.h,
+        w: screen.w,
+        x: screen.x - bounds.x,
+        y: screen.y - bounds.y,
+      },
       { scale, x: positionX, y: positionY },
       sizeOf(wrapper),
     );
@@ -269,11 +274,11 @@ export const Surface = (props: SurfaceProps) => {
   const start = useEffectEvent(() => {
     if (!deskRef.current) return;
     const size = sizeOf(deskRef.current);
-    const kept = takeView(props.job, bounds, size);
+    const kept = takeView(props.design, bounds, size);
     const view = kept?.view ?? framedIn(size);
     goalRef.current = view;
     isByHandRef.current = kept?.isByHand === true;
-    // its board tells where the element is once it runs; back where he was it is in sight, and nothing moves
+    // its screen tells where the element is once it runs; back where he was it is in sight, and nothing moves
     if (target && !isByHandRef.current)
       wantedRef.current = {
         from:    kept?.view,
@@ -292,7 +297,7 @@ export const Surface = (props: SurfaceProps) => {
       keepView({
         corner:   { x: bounds.x, y: bounds.y },
         isByHand: isByHandRef.current,
-        job:      props.job,
+        design:   props.design,
         size:     sizeOf(wrapper),
         view,
       });
@@ -313,7 +318,7 @@ export const Surface = (props: SurfaceProps) => {
 
   const { isPointing } = props;
   useEffect(() => {
-    if (isPointing) setLiveBoard(null);
+    if (isPointing) setLiveScreen(null);
   }, [ isPointing ]);
 
   // the library's wheel zoom adds to the scale (one notch could jump from 0.5 to the floor); this one multiplies
@@ -342,7 +347,7 @@ export const Surface = (props: SurfaceProps) => {
       zoom.setTransform(view.x, view.y, view.scale, 0);
     };
     // a focused cover makes the browser scroll the clipped wrapper to it, which shifts every
-    // board off its transform; the pan is ours (revealBoard), so the wrapper never scrolls
+    // screen off its transform; the pan is ours (revealScreen), so the wrapper never scrolls
     const handleScroll = () => wrapper.scrollTo(0, 0);
     wrapper.addEventListener('wheel', handleWheel, { passive: false });
     wrapper.addEventListener('scroll', handleScroll);
@@ -383,58 +388,58 @@ export const Surface = (props: SurfaceProps) => {
   }, []);
 
   useEffect(() => {
-    if (!liveBoard) return;
+    if (!liveScreen) return;
     const handleKey = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') setLiveBoard(null);
+      if (event.key === 'Escape') setLiveScreen(null);
     };
     window.addEventListener('keydown', handleKey);
 
     return () => window.removeEventListener('keydown', handleKey);
-  }, [ liveBoard ]);
+  }, [ liveScreen ]);
 
-  const boardListJSX = props.boards.map((board, index) => {
+  const screenListJSX = props.screens.map((screen, index) => {
     return (
-      <Board
-        key = { board.file }
-        board = { board }
-        comments = { props.comments.filter((one) => one.board === board.file) }
-        files = { props.boardFiles }
-        isLive = { liveBoard === board.name }
+      <Screen
+        key = { screen.file }
+        comments = { props.comments.filter((one) => one.screen === screen.file) }
+        design = { props.design }
+        files = { props.screenFiles }
+        isLive = { liveScreen === screen.name }
         isPointing = { isPointing }
-        job = { props.job }
-        left = { board.x - bounds.x }
-        line = { props.line?.board === board.file ? props.line : undefined }
+        left = { screen.x - bounds.x }
+        line = { props.line?.screen === screen.file ? props.line : undefined }
         openComment = { props.openComment }
-        pinId = { props.pin?.board === board.file ? props.pin.id : undefined }
+        pinId = { props.pin?.screen === screen.file ? props.pin.id : undefined }
+        screen = { screen }
         shortTitle = { shorts[ index ] }
-        top = { board.y - bounds.y }
+        top = { screen.y - bounds.y }
         zoom = { 2 ** (zoomStep / 4) }
         onDrawn = { props.onDrawn }
-        onLive = { setLiveBoard }
-        onReveal = { revealBoard }
+        onLive = { setLiveScreen }
+        onReveal = { revealScreen }
         onSpot = { props.onSpot }
         onTarget = { handleTarget }
       />
     );
   });
 
-  const miniListJSX = props.boards.map((board) => {
-    const isFramed = board.name === props.framed;
+  const miniListJSX = props.screens.map((screen) => {
+    const isFramed = screen.name === props.framed;
 
     return (
       <div
-        key = { board.file }
+        key = { screen.file }
         className = {
           isFramed
             ? 'absolute bg-muted-foreground/60'
             : 'absolute bg-muted-foreground/30'
         }
         style = {{
-          height: board.h,
-          left:   board.x - bounds.x,
-          top:    board.y - bounds.y,
-          width:  board.w,
-          ...(board.change && {
+          height: screen.h,
+          left:   screen.x - bounds.x,
+          top:    screen.y - bounds.y,
+          width:  screen.w,
+          ...(screen.change && {
             boxShadow: `inset 0 0 0 ${ bounds.w / 130 }px var(--foreground)`,
           }),
         }}
@@ -454,7 +459,7 @@ export const Surface = (props: SurfaceProps) => {
       limitToBounds = { false }
       maxScale = { MAX_SCALE }
       minScale = { MIN_SCALE }
-      panning = {{ excluded: [ 'loupe-board-live', 'loupe-line' ] }}
+      panning = {{ excluded: [ 'lens-screen-live', 'lens-line' ] }}
       wheel = {{ disabled: true }}
       velocityAnimation = {{
         animationTime:    glideMs(),
@@ -473,14 +478,14 @@ export const Surface = (props: SurfaceProps) => {
       } }>
       <TransformComponent
         infinite
-        wrapperClass = { `loupe-surface !h-full !w-full ${ isPointing ? 'loupe-pointing' : '' }` }
+        wrapperClass = { `lens-surface !h-full !w-full ${ isPointing ? 'lens-pointing' : '' }` }
         wrapperProps = {{
-          'aria-label':  `${ props.title }, the boards`,
-          // a press anywhere but on the live board, the desk past the boards included, ends it
+          'aria-label':  `${ props.title }, the screens`,
+          // a press anywhere but on the live screen, the desk past the screens included, ends it
           onPointerDown: (event) => {
             letGo();
-            if (!(event.target as Element).closest('.loupe-board-live'))
-              setLiveBoard(null);
+            if (!(event.target as Element).closest('.lens-screen-live'))
+              setLiveScreen(null);
             props.onPress();
           },
         }}>
@@ -494,12 +499,12 @@ export const Surface = (props: SurfaceProps) => {
               width:    bounds.w,
             } as CSSProperties
           }>
-          { boardListJSX }
+          { screenListJSX }
         </div>
       </TransformComponent>
       <div
         // in a window this narrow it would lie over the panel
-        className = 'slab loupe-map absolute bottom-3 left-3 overflow-hidden rounded-2xl p-2 max-md:hidden'
+        className = 'slab lens-map absolute bottom-3 left-3 overflow-hidden rounded-2xl p-2 max-md:hidden'
         onPointerDown = { handleMapPress }
         onPointerUp = { handleMapRelease }>
         <MiniMap
@@ -537,10 +542,10 @@ const GLIDE_MS = 200;
 /** of a far trip, the rest of it fades in */
 const FADE_OUT_MS = 80;
 
-/** a board that loads, its late fonts and pictures: so long its element is still brought into sight */
+/** a screen that loads, its late fonts and pictures: so long its element is still brought into sight */
 const WANTED_MS = 4000;
-/** a board that is live already tells where its element is in less than this */
-const BOARD_FIRST_MS = 60;
+/** a screen that is live already tells where its element is in less than this */
+const SCREEN_FIRST_MS = 60;
 
 /** where something lies over the surface, in its own px; nothing when it is not drawn */
 const coverOf = (
@@ -554,7 +559,7 @@ const coverOf = (
   return { h: box.height, w: box.width, x: box.left - left, y: box.top - top };
 };
 
-/** a press that moved this far, in screen px, is still a click */
+/** a press that moved this far, in window px, is still a click */
 const CLICK_SLOP = 4;
 
 /** a press on the minimap: where the pointer was, and the spot of the canvas under it */
@@ -565,7 +570,7 @@ interface MapPress {
   y:      number;
 }
 
-/** the open ask's pin or the open comment's element, and its box in board px */
+/** the open ask's pin or the open comment's element, and its box in the screen's own px */
 interface Target {
   box: Rect;
   key: string;
@@ -580,24 +585,24 @@ interface Wanted {
 }
 
 interface SurfaceProps {
-  /** where the job's boards are served */
-  boardFiles:  string;
-  boards:      readonly BoardView[];
+  /** where the design's screens are served */
+  screenFiles: string;
+  screens:     readonly ScreenView[];
   /** the ones that show a bubble */
   comments:    readonly CommentView[];
-  /** the board to frame, by name; none frames them all */
+  /** the screen to frame, by name; none frames them all */
   framed:      string | undefined;
-  /** a click on a board picks an element for a comment */
+  /** a click on a screen picks an element for a comment */
   isPointing:  boolean;
-  job:         string;
+  design:      string;
   line:        (Spot & { node: ReactNode }) | undefined;
   onDrawn:     (drawn: ReadonlyMap<number, boolean>) => void;
-  /** a press anywhere on the desk or a board */
+  /** a press anywhere on the desk or a screen */
   onPress:     () => void;
   onSpot:      (spot: Spot) => void;
   openComment: number | undefined;
-  /** the element to ring, and the file of its board */
-  pin:         { board: string; id: string } | undefined;
+  /** the element to ring, and the file of its screen */
+  pin:         { screen: string; id: string } | undefined;
   /** what the path opened; a new one frames again */
   place:       string;
   title:       string;

@@ -1,4 +1,4 @@
-// two-hands.mjs tick|tabs|lines|others <port> <job> <pid> <session> — what a double press, a second tab, a dead server and a cut line do to his
+// two-hands.mjs tick|tabs|lines|others <port> <design> <pid> <session> — what a double press, a second tab, a dead server and a cut line do to his
 // words, by real presses. One `✅` or `🐞` line a check, the pid of the server last.
 import { spawnSync } from 'node:child_process';
 import {
@@ -12,7 +12,7 @@ import { join } from 'node:path';
 import { app, drive, fromKit } from './drive.mjs';
 
 const {
-  job,
+  design,
   part,
   pid: first,
   port,
@@ -37,7 +37,7 @@ const {
   write,
   isUp,
   tabs,
-} = drive(port, job, session);
+} = drive(port, design, session);
 
 let pid = first;
 const start = async () => {
@@ -49,7 +49,7 @@ const stop = async () => {
   await until(isUp, (is) => !is);
 };
 const read = (file) => {
-  const path = join(job, 'replies', file);
+  const path = join(design, 'replies', file);
 
   return existsSync(path) ? readFileSync(path, 'utf8') : '';
 };
@@ -99,7 +99,7 @@ const left = () =>
   );
 const say = (by, one) =>
   write('comments', { by, writes: [{ id: crypto.randomUUID(), ...one }] });
-/** an element of the board, as the command finds it */
+/** an element of the screen, as the command finds it */
 const addressOf = async () => {
   const { comments } = await view();
   if (comments[ 0 ]) return comments[ 0 ].address;
@@ -108,7 +108,7 @@ const addressOf = async () => {
     [
       'cli/vellum.ts',
       'comments',
-      job,
+      design,
       'open',
       '--as',
       'designer',
@@ -125,7 +125,7 @@ const opened = async (text, by = 'designer', asks) => {
   const [{ comment }] = await say(by, {
     address: await addressOf(),
     asks,
-    board:   'Main.dc.html',
+    screen:  'Main.dc.html',
     kind:    'open',
     text,
   });
@@ -318,9 +318,13 @@ const parts = {
     ab('tab', 'close', his);
     ab('tab', passing);
     // an agent reads it, so new words would go under it
-    spawnSync('node', [ 'cli/vellum.ts', 'comments', job, '--as', 'designer' ], {
-      cwd: app,
-    });
+    spawnSync(
+      'node',
+      [ 'cli/vellum.ts', 'comments', design, '--as', 'designer' ],
+      {
+        cwd: app,
+      },
+    );
     await go('/comments', 'aside');
     const wasLeft = isWaiting();
     js(() =>
@@ -353,7 +357,7 @@ const parts = {
     await write('answer', { id: 'ask-1', isReady: true, note: '', pick: 0 });
     const spoken = await opened('a note');
     // a line of his answers that a crash cut, in the middle and at the end
-    const path = join(job, 'replies/round-1.jsonl');
+    const path = join(design, 'replies/round-1.jsonl');
     const whole = readFileSync(path, 'utf8');
     const lines = whole.trimEnd().split('\n');
     const cut = [ lines[ 0 ], '{"kind":"answ', ...lines.slice(1), '{"kind"' ].join(
@@ -493,7 +497,7 @@ const parts = {
       kind:    'reply',
       text:    'or square?',
     });
-    appendFileSync(join(job, 'replies/comments.jsonl'), `${ now }\n`);
+    appendFileSync(join(design, 'replies/comments.jsonl'), `${ now }\n`);
     await start();
     const refused = await until(unsaved, (text) => text.includes('not done'));
     await pressButton('throw away the first one and the send');
@@ -568,7 +572,7 @@ const parts = {
         kind:    'reply',
         text:    'or square?',
       });
-      appendFileSync(join(job, 'replies/comments.jsonl'), `${ now }\n`);
+      appendFileSync(join(design, 'replies/comments.jsonl'), `${ now }\n`);
       await start();
       await until(unsaved, (text) => text.includes('not done'));
       await move('/ask/1');

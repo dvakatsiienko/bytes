@@ -17,9 +17,9 @@ import { InputError } from './errors.ts';
  * before each open, so no list of names has to say which files matter.
  */
 
-/** the path of a job's file or of a board it names, once it is sure to lie in the jobs folder: another job's is fine */
-export const inJobs = (jobDir: string, path: string) =>
-  within(dirname(resolve(jobDir)), path, 'the jobs folder');
+/** the path of a design's file or of a screen it names, once it is sure to lie in the designs folder: another design's is fine */
+export const inDesigns = (designDir: string, path: string) =>
+  within(dirname(resolve(designDir)), path, 'the designs folder');
 
 /** the path as it was given, or a refusal that names it */
 export const within = (outer: string, path: string, name: string) => {

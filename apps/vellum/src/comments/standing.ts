@@ -9,7 +9,7 @@ import { agentName, agentNames } from '@/comments/spoken.ts';
 export const waitsFor = (comment: CommentView) => {
   const { asker, claim, spot } = comment;
   if (claim) return claim.by;
-  // on a canvas any agent may take it
+  // on a blueprint any agent may take it
   if (spot) return asker ?? ANY_AGENT;
 
   return asker && isForAsker(comment) ? asker : 'designer';
@@ -37,7 +37,7 @@ export const standingOf = (comment: CommentView) => {
   if (!spot && readBy.includes('designer')) return HAS_IT;
   if (readBy.length > 0) return `read by ${ agentNames(readBy) }`;
 
-  // on a canvas nothing is held back: an agent may read it at any moment
+  // on a blueprint nothing is held back: an agent may read it at any moment
   return spot ? UNREAD : NOT_READ;
 };
 

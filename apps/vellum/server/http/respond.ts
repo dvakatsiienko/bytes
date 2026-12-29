@@ -3,6 +3,7 @@ import type { IncomingMessage, ServerResponse } from 'node:http';
 import { extname } from 'node:path';
 import { z } from 'zod';
 
+import { inOurNames } from '../../wire/index.ts';
 import { BrokenFileError, InputError } from '../store/index.ts';
 
 const types: Record<string, string> = {
@@ -29,7 +30,8 @@ const bodyOf = async (req: IncomingMessage): Promise<unknown> => {
 
   for await (const chunk of req) chunks.push(chunk as Buffer);
   try {
-    return JSON.parse(Buffer.concat(chunks).toString('utf8'));
+    // a page of the build before may still be open
+    return JSON.parse(inOurNames(Buffer.concat(chunks).toString('utf8')));
   } catch (error) {
     throw new InputError('the body is not json', { cause: error });
   }

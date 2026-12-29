@@ -1,4 +1,4 @@
-// told.mjs heard|away|hands|back|tabs <port> <job> <pid> <session> — what the page says of a tick and a send against what the server says, while a
+// told.mjs heard|away|hands|back|tabs <port> <design> <pid> <session> — what the page says of a tick and a send against what the server says, while a
 // press is on its way, refused, or landed and not read back, by real presses. One `✅` or `🐞` line a check, the pid of the server last.
 import { spawnSync } from 'node:child_process';
 import {
@@ -12,7 +12,7 @@ import { basename, join } from 'node:path';
 import { app, drive, fromKit } from './drive.mjs';
 
 const {
-  job,
+  design,
   part,
   pid: first,
   port,
@@ -35,7 +35,7 @@ const {
   write,
   isUp,
   tabs,
-} = drive(port, job, session);
+} = drive(port, design, session);
 
 let pid = first;
 const start = async () => {
@@ -47,7 +47,7 @@ const stop = async () => {
   await until(isUp, (is) => !is);
 };
 const lines = (file) => {
-  const path = join(job, 'replies', file);
+  const path = join(design, 'replies', file);
 
   return existsSync(path)
     ? readFileSync(path, 'utf8')
@@ -65,7 +65,7 @@ const go = async (path, ready) => {
 const say = (by, one) =>
   write('comments', { by, writes: [{ id: crypto.randomUUID(), ...one }] });
 const as = (name) =>
-  spawnSync('node', [ 'cli/vellum.ts', 'comments', job, '--as', name ], {
+  spawnSync('node', [ 'cli/vellum.ts', 'comments', design, '--as', name ], {
     cwd: app,
   });
 const asked = async (text, by = 'designer') => {
@@ -76,7 +76,7 @@ const asked = async (text, by = 'designer') => {
       [
         'cli/vellum.ts',
         'comments',
-        job,
+        design,
         'open',
         '--as',
         'designer',
@@ -92,7 +92,7 @@ const asked = async (text, by = 'designer') => {
   const [{ comment }] = await say(by, {
     address: comments[ 0 ].address,
     asks:    {},
-    board:   'Main.dc.html',
+    screen:  'Main.dc.html',
     kind:    'open',
     text,
   });
@@ -167,7 +167,7 @@ const parts = {
     // the server took his tick, and dies before the page reads it back
     const lost = await asked('Rounder?');
     await go(`/comment/${ lost }`, `[data-comment="${ lost }"] textarea`);
-    ab('network', 'route', `**/api/jobs/${ basename(job) }`, '--abort');
+    ab('network', 'route', `**/api/designs/${ basename(design) }`, '--abort');
     key('Enter');
     await until(
       () => lines('comments.jsonl'),
@@ -268,7 +268,7 @@ const parts = {
     key('r');
     await rest(300);
     appendFileSync(
-      join(job, 'replies/comments.jsonl'),
+      join(design, 'replies/comments.jsonl'),
       `${ JSON.stringify({ asks: {}, at: new Date().toISOString(), author: 'designer', comment: more, id: 'meanwhile', kind: 'reply', text: 'Or narrower?' }) }\n`,
     );
     await start();
@@ -402,11 +402,11 @@ const parts = {
       note:        '',
       pick:        1,
     });
-    const { board } = asks.find(({ id }) => id === 'ask-1');
+    const { screen } = asks.find(({ id }) => id === 'ask-1');
     const file = join(
-      job,
-      JSON.parse(readFileSync(join(job, 'asks.json'), 'utf8')).boards,
-      board,
+      design,
+      JSON.parse(readFileSync(join(design, 'asks.json'), 'utf8')).screens,
+      screen,
     );
     const whole = readFileSync(file, 'utf8');
     writeFileSync(file, whole.replaceAll('id="ask-1"', ''));
@@ -437,7 +437,7 @@ const parts = {
       (await view()).asks.find(({ id }) => id === 'ask-1');
     await write('answer', { id: 'ask-1', isReady: true, note: '', pick: 0 });
     await write('send', {});
-    cli('wait', job);
+    cli('wait', design);
     const [ his ] = tabs();
     ab('tab', 'new', `${ page }/ask/1`);
     const other = tabs().find((tab) => tab !== his);
@@ -455,7 +455,7 @@ const parts = {
     };
 
     for (const stand of [ 'read', 'applied' ]) {
-      if (stand === 'applied') cli('mark', job, 'ask-1@1', 'applied', 'v2');
+      if (stand === 'applied') cli('mark', design, 'ask-1@1', 'applied', 'v2');
       await until(ask, (one) => one.stand === stand);
       ab('tab', his);
       await go('/ask/1', '[data-open] [data-tick]');
@@ -469,7 +469,7 @@ const parts = {
       await go('/ask/1', '[data-open] [data-tick]');
       const reloaded = await both();
       const same = (one) => JSON.stringify(one) === JSON.stringify(before);
-      const printed = cli('wait', job);
+      const printed = cli('wait', design);
       check(
         `another option on an answer that is ${ stand }, then the old one: it stands as before in both tabs and after a reload, nothing to send, and no \`wait\` hears of it`,
         poked.every(

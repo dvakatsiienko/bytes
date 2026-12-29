@@ -117,7 +117,7 @@ const SMALL =
 const keepFocus = (event: MouseEvent) => event.preventDefault();
 
 interface AddedPicturesProps {
-  /** the job, or the home of a canvas */
+  /** the design, or the home of a blueprint */
   home:       string;
   /** the server has them: each opens in full */
   isSaved?:   boolean;

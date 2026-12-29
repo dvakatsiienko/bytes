@@ -3,25 +3,25 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 
 import { inCopies } from '../numbers/index.ts';
-import { boardCopiesDir } from '../place.ts';
+import { screenCopiesDir } from '../place.ts';
 
 /**
- * A board has no origin, so its own files are given to any page that asks, and
- * another site in this browser is such a page. It can't make up a job's seal.
+ * A screen has no origin, so its own files are given to any page that asks, and
+ * another site in this browser is such a page. It can't make up a design's seal.
  * The key lies on the disk: a frame's address is good after a restart too.
  */
 export const openSeals = () => {
   let key: string | undefined;
 
-  return (job: string) => {
+  return (design: string) => {
     key ??= readKey();
 
-    return createHmac('sha256', key).update(job).digest('hex').slice(0, 32);
+    return createHmac('sha256', key).update(design).digest('hex').slice(0, 32);
   };
 };
 
 const readKey = () => {
-  const file = inCopies(join(boardCopiesDir(), 'board-key'));
+  const file = inCopies(join(screenCopiesDir(), 'screen-key'));
   try {
     const key = readFileSync(file, 'utf8');
     // a death in the middle of the write leaves a part of one

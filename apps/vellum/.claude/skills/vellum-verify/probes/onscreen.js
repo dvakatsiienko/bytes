@@ -1,17 +1,17 @@
-// the board of the focused element, whole on the surface or cut: `whole <board>` / `cut <board> …`
+// the screen of the focused element, whole on the surface or cut: `whole <screen>` / `cut <screen> …`
 (() => {
-  const board = document.activeElement?.closest('[data-board]');
-  if (!board) return 'no focused board';
+  const screen = document.activeElement?.closest('[data-screen]');
+  if (!screen) return 'no focused screen';
   const s = document
     .querySelector('.react-transform-wrapper')
     .getBoundingClientRect();
-  const b = board.getBoundingClientRect();
+  const b = screen.getBoundingClientRect();
   const isWhole =
     b.left >= s.left &&
     b.right <= s.right &&
     b.top >= s.top &&
     b.bottom <= s.bottom;
-  const name = board.getAttribute('data-board');
+  const name = screen.getAttribute('data-screen');
 
   return isWhole
     ? `whole ${ name }`

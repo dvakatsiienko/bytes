@@ -7,6 +7,22 @@ export {
 } from './arrow-end.ts';
 export type { Edge, EndPlace } from './arrow-end.ts';
 export {
+  DRAWING_ENDINGS,
+  addressInOurs,
+  argsInOurs,
+  DESIGN_FOLDERS,
+  inOldNames,
+  inOurNames,
+  kindInOurs,
+  nameInOld,
+  nameInOurs,
+  OLD_ENV,
+  OLD_VERB,
+  pathInOurs,
+  PICTURE_FOLDERS,
+  STORE_FOLDERS,
+} from './old-names.ts';
+export {
   afterPress,
   askStandOf,
   goesWithSend,
@@ -51,29 +67,29 @@ export {
   askIdOf,
   askPath,
   awakePath,
-  boardFiles,
-  boardNameOf,
-  boardPath,
-  CANVAS,
-  canvasApi,
-  canvasesPath,
-  canvasPath,
-  canvasHome,
+  screenFiles,
+  screenNameOf,
+  screenPath,
+  BLUEPRINT,
+  blueprintApi,
+  blueprintsPath,
+  blueprintPath,
+  blueprintHome,
   homeApi,
   pictureIn,
   picturePath,
   commentPath,
   commentsPath,
-  jobPath,
-  jobApi,
+  designPath,
+  designApi,
   parseRoute,
 } from './links.ts';
-export type { JobRoute } from './links.ts';
+export type { DesignRoute } from './links.ts';
 export {
   addressBody,
   answeredIn,
   claimBody,
-  canvasCommentsBody,
+  blueprintCommentsBody,
   commentsBody,
   handoversBody,
   printedBody,
@@ -116,20 +132,20 @@ export type {
   AnswerInput,
   AskState,
   AskView,
-  BoardView,
+  ScreenView,
   Cleared,
   Health,
-  JobView,
+  DesignView,
   Mark,
   Marked,
-  NumberedBoards,
+  NumberedScreens,
   ReopenInput,
   SendInput,
 } from './messages.ts';
 export { nearTo, spotBy, spotNow } from './near.ts';
 export { oneLine } from './one-line.ts';
 export { jsonOf, letterOf, numberOf, slipOf } from './part-text.ts';
-export type { Canvas } from './part-text.ts';
+export type { Blueprint } from './part-text.ts';
 export {
   kindOfPicture,
   kindOfType,
@@ -139,31 +155,31 @@ export {
 } from './pictures.ts';
 export { isOnlyWrapping, NAMING, NOT_DRAWN, NUMBER, partsIn } from './parts.ts';
 export type { Part } from './parts.ts';
-export { IN_BOARD } from './board-talk.ts';
-export type { ElementBox, FromBoard, ToBoard } from './board-talk.ts';
+export { IN_SCREEN } from './screen-talk.ts';
+export type { ElementBox, FromScreen, ToScreen } from './screen-talk.ts';
 export type { Address, Found } from './address.ts';
 export type {
-  CanvasComments,
-  CanvasArrival,
-  CanvasHandovers,
-  CanvasSpot,
-  CanvasWrite,
+  BlueprintComments,
+  BlueprintArrival,
+  BlueprintHandovers,
+  BlueprintSpot,
+  BlueprintWrite,
   Near,
 } from './comments.ts';
 export type { PictureView } from './links.ts';
 export {
-  canvasEdit,
+  blueprintEdit,
   partsNamedIn,
   MARK_LETTERS,
   readMarked,
-  canvasName,
+  blueprintName,
   endsHold,
   holdBody,
   SIDES,
-  canvasPart,
-  DRAWN_IN_BOARD,
+  blueprintPart,
+  DRAWN_IN_SCREEN,
   dug,
-  ESC_FROM_BOARD,
+  ESC_FROM_SCREEN,
   giveBackBody,
   isArrow,
   isLevel,
@@ -172,9 +188,9 @@ export {
   COLOURS,
   KINDS,
   LETTER_SIZES,
-  MOST_BOARD,
+  MOST_SCREEN,
   MOST_LETTERS,
-  newCanvasBody,
+  newBlueprintBody,
   partId,
   partShapes,
   isWithin,
@@ -185,25 +201,25 @@ export {
   inViewBody,
   themeName,
   wakeBody,
-} from './canvas.ts';
+} from './blueprint.ts';
 export type {
   Arrow,
-  AwakeBoard,
-  BoardOnCanvas,
+  AwakeScreen,
+  ScreenOnBlueprint,
   Theme,
-  CanvasEdit,
+  BlueprintEdit,
   CopyEdit,
   SeveralEdit,
   HoldBody,
   Side,
-  CanvasEntry,
-  CanvasView,
+  BlueprintEntry,
+  BlueprintView,
   Dug,
   KeptDrawing,
   Colour,
   Kind,
   LetterSize,
   Landed,
-  Part as CanvasPart,
+  Part as BlueprintPart,
   Placed,
-} from './canvas.ts';
+} from './blueprint.ts';

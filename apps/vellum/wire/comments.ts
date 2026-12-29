@@ -1,14 +1,14 @@
 import { z } from 'zod';
 
 import type { Address } from './address.ts';
-import { agentName, isArrow, kindOf, partId, sectionId } from './canvas.ts';
-import type { Part } from './canvas.ts';
+import { agentName, isArrow, kindOf, partId, sectionId } from './blueprint.ts';
+import type { Part } from './blueprint.ts';
 import type { Comment } from './comment-state.ts';
-import type { JobView } from './messages.ts';
+import type { DesignView } from './messages.ts';
 import { whereTheyPart } from './one-line.ts';
 import { pictureName } from './pictures.ts';
 
-/** a comment on one element of a board, dima's or an agent's, and what is said under it */
+/** a comment on one element of a screen, dima's or an agent's, and what is said under it */
 
 /** its types alone: old lines are read by it too */
 export const addressBody: z.ZodType<Address> = z.object({
@@ -35,8 +35,8 @@ export const addressBody: z.ZodType<Address> = z.object({
   twins:  z.number(),
 });
 
-/** where a comment on a canvas sits: on a part or an arrow, or on an empty spot, from the corner of its section or of the canvas */
-const canvasSpot = z.union([
+/** where a comment on a blueprint sits: on a part or an arrow, or on an empty spot, from the corner of its section or of the blueprint */
+const blueprintSpot = z.union([
   z.strictObject({ part: partId }),
   z.strictObject({
     at: z.tuple([ z.number(), z.number() ]),
@@ -55,14 +55,14 @@ export const nearKept = nearPart.extend({
   gone: z.object({ part: z.string(), spoken: z.string() }).optional(),
 });
 /** `b4`, `40,80`, `40,80 in s1` */
-export const sayPlace = (spot: CanvasSpot) =>
+export const sayPlace = (spot: BlueprintSpot) =>
   'part' in spot
     ? spot.part
     : `${ spot.at.map(Math.round).join() }${ spot.in === undefined ? '' : ` in ${ spot.in }` }`;
 
 /** the same empty spot, once the corner it is counted from went out by so much */
 export const spotMoved = (
-  spot: Extract<CanvasSpot, { at: unknown }>,
+  spot: Extract<BlueprintSpot, { at: unknown }>,
   [ x, y ]: readonly [number, number],
 ) => ({
   ...spot,
@@ -72,7 +72,7 @@ export const spotMoved = (
 /** the same for dima, who sees no ids: «the log», «arrow from the log to you: told», «empty spot in home» */
 export const spokenPlace = (
   parts: ReadonlyMap<string, Part>,
-  spot: CanvasSpot,
+  spot: BlueprintSpot,
 ) => {
   const nameOf = (id: string) => {
     const text = parts.get(id)?.text?.split('\n', 1)[ 0 ] ?? '';
@@ -83,7 +83,7 @@ export const spokenPlace = (
     return kind === 'section' ? `section ${ short }` : short;
   };
   if (!('part' in spot))
-    return `empty spot ${ spot.in === undefined ? 'of the canvas' : `in ${ nameOf(spot.in) }` }`;
+    return `empty spot ${ spot.in === undefined ? 'of the blueprint' : `in ${ nameOf(spot.in) }` }`;
   const part = parts.get(spot.part);
   if (!part || !isArrow(part)) return nameOf(spot.part);
 
@@ -153,15 +153,15 @@ const commentWrite = z.discriminatedUnion('kind', [
     address: addressBody,
     ask:     askSaidOn.optional(),
     asks:    asks.optional(),
-    board:   z.string(),
-    /** which of the drawings that had the canvas's name, from 0; the server says it */
+    screen:  z.string(),
+    /** which of the drawings that had the blueprint's name, from 0; the server says it */
     drawing: z.number().int().optional(),
     id,
     kind:    z.literal('open'),
     near:    nearPart.optional(),
     pictures,
-    /** on a canvas; `address` and `board` say it in words then */
-    spot:    canvasSpot.optional(),
+    /** on a blueprint; `address` and `screen` say it in words then */
+    spot:    blueprintSpot.optional(),
     text:    words,
   }),
   /** with no `pictures` it keeps the ones it has */
@@ -187,14 +187,14 @@ const commentWrite = z.discriminatedUnion('kind', [
   z.object({ comment, id, kind: z.literal('restore') }),
 ]);
 
-/** a note whose question is gone, as a comment: the server finds the element that still carries the ask's pin, or takes the whole board */
+/** a note whose question is gone, as a comment: the server finds the element that still carries the ask's pin, or takes the whole screen */
 const openAtPin = z.object({
-  ask:   askSaidOn.optional(),
-  board: z.string(),
+  ask:    askSaidOn.optional(),
+  screen: z.string(),
   id,
-  kind:  z.literal('open at pin'),
-  pin:   z.string(),
-  text:  words,
+  kind:   z.literal('open at pin'),
+  pin:    z.string(),
+  text:   words,
 });
 
 /** `dima`, or the agent's own name */
@@ -204,8 +204,8 @@ export const commentsBody = z.object({
   writes: z.array(z.union([ openAtPin, commentWrite ])).min(1),
 });
 const [ , ...answers ] = commentWrite.options;
-/** on a canvas a comment is opened by its spot alone: the server says the rest */
-export const canvasCommentsBody = z.object({
+/** on a blueprint a comment is opened by its spot alone: the server says the rest */
+export const blueprintCommentsBody = z.object({
   by,
   writes: z
     .array(
@@ -221,7 +221,7 @@ export const canvasCommentsBody = z.object({
           pictures,
           /** the words of the part as he saw them when he pressed it: they may be others once his land */
           said:    z.string().optional(),
-          spot:    canvasSpot,
+          spot:    blueprintSpot,
           text:    words,
         }),
         ...answers,
@@ -229,7 +229,7 @@ export const canvasCommentsBody = z.object({
     )
     .min(1),
 });
-/** a `wait` on a canvas asks what it has not printed; with no `known` it just started */
+/** a `wait` on a blueprint asks what it has not printed; with no `known` it just started */
 export const handoversBody = z.object({
   by,
   known: z.array(z.string()).optional(),
@@ -244,9 +244,11 @@ export const readCommentsBody = z.object({
   comments: z.array(comment).optional(),
 });
 
-export type CanvasSpot = z.infer<typeof canvasSpot>;
+export type BlueprintSpot = z.infer<typeof blueprintSpot>;
 export type Near = z.infer<typeof nearKept>;
-export type CanvasWrite = z.infer<typeof canvasCommentsBody>[ 'writes' ][ number ];
+export type BlueprintWrite = z.infer<
+  typeof blueprintCommentsBody
+>[ 'writes' ][ number ];
 export type CommentWrite = z.infer<typeof commentWrite>;
 /** what one call may hold */
 export type AskedWrite = CommentWrite | z.infer<typeof openAtPin>;
@@ -270,25 +272,25 @@ export interface HandedOver {
   /** other agents answered these since the handover before it, and they wait for dima */
   answered?: { by: string; comment: number }[];
   comments:  CommentView[];
-  /** on a canvas: what he drew since the one before it, a line a part, each told where it is told last */
+  /** on a blueprint: what he drew since the one before it, a line a part, each told where it is told last */
   drawn?:    string[];
   /** other agents resolved these since the handover before it */
   resolved:  { by: string; comment: number }[];
 }
 
 /** did his words arrive: some are new, all were there when he called and one is still unread, or an agent read them all */
-export type CanvasArrival =
+export type BlueprintArrival =
   | { at: string; is: 'called' | 'read' }
   | { comments: number; drawn?: number; is: 'new' };
 
 /** how many of his last sends a read names: more than leave the page between two of them */
 export const SENDS_TOLD = 50;
 
-/** the comments of a canvas, as its page shows them */
-export interface CanvasComments {
+/** the comments of a blueprint, as its page shows them */
+export interface BlueprintComments {
   /** lines of their file that nobody can read */
   brokenComments: string[];
-  arrival?:       CanvasArrival | undefined;
+  arrival?:       BlueprintArrival | undefined;
   comments:       CommentView[];
   /** his last sends, by the id of the press: one the server has is not laid over the drawing again */
   sends?:         readonly string[] | undefined;
@@ -298,7 +300,7 @@ export interface CanvasComments {
   unsentDrawn?:   number | undefined;
 }
 
-export interface CanvasHandovers {
+export interface BlueprintHandovers {
   /** every one there ever was, by its id */
   all:   string[];
   /** the ones to print, oldest first */
@@ -339,7 +341,7 @@ export type CommentFold = Omit<
   | 'address'
   | 'ask'
   | 'asks'
-  | 'board'
+  | 'screen'
   | 'isNew'
   | 'near'
   | 'number'
@@ -364,7 +366,7 @@ export interface CommentView {
     | undefined;
   /** his last word is an answer to this agent */
   asker:      string | undefined;
-  board:      string;
+  screen:     string;
   canRemove:  boolean;
   canReword:  boolean;
   /** the agent that is on it, until then */
@@ -384,7 +386,7 @@ export interface CommentView {
   number:     number;
   /** where his last word is */
   stand:      CommentStand;
-  /** where its element is in the board's file; only the drawn board knows an `unsure` one */
+  /** where its element is in the screen's file; only the drawn screen knows an `unsure` one */
   place:      { is: 'here' | 'unsure' } | { is: 'moved'; why: string };
   /** the agents that were given all that is said on it */
   readBy:     readonly string[];
@@ -392,8 +394,8 @@ export interface CommentView {
   saidThen?:  string | undefined;
   /** and what it says today, beside that */
   saysNow?:   string | undefined;
-  /** where it sits on a canvas */
-  spot?:      CanvasSpot | undefined;
+  /** where it sits on a blueprint */
+  spot?:      BlueprintSpot | undefined;
   state:      'open' | 'resolved' | 'taken back';
   /** it was given this number too, at the same moment as another one, which has it now */
   twinOf?:    number | undefined;
@@ -403,7 +405,7 @@ export interface CommentView {
   words:      CommentWord[];
 }
 
-/** «it said ‹these› then»; on a board today's words stand nowhere else beside it */
+/** «it said ‹these› then»; on a screen today's words stand nowhere else beside it */
 export const saySaidThen = (
   saidThen: string,
   saysNow: string,
@@ -417,7 +419,7 @@ export const saySaidThen = (
   return `${ then === '' ? 'it had no words then' : `it said «${ then }» then` }${ withToday ? today : '' }`;
 };
 
-/** the ask a comment was written from is this one, in the round the job is in now */
+/** the ask a comment was written from is this one, in the round the design is in now */
 export const isSaidOn = (
   about: AskSaidOn | undefined,
   ask: { id: string; question: string },
@@ -433,7 +435,7 @@ export const isSameQuestion = (
 /** the comments that answer this ask, by number */
 export const answeredIn = (
   ask: { id: string; question: string },
-  { comments, round }: Pick<JobView, 'comments' | 'round'>,
+  { comments, round }: Pick<DesignView, 'comments' | 'round'>,
 ) =>
   comments.flatMap(({ ask: about, number }) =>
     isSaidOn(about, ask, round) ? [ number ] : [],
@@ -458,7 +460,7 @@ type Standing = Pick<
   'asker' | 'isOwed' | 'isUnsent' | 'spot' | 'words'
 >;
 
-/** his word there is for the agent that asked and for nobody else: the designer has no part in it. On a canvas there is no designer to tell it from */
+/** his word there is for the agent that asked and for nobody else: the designer has no part in it. On a blueprint there is no designer to tell it from */
 export const isForAsker = (comment: Standing) =>
   comment.spot === undefined &&
   !comment.isOwed &&

@@ -1,18 +1,18 @@
 import { isLevel, isPlaced, kindOf } from '../wire/index.ts';
-import type { CanvasPart, Placed, Side } from '../wire/index.ts';
-import { boardHigh, closedSize, heightFor, titleSize } from './part-size.ts';
+import type { BlueprintPart, Placed, Side } from '../wire/index.ts';
+import { closedSize, heightFor, screenHigh, titleSize } from './part-size.ts';
 import type { Shapes, Titled } from './part-size.ts';
 import { GRID, MARGIN, onGrid, TITLE } from './place-parts.ts';
 import type { Pair } from './place-parts.ts';
 
-/** the size a part needs with these words in it, in letters of this size; none where it has it. A board's is its page's */
+/** the size a part needs with these words in it, in letters of this size; none where it has it. A screen's is its page's */
 export const sizeWithWords = (
   parts: Parts,
   id: string,
-  part: CanvasPart,
+  part: BlueprintPart,
   words: Titled,
 ): Pair | undefined => {
-  if (!isPlaced(part) || 'board' in part) return undefined;
+  if (!isPlaced(part) || 'screen' in part) return undefined;
   const needed = isLevel(part)
     ? closedSize(words)
     : resizeTo(new Map(parts).set(id, { ...part, ...words }), id, {
@@ -64,8 +64,8 @@ export const resizeTo = (
   const { size, stop } =
     kindOf(id) === 'section'
       ? sectionTo(parts, id, side, given)
-      : 'board' in part
-        ? boardTo(given, shapes.get(part.board))
+      : 'screen' in part
+        ? screenTo(given, shapes.get(part.screen))
         : wordsTo(id, given);
 
   // by his hand it stops there, though a line of words needs no more than the least
@@ -133,18 +133,18 @@ const wordsTo = (id: string, given: Given): Sized => {
     : sizeOf(wanted, [ w, Math.max(high, needs(w).high) ]);
 };
 
-/** a design board keeps the shape of its page, under its title */
-const boardTo = (
+/** a design's screen keeps the shape of its page, under its title */
+const screenTo = (
   given: Given,
   shape: readonly [number, number] | undefined,
 ): Sized => {
   const { isAlong, isDown, part, wanted } = given;
   if (!shape)
-    return evenTo(given, ([ w, h ]) => h >= heightFor('board', part, w).high);
+    return evenTo(given, ([ w, h ]) => h >= heightFor('screen', part, w).high);
   // the size he saw, sent as his edit, comes out the same
-  if (boardHigh(part, given.asked[ 0 ], shape) === given.asked[ 1 ])
+  if (screenHigh(part, given.asked[ 0 ], shape) === given.asked[ 1 ])
     return { size: given.asked, stop: undefined };
-  const highAt = (w: number) => boardHigh(part, w, shape) ?? Infinity;
+  const highAt = (w: number) => screenHigh(part, w, shape) ?? Infinity;
   const isWhole = (w: number) => highAt(w) < Infinity;
   const least = leastFrom(LEAST, isWhole);
   const down = isDown
@@ -157,7 +157,7 @@ const boardTo = (
 };
 
 /**
- * How wide a design board is that he pulls to this height. A narrower one can be higher, once its title takes a line more, so
+ * How wide a design's screen is that he pulls to this height. A narrower one can be higher, once its title takes a line more, so
  * it is looked for from the wide side, and is never narrower than the lowest there is. Made lower it gets no wider.
  */
 const lowestFor = (
@@ -290,7 +290,7 @@ const LEAST = 40;
 /** the longest word is far shorter */
 const FARTHEST = 2 ** 17;
 
-type Parts = ReadonlyMap<string, CanvasPart>;
+type Parts = ReadonlyMap<string, BlueprintPart>;
 
 interface Wanted {
   /** to the px, and as small as he drew it; else on the grid */

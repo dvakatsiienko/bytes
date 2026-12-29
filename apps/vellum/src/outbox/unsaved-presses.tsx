@@ -19,13 +19,13 @@ import { AddedPictures, keptPicture } from '@/pictures';
 import { offerUndo } from '@/undo';
 import { LinkedWords, plainWords } from '@/words';
 
-/** what he pressed in a job and the server does not have: held up, or stopped; one just on its way is no news */
-export const unsavedOf = ({ held, presses }: Outbox, job: string) =>
+/** what he pressed in a design and the server does not have: held up, or stopped; one just on its way is no news */
+export const unsavedOf = ({ held, presses }: Outbox, design: string) =>
   presses.filter(
     (press) =>
-      press.job === job &&
+      press.design === design &&
       !press.isQuiet &&
-      (held.has(job) || isStopped(press)),
+      (held.has(design) || isStopped(press)),
   );
 
 /** they stand here until they land, or until he throws them away */
@@ -33,18 +33,18 @@ export const UnsavedPresses = (props: {
   isServerGone?:    boolean;
   /** the drawing beside it says what became of his edits */
   isBesideDrawing?: boolean;
-  /** on a page that is not the job's own */
+  /** on a page that is not the design's own */
   isNamed?:         boolean;
   /** where the ask of a press is now; `moved` has no pin, and takes a comment alone */
   placeOf?: (ask: {
     id:        string;
     question?: string | undefined;
   }) => 'gone' | 'here' | 'moved';
-  job:    string;
+  design: string;
   round?: number;
 }) => {
   const now = useOutbox();
-  const unsaved = unsavedOf(now, props.job).filter(
+  const unsaved = unsavedOf(now, props.design).filter(
     ({ call }) => !(props.isBesideDrawing && call === 'edit'),
   );
   if (unsaved.length === 0) return null;
@@ -116,7 +116,7 @@ export const UnsavedPresses = (props: {
                   one.place === press.place ? comment : one,
                 )
               }>
-              make it a comment on its board
+              make it a comment on its screen
             </Button>
           ) : null }
           { isMark(press) && group.length > 1 ? (
@@ -151,14 +151,14 @@ export const UnsavedPresses = (props: {
       data-unsaved = { unsaved.length }>
       <h2 className = 'font-medium text-destructive'>
         { unsaved.length } of yours not saved
-        { props.isNamed ? ` in ${ props.job }` : null }
+        { props.isNamed ? ` in ${ props.design }` : null }
       </h2>
       { waiting.length > 0 ? (
         <>
           <p className = 'text-muted-foreground' role = 'alert'>
             { props.isServerGone
               ? "vellum's server is gone; any agent's vellum command starts it again"
-              : now.held.get(props.job) }
+              : now.held.get(props.design) }
             .{ ' ' }
             { now.isKept
               ? 'What you did is kept, also when you close this page, and goes by itself once that is over'
@@ -219,7 +219,7 @@ const Presses = (props: {
             <LinkedWords>{ press.text }</LinkedWords>
           </p>
         ) : null }
-        <AddedPictures home = { press.job } names = { picturesOf(press) } />
+        <AddedPictures home = { press.design } names = { picturesOf(press) } />
         { props.isWaiting ? (
           <Button
             aria-label = { `throw away: ${ press.says }` }
@@ -246,23 +246,23 @@ const Presses = (props: {
   return <ul className = 'flex flex-col gap-1'>{ pressListJSX }</ul>;
 };
 
-/** the words of a refused answer, for the board its question stood on */
+/** the words of a refused answer, for the screen its question stood on */
 const asComment = (
-  { at, board, body, call, job, place }: Press,
+  { at, screen, body, call, design, place }: Press,
   round: number | undefined,
 ) =>
-  call === 'answer' && board && body.note !== ''
+  call === 'answer' && screen && body.note !== ''
     ? {
         ...noteAsComment({
           ask:      body.id,
-          board,
+          screen,
           id:       crypto.randomUUID(),
           question: body.question ?? body.id,
           round,
           text:     body.note,
         }),
         at,
-        job,
+        design,
         place,
       }
     : undefined;
@@ -275,7 +275,7 @@ const goWithoutGone = async (press: Press) => {
       if (press.lost?.includes(name)) return false;
       if (await keptPicture(name).catch(() => undefined)) return true;
 
-      return fetch(addedPicture(press.job, name)).then(
+      return fetch(addedPicture(press.design, name)).then(
         ({ ok }) => ok,
         () => true,
       );

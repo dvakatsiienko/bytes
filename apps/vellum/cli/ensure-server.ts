@@ -5,8 +5,8 @@ import { join } from 'node:path';
 
 import {
   appDir,
+  designsRootOf,
   isWorktree,
-  jobsRootOf,
   pageCode,
   portOf,
   serverCode,
@@ -25,9 +25,9 @@ export const origin = process.env.VELLUM_URL ?? `http://localhost:${ portOf() }`
 export const ensureServer = async (): Promise<Health> => {
   const isOurs = process.env.VELLUM_URL === undefined;
   // before the port is asked: a tree with no offset of its own shares the main checkout's
-  if (isOurs && !jobsRootOf())
+  if (isOurs && !designsRootOf())
     throw new Error(
-      'a worktree never touches the real jobs: set VELLUM_JOBS to a folder of copies',
+      'a worktree never touches the real designs: set VELLUM_DESIGNS to a folder of copies',
     );
   const running = await askHealth();
   if (running) {
@@ -138,10 +138,10 @@ const buildPage = () => {
 /** a worktree's command says first what it works on, so a copy is never taken for a real round */
 export const sayPlace = async () => {
   if (!isWorktree()) return;
-  const jobs = process.env.VELLUM_URL
-    ? (await askHealth().catch(() => undefined))?.jobs
-    : jobsRootOf();
+  const designs = process.env.VELLUM_URL
+    ? (await askHealth().catch(() => undefined))?.designs
+    : designsRootOf();
   console.error(
-    `vellum: a worktree — server ${ origin }, jobs in ${ jobs ?? 'no folder it knows of' }`,
+    `vellum: a worktree — server ${ origin }, designs in ${ designs ?? 'no folder it knows of' }`,
   );
 };

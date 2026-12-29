@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest';
 
 import { EDGES } from '../wire/index.ts';
-import type { CanvasPart, Edge } from '../wire/index.ts';
+import type { BlueprintPart, Edge } from '../wire/index.ts';
 import { outlineAt, placeNear } from './arrow-places.ts';
 import { faultsOf, rectsOf, routesAfter, routesOf, sayFault } from './index.ts';
 
@@ -11,13 +11,15 @@ const drawn = (
   ends: { fromAt?: string; toAt?: string },
   [ one, two ] = [ 'b1', 'b2' ],
 ) =>
-  new Map<string, CanvasPart>([
+  new Map<string, BlueprintPart>([
     [ one, { at: [ 0, 0 ], size: SIZE, text: 'one' }],
     [ two, { at, size: SIZE, text: 'two' }],
-    [ 'a1', { from: one, to: two, ...ends } as CanvasPart ],
+    [ 'a1', { from: one, to: two, ...ends } as BlueprintPart ],
   ]);
-const wayIn = (canvas: ReadonlyMap<string, CanvasPart>, isDirect = false) =>
-  routesOf(canvas, rectsOf(canvas), isDirect).get('a1')?.corners ?? [];
+const wayIn = (
+  blueprint: ReadonlyMap<string, BlueprintPart>,
+  isDirect = false,
+) => routesOf(blueprint, rectsOf(blueprint), isDirect).get('a1')?.corners ?? [];
 /** the side its last piece comes to */
 const cameTo = (way: readonly { x: number; y: number }[]): Edge => {
   const [ before, at ] = way.slice(-2);
@@ -39,12 +41,12 @@ it.each([
       for (const to of EDGES)
         for (const share of [ 0, 20, 50 ])
           for (const isDirect of [ false, true ]) {
-            const canvas = drawn(at, {
+            const blueprint = drawn(at, {
               fromAt: `${ from } ${ share }`,
               toAt:   `${ to } ${ share }`,
             });
-            const way = wayIn(canvas, isDirect);
-            const [ one, two ] = [ ...rectsOf(canvas).values() ];
+            const way = wayIn(blueprint, isDirect);
+            const [ one, two ] = [ ...rectsOf(blueprint).values() ];
             if (!one || !two) throw new Error('two parts');
             const told = [ from, to, share, isDirect, way ];
             // there where a hand put them
@@ -98,13 +100,13 @@ it('ends on the outline as it is drawn: the straight of a side, a round corner, 
 });
 
 it('goes round what stands between, and keeps its ends', () => {
-  const canvas = drawn([ 400, 0 ], { fromAt: 'right 50', toAt: 'left 50' });
-  expect(wayIn(canvas)).toEqual([
+  const blueprint = drawn([ 400, 0 ], { fromAt: 'right 50', toAt: 'left 50' });
+  expect(wayIn(blueprint)).toEqual([
     { x: 120, y: 30 },
     { x: 400, y: 30 },
   ]);
-  canvas.set('b3', { at: [ 200, 0 ], size: SIZE, text: 'between' });
-  const way = wayIn(canvas);
+  blueprint.set('b3', { at: [ 200, 0 ], size: SIZE, text: 'between' });
+  const way = wayIn(blueprint);
   expect(way.length).toBeGreaterThan(2);
   expect([ way[ 0 ], way.at(-1) ]).toEqual([
     { x: 120, y: 30 },
@@ -126,7 +128,7 @@ it.each([ undefined, 'asks' ])(
   'goes from a section to a part right behind its edge as straight as in his hand, with the words «%s»',
   (text) => {
     for (const x of [ 20, 24, 30 ]) {
-      const canvas = new Map<string, CanvasPart>([
+      const blueprint = new Map<string, BlueprintPart>([
         [ 's1', { at: [ 0, 0 ], size: [ 300, 200 ], text: 'all' }],
         [ 'b1', { at: [ x, 60 ], in: 's1', size: SIZE, text: 'one' }],
         [
@@ -140,28 +142,28 @@ it.each([ undefined, 'asks' ])(
           },
         ],
       ]);
-      expect(wayIn(canvas)).toEqual(wayIn(canvas, true));
+      expect(wayIn(blueprint)).toEqual(wayIn(blueprint, true));
     }
   },
 );
 
 it('says so when no way out of a place is left', () => {
-  const canvas = drawn([ 120, 0 ], { fromAt: 'right 50', toAt: 'left 50' });
-  expect(faultsOf(canvas).map((one) => sayFault(one))).toEqual([
+  const blueprint = drawn([ 120, 0 ], { fromAt: 'right 50', toAt: 'left 50' });
+  expect(faultsOf(blueprint).map((one) => sayFault(one))).toEqual([
     'a1 runs behind b1',
     'a1 runs behind b2',
   ]);
 });
 
 it('aims at the true middle from whichever side it comes, and changes that side once a border while its part is dragged', () => {
-  let canvas = drawn([ 300, 0 ], { toAt: 'centre' });
-  let rects = rectsOf(canvas);
-  let was = { parts: canvas, rects, routes: routesOf(canvas, rects) };
+  let blueprint = drawn([ 300, 0 ], { toAt: 'centre' });
+  let rects = rectsOf(blueprint);
+  let was = { parts: blueprint, rects, routes: routesOf(blueprint, rects) };
   const dragTo = (x: number, y: number) => {
-    canvas = drawn([ x, y ], { toAt: 'centre' });
-    rects = rectsOf(canvas);
-    const routes = routesAfter(was, canvas, rects, true);
-    was = { parts: canvas, rects, routes };
+    blueprint = drawn([ x, y ], { toAt: 'centre' });
+    rects = rectsOf(blueprint);
+    const routes = routesAfter(was, blueprint, rects, true);
+    was = { parts: blueprint, rects, routes };
     const way = routes.get('a1')?.corners ?? [];
     const { x: endX = 0, y: endY = 0 } = way.at(-1) ?? {};
     const side = cameTo(way);

@@ -1,26 +1,26 @@
 import { readdir, readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 
-import { inJobs } from '../inside.ts';
+import { inDesigns } from '../inside.ts';
 import { appendLines } from '../lines/index.ts';
 import { parseLog } from './log.ts';
 import type { Message } from './log.ts';
 
-/** the log on disk: `replies/round-<n>.jsonl` in the job's folder; a file or the whole folder may be deleted by hand */
+/** the log on disk: `replies/round-<n>.jsonl` in the design's folder; a file or the whole folder may be deleted by hand */
 
 export const repliesDir = 'replies';
 const roundFile = /^round-(?<round>\d+)\.jsonl$/u;
 
-export const roundPath = (jobDir: string, round: number) =>
-  inJobs(jobDir, join(jobDir, repliesDir, `round-${ round }.jsonl`));
+export const roundPath = (designDir: string, round: number) =>
+  inDesigns(designDir, join(designDir, repliesDir, `round-${ round }.jsonl`));
 
-export const readLog = async (jobDir: string) => {
-  const names = await readdir(inJobs(jobDir, join(jobDir, repliesDir))).catch(
-    (error: NodeJS.ErrnoException) => {
-      if (error.code === 'ENOENT') return undefined;
-      throw error;
-    },
-  );
+export const readLog = async (designDir: string) => {
+  const names = await readdir(
+    inDesigns(designDir, join(designDir, repliesDir)),
+  ).catch((error: NodeJS.ErrnoException) => {
+    if (error.code === 'ENOENT') return undefined;
+    throw error;
+  });
   if (!names) return undefined;
   const rounds = names
     .flatMap((name) =>
@@ -31,7 +31,7 @@ export const readLog = async (jobDir: string) => {
   const files = await Promise.all(
     rounds.map(async (round) => ({
       name: `round-${ round }.jsonl`,
-      text: await readFile(roundPath(jobDir, round), 'utf8').catch(
+      text: await readFile(roundPath(designDir, round), 'utf8').catch(
         (error: NodeJS.ErrnoException) => {
           // deleted since the folder was listed
           if (error.code === 'ENOENT') return '';
@@ -46,7 +46,7 @@ export const readLog = async (jobDir: string) => {
 
 /** adds the lines to the round's file; with no lines it only makes the file */
 export const appendLog = (
-  jobDir: string,
+  designDir: string,
   round: number,
   messages: readonly Message[],
-) => appendLines(roundPath(jobDir, round), messages);
+) => appendLines(roundPath(designDir, round), messages);

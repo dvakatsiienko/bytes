@@ -3,7 +3,7 @@ import { addressOf } from '../../wire/index.ts';
 import { readMarkup } from './markup.ts';
 
 /**
- * The elements of a board an agent can mean by one word or a few: a hidden
+ * The elements of a screen an agent can mean by one word or a few: a hidden
  * number, an id, `@12` for the twelfth element of the file, or words that stand
  * on it. Of elements inside each other with the same words, the innermost.
  */
@@ -36,7 +36,7 @@ export const findElements = (html: string, said: string): FoundElement[] => {
   }));
 };
 
-/** the element that carries an ask's pin; with the pin gone, the whole board */
+/** the element that carries an ask's pin; with the pin gone, the whole screen */
 export const addressOfPin = (html: string, pin: string) => {
   const parts = allIn(readMarkup(html).body);
   const part = parts.find(({ attrs }) => attrs.id === pin) ?? parts[ 0 ];

@@ -19,7 +19,7 @@ export const describeComment = (comment: CommentView, reader?: string) => {
     ask,
     asker,
     asks,
-    board,
+    screen,
     claim,
     number,
     place,
@@ -71,7 +71,7 @@ export const describeComment = (comment: CommentView, reader?: string) => {
           `${ ask.id }, answered in a comment since its pin was gone — ${ indent(ask.question, 2) }`,
         ]
       : []),
-    `#${ number } on ${ spot ? sayPlace(spot) : board.replace(BOARD_SUFFIX, '') }: ${ oneLine(address.name, MOST_NAME) }${ address.number ? ` (data-vellum=${ oneLine(address.number, MOST_NAME) })` : '' }`,
+    `#${ number } on ${ spot ? sayPlace(spot) : screen.replace(SCREEN_SUFFIX, '') }: ${ oneLine(address.name, MOST_NAME) }${ address.number ? ` (data-vellum=${ oneLine(address.number, MOST_NAME) })` : '' }`,
     ...(twinOf === undefined ? [] : [ `  ${ sayTwin(twinOf) }` ]),
     ...(saidThen === undefined
       ? []
@@ -88,7 +88,7 @@ export const describeComment = (comment: CommentView, reader?: string) => {
       : []),
     ...(place.is === 'unsure'
       ? [
-          '  its element is not in the file as it is drawn, so only the drawn board tells whether it is still there',
+          '  its element is not in the file as it is drawn, so only the drawn screen tells whether it is still there',
         ]
       : []),
     ...words.flatMap(
@@ -147,9 +147,9 @@ const NEXT = {
   ticked: 'do it, then resolve it',
 };
 
-/** the command that reads and answers the comments of a job */
-export const jobCall = (jobDir: string) =>
-  `bun run vellum comments ${ shellWord(jobDir) }`;
+/** the command that reads and answers the comments of a design */
+export const designCall = (designDir: string) =>
+  `bun run vellum comments ${ shellWord(designDir) }`;
 
 /** how to answer, with the numbers to answer: the line is run as it stands */
 export const describeAnswering = (
@@ -196,7 +196,7 @@ export const describeHandedOver = (
   { answered = [], comments, drawn = [], resolved }: HandedOver,
   call: string,
   reader = 'designer',
-  changed = 'the boards',
+  changed = 'the screens',
 ) => {
   const news = (some: HandedOver[ 'resolved' ], what: (by: string) => string) =>
     [ ...Map.groupBy(some, ({ by }) => by) ].map(
@@ -238,9 +238,9 @@ const rangesOf = (numbers: readonly number[]) => {
     .join(', ');
 };
 
-/** the rest of an element's words stands in its board or canvas */
+/** the rest of an element's words stands in its screen or blueprint */
 const MOST_NAME = 300;
-const BOARD_SUFFIX = /\.dc\.html$/u;
+const SCREEN_SUFFIX = /\.dc\.html$/u;
 
 /** dima reads a comment's first words large and the rest later, so a question further down is easy to miss */
 export const hintOnTopic = (text: string) => {

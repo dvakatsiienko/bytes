@@ -2,12 +2,12 @@ import { useLayoutEffect } from 'react';
 
 import { parseRoute } from '../../wire/index.ts';
 import { usePath } from '@/nav';
-import { CanvasList } from '@/shell/canvas-list';
-import { CanvasPage } from '@/shell/canvas-page';
-import { Loupe } from '@/shell/loupe';
+import { BlueprintList } from '@/shell/blueprint-list';
+import { BlueprintPage } from '@/shell/blueprint-page';
+import { Lens } from '@/shell/lens';
 import { useTheme } from '@/theme/index.ts';
 
-/** the path says what is open: a drawing, the list of them, or a job in the loupe */
+/** the path says what is open: a drawing, the list of them, or a design in the lens */
 export const Page = () => {
   const theme = useTheme();
   // kit themes by this class
@@ -17,26 +17,26 @@ export const Page = () => {
   const route = parseRoute(usePath());
 
   switch (route.kind) {
-    case 'canvas':
+    case 'blueprint':
       return (
-        <CanvasPage
-          key = { route.canvas }
-          name = { route.canvas }
+        <BlueprintPage
+          key = { route.blueprint }
+          name = { route.blueprint }
           selected = { route.part }
         />
       );
-    case 'canvas comments':
+    case 'blueprint comments':
       return (
-        <CanvasPage
-          key = { route.canvas }
+        <BlueprintPage
+          key = { route.blueprint }
           isInComments
-          name = { route.canvas }
+          name = { route.blueprint }
           openComment = { route.comment }
         />
       );
-    case 'canvases':
-      return <CanvasList />;
+    case 'blueprints':
+      return <BlueprintList />;
     default:
-      return <Loupe target = { route } />;
+      return <Lens target = { route } />;
   }
 };

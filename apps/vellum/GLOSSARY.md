@@ -1,23 +1,27 @@
 # vellum
 
-Where the designer's questions reach dima, each one pinned to an element on a live board and answered in place, and where he and the agents draw how something works.
+Where the designer's questions reach dima, each one pinned to an element on a live screen and answered in place, and where he and the agents draw how something works.
 
 ## Language
 
-**Loupe**:
-The mode of vellum for design work: a job's boards with the designer's asks beside them.
-_Avoid_: the app (that is vellum)
+**Lens**:
+The mode of vellum for design work: a design's screens with the designer's asks beside them.
+_Avoid_: loupe (its name before), the app (that is vellum)
 
-**Job**:
-One app being designed in studio (`studio/jobs/<app>/`); its boards and asks belong to it. Every link and every call names its job.
-_Avoid_: project, canvas (that is a drawing)
+**Design**:
+One app being designed in studio (`studio/jobs/<app>/`); its screens and asks belong to it. Every link and every call names its design.
+_Avoid_: job (its name before), project, blueprint (that is a drawing)
 
-**Jobs folder**:
-The one folder whose jobs a server holds: studio's for the main checkout, a folder of copies for a worktree or a test.
+**Canvas**:
+The one large surface things lie on, a design's or a blueprint's: what he pans and zooms. A drawing is no canvas, it is a blueprint.
+_Avoid_: desk (that is its look)
+
+**Designs folder**:
+The one folder whose designs a server holds: studio's for the main checkout, a folder of copies for a worktree or a test.
 _Avoid_: root, workspace
 
 **Server**:
-The one program that writes a job and tells open pages what changed. Each checkout has its own; the page and the command only talk to it.
+The one program that writes a design and tells open pages what changed. Each checkout has its own; the page and the command only talk to it.
 _Avoid_: api, backend, dev server (that is vite, for work on the page)
 
 **Take back**:
@@ -28,16 +32,16 @@ _Avoid_: delete, remove
 Words or a press of his that the server never got, gone from this browser. «undo» gives them back.
 _Avoid_: discard, dismiss
 
-**Board**:
-One artboard of a job, a `.dc.html` file, rendered live from the studio files. Locked in: its script reaches its own folder and nothing of vellum.
-_Avoid_: frame, screen, comp
+**Screen**:
+One artboard of a design, a `.dc.html` file, rendered live from the studio files. Locked in: its script reaches its own folder and nothing of vellum.
+_Avoid_: board (its name before), frame, comp, the glass he looks at (that is the window)
 
 **Ask**:
-One question from the designer to dima, pinned to an element on a board: a pick, a confirm, a compare or an open question, with a recommendation.
+One question from the designer to dima, pinned to an element on a screen: a pick, a confirm, a compare or an open question, with a recommendation.
 _Avoid_: comment, question (as the record), ballot
 
 **Pin**:
-The element an ask points at, marked `id="ask-N"` in its board; the id comes off when the ask is applied.
+The element an ask points at, marked `id="ask-N"` in its screen; the id comes off when the ask is applied.
 _Avoid_: anchor, marker
 
 **Round**:
@@ -53,7 +57,7 @@ One thing dima said about an ask — a pick, a note, a tick, several at once, or
 _Avoid_: entry, record
 
 **Log**:
-The job's `replies/round-<n>.jsonl` files: every reply, handover, delivery and applied, one line each, only ever added to; a reply sits in the round it was said in. Everything the app shows is read from it.
+The design's `replies/round-<n>.jsonl` files: every reply, handover, delivery and applied, one line each, only ever added to; a reply sits in the round it was said in. Everything the app shows is read from it.
 _Avoid_: history, archive, database
 
 **Answer**:
@@ -93,7 +97,7 @@ Anything dima does that writes: a pick, a tick, a hold, a reopen, a send, a word
 _Avoid_: action, event, mutation
 
 **Not saved yet**:
-A press the server does not have: held up because nobody answers, or refused because the job changed since. It is kept in the browser, for all tabs, until it lands or he throws it away.
+A press the server does not have: held up because nobody answers, or refused because the design changed since. It is kept in the browser, for all tabs, until it lands or he throws it away.
 _Avoid_: pending, offline, not sent (that is a comment the designer was not given)
 
 **Staged**:
@@ -101,26 +105,26 @@ Saved and not handed over yet, ticked or not; only the ticked ones go.
 _Avoid_: pending, queued
 
 **Ask states**:
-open (a pick with no tick, or an answer taken back, included) → answered (ticked: not sent, then sent) → the designer has it (a `wait` printed it) → applied (its board changed); any ask can be reopened. An ask whose round was cleared is «cleared»: neither open nor answered.
+open (a pick with no tick, or an answer taken back, included) → answered (ticked: not sent, then sent) → the designer has it (a `wait` printed it) → applied (its screen changed); any ask can be reopened. An ask whose round was cleared is «cleared»: neither open nor answered.
 
 **Clearing**:
 Moving a finished round's file to the Trash, by `vellum clear` or by hand. `vellum clear` keeps a round while it holds a reply the designer was not given, an open ask with replies, an answer he touched again later and has not sent anew, or a line nobody can read; a file deleted by hand is gone with all in it.
 _Avoid_: archive, reset
 
 **Ring**:
-The highlight vellum draws over a pinned element when a deep link opens it; drawn by the app, never injected into the board.
+The highlight vellum draws over a pinned element when a deep link opens it; drawn by the app, never injected into the screen.
 _Avoid_: focus ring, outline
 
 **Lamp**:
-The one purple mark of the panel, a dot on an ask, its number on a comment: it is on what is open, or on the first thing that waits for dima, and on a job that waits. The ring and the line to it are its light.
+The one purple mark of the panel, a dot on an ask, its number on a comment: it is on what is open, or on the first thing that waits for dima, and on a design that waits. The ring and the line to it are its light.
 _Avoid_: dot, badge, highlight
 
 **Hidden number**:
-Six random letters and digits on each element of a board, in the board's own file (`data-vellum`), written by `vellum round` and never shown. The element keeps it for life, so a comment finds it again.
+Six random letters and digits on each element of a screen, in the screen's own file (`data-vellum`), written by `vellum round` and never shown. The element keeps it for life, so a comment finds it again.
 _Avoid_: id, stamp, key
 
 **Spot gone**:
-The state of an ask whose pin is gone from its board's current revision. The ask is locked until the designer pins it again: it takes no answer and is left out of every count and handover. An answer ticked before that is **stuck**: it goes with the next send after the pin is back, and the designer is told by name. An ask whose board left the canvas is locked the same way, «board gone».
+The state of an ask whose pin is gone from its screen's current revision. The ask is locked until the designer pins it again: it takes no answer and is left out of every count and handover. An answer ticked before that is **stuck**: it goes with the next send after the pin is back, and the designer is told by name. An ask whose screen left the canvas is locked the same way, «screen gone».
 _Avoid_: target moved, broken, stale (alone)
 
 **Topic**:
@@ -128,7 +132,7 @@ The words that opened a comment. They stand first in the list, larger than all e
 _Avoid_: title, subject
 
 **Comment**:
-Words on one element of a board, or on a part or an empty spot of a canvas, by dima or an agent, with the answers under it. It has a number of its own in the job or the canvas, `#5`, never given out again, and it outlives the round.
+Words on one element of a screen, or on a part or an empty spot of a blueprint, by dima or an agent, with the answers under it. It has a number of its own in the design or the blueprint, `#5`, never given out again, and it outlives the round.
 _Avoid_: ask (that is the designer's question with options), note, thread
 
 **Comment that asks**:
@@ -141,7 +145,7 @@ _Avoid_: retry, reject, no
 
 **Added picture**:
 A picture dima put with his words on a comment. It has a name of its own, a file beside the comments, and is safe in the browser until the server has it.
-_Avoid_: attachment, image, picture (alone: that is also a board's or a canvas's)
+_Avoid_: attachment, image, picture (alone: that is also a screen's or a blueprint's)
 
 **Turn**:
 Whose word a comment waits for: an agent's after dima spoke or anybody reopened it, dima's after an agent spoke, nobody's once it is resolved. One that asks waits for dima until he ticks it or wants a replay, whatever he wrote; one he opened again after it was resolved waits for an agent.
@@ -156,7 +160,7 @@ Somebody who has to hear an answer has it: the designer by a send, the agent tha
 _Avoid_: seen, notified
 
 **Not sent**:
-A comment with a word or an act of dima's that no handover carried and no agent answered or resolved since. The button counts them. On a canvas nothing waits for a send, so there it is «new».
+A comment with a word or an act of dima's that no handover carried and no agent answered or resolved since. The button counts them. On a blueprint nothing waits for a send, so there it is «new».
 _Avoid_: unread, pending
 
 **Standing**:
@@ -164,7 +168,7 @@ Where dima's last word on a comment is, in a word or two on its row: not sent; s
 _Avoid_: state, status
 
 **Listening**:
-A `wait` of the job or the canvas runs right now, so a handover reaches its agent within seconds; on a canvas dima makes one with «wake an agent». With none the page says «nobody listens now», or «saved» once it is sent, and the next `wait` gets it at its start.
+A `wait` of the design or the blueprint runs right now, so a handover reaches its agent within seconds; on a blueprint dima makes one with «wake an agent». With none the page says «nobody listens now», or «saved» once it is sent, and the next `wait` gets it at its start.
 _Avoid_: online, connected
 
 **Needs you**:
@@ -176,27 +180,27 @@ A comment an agent resolved that dima has not looked at. It keeps its place and 
 _Avoid_: unread, done
 
 **Bubble**:
-A comment's number, drawn at the corner of its element, the same size at every zoom. A board zoomed far out shows one mark with their count instead.
+A comment's number, drawn at the corner of its element, the same size at every zoom. A screen zoomed far out shows one mark with their count instead.
 _Avoid_: pin (that is an ask's), marker, badge
 
 **Moved comment**:
-A comment whose element is not in the board any more; on a canvas its part or section, and the page says «gone». It keeps its words, sits on no other element, and is back on its own once that returns.
+A comment whose element is not in the screen any more; on a blueprint its part or section, and the page says «gone». It keeps its words, sits on no other element, and is back on its own once that returns.
 _Avoid_: orphan, lost
 
-**Canvas**:
-A drawing an agent makes for dima, or he himself, one file in a repo: parts and the arrows between them. It has a name of its own across all repos, and belongs to no job.
-_Avoid_: board (that is a designer's artboard), diagram, map
+**Blueprint**:
+A drawing an agent makes for dima, or he himself, one file in a repo: parts and the arrows between them. It has a name of its own across all repos, and belongs to no design.
+_Avoid_: canvas (its name before), screen (that is a designer's artboard), diagram, map
 
 **Part**:
-Anything on a canvas: a box, a circle, a text, a section, a design board or an arrow. Its id, `b4`, says its kind and is its own for good.
-_Avoid_: node, element (that is on a board), shape
+Anything on a blueprint: a box, a circle, a text, a section, a design's screen or an arrow. Its id, `b4`, says its kind and is its own for good.
+_Avoid_: node, element (that is on a screen), shape
 
 **Awake**:
-A design board on a canvas that runs, the one dima woke: it has the pointer and the keys until he lets it go. Locked in, it reaches its own folder and nothing of vellum.
-_Avoid_: live (that is a board in the loupe), active, open
+A design's screen on a blueprint that runs, the one dima woke: it has the pointer and the keys until he lets it go. Locked in, it reaches its own folder and nothing of vellum.
+_Avoid_: live (that is a screen in the lens), active, open
 
 **Parts file**:
-A drawing as an agent writes it, a line a part and a line an arrow, with no place and no size. A canvas is drawn from it once.
+A drawing as an agent writes it, a line a part and a line an arrow, with no place and no size. A blueprint is drawn from it once.
 _Avoid_: source, script, spec
 
 **A part's mark**:
@@ -216,7 +220,7 @@ What a part is about, in a few sentences an agent gives it. He reads it on a car
 _Avoid_: description, details, tooltip
 
 **Dig**:
-To draw a parts file into one level of a canvas that is there. What was in it keeps its id and its comments, and moves only to make room.
+To draw a parts file into one level of a blueprint that is there. What was in it keeps its id and its comments, and moves only to make room.
 _Avoid_: expand, zoom in, merge
 
 **Fault**:
@@ -224,7 +228,7 @@ One thing that reads badly in a drawing, named with its parts: an arrow behind a
 _Avoid_: error, warning
 
 **Tidy**:
-To lay a canvas or a section out anew in the order it is read now. What is said in it stays, only places and sizes change.
+To lay a blueprint or a section out anew in the order it is read now. What is said in it stays, only places and sizes change.
 _Avoid_: format, auto-layout, clean up
 
 **Pinned part**:
@@ -264,7 +268,7 @@ The place a part in his hand will take once he lets go: the nearest one that las
 _Avoid_: drop spot, target
 
 **Picture**:
-A png of a canvas as dima sees it, for an agent to look at.
+A png of a blueprint as dima sees it, for an agent to look at.
 _Avoid_: screenshot, export
 
 **Section**:
@@ -272,7 +276,7 @@ A part that holds other parts. They move with it and go with it.
 _Avoid_: group, frame, container
 
 **Edit**:
-One change to a canvas by one command, with an id of its own, so it lands once however often it is sent.
+One change to a blueprint by one command, with an id of its own, so it lands once however often it is sent.
 _Avoid_: press (that is dima's), operation
 
 **Place of an end**:
@@ -296,5 +300,5 @@ An arrow with an end that is not there. It stays in the file and is named, not d
 _Avoid_: broken arrow, orphan
 
 **Kept drawing**:
-A canvas as it was before git or a hand replaced it, one of the last twenty; it can be given back.
+A blueprint as it was before git or a hand replaced it, one of the last twenty; it can be given back.
 _Avoid_: backup, version (that is the file's format)

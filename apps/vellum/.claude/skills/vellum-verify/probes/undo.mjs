@@ -1,10 +1,10 @@
-// undo.mjs all <port> <job> <pid> <session> — a row that opens wherever it is clicked, the panel put away and back, `r`, and the
+// undo.mjs all <port> <design> <pid> <session> — a row that opens wherever it is clicked, the panel put away and back, `r`, and the
 // undo of what he took back or threw away, by real presses. One `✅` or `🐞` line a check, the pid of the server last.
 import { spawnSync } from 'node:child_process';
 
 import { app, drive, fromKit } from './drive.mjs';
 
-const { job, pid, port, session } = fromKit('all');
+const { design, pid, port, session } = fromKit('all');
 const {
   ab,
   check,
@@ -20,7 +20,7 @@ const {
   type,
   until,
   view,
-} = drive(port, job, session);
+} = drive(port, design, session);
 
 const path = () => js(() => location.pathname.split('/').slice(2).join('/'));
 const at = (wanted) => until(path, (now) => now === wanted);
@@ -45,7 +45,7 @@ ab('open', `${ page }/ask/1`);
 ab('wait', 'aside');
 await rest(1500);
 
-// the list of keys goes with a press elsewhere, on a board too
+// the list of keys goes with a press elsewhere, on a screen too
 const isListed = () => js(() => document.querySelector('[data-keys]') !== null);
 const pressAt = ([ x, y ]) => {
   ab('mouse', 'move', String(x), String(y));
@@ -85,7 +85,7 @@ check(
   JSON.stringify(whole),
 );
 check(
-  'the list of keys: a press in it leaves it, one on a board or its own button puts it away',
+  'the list of keys: a press in it leaves it, one on a screen or its own button puts it away',
   lists.every(([ opened, inside, after ]) => opened && inside && !after),
   JSON.stringify(lists),
 );
@@ -126,7 +126,7 @@ key('1');
 key('Enter');
 await rest(500);
 check(
-  '`p` gives the boards the whole window, and no key answers behind it',
+  '`p` gives the screens the whole window, and no key answers behind it',
   isFolded() && wide === 1440 && (await pick(0)) === undefined,
   wide,
   await pick(0),
@@ -148,7 +148,7 @@ check(
     (await path()) === 'ask/1' &&
     js(() => !document.querySelector('[data-leader]').hasAttribute('hidden')),
 );
-// he looks somewhere else on the boards, and puts the panel away there
+// he looks somewhere else on the screens, and puts the panel away there
 const viewNow = () =>
   js(
     () => document.querySelector('.react-transform-component').style.transform,
@@ -188,7 +188,16 @@ check('and so does `j`', !isFolded() && (await path()) === 'ask/1');
 const say = (words, ...line) =>
   spawnSync(
     'node',
-    [ 'cli/vellum.ts', 'comments', job, 'open', '--as', 'clio', ...line, words ],
+    [
+      'cli/vellum.ts',
+      'comments',
+      design,
+      'open',
+      '--as',
+      'clio',
+      ...line,
+      words,
+    ],
     { cwd: app },
   );
 say('one?', 'Main', 'Jessica');
@@ -214,7 +223,7 @@ check(
 
 // his own, by hand, then taken back and wanted again
 key('c');
-press(spotOf('[data-board=admin-1728]'));
+press(spotOf('[data-screen=admin-1728]'));
 await until(
   () => js(() => document.activeElement.tagName),
   (tag) => tag === 'TEXTAREA',
@@ -272,14 +281,14 @@ check(
   back,
 );
 
-// the panel away, its open comment pressed on the board
+// the panel away, its open comment pressed on the screen
 move(`/comment/${ mine?.number }`);
 await rest(800);
 key('p');
 await until(isFolded, (is) => is);
 await rest(500);
 js((number) => {
-  [ ...document.querySelectorAll('.loupe-bubble') ]
+  [ ...document.querySelectorAll('.lens-bubble') ]
     .find((one) => one.innerText.trim() === String(number))
     .click();
 }, mine?.number);

@@ -6,7 +6,7 @@ import { awayAfter, isSettled } from './away.ts';
 const ask: AskView = {
   answer:   undefined,
   applied:  undefined,
-  board:    'a.dc.html',
+  screen:   'a.dc.html',
   id:       'ask-1',
   isMoved:  false,
   kind:     'pick',

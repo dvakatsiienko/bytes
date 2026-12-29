@@ -1,5 +1,7 @@
 # the Claude Design runtime, read per canvas — never committed (AGENTS.md: the runtime)
 .runtime/
-# made by `bun run loupe:fixture` from the studio boards; answers are what a test run writes
+# made by `bun run lens:fixture` from the studio screens; answers are what a test run writes
+fixtures/*/screens/
+# as a checkout from before the rename still has them
 fixtures/*/boards/
 fixtures/*/replies/

@@ -1,4 +1,4 @@
-import type { CanvasPart } from '../wire/index.ts';
+import type { BlueprintPart } from '../wire/index.ts';
 import { isByPlace } from './check.ts';
 import type { Fault } from './check.ts';
 import { faultsSeen } from './levels.ts';
@@ -10,7 +10,7 @@ import { routesOf } from './routes.ts';
  * The narrowest gaps in which nothing reads badly and every arrow has room for its words where it runs best; where no gaps
  * give that, the ones in which the fewest arrows go a long way for them.
  */
-export const inBestGaps = <Laid extends { canvas: Parts }>(
+export const inBestGaps = <Laid extends { blueprint: Parts }>(
   layAt: (gap: Pair) => Laid,
   {
     isHopeless = () => false,
@@ -35,7 +35,7 @@ export const inBestGaps = <Laid extends { canvas: Parts }>(
     const laid = layAt(gap);
     // each look routes all of it, and the last one has every level open
     let routes: ReturnType<typeof routesOf> = new Map();
-    const found = faultsSeen(laid.canvas, (seen) => {
+    const found = faultsSeen(laid.blueprint, (seen) => {
       routes = routesOf(seen);
 
       return routes;
@@ -43,7 +43,7 @@ export const inBestGaps = <Laid extends { canvas: Parts }>(
       // an arrow whose end is gone says nothing about places
       .filter((one) => one.is !== 'with no end' && isOurs(one, laid));
     // a wider gap may still mend it
-    const bad = found.filter((one) => !isByPlace(laid.canvas, one));
+    const bad = found.filter((one) => !isByPlace(laid.blueprint, one));
     if (bad.length > 0) {
       const fresh = bad.filter((one) => !isOld(one, laid));
       if (fresh.length === 0) spare ??= laid;
@@ -76,4 +76,4 @@ const MANY_ARROWS = 150;
 /** so many arrows are laid in all, before it gives up on a drawing */
 const MOST_ROUTED = 2000;
 
-type Parts = ReadonlyMap<string, CanvasPart>;
+type Parts = ReadonlyMap<string, BlueprintPart>;

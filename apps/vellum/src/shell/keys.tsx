@@ -16,7 +16,7 @@ import { LISTED, useKeys } from '@/keys';
 import { dropFocus } from '@/nav';
 
 /** every key of the page, on demand: `?` or its button shows them, either, Esc or a press elsewhere puts them away */
-export const Keys = (props: { shows: 'asks' | 'canvas' | 'comments' }) => {
+export const Keys = (props: { shows: 'asks' | 'blueprint' | 'comments' }) => {
   const [ isOpen, setIsOpen ] = useState(false);
   useKeys('keys', {
     does: {
@@ -32,7 +32,7 @@ export const Keys = (props: { shows: 'asks' | 'canvas' | 'comments' }) => {
     const handlePress = ({ target }: PointerEvent) => {
       if (!ref.current?.contains(target as Node)) setIsOpen(false);
     };
-    // a press in a board is heard by nobody here: the focus goes there
+    // a press in a screen is heard by nobody here: the focus goes there
     const handleBlur = () => {
       if (document.activeElement instanceof HTMLIFrameElement) setIsOpen(false);
     };
@@ -51,7 +51,7 @@ export const Keys = (props: { shows: 'asks' | 'canvas' | 'comments' }) => {
       ref = { ref }
       className = { cn(
         'ml-auto shrink-0',
-        props.shows === 'canvas' || 'relative',
+        props.shows === 'blueprint' || 'relative',
       ) }>
       <Button
         aria-expanded = { isOpen }
@@ -71,13 +71,13 @@ export const Keys = (props: { shows: 'asks' | 'canvas' | 'comments' }) => {
           data-keys
           className = { cn(
             'tile arrive absolute z-10 rounded-2xl px-5 py-4 text-sm',
-            props.shows === 'canvas'
+            props.shows === 'blueprint'
               ? 'top-14 left-0 max-h-[calc(100dvh-5.5rem)] w-84 overflow-y-auto @3xl:w-172 @5xl:w-248 max-md:max-h-[calc(44dvh-5.5rem)]'
               : 'top-9 -right-19 max-h-[calc(100dvh-6rem)] w-84 overflow-y-auto max-md:max-h-[calc(72dvh-5rem)]',
           ) }>
           <div
             className = { cn(
-              props.shows === 'canvas' &&
+              props.shows === 'blueprint' &&
                 'gap-x-6 @3xl:columns-2 @5xl:columns-3',
             ) }>
             { LISTED[ props.shows ].map((group) => {

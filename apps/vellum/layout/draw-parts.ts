@@ -1,5 +1,5 @@
 import { KINDS, partId } from '../wire/index.ts';
-import type { CanvasPart, Kind } from '../wire/index.ts';
+import type { BlueprintPart, Kind } from '../wire/index.ts';
 import { inBestGaps } from './best-gaps.ts';
 import { sayFault } from './check.ts';
 import { MOST_PARTS, tooFull } from './levels.ts';
@@ -29,7 +29,7 @@ export const drawParts = (
   if (made.refused !== undefined) return { refused: made.refused };
   const { arrows, called, group, ids, partsAt } = made;
   const laid = inBestGaps((gap) => ({
-    canvas: new Map<string, CanvasPart>([
+    blueprint: new Map<string, BlueprintPart>([
       ...partsAt(placeParts(group, gap)),
       ...arrows,
     ]),
@@ -38,10 +38,10 @@ export const drawParts = (
     return {
       refused: `it can't be laid out well: ${ laid.faults.map((one) => sayFault(one, called)).join('; ') }`,
     };
-  const { canvas } = laid.laid;
-  const full = sayFull(canvas, called);
+  const { blueprint } = laid.laid;
+  const full = sayFull(blueprint, called);
 
-  return full === undefined ? { canvas, ids } : { refused: full };
+  return full === undefined ? { blueprint, ids } : { refused: full };
 };
 
 /** the parts of a file with their ids and sizes and no place yet. `known` are the names that mean a part which is there already */
@@ -50,7 +50,7 @@ export const numbered = (
   highest: Highest,
   shapes: Shapes,
   into?: string,
-  known: ReadonlyMap<string, CanvasPart> = new Map(),
+  known: ReadonlyMap<string, BlueprintPart> = new Map(),
 ) => {
   const ids = new Map<string, string>();
   const items: Numbered[] = [];
@@ -101,7 +101,7 @@ export const numbered = (
 
           return {
             id,
-            isShaped: shapes.has(item.board ?? ''),
+            isShaped: shapes.has(item.screen ?? ''),
             ...sizeOf(item),
             titleIn:
               item.kind === 'text' ? (most) => overAll(item, most) : undefined,
@@ -160,7 +160,7 @@ export const numbered = (
 
 /** all of a part but its place and its size */
 export const fieldsOf = (
-  { board, colour, in: section, isLevel, letters, look, text }: Numbered,
+  { screen, colour, in: section, isLevel, letters, look, text }: Numbered,
   description: string | undefined,
 ) => ({
   text,
@@ -169,20 +169,20 @@ export const fieldsOf = (
   ...(colour ? { colour } : {}),
   ...(letters ? { letters } : {}),
   ...(look ? { look } : {}),
-  ...(board === undefined ? {} : { board }),
+  ...(screen === undefined ? {} : { screen }),
   ...(isLevel ? { level: true as const } : {}),
 });
 
 /** why a drawing or a dig is refused for how much one look would have to take in; what was as full before is not its doing */
 export const sayFull = (
-  canvas: ReadonlyMap<string, CanvasPart>,
+  blueprint: ReadonlyMap<string, BlueprintPart>,
   called = (id: string) => id,
-  before: ReadonlyMap<string, CanvasPart> = new Map(),
+  before: ReadonlyMap<string, BlueprintPart> = new Map(),
 ) => {
   const had = new Map(
     tooFull(before).map(({ count, section }) => [ section, count ]),
   );
-  const full = tooFull(canvas).find(
+  const full = tooFull(blueprint).find(
     ({ count, section }) => count > (had.get(section) ?? 0),
   );
 
@@ -214,7 +214,7 @@ export interface Numbered extends Item {
 
 export type Drawn =
   | {
-      canvas: ReadonlyMap<string, CanvasPart>;
-      ids:    ReadonlyMap<string, string>;
+      blueprint: ReadonlyMap<string, BlueprintPart>;
+      ids:       ReadonlyMap<string, string>;
     }
   | { refused: string };

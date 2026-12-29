@@ -14,34 +14,34 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { commentsBody, isAnswerToOther } from '../../wire/index.ts';
 import type { CommentWrite, Written } from '../../wire/index.ts';
 import {
-  jobCommentsToAgents,
+  designCommentsToAgents,
   markDelivered,
+  readDesign,
+  readDesignLog,
   readHandedOver,
-  readJob,
-  readJobLog,
   sendToDesigner,
   writeAnswer,
-  writeJobComments,
+  writeDesignComments,
 } from './index.ts';
 
-let job: string;
+let design: string;
 let ids = 0;
 
-const board = (body: string) => {
-  writeFileSync(join(job, 'boards/a.dc.html'), body);
+const screen = (body: string) => {
+  writeFileSync(join(design, 'screens/a.dc.html'), body);
 };
 
 beforeEach(() => {
-  job = mkdtempSync(join(tmpdir(), 'vellum-comments-'));
-  mkdirSync(join(job, 'boards'));
+  design = mkdtempSync(join(tmpdir(), 'vellum-comments-'));
+  mkdirSync(join(design, 'screens'));
   writeFileSync(
-    join(job, 'boards/canvas.json'),
+    join(design, 'screens/canvas.json'),
     JSON.stringify({ boards: { 'a.dc.html': { h: 1, w: 1, x: 0, y: 0 } } }),
   );
-  board('<main><button data-vellum="n1">Play</button></main>');
+  screen('<main><button data-vellum="n1">Play</button></main>');
   writeFileSync(
-    join(job, 'asks.json'),
-    JSON.stringify({ asks: [], boards: 'boards', round: 1 }),
+    join(design, 'asks.json'),
+    JSON.stringify({ asks: [], screens: 'screens', round: 1 }),
   );
 });
 
@@ -75,7 +75,7 @@ const play = {
 
 const opening = (text: string, id = newId()): CommentWrite => ({
   address: play,
-  board:   'a.dc.html',
+  screen:  'a.dc.html',
   id,
   kind:    'open',
   text,
@@ -92,7 +92,7 @@ const say = async (
     kind === 'reopen' || kind === 'remove' || kind === 'restore'
       ? { comment, id, kind }
       : { comment, id, kind, text };
-  const [ written ] = await writeJobComments(job, by, [ write ]);
+  const [ written ] = await writeDesignComments(design, by, [ write ]);
 
   return written && whyOf(written);
 };
@@ -105,22 +105,23 @@ const numbers = ({ comments }: { comments: { number: number }[] }) =>
 
 /** the comments without the ids of the lines that made them so */
 const shown = async () =>
-  (await readJob(job)).comments.map(({ fold, ...comment }) => ({
+  (await readDesign(design)).comments.map(({ fold, ...comment }) => ({
     ...comment,
     fold: { ...fold, said: [] },
   }));
 
 const lineCount = () =>
-  readFileSync(join(job, 'replies/comments.jsonl'), 'utf8').trim().split('\n')
-    .length;
+  readFileSync(join(design, 'replies/comments.jsonl'), 'utf8')
+    .trim()
+    .split('\n').length;
 
 it('keeps every word and one numbering when dima types while an agent answers forty', async () => {
-  await writeJobComments(
-    job,
+  await writeDesignComments(
+    design,
     'dima',
     Array.from({ length: 40 }, (_, index) => opening(`c${ index + 1 }`)),
   );
-  const { comments } = await jobCommentsToAgents(job).claim('clio');
+  const { comments } = await designCommentsToAgents(design).claim('clio');
   const answers = comments.map(({ number }): CommentWrite => ({
     comment: number,
     id:      newId(),
@@ -129,13 +130,13 @@ it('keeps every word and one numbering when dima types while an agent answers fo
   }));
 
   const [ , answered ] = await Promise.all([
-    writeJobComments(job, 'dima', [ opening('while you work') ]),
-    writeJobComments(job, 'clio', answers),
-    writeJobComments(job, 'dima', [ opening('and one more') ]),
+    writeDesignComments(design, 'dima', [ opening('while you work') ]),
+    writeDesignComments(design, 'clio', answers),
+    writeDesignComments(design, 'dima', [ opening('and one more') ]),
     say('dima', 'reply', 40, 'wait, also this'),
   ]);
 
-  const after = await readJob(job);
+  const after = await readDesign(design);
   expect(answered.every((written) => whyOf(written) === 'taken')).toBe(true);
   expect(numbers(after)).toEqual(
     Array.from({ length: 42 }, (_, index) => index + 1),
@@ -146,19 +147,19 @@ it('keeps every word and one numbering when dima types while an agent answers fo
 
 it('adds nothing for a write that is tried again', async () => {
   const open = opening('once');
-  const first = await writeJobComments(job, 'dima', [ open ]);
-  expect(await writeJobComments(job, 'dima', [ open ])).toEqual(first);
-  await jobCommentsToAgents(job).claim('clio');
+  const first = await writeDesignComments(design, 'dima', [ open ]);
+  expect(await writeDesignComments(design, 'dima', [ open ])).toEqual(first);
+  await designCommentsToAgents(design).claim('clio');
   await say('clio', 'reply', 1, 'which colour?');
   // another write under a used id is no retry: it is refused, never lost in silence
-  await writeJobComments(job, 'dima', [ opening('two') ]);
-  const [ taken, refused ] = await writeJobComments(job, 'dima', [
+  await writeDesignComments(design, 'dima', [ opening('two') ]);
+  const [ taken, refused ] = await writeDesignComments(design, 'dima', [
     { comment: 1, id: 'k', kind: 'reply', text: 'a' },
     { comment: 2, id: 'k', kind: 'reply', text: 'a' },
   ]);
   expect(taken).toEqual({ comment: 1, id: 'k' });
   expect(refused && whyOf(refused)).toContain('belongs to something');
-  await jobCommentsToAgents(job).read('clio');
+  await designCommentsToAgents(design).read('clio');
   const lines = lineCount() + 1;
   // the same answer under a new id: the command was run twice
   expect(await say('clio', 'reply', 1, 'this colour?')).toBe('taken');
@@ -167,8 +168,8 @@ it('adds nothing for a write that is tried again', async () => {
 });
 
 it('takes a removal or a reply that come at once, never both', async () => {
-  await writeJobComments(job, 'dima', [ opening('a'), opening('b') ]);
-  await jobCommentsToAgents(job).read('clio');
+  await writeDesignComments(design, 'dima', [ opening('a'), opening('b') ]);
+  await designCommentsToAgents(design).read('clio');
 
   expect(
     await Promise.all([
@@ -183,134 +184,139 @@ it('takes a removal or a reply that come at once, never both', async () => {
     'taken',
     'an agent answered it, so resolve it instead',
   ]);
-  expect(numbers(await readJob(job))).toEqual([ 2 ]);
+  expect(numbers(await readDesign(design))).toEqual([ 2 ]);
   // told once, and its number is not given out again
-  expect((await jobCommentsToAgents(job).read('clio')).comments).toMatchObject([
-    { number: 1, state: 'taken back' },
-    { number: 2 },
+  expect(
+    (await designCommentsToAgents(design).read('clio')).comments,
+  ).toMatchObject([{ number: 1, state: 'taken back' }, { number: 2 }]);
+  expect(numbers(await designCommentsToAgents(design).read('clio'))).toEqual([
+    2,
   ]);
-  expect(numbers(await jobCommentsToAgents(job).read('clio'))).toEqual([ 2 ]);
   await say('dima', 'reply', 2, 'ok');
-  expect(await writeJobComments(job, 'dima', [ opening('c') ])).toMatchObject([
-    { comment: 3 },
-  ]);
+  expect(
+    await writeDesignComments(design, 'dima', [ opening('c') ]),
+  ).toMatchObject([{ comment: 3 }]);
 });
 
 it('gives a comment back as it was, and tells it anew once an agent heard it was gone', async () => {
-  await writeJobComments(job, 'dima', [ opening('a') ]);
-  await sendToDesigner(job);
-  await jobCommentsToAgents(job).read('designer');
+  await writeDesignComments(design, 'dima', [ opening('a') ]);
+  await sendToDesigner(design);
+  await designCommentsToAgents(design).read('designer');
   const before = await shown();
   await say('dima', 'remove', 1);
   expect(await say('clio', 'restore', 1)).toBe('dima took it back');
   expect(await say('dima', 'restore', 1)).toBe('taken');
   expect(await shown()).toEqual(before);
-  expect((await readJob(job)).unsentComments).toBe(0);
+  expect((await readDesign(design)).unsentComments).toBe(0);
   expect(await say('dima', 'restore', 1)).toBe('it is there already');
 
   await say('dima', 'remove', 1);
-  await jobCommentsToAgents(job).read('designer');
+  await designCommentsToAgents(design).read('designer');
   await say('dima', 'restore', 1);
-  expect(await readJob(job)).toMatchObject({
+  expect(await readDesign(design)).toMatchObject({
     comments:       [{ isUnsent: true, readBy: [], state: 'open' }],
     unsentComments: 1,
   });
   expect(await say('designer', 'reply', 1, 'ok')).toContain('read it again');
 
   // a refused answer tells it too
-  await jobCommentsToAgents(job).read('designer');
+  await designCommentsToAgents(design).read('designer');
   await say('dima', 'remove', 1);
   expect(await say('designer', 'reply', 1, 'ok')).toBe('dima took it back');
   await say('dima', 'restore', 1);
-  expect(await readJob(job)).toMatchObject({
+  expect(await readDesign(design)).toMatchObject({
     comments:       [{ isUnsent: true, readBy: [] }],
     unsentComments: 1,
   });
 });
 
 it('gives an agent only what waits for one, and one agent at a time', async () => {
-  await writeJobComments(job, 'dima', [ opening('a'), opening('b') ]);
-  await writeJobComments(job, 'clio', [ opening('look here') ]);
+  await writeDesignComments(design, 'dima', [ opening('a'), opening('b') ]);
+  await writeDesignComments(design, 'clio', [ opening('look here') ]);
 
   const batches = await Promise.all([
-    jobCommentsToAgents(job).claim('clio'),
-    jobCommentsToAgents(job).claim('designer'),
+    designCommentsToAgents(design).claim('clio'),
+    designCommentsToAgents(design).claim('designer'),
   ]);
   expect(batches.map(numbers)).toEqual([[ 1, 2 ], []]);
-  await jobCommentsToAgents(job).read('designer');
+  await designCommentsToAgents(design).read('designer');
   expect(await say('designer', 'reply', 1, 'me too')).toBe('clio is on it');
 
   await say('clio', 'resolve', 1, 'done');
   await say('clio', 'reply', 2, 'which one?');
-  expect(numbers(await jobCommentsToAgents(job).claim('designer'))).toEqual([]);
+  expect(
+    numbers(await designCommentsToAgents(design).claim('designer')),
+  ).toEqual([]);
   expect(await say('designer', 'reply', 2, 'this one')).toBe(
     'clio answered it already',
   );
   await say('dima', 'reply', 2, 'the left one');
   await say('dima', 'reply', 1, 'not quite');
-  expect(numbers(await jobCommentsToAgents(job).claim('designer'))).toEqual([
-    1, 2,
-  ]);
+  expect(
+    numbers(await designCommentsToAgents(design).claim('designer')),
+  ).toEqual([ 1, 2 ]);
 });
 
 it('frees a comment an agent took ten minutes ago and never answered', async () => {
-  await writeJobComments(job, 'dima', [ opening('a') ]);
-  await jobCommentsToAgents(job).claim('clio');
+  await writeDesignComments(design, 'dima', [ opening('a') ]);
+  await designCommentsToAgents(design).claim('clio');
   vi.useFakeTimers({ now: Date.now() + 9 * 60_000, toFake: [ 'Date' ] });
-  expect(numbers(await jobCommentsToAgents(job).claim('designer'))).toEqual([]);
+  expect(
+    numbers(await designCommentsToAgents(design).claim('designer')),
+  ).toEqual([]);
   vi.setSystemTime(Date.now() + 2 * 60_000);
-  expect(await jobCommentsToAgents(job).claim('designer')).toMatchObject({
+  expect(await designCommentsToAgents(design).claim('designer')).toMatchObject({
     comments: [{ claim: { by: 'designer' }, number: 1 }],
     lapsed:   [{ by: 'clio', comment: 1 }],
   });
 });
 
 it('lets no agent answer past words of dima it has not read', async () => {
-  await writeJobComments(job, 'dima', [ opening('make it red') ]);
+  await writeDesignComments(design, 'dima', [ opening('make it red') ]);
   expect(await say('clio', 'resolve', 1, 'done')).toBe('read it first');
-  await jobCommentsToAgents(job).claim('clio');
+  await designCommentsToAgents(design).claim('clio');
   await say('dima', 'reply', 1, 'no, blue');
   expect(await say('clio', 'resolve', 1, 'it is red')).toBe(
     'dima said more since you read it, so read it again first',
   );
-  await jobCommentsToAgents(job).read('clio');
+  await designCommentsToAgents(design).read('clio');
   expect(await say('clio', 'resolve', 1, 'it is blue')).toBe('taken');
 });
 
 it('lets dima reword until an agent has read it, and keeps the old line', async () => {
-  await writeJobComments(job, 'dima', [ opening('rde') ]);
+  await writeDesignComments(design, 'dima', [ opening('rde') ]);
   expect(await say('dima', 'reword', 1, 'red')).toBe('taken');
-  const { comments } = await jobCommentsToAgents(job).read('clio');
+  const { comments } = await designCommentsToAgents(design).read('clio');
   expect(comments[ 0 ]?.words.map(({ text }) => text)).toEqual([ 'red' ]);
   expect(await say('dima', 'reword', 1, 'blue')).toContain('has read it');
-  expect(readFileSync(join(job, 'replies/comments.jsonl'), 'utf8')).toContain(
-    'rde',
-  );
+  expect(
+    readFileSync(join(design, 'replies/comments.jsonl'), 'utf8'),
+  ).toContain('rde');
 });
 
 it('says moved while the element is gone, and finds it once it is back', async () => {
-  await writeJobComments(job, 'dima', [ opening('a') ]);
-  const placeNow = async () => (await readJob(job)).comments[ 0 ]?.place.is;
+  await writeDesignComments(design, 'dima', [ opening('a') ]);
+  const placeNow = async () => (await readDesign(design)).comments[ 0 ]?.place.is;
   expect(await placeNow()).toBe('here');
-  board('<main><button data-vellum="n2">Stop</button></main>');
+  screen('<main><button data-vellum="n2">Stop</button></main>');
   expect(await placeNow()).toBe('moved');
-  board('<main><p>new</p><button data-vellum="n1">Play</button></main>');
+  screen('<main><p>new</p><button data-vellum="n1">Play</button></main>');
   expect(await placeNow()).toBe('here');
 });
 
 it('says what its element said then while it says something else, and nothing of one a template draws', async () => {
-  board(
+  screen(
     '<main><p>one two</p><button data-vellum="n1">Play it all</button></main>',
   );
   const about = structuredClone(opening('a'));
   if (about.kind !== 'open') throw new Error('it opens none');
   about.address.text = 'Play it all';
-  await writeJobComments(job, 'dima', [ about ]);
+  await writeDesignComments(design, 'dima', [ about ]);
   const saidNow = async (words: string) => {
-    board(
+    screen(
       `<main><p>one two</p><button data-vellum="n1">${ words }</button></main>`,
     );
-    const [ comment ] = (await readJob(job)).comments;
+    const [ comment ] = (await readDesign(design)).comments;
 
     return [ comment?.place.is, comment?.saidThen, comment?.saysNow ];
   };
@@ -326,55 +332,55 @@ it('says what its element said then while it says something else, and nothing of
   const sign = structuredClone(opening('b'));
   if (sign.kind !== 'open') throw new Error('it opens none');
   Object.assign(sign.address, { label: 'Delete the row', text: 'x' });
-  await writeJobComments(job, 'dima', [ sign ]);
-  board(
+  await writeDesignComments(design, 'dima', [ sign ]);
+  screen(
     '<main><p>one two</p><button data-vellum="n1" aria-label="Copy the row">x</button></main>',
   );
-  expect((await readJob(job)).comments[ 1 ]).toMatchObject({
+  expect((await readDesign(design)).comments[ 1 ]).toMatchObject({
     saidThen: 'Delete the row',
     saysNow:  'Copy the row',
   });
   // or none any more
-  board('<main><p>one two</p><button data-vellum="n1">x</button></main>');
-  expect((await readJob(job)).comments[ 1 ]).toMatchObject({
+  screen('<main><p>one two</p><button data-vellum="n1">x</button></main>');
+  expect((await readDesign(design)).comments[ 1 ]).toMatchObject({
     saidThen: 'Delete the row',
     saysNow:  '',
   });
 });
 
 it('never gives a number again, also when its line is broken, and says which line', async () => {
-  await writeJobComments(job, 'dima', [ opening('a'), opening('b') ]);
-  const path = join(job, 'replies/comments.jsonl');
+  await writeDesignComments(design, 'dima', [ opening('a'), opening('b') ]);
+  const path = join(design, 'replies/comments.jsonl');
   const [ first = '', second = '' ] = readFileSync(path, 'utf8').split('\n');
   writeFileSync(path, `${ first }\n${ second.slice(0, 60) }\n`);
-  expect(await writeJobComments(job, 'dima', [ opening('c') ])).toMatchObject([
-    { comment: 3 },
-  ]);
-  expect(await readJob(job)).toMatchObject({
+  expect(
+    await writeDesignComments(design, 'dima', [ opening('c') ]),
+  ).toMatchObject([{ comment: 3 }]);
+  expect(await readDesign(design)).toMatchObject({
     brokenComments: [ 'comments.jsonl line 2' ],
     comments:       [{ number: 1 }, { number: 3 }],
   });
-  expect(await writeJobComments(job, 'dima', [ opening('d') ])).toMatchObject([
-    { comment: 4 },
-  ]);
+  expect(
+    await writeDesignComments(design, 'dima', [ opening('d') ]),
+  ).toMatchObject([{ comment: 4 }]);
 });
 
 it('hands his words on comments to the designer once, with no answer beside them', async () => {
-  await writeJobComments(job, 'designer', [ opening('is this right?') ]);
-  await writeJobComments(job, 'dima', [ opening('red'), opening('gone') ]);
-  await jobCommentsToAgents(job).claim('clio');
+  await writeDesignComments(design, 'designer', [ opening('is this right?') ]);
+  await writeDesignComments(design, 'dima', [ opening('red'), opening('gone') ]);
+  await designCommentsToAgents(design).claim('clio');
   await say('clio', 'resolve', 2, 'done');
   await say('dima', 'remove', 3);
   // his only act on this one is that he resolved it
   await say('dima', 'resolve', 1);
-  expect((await readJob(job)).unsentComments).toBe(2);
+  expect((await readDesign(design)).unsentComments).toBe(2);
 
   const sent = async () => {
-    await sendToDesigner(job);
-    const handover = (await readJobLog(job)).handovers.at(-1);
+    await sendToDesigner(design);
+    const handover = (await readDesignLog(design)).handovers.at(-1);
 
     return {
-      ...(await readHandedOver(job, handover?.handover ?? '')),
+      ...(await readHandedOver(design, handover?.handover ?? '')),
       id: handover?.id ?? '',
     };
   };
@@ -384,36 +390,36 @@ it('hands his words on comments to the designer once, with no answer beside them
     { number: 3, state: 'taken back' },
   ]);
   expect(first.resolved).toEqual([{ by: 'clio', comment: 2 }]);
-  expect((await readJob(job)).unsentComments).toBe(0);
-  await sendToDesigner(job);
-  expect((await readJobLog(job)).handovers).toHaveLength(1);
+  expect((await readDesign(design)).unsentComments).toBe(0);
+  await sendToDesigner(design);
+  expect((await readDesignLog(design)).handovers).toHaveLength(1);
 
   // the taken back one: a handover not printed yet tells it, so it is not told again
-  await writeJobComments(job, 'dima', [ opening('no') ]);
-  await sendToDesigner(job);
-  await jobCommentsToAgents(job).read('clio');
+  await writeDesignComments(design, 'dima', [ opening('no') ]);
+  await sendToDesigner(design);
+  await designCommentsToAgents(design).read('clio');
   await say('dima', 'remove', 4);
-  expect((await readJob(job)).unsentComments).toBe(1);
-  const late = (await readJobLog(job)).handovers.at(-1)?.handover ?? '';
-  expect((await readHandedOver(job, late)).comments).toMatchObject([
+  expect((await readDesign(design)).unsentComments).toBe(1);
+  const late = (await readDesignLog(design)).handovers.at(-1)?.handover ?? '';
+  expect((await readHandedOver(design, late)).comments).toMatchObject([
     { number: 4, state: 'taken back' },
   ]);
-  expect((await readJob(job)).unsentComments).toBe(0);
+  expect((await readDesign(design)).unsentComments).toBe(0);
 
   // a wait that has not run yet keeps the round's file, and its mark lands
-  await markDelivered(job, first.id, 1);
-  expect((await readJobLog(job)).delivered.has(first.id)).toBe(true);
+  await markDelivered(design, first.id, 1);
+  expect((await readDesignLog(design)).delivered.has(first.id)).toBe(true);
 
   // an agent reading them on its own sends nothing
-  await writeJobComments(job, 'dima', [ opening('blue') ]);
-  await jobCommentsToAgents(job).read('designer');
-  expect((await readJob(job)).unsentComments).toBe(1);
+  await writeDesignComments(design, 'dima', [ opening('blue') ]);
+  await designCommentsToAgents(design).read('designer');
+  expect((await readDesign(design)).unsentComments).toBe(1);
   // an agent's question hears it, his answer to that is new again
-  await jobCommentsToAgents(job).claim('clio');
+  await designCommentsToAgents(design).claim('clio');
   await say('clio', 'reply', 5, 'which blue?');
-  expect((await readJob(job)).unsentComments).toBe(0);
+  expect((await readDesign(design)).unsentComments).toBe(0);
   await say('dima', 'reply', 5, 'sky');
-  expect((await readJob(job)).unsentComments).toBe(1);
+  expect((await readDesign(design)).unsentComments).toBe(1);
   const second = await sent();
   expect(second.comments).toMatchObject([{ number: 5 }]);
   expect(second.resolved).toEqual([]);
@@ -421,22 +427,22 @@ it('hands his words on comments to the designer once, with no answer beside them
 
 it('tells words he added after a handover with the next one, once', async () => {
   const textsOf = async (at: number) => {
-    const { handovers } = await readJobLog(job);
+    const { handovers } = await readDesignLog(design);
     const { comments } = await readHandedOver(
-      job,
+      design,
       handovers.at(at)?.handover ?? '',
     );
 
     return comments.map(({ words }) => words.map(({ text }) => text));
   };
-  await writeJobComments(job, 'dima', [ opening('red') ]);
-  await sendToDesigner(job);
+  await writeDesignComments(design, 'dima', [ opening('red') ]);
+  await sendToDesigner(design);
   // no wait ran yet, and he goes on
   await say('dima', 'reply', 1, 'dark red');
   expect(await textsOf(0)).toEqual([[ 'red' ]]);
   expect(await say('designer', 'resolve', 1, 'done')).toContain('said more');
-  expect((await readJob(job)).unsentComments).toBe(1);
-  await sendToDesigner(job);
+  expect((await readDesign(design)).unsentComments).toBe(1);
+  await sendToDesigner(design);
   expect(await textsOf(1)).toEqual([[ 'red', 'dark red' ]]);
   expect(await say('designer', 'resolve', 1, 'done')).toBe('taken');
 });
@@ -445,45 +451,45 @@ it('gives a wait that wakes on the first line of a handover its comments too', a
   const seen = new Set<string>();
 
   for (let round = 1; round <= 20; round += 1) {
-    await writeJobComments(job, 'dima', [ opening(`word ${ round }`) ]);
-    const sending = sendToDesigner(job);
+    await writeDesignComments(design, 'dima', [ opening(`word ${ round }`) ]);
+    const sending = sendToDesigner(design);
     let id: string | undefined;
 
     while (id === undefined)
-      id = (await readJobLog(job)).handovers.find(
+      id = (await readDesignLog(design)).handovers.find(
         ({ handover }) => !seen.has(handover),
       )?.handover;
     seen.add(id);
-    const { comments } = await readHandedOver(job, id);
+    const { comments } = await readHandedOver(design, id);
     expect(comments.map(({ number }) => number)).toEqual([ round ]);
     await sending;
   }
 });
 
-it('opens nothing on a board this job has not', async () => {
+it('opens nothing on a screen this design has not', async () => {
   await expect(
-    writeJobComments(job, 'dima', [
-      { ...opening('a'), board: '../asks.json' } as CommentWrite,
+    writeDesignComments(design, 'dima', [
+      { ...opening('a'), screen: '../asks.json' } as CommentWrite,
     ]),
-  ).rejects.toThrow('no board');
-  expect(existsSync(join(job, 'replies/comments.jsonl'))).toBe(false);
+  ).rejects.toThrow('no screen');
+  expect(existsSync(join(design, 'replies/comments.jsonl'))).toBe(false);
 });
 
-it('opens a note as a comment on the element that still has the pin of its ask, else on the whole board', async () => {
-  board(
+it('opens a note as a comment on the element that still has the pin of its ask, else on the whole screen', async () => {
+  screen(
     '<helmet><style>p{}</style></helmet><main><p>see ask-1</p><p id="ask-1">Stop</p></main>',
   );
   const note = (pin: string) => ({
-    board: 'a.dc.html',
-    id:    newId(),
-    kind:  'open at pin' as const,
+    screen: 'a.dc.html',
+    id:     newId(),
+    kind:   'open at pin' as const,
     pin,
-    text:  'thinner',
+    text:   'thinner',
   });
   const ask = { id: 'ask-2', question: 'how thick?', round: 1 };
   const notes = [ note('ask-1'), { ...note('ask-2'), ask }];
-  const landed = await writeJobComments(job, 'dima', notes);
-  const { comments } = await readJob(job);
+  const landed = await writeDesignComments(design, 'dima', notes);
+  const { comments } = await readDesign(design);
   expect(
     comments.map(({ address, ask: about, place }) => [
       address.text,
@@ -495,54 +501,54 @@ it('opens a note as a comment on the element that still has the pin of its ask, 
     [ expect.stringContaining('see ask-1'), 'here', ask ],
   ]);
 
-  // sent again after a lost reply, with their board gone since
-  writeFileSync(join(job, 'boards/canvas.json'), '{"boards":{}}');
-  unlinkSync(join(job, 'boards/a.dc.html'));
-  expect(await writeJobComments(job, 'dima', notes)).toEqual(landed);
+  // sent again after a lost reply, with their screen gone since
+  writeFileSync(join(design, 'screens/canvas.json'), '{"boards":{}}');
+  unlinkSync(join(design, 'screens/a.dc.html'));
+  expect(await writeDesignComments(design, 'dima', notes)).toEqual(landed);
 });
 
 it('finishes a handover that was cut short when its press comes again, a send and a last tick alike', async () => {
-  const path = join(job, 'replies/comments.jsonl');
+  const path = join(design, 'replies/comments.jsonl');
   const cut = () => {
     const lines = readFileSync(path, 'utf8').trimEnd().split('\n');
     expect(JSON.parse(lines.at(-1) ?? '')).toMatchObject({ kind: 'sent' });
     writeFileSync(path, `${ lines.slice(0, -1).join('\n') }\n`);
   };
-  await writeJobComments(job, 'dima', [ opening('one') ]);
-  await sendToDesigner(job, 'send-1');
+  await writeDesignComments(design, 'dima', [ opening('one') ]);
+  await sendToDesigner(design, 'send-1');
   cut();
-  await sendToDesigner(job, 'send-1');
-  expect((await readJob(job)).unsentComments).toBe(0);
+  await sendToDesigner(design, 'send-1');
+  expect((await readDesign(design)).unsentComments).toBe(0);
 
-  board('<p id="ask-1">pinned</p>');
+  screen('<p id="ask-1">pinned</p>');
   writeFileSync(
-    join(job, 'asks.json'),
+    join(design, 'asks.json'),
     JSON.stringify({
       asks: [
         {
-          board:    'a.dc.html',
+          screen:   'a.dc.html',
           id:       'ask-1',
           kind:     'pick',
           options:  [ 'x' ],
           question: 'x?',
         },
       ],
-      boards: 'boards',
-      round:  1,
+      screens: 'screens',
+      round:   1,
     }),
   );
-  await writeJobComments(job, 'dima', [ opening('two') ]);
+  await writeDesignComments(design, 'dima', [ opening('two') ]);
   const tick = { id: 'ask-1', isReady: true, key: 'tick-1', note: '', pick: 0 };
-  await writeAnswer(job, tick);
+  await writeAnswer(design, tick);
   cut();
-  await writeAnswer(job, tick);
-  await writeAnswer(job, tick);
-  const { handovers } = await readJobLog(job);
+  await writeAnswer(design, tick);
+  await writeAnswer(design, tick);
+  const { handovers } = await readDesignLog(design);
   const last = handovers.at(-1)?.handover ?? '';
   expect([
-    (await readJob(job)).unsentComments,
+    (await readDesign(design)).unsentComments,
     new Set(handovers.map(({ handover }) => handover)).size,
-    (await readHandedOver(job, last)).comments.map(
+    (await readHandedOver(design, last)).comments.map(
       ({ words }) => words[ 0 ]?.text,
     ),
   ]).toEqual([ 0, 2, [ 'two' ]]);
@@ -550,19 +556,19 @@ it('finishes a handover that was cut short when its press comes again, a send an
 
 it('waits for an agent only over a question that agent opened', async () => {
   const about = async () => {
-    const { comments } = await readJob(job);
+    const { comments } = await readDesign(design);
 
     return comments.map(({ asker, turn, words }) =>
       isAnswerToOther({ asker, words }, 'designer') ? asker : turn,
     );
   };
-  await writeJobComments(job, 'dima', [ opening('thinner') ]);
-  await writeJobComments(job, 'clio', [ opening('which blue?') ]);
-  await writeJobComments(job, 'clio', [
+  await writeDesignComments(design, 'dima', [ opening('thinner') ]);
+  await writeDesignComments(design, 'clio', [ opening('which blue?') ]);
+  await writeDesignComments(design, 'clio', [
     opening('i made it blue'),
     opening('and the edge red'),
   ]);
-  await jobCommentsToAgents(job).read('clio', [ 1 ]);
+  await designCommentsToAgents(design).read('clio', [ 1 ]);
   await say('clio', 'reply', 1, 'how thin?');
   await say('dima', 'reply', 1, '2px');
   await say('dima', 'reply', 2, 'the dark one');
@@ -574,48 +580,48 @@ it('waits for an agent only over a question that agent opened', async () => {
 });
 
 it('leaves his answer to another agent out of every send', async () => {
-  await writeJobComments(job, 'clio', [ opening('which blue?') ]);
+  await writeDesignComments(design, 'clio', [ opening('which blue?') ]);
   await say('dima', 'reply', 1, 'the dark one');
-  await sendToDesigner(job, 'h1');
-  expect((await readJobLog(job)).handovers).toEqual([]);
-  await writeJobComments(job, 'dima', [ opening('thinner') ]);
-  await sendToDesigner(job, 'h2');
+  await sendToDesigner(design, 'h1');
+  expect((await readDesignLog(design)).handovers).toEqual([]);
+  await writeDesignComments(design, 'dima', [ opening('thinner') ]);
+  await sendToDesigner(design, 'h2');
   expect([
-    (await readJob(job)).unsentComments,
-    (await readHandedOver(job, 'h2')).comments.map(({ number }) => number),
-    (await jobCommentsToAgents(job).claim('clio')).comments[ 0 ]?.number,
+    (await readDesign(design)).unsentComments,
+    (await readHandedOver(design, 'h2')).comments.map(({ number }) => number),
+    (await designCommentsToAgents(design).claim('clio')).comments[ 0 ]?.number,
   ]).toEqual([ 0, [ 2 ], 1 ]);
   // the designer asked first, so it hears him whoever asked on in the middle
-  await writeJobComments(job, 'designer', [ opening('A or B?') ]);
+  await writeDesignComments(design, 'designer', [ opening('A or B?') ]);
   await say('clio', 'reply', 3, 'and which blue?');
   await say('dima', 'reply', 3, 'B, the dark one');
-  await sendToDesigner(job, 'h3');
-  expect((await readHandedOver(job, 'h3')).comments).toMatchObject([
+  await sendToDesigner(design, 'h3');
+  expect((await readHandedOver(design, 'h3')).comments).toMatchObject([
     { number: 3 },
   ]);
 });
 
 it('keeps news for the designer when another agent says one word more', async () => {
   const news = async (key: string) => {
-    await sendToDesigner(job, key);
+    await sendToDesigner(design, key);
 
-    return (await readHandedOver(job, key)).answered;
+    return (await readHandedOver(design, key)).answered;
   };
-  await writeJobComments(job, 'dima', [ opening('thinner') ]);
-  await writeJobComments(job, 'designer', [ opening('or red?') ]);
-  await jobCommentsToAgents(job).read('clio', [ 1 ]);
+  await writeDesignComments(design, 'dima', [ opening('thinner') ]);
+  await writeDesignComments(design, 'designer', [ opening('or red?') ]);
+  await designCommentsToAgents(design).read('clio', [ 1 ]);
   await say('clio', 'reply', 1, 'how thin?');
   await say('clio', 'reply', 1, '1 or 2 px?');
   await say('clio', 'reply', 2, 'i would take red');
-  await writeJobComments(job, 'dima', [ opening('something to send') ]);
+  await writeDesignComments(design, 'dima', [ opening('something to send') ]);
   expect([
-    (await readJob(job)).comments.map(({ isUnlinked }) => isUnlinked),
+    (await readDesign(design)).comments.map(({ isUnlinked }) => isUnlinked),
     await news('h1'),
   ]).toEqual([[ false, true, false ], [{ by: 'clio', comment: 1 }]]);
 });
 
 it('gives the designer his answer to its question, whoever speaks after', async () => {
-  await writeJobComments(job, 'designer', [
+  await writeDesignComments(design, 'designer', [
     opening('wider?'),
     opening('red?'),
     opening('round?'),
@@ -623,25 +629,27 @@ it('gives the designer his answer to its question, whoever speaks after', async 
 
   for (const number of [ 1, 2, 3 ])
     await say('dima', 'reply', number, `yes to ${ number }`);
-  expect((await jobCommentsToAgents(job).claim('clio')).comments).toEqual([]);
-  await jobCommentsToAgents(job).read('clio');
+  expect((await designCommentsToAgents(design).claim('clio')).comments).toEqual(
+    [],
+  );
+  await designCommentsToAgents(design).read('clio');
   await say('clio', 'reply', 1, 'i agree');
   await say('clio', 'reply', 1, 'and more');
   await say('clio', 'resolve', 2, 'done');
   await say('clio', 'reply', 3, 'how round?');
   await say('dima', 'reply', 3, 'a little');
-  expect((await readJob(job)).unsentComments).toBe(3);
-  await jobCommentsToAgents(job).read('clio');
+  expect((await readDesign(design)).unsentComments).toBe(3);
+  await designCommentsToAgents(design).read('clio');
   await say('clio', 'reply', 3, 'ok');
-  expect((await readJob(job)).unsentComments).toBe(3);
+  expect((await readDesign(design)).unsentComments).toBe(3);
 
-  await sendToDesigner(job, 'h1');
-  const { answered, comments, resolved } = await readHandedOver(job, 'h1');
+  await sendToDesigner(design, 'h1');
+  const { answered, comments, resolved } = await readHandedOver(design, 'h1');
   expect([
     comments.map(({ words }) => words[ 1 ]?.text),
     answered,
     resolved,
-    (await readJob(job)).unsentComments,
+    (await readDesign(design)).unsentComments,
   ]).toEqual([[ 'yes to 1', 'yes to 2', 'yes to 3' ], [], [], 0 ]);
 });
 
@@ -649,7 +657,7 @@ it('gives the designer his tick once, with his words, and its next round under t
   await ask('Bigger?', 'yes, 44 px');
   await say('dima', 'reply', 1, 'only on the phone');
   // words with no tick are no answer yet: they stay when he sends
-  expect(await readJob(job)).toMatchObject({
+  expect(await readDesign(design)).toMatchObject({
     comments:       [{ asks: { is: 'open' }, turn: 'dima' }],
     unsentComments: 0,
   });
@@ -658,7 +666,7 @@ it('gives the designer his tick once, with his words, and its next round under t
   expect(await mark('tick', 'yes: yes, 44 px')).toBe('taken');
 
   const [ handover = '' ] = await sent();
-  expect((await readHandedOver(job, handover)).comments).toMatchObject([
+  expect((await readHandedOver(design, handover)).comments).toMatchObject([
     {
       asks:  { is: 'ticked', pick: 'yes, 44 px' },
       state: 'open',
@@ -671,7 +679,7 @@ it('gives the designer his tick once, with his words, and its next round under t
   ]);
   expect(await sent()).toEqual([ handover ]);
 
-  await writeJobComments(job, 'designer', [
+  await writeDesignComments(design, 'designer', [
     {
       asks:    { pick: 'blue' },
       comment: 1,
@@ -684,11 +692,11 @@ it('gives the designer his tick once, with his words, and its next round under t
   expect(await mark('tick', 'yes: yes, 44 px')).toBe(
     'designer said more since',
   );
-  expect((await readJob(job)).comments).toMatchObject([
+  expect((await readDesign(design)).comments).toMatchObject([
     { asks: { is: 'open', pick: 'blue' }, number: 1, turn: 'dima' },
   ]);
   expect(await mark('replay', 'warmer ones', 2)).toBe('taken');
-  expect((await readJob(job)).comments).toMatchObject([
+  expect((await readDesign(design)).comments).toMatchObject([
     { asks: { is: 'replay' }, isUnsent: true, turn: 'agent' },
   ]);
 });
@@ -703,10 +711,10 @@ it('takes a tick back without a trace until an agent was told, and tells it afte
 
   await mark('tick', 'yes');
   const [ first = '' ] = await sent();
-  await readHandedOver(job, first);
+  await readHandedOver(design, first);
   const told = await shown();
   await mark('off', 'not yet, I take that back');
-  expect(await readJob(job)).toMatchObject({
+  expect(await readDesign(design)).toMatchObject({
     comments:       [{ asks: { is: 'open' }, turn: 'dima' }],
     unsentComments: 1,
   });
@@ -717,7 +725,7 @@ it('takes a tick back without a trace until an agent was told, and tells it afte
   await say('dima', 'reply', 1, 'but not today');
   await mark('tick', 'yes');
   const [ , second = '' ] = await sent();
-  expect((await readHandedOver(job, second)).comments).toMatchObject([
+  expect((await readHandedOver(design, second)).comments).toMatchObject([
     {
       asks:  { is: 'ticked' },
       words: [
@@ -735,58 +743,58 @@ it('sends what he says on a question after an agent heard, settled or shared it'
   await mark('tick', 'only here');
   await mark('off', 'not yet, I take that back');
   // the words he ticked it with stay, with no empty line behind them
-  expect((await readJob(job)).comments[ 0 ]?.words).toMatchObject([
+  expect((await readDesign(design)).comments[ 0 ]?.words).toMatchObject([
     {},
     { text: 'only here' },
   ]);
   await mark('tick', 'yes');
   // ticked again with nothing typed, those words are his answer: they may say no
-  expect((await readJob(job)).comments[ 0 ]?.words.at(-1)).toMatchObject({
+  expect((await readDesign(design)).comments[ 0 ]?.words.at(-1)).toMatchObject({
     isAnswer: true,
     text:     '',
   });
   const [ first = '' ] = await sent();
-  await readHandedOver(job, first);
+  await readHandedOver(design, first);
   await mark('off', 'not yet, I take that back');
   // another agent's look tells the designer nothing
-  await jobCommentsToAgents(job).read('clio');
+  await designCommentsToAgents(design).read('clio');
   await say('dima', 'reply', 1, 'hm, wait');
-  expect(await readJob(job)).toMatchObject({ unsentComments: 1 });
+  expect(await readDesign(design)).toMatchObject({ unsentComments: 1 });
 
   await sent();
-  await jobCommentsToAgents(job).read('designer');
+  await designCommentsToAgents(design).read('designer');
   await say('designer', 'resolve', 1, 'done');
   await say('dima', 'reply', 1, 'it is still wrong');
-  expect(await readJob(job)).toMatchObject({
+  expect(await readDesign(design)).toMatchObject({
     comments:       [{ state: 'open', turn: 'agent' }],
     unsentComments: 1,
   });
   // ticked and taken off, it is still the one's that took it on
   await mark('tick', 'yes', 2);
-  await jobCommentsToAgents(job).claim('bob');
+  await designCommentsToAgents(design).claim('bob');
   await mark('off', 'not yet, I take that back', 2);
-  expect((await readJob(job)).comments[ 0 ]?.claim?.by).toBe('bob');
+  expect((await readDesign(design)).comments[ 0 ]?.claim?.by).toBe('bob');
 
   await sent();
   await say('dima', 'reply', 1, 'and the shadow');
   // taken back, his tick leaves the words he said before it to be told
   await mark('tick', 'yes', 2);
   await mark('off', 'not yet, I take that back', 2);
-  expect(await readJob(job)).toMatchObject({ unsentComments: 1 });
+  expect(await readDesign(design)).toMatchObject({ unsentComments: 1 });
   await mark('tick', 'yes', 2);
   await sent();
   await mark('off', 'not yet, I take that back', 2);
   await mark('tick', 'yes', 2);
   // the designer was told just that
-  expect(await readJob(job)).toMatchObject({ unsentComments: 0 });
+  expect(await readDesign(design)).toMatchObject({ unsentComments: 0 });
 });
 
 it('keeps a tick the designer has not read from another agent’s next round', async () => {
   await ask('Bigger?', 'yes');
   await mark('tick', 'yes: yes');
-  await jobCommentsToAgents(job).read('clio');
+  await designCommentsToAgents(design).read('clio');
   const reply = async () => {
-    const [ written ] = await writeJobComments(job, 'clio', [
+    const [ written ] = await writeDesignComments(design, 'clio', [
       { comment: 1, id: newId(), kind: 'reply', text: 'And the colour?' },
     ]);
 
@@ -798,24 +806,24 @@ it('keeps a tick the designer has not read from another agent’s next round', a
   expect(await reply()).toContain('read it again');
   await mark('tick', 'yes: yes');
   await sent();
-  await jobCommentsToAgents(job).read('designer');
-  await jobCommentsToAgents(job).read('clio');
+  await designCommentsToAgents(design).read('designer');
+  await designCommentsToAgents(design).read('clio');
   expect(await reply()).toBe('taken');
 });
 
 it('never makes a tick of his the business of an agent that did not ask', async () => {
-  await writeJobComments(job, 'clio', [
+  await writeDesignComments(design, 'clio', [
     { ...opening('Bigger?'), asks: {} } as CommentWrite,
   ]);
   await mark('tick', 'yes');
-  await jobCommentsToAgents(job).read('clio');
+  await designCommentsToAgents(design).read('clio');
   await mark('off', 'not yet, I take that back');
-  expect(await readJob(job)).toMatchObject({
+  expect(await readDesign(design)).toMatchObject({
     comments:       [{ asker: 'clio', isUnsent: true, turn: 'dima' }],
     unsentComments: 0,
   });
   // a tick that names no question could be a yes to any
-  const [ blind ] = await writeJobComments(job, 'dima', [
+  const [ blind ] = await writeDesignComments(design, 'dima', [
     { comment: 1, id: newId(), kind: 'reply', mark: 'tick', text: 'yes' },
   ]);
   expect(blind && whyOf(blind)).toContain('which question');
@@ -831,15 +839,15 @@ const openLine = (comment: number, author: string, text: string) =>
   line({
     address: play,
     author,
-    board:   'a.dc.html',
+    screen:  'a.dc.html',
     comment,
     kind:    'open',
     text,
   });
 
 it('shows both comments two servers gave one number, and moves neither as the log grows', async () => {
-  await writeJobComments(job, 'dima', [ opening('a') ]);
-  const path = join(job, 'replies/comments.jsonl');
+  await writeDesignComments(design, 'dima', [ opening('a') ]);
+  const path = join(design, 'replies/comments.jsonl');
   const lines = [
     openLine(12, 'dima', 'the first'),
     line({ author: 'crow', comments: [ 12 ], kind: 'read' }),
@@ -859,7 +867,7 @@ it('shows both comments two servers gave one number, and moves neither as the lo
   ];
   const texts = async () =>
     new Map(
-      (await readJob(job)).comments.map(({ number, words }) => [
+      (await readDesign(design)).comments.map(({ number, words }) => [
         number,
         words.map(({ maybeOn, text }) => (maybeOn ? `${ text }?` : text)),
       ]),
@@ -888,7 +896,7 @@ it('shows both comments two servers gave one number, and moves neither as the lo
     ]),
   );
   // neither is settled by a word that may be the other's, and his own still goes
-  expect((await readJob(job)).comments).toMatchObject([
+  expect((await readDesign(design)).comments).toMatchObject([
     {},
     { state: 'open' },
     { isUnsent: true, state: 'open', twinOf: 12 },
@@ -902,14 +910,14 @@ it('shows both comments two servers gave one number, and moves neither as the lo
     );
 
   // from here each is meant by its own number, and the count goes on past both
-  await jobCommentsToAgents(job).read('clio');
+  await designCommentsToAgents(design).read('clio');
   expect(await say('clio', 'resolve', 100_012, 'the second is done')).toBe(
     'taken',
   );
   expect(await say('clio', 'resolve', 12, 'the first is done')).toBe('taken');
   // one more agent settles «#12», and saw neither: what is settled stays so
   unsure('codie', 12);
-  const { comments } = await readJob(job);
+  const { comments } = await readDesign(design);
   expect(comments.map(({ state }) => state)).toEqual([
     'open',
     'resolved',
@@ -920,9 +928,9 @@ it('shows both comments two servers gave one number, and moves neither as the lo
     undefined,
     [ 100_012 ],
   ]);
-  expect(await writeJobComments(job, 'dima', [ opening('next') ])).toMatchObject([
-    { comment: 14 },
-  ]);
+  expect(
+    await writeDesignComments(design, 'dima', [ opening('next') ]),
+  ).toMatchObject([{ comment: 14 }]);
 
   // nor does it settle one he took back, once he wants it again
   for (const text of [ 'one more', 'and its twin' ])
@@ -930,7 +938,7 @@ it('shows both comments two servers gave one number, and moves neither as the lo
   expect(await say('dima', 'remove', 100_020)).toBe('taken');
   unsure('codie', 20);
   expect(await say('dima', 'restore', 100_020)).toBe('taken');
-  expect((await readJob(job)).comments.at(-1)).toMatchObject({
+  expect((await readDesign(design)).comments.at(-1)).toMatchObject({
     number: 100_020,
     state:  'open',
   });
@@ -941,8 +949,8 @@ const twinsAfter = async (
   [ first, second ]: readonly [string, string],
   ...lines: readonly object[]
 ) => {
-  await writeJobComments(job, 'dima', [ opening('a') ]);
-  const path = join(job, 'replies/comments.jsonl');
+  await writeDesignComments(design, 'dima', [ opening('a') ]);
+  const path = join(design, 'replies/comments.jsonl');
 
   for (const one of [
     openLine(12, first, 'one'),
@@ -951,7 +959,7 @@ const twinsAfter = async (
   ])
     appendFileSync(path, `${ JSON.stringify(one) }\n`);
 
-  return (await readJob(job)).comments
+  return (await readDesign(design)).comments
     .filter(({ number }) => number % 1000 === 12)
     .map(({ state, turn, words }) =>
       [
@@ -1021,8 +1029,8 @@ it.each([
 );
 
 it('takes no comment for a twin that an older build only counted up to', async () => {
-  await writeJobComments(job, 'dima', [ opening('a') ]);
-  const path = join(job, 'replies/comments.jsonl');
+  await writeDesignComments(design, 'dima', [ opening('a') ]);
+  const path = join(design, 'replies/comments.jsonl');
 
   for (const one of [
     openLine(12, 'dima', 'one'),
@@ -1033,7 +1041,10 @@ it('takes no comment for a twin that an older build only counted up to', async (
   ])
     appendFileSync(path, `${ JSON.stringify(one) }\n`);
   expect(
-    (await readJob(job)).comments.map(({ number, state }) => [ number, state ]),
+    (await readDesign(design)).comments.map(({ number, state }) => [
+      number,
+      state,
+    ]),
   ).toEqual([
     [ 1, 'open' ],
     [ 12, 'open' ],
@@ -1044,15 +1055,15 @@ it('takes no comment for a twin that an older build only counted up to', async (
 });
 
 it('reads an old comment that says more than a new one may', async () => {
-  await writeJobComments(job, 'clio', [
+  await writeDesignComments(design, 'clio', [
     { ...opening('Bigger?'), asks: { pick: 'yes' } } as CommentWrite,
   ]);
   await mark('replay', 'why?');
-  const path = join(job, 'replies/comments.jsonl');
+  const path = join(design, 'replies/comments.jsonl');
   const long = 'x'.repeat(301);
   const text = readFileSync(path, 'utf8');
   writeFileSync(path, text.replace('"pick":"yes"', `"pick":"${ long }"`));
-  expect(await readJob(job)).toMatchObject({
+  expect(await readDesign(design)).toMatchObject({
     brokenComments: [],
     comments:       [{ asks: { pick: long }, words: [{ pick: long }, {}] }],
   });
@@ -1065,7 +1076,7 @@ it('reads an old comment that says more than a new one may', async () => {
 });
 
 const ask = (text: string, pick?: string) =>
-  writeJobComments(job, 'designer', [
+  writeDesignComments(design, 'designer', [
     {
       ...opening(text),
       asks: pick === undefined ? {} : { pick },
@@ -1073,7 +1084,7 @@ const ask = (text: string, pick?: string) =>
   ]);
 
 const mark = async (is: 'off' | 'replay' | 'tick', text: string, saw = 1) => {
-  const [ written ] = await writeJobComments(job, 'dima', [
+  const [ written ] = await writeDesignComments(design, 'dima', [
     { comment: 1, id: newId(), kind: 'reply', mark: is, saw, text },
   ]);
 
@@ -1082,10 +1093,10 @@ const mark = async (is: 'off' | 'replay' | 'tick', text: string, saw = 1) => {
 
 /** the handovers there are once he pressed send */
 const sent = async () => {
-  await sendToDesigner(job).catch((error: Error) => {
+  await sendToDesigner(design).catch((error: Error) => {
     if (!error.message.startsWith('nothing new')) throw error;
   });
-  const path = join(job, 'replies/comments.jsonl');
+  const path = join(design, 'replies/comments.jsonl');
 
   return readFileSync(path, 'utf8')
     .trim()

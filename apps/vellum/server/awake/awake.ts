@@ -2,12 +2,12 @@ import { randomUUID } from 'node:crypto';
 import { readFileSync, statSync } from 'node:fs';
 import { resolve, sep } from 'node:path';
 
-import { DRAWN_IN_BOARD, ESC_FROM_BOARD } from '../../wire/index.ts';
+import { DRAWN_IN_SCREEN, ESC_FROM_SCREEN } from '../../wire/index.ts';
 import { isInside } from '../inside.ts';
-import type { FoundBoard } from './find-board.ts';
+import type { FoundScreen } from './find-screen.ts';
 
 /**
- * A board that runs on a canvas. Its script is somebody's, and the drawing that
+ * A screen that runs on a blueprint. Its script is somebody's, and the drawing that
  * names it comes with a branch, so it never runs as vellum: it is served under
  * a key made for one wake, and each answer says that it has no origin of its
  * own and what little it may load. A key dies with its wake.
@@ -16,35 +16,35 @@ export const openAwake = (runtime: string) => {
   const awake = new Map<string, Woken>();
 
   return {
-    /** a file of the folder the board lies in; undefined for a key that is dead and for a path out of the folder */
+    /** a file of the folder the screen lies in; undefined for a key that is dead and for a path out of the folder */
     fileOf: (key: string, path: string) => {
       const woken = awake.get(key);
       if (!woken) return undefined;
-      const { asked, board } = woken;
-      // every board loads the canvas runtime as ./support.js
+      const { asked, screen } = woken;
+      // every screen loads the canvas runtime as ./support.js
       const file =
-        path === 'support.js' ? runtime : resolve(board.dir, `.${ sep }${ path }`);
-      if (file !== runtime && !isInside(board.dir, file)) return undefined;
+        path === 'support.js' ? runtime : resolve(screen.dir, `.${ sep }${ path }`);
+      if (file !== runtime && !isInside(screen.dir, file)) return undefined;
       // before it is read, so a save in between counts as one that came later
       if (!asked.has(file)) asked.set(file, stampOf(file));
 
       return file;
     },
-    /** the board under a key, for the page a picture of it is taken in */
-    boardOf: (key: string) => awake.get(key)?.board,
+    /** the screen under a key, for the page a picture of it is taken in */
+    screenOf: (key: string) => awake.get(key)?.screen,
     /** every file it asked for, the ones that are not there too, each as it was then */
-    sleep:   (key: string): Asked => {
+    sleep:    (key: string): Asked => {
       const asked = awake.get(key)?.asked ?? new Map();
       awake.delete(key);
 
       return asked;
     },
     /** the key it is served under */
-    wake: (board: FoundBoard) => {
+    wake: (screen: FoundScreen) => {
       const key = randomUUID();
-      awake.set(key, { asked: new Map(), board });
+      awake.set(key, { asked: new Map(), screen });
 
-      // a page that died never says that its board sleeps
+      // a page that died never says that its screen sleeps
       for (const old of [ ...awake.keys() ].slice(0, -MOST_AWAKE))
         awake.delete(old);
 
@@ -64,7 +64,7 @@ export const stampOf = (file: string) => {
   }
 };
 
-/** what each answer says that a board's page or a file of it gets: `host` is the server's own, checked before, and `files` the path that board's files lie under */
+/** what each answer says that a screen's page or a file of it gets: `host` is the server's own, checked before, and `files` the path that screen's files lie under */
 export const lockOf = (host: string, files: string, runtime: string) => {
   const own = `http://${ host }${ files }`;
 
@@ -92,7 +92,7 @@ export const lockOf = (host: string, files: string, runtime: string) => {
 
 /**
  * The same in a tab, where the address is of another name than vellum's: that
- * keeps it out, so it may have an origin, and a try page can hold boards of its
+ * keeps it out, so it may have an origin, and a try page can hold screens of its
  * folder and reach into them.
  */
 export const tabLockOf = (host: string, files: string, runtime: string) => {
@@ -120,11 +120,11 @@ const scriptsOf = (runtime: string) => {
 
 const fromCdn = /https:\/\/cdn\.jsdelivr\.net\/npm\/[\w@./-]+\.js/gu;
 
-/** a board as a frame on a canvas gets it */
+/** a screen as a frame on a blueprint gets it */
 export const withOurLine = (html: string, host: string) =>
   withScript(
     html,
-    `<script>(${ inBoard.toString() })(${ JSON.stringify([ `http://${ host }`, ESC_FROM_BOARD, DRAWN_IN_BOARD ]) })</script>`,
+    `<script>(${ inScreen.toString() })(${ JSON.stringify([ `http://${ host }`, ESC_FROM_SCREEN, DRAWN_IN_SCREEN ]) })</script>`,
   );
 
 /** one script of ours goes first, in the copy that is served and never in the file */
@@ -138,8 +138,8 @@ export const withScript = (html: string, script: string) => {
 // each comment ends at its first end, else a row of them is tried in every way there is
 const beforeHtml = /^(?:\s|<!--(?:(?!-->).)*-->)*<!doctype[^>]*>/isu;
 
-/** runs in the board. The page can't look in, so it is told: Esc was pressed, and the board has its fonts and moves no more */
-const inBoard = ([ page = '', esc = '', drawn = '' ]: string[]) => {
+/** runs in the screen. The page can't look in, so it is told: Esc was pressed, and the screen has its fonts and moves no more */
+const inScreen = ([ page = '', esc = '', drawn = '' ]: string[]) => {
   addEventListener(
     'keydown',
     (event) => {
@@ -184,19 +184,19 @@ const inBoard = ([ page = '', esc = '', drawn = '' ]: string[]) => {
   });
 };
 
-/** the page a picture of a board is taken in: the board in its frame, and nothing else */
+/** the page a picture of a screen is taken in: the screen in its frame, and nothing else */
 export const pictureStage = (
   host: string,
   key: string,
-  { file, h, w }: FoundBoard,
+  { file, h, w }: FoundScreen,
 ) => ({
   headers: {
     'content-security-policy': `default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; frame-src http://${ host }/awake/${ key }/; frame-ancestors 'none'`,
   },
   html: `<!doctype html><style>*{margin:0;border:0;display:block}style,script,head{display:none}body{overflow:hidden}</style>
 <iframe sandbox="allow-scripts" src="${ encodeURIComponent(file) }" width="${ w }" height="${ h }"></iframe>
-<script>const done=()=>requestAnimationFrame(()=>requestAnimationFrame(()=>{document.body.dataset.board='drawn'}));
-addEventListener('message',({data,source})=>{if(data==='${ DRAWN_IN_BOARD }'&&source===frames[0])done()});
+<script>const done=()=>requestAnimationFrame(()=>requestAnimationFrame(()=>{document.body.dataset.screen='drawn'}));
+addEventListener('message',({data,source})=>{if(data==='${ DRAWN_IN_SCREEN }'&&source===frames[0])done()});
 setTimeout(done,${ LONGEST_MS })</script>`,
 });
 /** one that never stops loading is taken as it is by then */
@@ -206,8 +206,8 @@ const LONGEST_MS = 8000;
 export type Asked = ReadonlyMap<string, string>;
 
 interface Woken {
-  asked: Map<string, string>;
-  board: FoundBoard;
+  asked:  Map<string, string>;
+  screen: FoundScreen;
 }
 
 const MOST_AWAKE = 50;

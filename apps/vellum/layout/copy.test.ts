@@ -1,16 +1,16 @@
 import { expect, it } from 'vitest';
 
-import type { CanvasPart } from '../wire/index.ts';
+import type { BlueprintPart } from '../wire/index.ts';
 import { copyOf } from './copy.ts';
 import { applyEdit } from './edit.ts';
 
-const box = (at: [number, number], more = {}): CanvasPart => ({
+const box = (at: [number, number], more = {}): BlueprintPart => ({
   at,
   size: [ 120, 52 ],
   text: 'words',
   ...more,
 });
-const FILE = new Map<string, CanvasPart>(
+const FILE = new Map<string, BlueprintPart>(
   Object.entries({
     a1: { from: 'b1', text: 'asks', to: 'b2' },
     a2: { from: 'b2', text: '', to: 'b9' },
@@ -33,7 +33,7 @@ it('copies a section with all in it at any depth and the arrows between them, al
   const left = new Map([[ 'b9', box([ 900, 0 ]) ]]);
   const made = applyEdit(left, copy(), { arrow: 2, box: 9, section: 2 });
   if ('refused' in made) throw new Error(made.refused);
-  expect(Object.fromEntries(made.canvas)).toEqual({
+  expect(Object.fromEntries(made.blueprint)).toEqual({
     a3:  { from: 'b10', text: 'asks', to: 'b11' },
     b10: box([ 20, 60 ], { colour: 'green', in: 's3' }),
     b11: box([ 20, 60 ], { in: 's4' }),

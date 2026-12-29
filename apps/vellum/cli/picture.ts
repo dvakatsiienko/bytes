@@ -15,9 +15,9 @@ import type { Rect } from '../layout/index.ts';
 import { browse } from '../server/browser.ts';
 import { InputError } from '../server/errors.ts';
 import { isArrow, kindOf, picturePath } from '../wire/index.ts';
-import type { CanvasPart } from '../wire/index.ts';
+import type { BlueprintPart } from '../wire/index.ts';
 
-/** a canvas as dima sees it, for an agent to look at: the page itself, in a browser with no window */
+/** a blueprint as dima sees it, for an agent to look at: the page itself, in a browser with no window */
 
 /** a png of all of it with its levels closed, of a section or an arrow whole, or of a part with what stands around it; gives its path */
 export const takePicture = async (
@@ -79,7 +79,7 @@ export const takePicture = async (
   return { file, letters: Math.round(size * zoom * sharp) };
 };
 
-/** what the picture shows, on the canvas's own ground */
+/** what the picture shows, on the blueprint's own ground */
 const areaOf = (parts: Parts, id: string | undefined): Rect => {
   const rects = rectsOf(parts);
   const ways = new Map(
@@ -152,7 +152,7 @@ const AIR = 48;
 /** round one part */
 const NEIGHBOURS = 240;
 
-type Parts = ReadonlyMap<string, CanvasPart>;
+type Parts = ReadonlyMap<string, BlueprintPart>;
 
 interface Wanted {
   id:    string | undefined;

@@ -1,5 +1,5 @@
-// board iframe loads by file and revision, read from resource timing: `<n> boards`, then `<file>?rev=<rev>×<loads>`
-// for each revision loaded more than once — a new revision of a board is a new load, on purpose
+// screen iframe loads by file and revision, read from resource timing: `<n> screens`, then `<file>?rev=<rev>×<loads>`
+// for each revision loaded more than once — a new revision of a screen is a new load, on purpose
 (() => {
   const entries = performance.getEntriesByType('resource');
   // chrome keeps 250 entries by default and drops the rest: a full buffer may hide a second load
@@ -16,5 +16,5 @@
     .filter(([ , loads ]) => loads > 1)
     .map(([ file, loads ]) => `${ file }×${ loads }`);
 
-  return [ `${ Object.keys(counts).length } boards`, ...twice ].join(' ');
+  return [ `${ Object.keys(counts).length } screens`, ...twice ].join(' ');
 })();

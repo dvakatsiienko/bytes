@@ -38,7 +38,7 @@ it('«?» says each key the asks answer, and no other', () => {
       active:   asks[ 1 ],
       asks,
       hasWords: () => false,
-      job:      'job',
+      design:   'design',
       pick:     does,
       settled:  { hasLine: true, hidden: new Set(), toggle: does } as never,
       tick:     does,

@@ -37,7 +37,7 @@ export const commentLine = z.discriminatedUnion('kind', [
       .object({ id: z.string(), question: z.string(), round: z.number() })
       .optional(),
     asks,
-    board:   z.string(),
+    screen:  z.string(),
     /** the server gives the number; two servers may give one at the same moment: `addLine` tells them apart */
     comment,
     drawing: z.number().optional(),
@@ -83,7 +83,7 @@ export const commentLine = z.discriminatedUnion('kind', [
   }),
   /** a link that leads to these went out */
   z.object({ ...by, comments: some, kind: z.literal('linked') }),
-  /** an agent's `wait` on a canvas printed that handover */
+  /** an agent's `wait` on a blueprint printed that handover */
   z.object({
     ...by,
     handover: z.string(),
@@ -94,7 +94,7 @@ export const commentLine = z.discriminatedUnion('kind', [
     ...by,
     comments: some,
     done:     some,
-    /** on a canvas, his edits it tells of: after `from`, up to `to` */
+    /** on a blueprint, his edits it tells of: after `from`, up to `to` */
     drawn:    z.object({ from: z.string().optional(), to: z.string() }).optional(),
     handover: z.string(),
     kind:     z.literal('sent'),
