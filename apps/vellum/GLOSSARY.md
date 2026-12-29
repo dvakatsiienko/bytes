@@ -216,7 +216,7 @@ The answer to an edit while nobody can write the drawing's file, or while dima h
 _Avoid_: refused, failed
 
 **Level**:
-A section that opens and closes. Closed it is one tile that says how much it holds, and that is how the file has it; opening it writes nothing.
+A section that opens and closes. Closed it is one tile that says how much it holds, and that is how the file has it; opening it writes nothing. Open it lies over the drawing, one at a time, and what is open in it over that.
 _Avoid_: group, layer, folder, collapsed section
 
 **About**:
@@ -272,7 +272,7 @@ What stands at the side of a page: the asks or the comments, put away and back w
 _Avoid_: sidebar, inspector, popup
 
 **Landing**:
-The place a part in his hand will take once he lets go: the nearest one that lasts, also when the levels close.
+The place a part in his hand will take once he lets go.
 _Avoid_: drop spot, target
 
 **Picture**:

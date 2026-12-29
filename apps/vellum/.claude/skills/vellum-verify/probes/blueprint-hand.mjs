@@ -1,6 +1,6 @@
 /**
  * His hand on a drawing: `node blueprint-hand.mjs <port> moves|beside|ends|keys|order`. `moves`: every kind of part by the mouse, and his words by a
- * double press. `beside`: under a wheel, an agent's edits, by an open level and out of the window. `ends`: every end that is no
+ * double press. `beside`: under a wheel, an agent's edits, and out of the window. `ends`: every end that is no
  * good one. `keys`: the same by keys, a part deleted, and all of it taken back and done again. `order`: an
  * agent's three steps put in another order, by the mouse alone and by keys alone, and a new build while he holds a part.
  * In its own temp folder. Exit 1 on a miss.
@@ -257,10 +257,8 @@ try {
       );
     }
 
-    // beside an open level the window has room the file has not
-    await open(`/${ ids.one }`);
-    await hand.key('keyDown', 'f');
-    now = await settled();
+    // let go outside of his window
+    now = await open();
     const other = Object.keys(now.parts).find(
       (id) =>
         !(id in made) &&
@@ -269,65 +267,6 @@ try {
         now.parts[ id ][ 0 ] ===
           Math.min(...Object.values(now.parts).map(([ x ]) => x)),
     );
-    {
-      const from = holdOf.low(now.parts[ other ]);
-      const count = hisEdits();
-      const was = await filed();
-      await hand.down(from);
-      let mid;
-
-      // the keys of the view work in a drag, and closer in the level is large enough to see how far off the place is
-      await hand.go([ 720, 450 ]);
-      await hand.key('keyDown', '+');
-      await rest(400);
-      const [ x, y, w, h ] = (await look()).parts[ ids.level ];
-
-      // half of its room is nowhere in the file
-      for (const down of [ 0.5, 0.7, 0.9 ])
-        for (const along of [ 0.5, 0.7, 0.9, 1.1 ]) {
-          if (mid?.line) break;
-          await hand.go([ x + w * along, y + h * down ], 2);
-          mid = await look();
-        }
-      await hand.up();
-      const atEnd = await settled();
-      const is = await filed();
-      const gone = [ 0, 1 ].map(
-        (axis) => atEnd.parts[ ids.level ][ axis ] - mid.parts[ ids.level ][ axis ],
-      );
-      check(
-        'dropped where an open level only seems to have room: an outline says the place, a line leads to it, it goes there, and nothing else moves',
-        mid.landing !== null &&
-          mid.line &&
-          near(
-            atEnd.parts[ other ].slice(0, 2),
-            [ mid.landing[ 0 ] + gone[ 0 ], mid.landing[ 1 ] + gone[ 1 ] ],
-            2,
-          ) &&
-          atEnd.landing === null &&
-          atEnd.zoom === mid.zoom &&
-          Object.keys(mid.parts)
-            .filter((id) => id !== other)
-            .every((id) =>
-              near(
-                atEnd.parts[ id ],
-                [
-                  mid.parts[ id ][ 0 ] + gone[ 0 ],
-                  mid.parts[ id ][ 1 ] + gone[ 1 ],
-                  ...mid.parts[ id ].slice(2),
-                ],
-                1,
-              ),
-            ) &&
-          same(was, is, [ other ]).length === 0 &&
-          hisEdits() === count + 1,
-        { mid, now, atEnd },
-        same(was, is, [ other ]),
-      );
-    }
-
-    // let go outside of his window
-    now = await open();
     {
       const from = holdOf.low(now.parts[ other ]);
       await hand.down(from);
@@ -823,43 +762,6 @@ try {
       check(
         '⌫ with a comment open or the comment pointer on deletes nothing',
         same(was, await filed(), []).length === 0,
-      );
-    }
-
-    // one step at a time past the room of an open level that the file has not
-    {
-      await open(`/${ ids.one }`);
-      const top = await filed();
-      await edit({
-        at: [
-          top[ ids.level ].at[ 0 ] + top[ ids.level ].size[ 0 ] - 8,
-          top[ ids.level ].at[ 1 ] + 300,
-        ],
-        does: 'add',
-        kind: 'box',
-        part: {
-          at: [
-            top[ ids.level ].at[ 0 ] + top[ ids.level ].size[ 0 ] - 8,
-            top[ ids.level ].at[ 1 ] + 300,
-          ],
-          text: 'walks',
-        },
-      });
-      const all = await filed();
-      const walks = Object.keys(all).find((one) => all[ one ].text === 'walks');
-      await open(`/${ walks }`);
-      const places = [ (await settled()).parts[ walks ][ 0 ] ];
-
-      for (let count = 0; count < 6; count += 1) {
-        await tap('ArrowLeft', ALT);
-        const { parts, view, zoom } = await settled();
-        const [ left ] = view.match(/-?[\d.]+/gu).map(Number);
-        places.push(Math.round((parts[ walks ][ 0 ] - left) / zoom));
-      }
-      check(
-        'step by step beside an open level it goes on at every press',
-        places.slice(2).every((place, index) => place < places[ index + 1 ]),
-        places,
       );
     }
   }

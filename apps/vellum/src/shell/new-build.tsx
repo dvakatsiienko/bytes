@@ -46,9 +46,8 @@ export const NewBuild = () => {
       isKept &&
       !isEditing &&
       !document.activeElement?.matches('textarea, input') &&
-      // his hands in a live screen are never heard out here, what he draws or points at is in no line yet, and how the rest
-      // stands aside for a part he put beside an open level is in no file; what he can still undo to, and why a picture was
-      // not added, are in this page alone
+      // his hands in a live screen are never heard out here, and what he draws or points at is in no line yet; what he can still
+      // undo to, and why a picture was not added, are in this page alone
       !document.querySelector(
         '.lens-screen-live, .lens-pointing, [data-awake], [data-in-hand], [data-tool], [data-pointing], [data-typed], [data-undo] > *, [data-refused]',
       ) &&

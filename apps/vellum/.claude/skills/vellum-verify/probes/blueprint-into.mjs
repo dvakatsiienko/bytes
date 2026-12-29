@@ -160,7 +160,7 @@ try {
     );
   }
 
-  // out of an open level that needs less room then, and in again
+  // out of an open level, and in again
   {
     await open(`/${ id('number 0') }`);
     const part = id('number 8');
