@@ -89,7 +89,7 @@ describe('frameElement', () => {
     expect(frameElement(button, screen, view, viewport)).toBeNull();
     const low = { ...view, y: 270 };
     expect(frameElement(button, screen, low, viewport)).toBeNull();
-    const next = frameElement(button, screen, low, viewport, map);
+    const next = frameElement(button, screen, low, viewport, [ map ]);
     expect(next?.scale).toBe(0.6);
     expect(seenAt(next ?? low).bottom).toBeLessThan(map.y);
   });

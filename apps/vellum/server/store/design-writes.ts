@@ -81,7 +81,7 @@ const writeAnswerNow = async (designDir: string, input: AnswerInput) => {
 
     return;
   }
-  if (!ask) throw new InputError(`no ask ${ input.id } in asks.json`);
+  if (!ask) throw new InputError(`${ input.id } is not in asks.json`);
   if (isReworded)
     throw new InputError(
       `${ input.id } asks something else now: read it again, your words are still here`,

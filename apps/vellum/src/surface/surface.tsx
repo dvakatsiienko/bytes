@@ -75,7 +75,10 @@ export const Surface = (props: SurfaceProps) => {
       { h: screen.h, w: screen.w, x, y },
       view,
       size ?? sizeOf(wrapper),
-      coverOf(mapRef.current?.closest('.lens-map'), wrapper),
+      [
+        mapRef.current?.closest('.lens-map'),
+        wrapper.closest('main')?.querySelector('header[data-over]'),
+      ].flatMap((over) => coverOf(over, wrapper) ?? []),
     );
   };
   /** where the view is on its way to, or stands since; none once his hand is on it */

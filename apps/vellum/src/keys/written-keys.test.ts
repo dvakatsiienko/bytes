@@ -15,6 +15,7 @@ const KEPT = {
   'src/blueprint/use-hand.ts':    [ "key === 'Alt'", "event.key === 'Alt'" ],
   'src/blueprint/use-stroke.ts':  [ "event.key === 'Shift'" ],
   'src/in-screen/in-screen.ts':   [ "key === 'Escape'" ],
+  'src/nav/keys.ts':              [ 'LATIN.test(key)', '/^\\p{L}$/u.test(key)' ],
   'src/nav/answer-guard.ts':      [
     "event.key === 'Tab'",
     "event.key === 'Escape'",
@@ -31,7 +32,7 @@ const NAME = new RegExp(`^(?:${ NAMED })$`, 'u');
 const KEY = new RegExp(`^(?:.|Arrow\\w*|Key[A-Z]|${ NAMED })$`, 'u');
 /** a sign, a name, or a letter where a hint puts one: `tick (s)`, `press j` */
 const HINT =
-  /[⌘⇧⌥⏎⌫]|\b(?:Enter|Esc|esc)\b|\b[Ss]hift \w\b|\((?:\S|shift \S)\)|\bpress \S(?: |$)/u;
+  /[⌘⇧⌥⏎⌫]|\b(?:Enter|Esc|esc)\b|\b[Ss]hift \w\b|(?<!\w)\((?:\S|shift \S)\)|\bpress [^\sa](?: |$)/u;
 
 const isNode = (value: unknown): value is Node =>
   typeof value === 'object' && value !== null && 'type' in value;
@@ -55,7 +56,24 @@ const isKeyRead = (node: unknown): boolean => {
   );
 };
 
+/** the same, and surely of a press: many a thing in a list has a `key` too */
+const isPressRead = (node: unknown): boolean => {
+  if (!isKeyRead(node) || !isNode(node)) return false;
+  if (node.type === 'TSAsExpression') return isPressRead(node.expression);
+
+  return (
+    node.type !== 'MemberExpression' ||
+    (isNode(node.object) &&
+      [ 'event', 'press', 'said' ].includes(String(node.object.name)))
+  );
+};
+
 const isWritten = (node: Node) => {
+  if (node.type === 'SwitchStatement')
+    return (
+      isKeyRead(node.discriminant) &&
+      (node.cases as Node[]).some(({ test }) => KEY.test(textOf(test) ?? ''))
+    );
   if (node.type === 'BinaryExpression')
     return [
       [ node.left, node.right ],
@@ -66,14 +84,17 @@ const isWritten = (node: Node) => {
     if (!isNode(callee) || !isNode(callee.property) || !Array.isArray(given))
       return false;
 
-    return callee.property.name === 'includes'
-      ? given.some(isKeyRead)
+    if (callee.property.name === 'has')
+      return given.some((one) => isPressRead(one) && one.type !== 'Identifier');
+
+    return [ 'includes', 'test' ].includes(String(callee.property.name))
+      ? given.some(isPressRead)
       : callee.property.name === 'startsWith' &&
           isKeyRead(callee.object) &&
           /^(?:Arrow|Key)/u.test(textOf(given[ 0 ]) ?? '');
   }
   if (node.type === 'MemberExpression')
-    return node.computed === true && isKeyRead(node.property);
+    return node.computed === true && isPressRead(node.property);
   if (node.type === 'JSXOpeningElement')
     return isNode(node.name) && node.name.name === 'Kbd';
   const words =
@@ -125,6 +146,9 @@ it.each([
   "if ([ 'a', 'b' ].includes(event.key)) open();",
   "if (key.startsWith('Arrow')) walk();",
   'const act = ACTS[ event.key ];',
+  "switch (event.key) { case 'c': open(); }",
+  'if (/^[cj]$/u.test(key)) open();',
+  "if (new Set([ 'c' ]).has(event.key)) open();",
   "const press = 'Enter';",
   "const one = <a title = 'tools (t)' />;",
   `const one = <a title = { \`undo \${ what } (⌘Z)\` } />;`,
@@ -139,6 +163,8 @@ it.each([
   "if (one.key === 'round 2') open();",
   `const one = <a title = { \`undo (\${ hintOf('undo') })\` } />;`,
   'const one = <p>press it to enter a name</p>;',
+  'const one = <p>press a row to open its comment(s)</p>;',
+  'if (landed.includes(draft.key)) drop(texts[ draft.key ]);',
   '// Enter saves it',
 ])('%s is none', (code) => {
   expect(writtenIn('one.tsx', code)).toEqual([]);

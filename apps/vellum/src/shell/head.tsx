@@ -42,7 +42,7 @@ export const Head = (props: HeadProps) => {
       className = { cn(
         // over the panel too: the list of keys hangs from it
         'slab top-3 left-3 z-30 flex h-12 max-w-[calc(100%-1.5rem)] items-center gap-2 rounded-2xl pr-2 pl-3.5',
-        open ? 'absolute @2xl:max-w-[calc(100%-22rem)]' : 'fixed',
+        open ? 'absolute @2xl:max-w-[calc(100%-24rem)]' : 'fixed',
         // beside «comment», its hint, and the way back to the panel
         open &&
           (props.isPanelAway

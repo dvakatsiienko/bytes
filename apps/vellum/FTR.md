@@ -238,7 +238,7 @@
 - ✅ a screen made interactive
   - when dima clicks a screen
   - then it takes hover and play; Esc returns to panning
-  - and `c`, `j`, `k`, `p`, `s` and `?` still work, unless he types in the screen or has half a line typed beside it; what answers in his name, the digits, Enter, `r` and `a`, does so once the screen let go of them, after a press on the page, Tab or Esc there, or a second with no key (dima, 2026-12-23)
+  - and `c`, `d`, `j`, `k`, `m`, `p`, `s` and `?` still work, unless he types in the screen or has half a line typed beside it; what answers in his name, the digits, Enter, `r` and `a`, does so once the screen let go of them, after a press on the page, Tab or Esc there, or a second with no key (dima, 2026-12-23)
 - ✅ a design opened in a tab
   - given a link to a file of the screens folder, `localhost:5181/screens/cv/try.html`, in an ask or typed
   - then it opens at `screens.localhost:5181`, drawn, with its query, and a page that shows other screens of that folder in frames works
@@ -261,7 +261,7 @@
   - then at the top left stands the sign of the mode he is in, which leads to its list; the name of what is open, a design's to its overview; a design's round; «designs» and «blueprints» side by side, the one he is in marked; `?` and the gear
   - and it stands there with the panel put away too; at 1,440 × 900 and at 390 × 844 no button lies under another, with the longest name, which is cut, and with «back to morning»; in a narrow window the two modes are their signs
   - when he presses the other mode, then its list is there, and Back brings him to what was open, as it was
-  - and with the comment pointer on, a press on the head is the head's and starts no comment
+  - and with the comment pointer on, a press on the head is the head's and starts no comment; an element that lies under the head is brought out from there once he asks for it
 - ✅ he sets the theme, for every page at once
   - makes: his choice, kept in this browser
   - given any page of vellum, with a gear in its head
@@ -665,7 +665,7 @@
   - then it keeps its picture, shape, place, arrows and comments, says «gone since 23 Dec», the day vellum first missed it, over a restart too, and once picked says why; it comes back by itself within 5 s
   - given a comment on a screen
   - then it holds to the whole part, and «open in the lens» under it leads to that screen there, where its elements take comments; neither a repo nor the design's folder gets a file by it
-  - and the lens says under its head how he gets back, «back to morning», and «1 comment there» when something is open on that screen in the drawing; a click leads to the screen there; at 390 «comment» stands at the lower right, as on a drawing
+  - and the lens says under its head how he gets back, «back to morning», and «1 comment there» when something is open on that screen in the drawing; a click leads to the screen there; with less than 1,024 px beside the panel «comment» stands at the lower right, as on a narrow drawing
   - decision: locked in as every screen is, with an address that lives for one wake (clio, 2026-12-23)
 - ✅ no edit is lost, and none lands twice
   - given 20 edits at once and the server killed among them

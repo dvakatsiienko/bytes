@@ -129,8 +129,8 @@ them needs a fresh `start`.
     `src/keys/who-takes.ts` `if (press.isAgain || !comments?.open) return undefined;` → `return undefined;` → `🐞 Enter on a comment of a closed level`;
     `src/nav/keys.ts` `if (detail > 0) currentTarget.blur();` taken out → `🐞 after «zoom in» by mouse`;
     `src/nav/history.ts` `window.addEventListener('popstate', renamePath);` taken out → `🐞 Back onto an old address`
-- `$K head` — **the one head**, under a minute: all four pages at four widths with a long name, the panel put away or back and the comment pointer on; the other mode and Back; `?` on the two lists; `d` and `m` (`probes/head.mjs`).
-  - red: `src/shell/head.tsx` `? '@5xl:max-w-[calc(100%-34.5rem)]'` → `? ''` → `🐞 the head stands in one corner`;
+- `$K head` — **the one head**, under a minute: all four pages at five widths with a long name, the panel put away or back, the way back to a drawing, the comment pointer and the list of keys; an element that lies under it; the other mode and Back; `?` on the two lists; `d` and `m` (`probes/head.mjs`).
+  - red: `src/shell/head.tsx` `? '@5xl:max-w-[calc(100%-34.5rem)]'` → `? ''` → `🐞 the head stands in one corner`; `src/surface/surface.tsx` `header[data-over]` → `header[data-none]` → `🐞 an element that lies under the head`;
     `src/keys/who-takes.ts` `if (isKey(press, 'comments') && now.tabs) return [ 'tabs', 'openComments' ];` taken out → both `🐞` with `m`
 - `$K theme` — **light and dark**, half a minute: the gear in the head of each page, wide and narrow, his choice over two tabs and a screen's picture, the first paint with no script of the page, «system» both ways, in a browser that kept its old word «by the Mac» too, all by keys too (`probes/theme.mjs`).
   - red: `index.html` `? theme === 'dark'` → `? false` → `🐞 the first paint after a reload`
@@ -143,7 +143,7 @@ them needs a fresh `start`.
     `src/blueprint/use-press.ts` `if (!isRewording && !isSecond && (!isTaken || isArrowTool(tool)))` → `if (true)` → `🐞 a double press on it with the box on`;
     `src/blueprint/use-flow.ts` `handles:  HANDLES,` taken out → `🐞 every arrow is drawn`
 - `$K links` — **one link per round**, and a new build under an open page, about 100 s: with words in a line of two tabs, in sight and hidden, with an undo or a picture in that page alone, and a page too old to read its server
-  - red: `src/shell/new-build.tsx` `(!hasWords || document.hidden) &&` → `!hasWords &&` → `🐞 words in a line of two tabs`; `isOld && !isTold(error)` → `false` → `🐞 a page that can’t read`; `, [data-undo] > *` taken out → `🐞 a hidden tab waits`; `!pictures.some(isInHand) &&` taken out → `🐞 and so it does`
+  - red: `src/shell/new-build.tsx` `fixed top-32` → `fixed top-3` → `🐞 a newer page on the server`; `(!hasWords || document.hidden) &&` → `!hasWords &&` → `🐞 words in a line of two tabs`; `isOld && !isTold(error)` → `false` → `🐞 a page that can’t read`; `, [data-undo] > *` taken out → `🐞 a hidden tab waits`; `!pictures.some(isInHand) &&` taken out → `🐞 and so it does`
 - `$K presses` — **a press is never lost**, about 45 s: a dead server and a closed page, two tabs, a server killed five times
   while thirty presses go out, a lost reply, a browser with no room, a frozen server, a frozen tab, a design that changed meanwhile. It starts and
   stops two servers of its own.

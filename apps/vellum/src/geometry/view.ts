@@ -110,7 +110,7 @@ export const revealRect = (
 /**
  * The view that shows one element with the screen around it, never closer than
  * life size. null when it is in sight and can be read: his own zoom stays. One
- * out of sight at a zoom he can read is brought to him at that zoom. `cover` is
+ * out of sight at a zoom he can read is brought to him at that zoom. `covers` are
  * what lies over the surface, in window px: nothing under it is in sight.
  */
 export const frameElement = (
@@ -118,7 +118,7 @@ export const frameElement = (
   screen: Rect,
   view: View | undefined,
   viewport: Size,
-  cover?: Rect,
+  covers: readonly Rect[] = [],
 ): View | null => {
   const pad = Math.min(EDGE, viewport.w / 5, viewport.h / 5);
   const fit = Math.min(1, frameRect(element, viewport, pad).scale);
@@ -136,7 +136,7 @@ export const frameElement = (
       seen.y >= SIGHT_PAD &&
       seen.x + seen.w <= viewport.w - SIGHT_PAD &&
       seen.y + seen.h <= viewport.h - SIGHT_PAD;
-    if (isInside && !(cover && isOn(seen, cover, 0))) return null;
+    if (isInside && !covers.some((cover) => isOn(seen, cover, 0))) return null;
   }
   const scale = isReadable && view.scale <= fit ? view.scale : fit;
 

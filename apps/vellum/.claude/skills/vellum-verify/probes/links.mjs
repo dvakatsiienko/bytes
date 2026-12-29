@@ -111,6 +111,28 @@ const kept = [
   isOld(),
   js(() => document.querySelector('[data-line]').value),
 ];
+const isReached = [];
+
+for (const [ width, height ] of [
+  [ 390, 844 ],
+  [ 1440, 900 ],
+]) {
+  ab('set', 'viewport', String(width), String(height));
+  await rest(300);
+  isReached.push(
+    js(() => {
+      const button = [ ...document.querySelectorAll('output button') ].find(
+        (one) => one.innerText === 'load it',
+      );
+      const { height: h, width: w, x, y } = button.getBoundingClientRect();
+
+      return [ 4, w / 2, w - 4 ].every((at) =>
+        button.contains(document.elementFromPoint(x + at, y + h / 2)),
+      );
+    }),
+  );
+}
+ab('focus', '[data-line]');
 key('Escape');
 await until(view, ({ comments }) => comments[ 1 ].words.length === 3);
 
@@ -121,16 +143,18 @@ await rest(500);
 pretend();
 await rest(15_000);
 check(
-  'a newer page on the server: with words in a line the page says so and keeps them; with the line left it loads by itself, and never twice for one build',
+  'a newer page on the server: with words in a line the page says so, its button under nothing at two widths, and keeps them; with the line left it loads by itself, and never twice for one build',
   health.page === built &&
     !early &&
     kept.join() === 'true,true,half a word' &&
+    isReached.every(Boolean) &&
     loaded &&
     isOld() &&
     isTold(),
   [ health.page, built ],
   early,
   kept,
+  isReached,
   loaded,
   [ isOld(), isTold() ],
 );

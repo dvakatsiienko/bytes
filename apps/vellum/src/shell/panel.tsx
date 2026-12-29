@@ -11,7 +11,7 @@ import { UnsavedPresses } from '@/outbox';
 import { FoldButton } from '@/shell/fold';
 import { UndoLines } from '@/undo';
 
-/** the panel's frame: the design's name, the way between asks and comments, the round's bar and the keys */
+/** the panel's frame: the way between decisions and comments, and the round's bar */
 export const Panel = (props: PanelProps) => {
   const worded = useUntickedWords(props.design);
 

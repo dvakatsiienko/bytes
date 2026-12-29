@@ -198,14 +198,6 @@ const Design = (props: DesignProps) => {
   return (
     <main className = 'lens-desk relative flex h-dvh min-h-0 overflow-clip max-md:flex-col'>
       <div className = '@container relative min-w-0 flex-1 max-md:min-h-0'>
-        { props.problem && !isServerGone ? (
-          <p
-            className = 'slab absolute top-18 left-1/2 z-10 w-max max-w-[70%] -translate-x-1/2 rounded-xl px-3.5 py-2.5 text-sm'
-            role = 'alert'>
-            <span className = 'font-medium'>showing the last good version</span>{ ' ' }
-            <span className = 'text-muted-foreground'>{ why }</span>
-          </p>
-        ) : null }
         <Section name = 'surface'>
           { isArrived ? (
             <Surface
@@ -277,12 +269,21 @@ const Design = (props: DesignProps) => {
               ) : null }
             </a>
           ) : null }
+          { props.problem && !isServerGone ? (
+            <p
+              className = 'slab max-w-full rounded-xl px-3.5 py-2.5 text-sm'
+              role = 'alert'>
+              <span className = 'font-medium'>showing the last good version</span>{ ' ' }
+              <span className = 'text-muted-foreground'>{ why }</span>
+            </p>
+          ) : null }
           <div className = 'slab rounded-xl px-1 empty:hidden'>
             <BuildBadge placement = 'inline' />
           </div>
         </div>
         <CommentPointer
-          className = '@max-5xl:top-auto @max-5xl:bottom-3'
+          // over the map, where both have no room side by side
+          className = '@max-5xl:top-auto @max-5xl:bottom-3 md:@max-2xl:bottom-39'
           pointer = { pointer }>
           { isFolded ? (
             <UnfoldButton count = { waitingOf(design) } onUnfold = { toggle } />

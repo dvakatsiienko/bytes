@@ -9,7 +9,7 @@ import { join } from 'node:path';
 import { openRoom } from './blueprint-room.mjs';
 
 const LONG = 'the-sleep-and-the-morning-of-the-whole-fleet';
-const page = `<!doctype html><html><body style="margin:0;background:teal"><h1 id="ask-1">one</h1><p id="ask-2">two</p></body></html>`;
+const page = `<!doctype html><html><body style="margin:0;background:teal"><h1 id="ask-1" style="width:200px;margin-left:300px">one</h1><p id="ask-2" style="width:200px;margin-left:300px">two</p></body></html>`;
 const room = await openRoom({
   designs: { [ LONG ]: { 'one.dc.html': [ 1440, 900, page ] } },
 });
@@ -56,6 +56,7 @@ const BACK = 'back to a drawing';
 const SIZES = [
   [ 1440, 900 ],
   [ 1030, 800 ],
+  [ 800, 800 ],
   [ 700, 800 ],
   [ 390, 844 ],
 ];
@@ -101,8 +102,25 @@ const head = () =>
       current: [ ...one.querySelectorAll('nav [aria-current]') ].map((mode) =>
         mode.getAttribute('aria-label'),
       ),
-      isWhole:  right <= innerWidth,
-      isSharp:  document.documentElement.scrollWidth <= innerWidth,
+      isWhole:   right <= innerWidth,
+      isSharp:   document.documentElement.scrollWidth <= innerWidth,
+      isMapFree: [
+        ...document.querySelectorAll('[data-over]:not(header) > *'),
+      ].every((other) => {
+        const map = document
+          .querySelector('.lens-map')
+          ?.getBoundingClientRect();
+        const box = other.getBoundingClientRect();
+
+        return (
+          !map ||
+          map.width === 0 ||
+          box.x >= map.right ||
+          box.right <= map.x ||
+          box.y >= map.bottom ||
+          box.bottom <= map.y
+        );
+      }),
       modes:    one.querySelectorAll('nav a').length,
       overlaps: boxes.filter(
         (box) =>
@@ -123,6 +141,7 @@ const isGood = (seen, mode, back) =>
   seen.at.join() === '12,12' &&
   seen.covered.length === 0 &&
   seen.current.join() === mode &&
+  seen.isMapFree &&
   seen.isWhole &&
   seen.isSharp &&
   seen.modes === 2 &&
@@ -144,6 +163,14 @@ const now = () =>
         .querySelector('aside nav [aria-current]')
         ?.firstChild?.textContent.trim() ?? null,
   }));
+const ring = () =>
+  js(() => {
+    const one = document.querySelector('[data-ring]');
+    if (!one) return null;
+    const { height, width, x, y } = one.getBoundingClientRect();
+
+    return { height, width, x, y };
+  });
 const spotOf = (selector) =>
   js((what) => {
     const { height, width, x, y } = document
@@ -184,18 +211,36 @@ try {
       const plain = head();
       const isOpen = path.length > 12;
       if (isOpen) {
-        keyDown('p');
         keyDown('c');
         await rest(300);
       }
       const pointing = head();
-      if (!isGood(plain, mode, back) || !isGood(pointing, mode, back))
-        seen.push({ path, plain, pointing, width });
+      if (isOpen) {
+        keyDown('p');
+        await rest(300);
+      }
+      const away = head();
+      if (isOpen) keyDown('p');
+      keyDown('?');
+      await rest(300);
+      const isListOver = js(() => {
+        const list = document.querySelector('[data-keys]');
+        const { bottom, x } = list.getBoundingClientRect();
+
+        return list.contains(document.elementFromPoint(x + 60, bottom - 8));
+      });
+      if (
+        !isGood(plain, mode, back) ||
+        !isGood(pointing, mode, back) ||
+        !isGood(away, mode, back) ||
+        !isListOver
+      )
+        seen.push({ away, isListOver, path, plain, pointing, width });
       if (back) js(() => sessionStorage.removeItem('came-from'));
     }
   }
   check(
-    'the head stands in one corner of all four pages, whole and under nothing, at four widths, with a long name, the panel put away or back, the way back to a drawing, and the comment pointer on',
+    'the head stands in one corner of all four pages, whole and under nothing, at five widths, with a long name, the panel put away or back, the way back to a drawing, and the comment pointer on; the list of keys lies over the panel, and «comment» off the map',
     seen.length === 0,
     seen,
   );
@@ -272,6 +317,39 @@ try {
         gone === null,
     ),
     lists,
+  );
+
+  await go(`/${ LONG }/ask/1`);
+  // from here on it stands at a zoom he can read
+  keyDown('j');
+  await until(now, ({ at }) => at.endsWith('/2'));
+  await until(ring, Boolean);
+  await rest(900);
+  const frameY = () =>
+    js(() => document.querySelector('iframe').getBoundingClientRect().y);
+  const below = ring().y - frameY();
+  keyDown('k');
+  await until(now, ({ at }) => at.endsWith('/1'));
+  await rest(900);
+  // he pans until the second one lies under the head, and asks for it
+  ab('mouse', 'move', '500', '600');
+
+  for (let tries = 0; tries < 6; tries += 1) {
+    const off = Math.round(frameY() + below - 26);
+    if (Math.abs(off) < 6) break;
+    ab('mouse', 'wheel', String(off), '0');
+    await rest(400);
+  }
+  const under = frameY() + below;
+  keyDown('j');
+  await until(now, ({ at }) => at.endsWith('/2'));
+  await rest(900);
+  const shown = ring()?.y;
+  check(
+    'an element that lies under the head is brought out from there',
+    under > 18 && under < 40 && shown >= 60,
+    under,
+    shown,
   );
 
   await go(`/${ LONG }`);
