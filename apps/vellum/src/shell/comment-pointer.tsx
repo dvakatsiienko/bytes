@@ -2,7 +2,11 @@ import type { ReactNode } from 'react';
 import { useState } from 'react';
 import { Button } from '@ui/kit/components/button';
 import { cn } from 'cn';
-import { MessageSquarePlusIcon, MessagesSquareIcon } from 'lucide-react';
+import {
+  MessageSquareOffIcon,
+  MessageSquarePlusIcon,
+  MessagesSquareIcon,
+} from 'lucide-react';
 
 import { hintOf, KeyCaps, useKeys } from '@/keys';
 import { dropFocus } from '@/nav';
@@ -58,6 +62,10 @@ export const useNumbers = (count: number) => {
 const numbers = createRemembered('vellum-numbers');
 const OFF = 'off';
 
+/** the numbers are on: told from off by its ground, its rim and its sign */
+export const TURNED_ON =
+  'data-on:not-disabled:bg-foreground/20 data-on:not-disabled:ring-2 data-on:not-disabled:ring-foreground/70 data-on:not-disabled:ring-inset';
+
 export const CommentPointer = (props: {
   all:            ReturnType<typeof useNumbers>;
   children?:      ReactNode;
@@ -103,14 +111,19 @@ export const CommentPointer = (props: {
         title = { `${ all.says } (${ hintOf('allComments') })` }
         variant = 'ghost'
         className = { cn(
-          'key size-9 rounded-xl p-0 data-on:bg-foreground/12',
+          'key size-9 rounded-xl p-0',
+          TURNED_ON,
           props.classOfButton,
         ) }
         onClick = { (event) => {
           all.toggle();
           dropFocus(event);
         } }>
-        <MessagesSquareIcon aria-hidden />
+        { all.isOn ? (
+          <MessagesSquareIcon aria-hidden />
+        ) : (
+          <MessageSquareOffIcon aria-hidden />
+        ) }
       </Button>
       { props.children }
     </div>
