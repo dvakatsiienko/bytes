@@ -48,7 +48,7 @@ import { DesignList } from '@/shell/design-list';
 import { UnfoldButton, useFold } from '@/shell/fold';
 import { Head } from '@/shell/head';
 import { Leader } from '@/shell/leader';
-import { OLD_PAGE, useReadError } from '@/shell/new-build';
+import { useReadError } from '@/shell/new-build';
 import { Panel } from '@/shell/panel';
 import { Section } from '@/shell/section';
 import { setTab, tabTitle } from '@/shell/tab.ts';
@@ -88,11 +88,6 @@ export const Lens = (props: { target: DesignRoute }) => {
           <p className = 'font-mono text-xs wrap-anywhere text-muted-foreground select-all'>
             { why }
           </p>
-          { why === OLD_PAGE ? null : (
-            <p className = 'text-sm text-muted-foreground'>
-              fix the file it names; the page reloads by itself when it changes
-            </p>
-          ) }
         </div>
       </main>
     );

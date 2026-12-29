@@ -58,12 +58,7 @@ const SectionFallback = (props: SectionFallbackProps) => {
       <span className = 'grid size-10 place-items-center rounded-full bg-muted text-muted-foreground'>
         <SearchXIcon aria-hidden className = 'size-5' />
       </span>
-      <div className = 'flex flex-col gap-1'>
-        <p className = 'text-base font-semibold'>{ props.what } stopped drawing</p>
-        <p className = 'text-sm text-muted-foreground'>
-          the rest of vellum still works
-        </p>
-      </div>
+      <p className = 'text-base font-semibold'>{ props.what } stopped drawing</p>
       <Button size = 'sm' variant = 'outline' onClick = { props.resetErrorBoundary }>
         <RotateCcwIcon /> try again
       </Button>

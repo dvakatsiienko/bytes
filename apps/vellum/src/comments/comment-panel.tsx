@@ -27,7 +27,7 @@ import {
 import { agentNames } from '@/comments/spoken.ts';
 import { ANY_AGENT, isSent, waitsFor } from '@/comments/standing.ts';
 import { Refusals } from '@/comments/word-line';
-import { KeyCaps, useKeys, useRowKeys } from '@/keys';
+import { useKeys, useRowKeys } from '@/keys';
 import { handleLinkClick, hasScreenKeys, navigate } from '@/nav';
 import { isPressed } from '@/outbox';
 import { AddedPictures } from '@/pictures';
@@ -241,13 +241,12 @@ export const CommentPanel = (props: CommentPanelProps) => {
       />
       { openComment !== undefined && !open ? (
         <p className = 'px-5.5 pt-4 text-sm' role = 'alert'>
-          there is no comment { openComment } here; it may be one you took back
+          there is no comment { openComment }
         </p>
       ) : null }
       { design.comments.length === 0 ? (
         <p className = 'px-5.5 pt-4 text-sm text-muted-foreground'>
-          no comments yet: press <KeyCaps of = 'comment' /> and click what you
-          mean
+          no comments yet
         </p>
       ) : null }
       { /* a link to one that is resolved and looked at: it shows, the others stay away */ }

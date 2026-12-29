@@ -154,11 +154,10 @@ case "${1:-}" in
     go '/speak/ask/3'
     sleep 0.6
     moved=$(js framed)
-    anew=$(agent-browser get text aside | grep -o 'marks it anew' | wc -l | tr -d ' ')
     spot=$(agent-browser get text aside | grep -o 'its spot is gone' | wc -l | tr -d ' ')
-    [ "${anew}" = 2 ] && [ "${spot}" = 2 ] && [ "${moved}" = 'whole admin-900 no-ring' ] \
-      && pass 'a moved target says so, on its row and open: «the designer marks it anew», the whole screen framed, no ring' \
-      || fail 'a moved target says so' "${anew} and ${spot} times, ${moved}"
+    [ "${spot}" = 2 ] && [ "${moved}" = 'whole admin-900 no-ring' ] \
+      && pass 'a moved target says so, on its row and open: «its spot is gone», the whole screen framed, no ring' \
+      || fail 'a moved target says so' "${spot} times, ${moved}"
 
     # 🧭 picking and ticking — Enter takes the recommendation and ticks it, 2 picks option 2, Enter ticks that
     go '/speak/ask/1'

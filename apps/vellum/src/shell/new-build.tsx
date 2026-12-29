@@ -113,7 +113,7 @@ export const useReadError = (error: unknown) => {
 
   return isOld && !isTold(error) ? OLD_PAGE : errorText(error);
 };
-export const OLD_PAGE = 'this page is older than vellum, load the new one';
+const OLD_PAGE = 'this page is older than vellum, load the new one';
 
 const ASK_MS = 10_000;
 export const healthOptions = queryOptions({

@@ -39,13 +39,7 @@ import {
   typeLine,
   useDrafts,
 } from '@/comments/drafts.ts';
-import {
-  agentNames,
-  didOf,
-  nameOf,
-  spokenName,
-  typedIn,
-} from '@/comments/spoken.ts';
+import { didOf, nameOf, spokenName, typedIn } from '@/comments/spoken.ts';
 import {
   isSent,
   standingOf,
@@ -465,8 +459,7 @@ const Answer = (
         />
         { canReword ? null : (
           <output className = 'text-xs text-muted-foreground'>
-            { agentNames(comment.readBy) || 'an agent' } has read it, so this goes
-            under it as your answer
+            read already: saved as answer
           </output>
         ) }
       </div>
@@ -659,7 +652,7 @@ const AsideWords = (props: {
         data-aside
         className = 'well flex flex-col gap-1 rounded-xl px-3 py-2.5 text-sm'>
         <p className = 'text-xs text-muted-foreground'>
-          set aside: you typed this before the newest question
+          typed before the newest question
         </p>
         <p className = 'wrap-break-word whitespace-pre-wrap select-text'>
           <LinkedWords>{ draft.text }</LinkedWords>

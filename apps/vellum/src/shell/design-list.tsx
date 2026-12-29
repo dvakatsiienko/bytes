@@ -96,7 +96,7 @@ export const DesignList = (props: { missing?: string }) => {
               <time
                 className = 'ml-auto text-xs'
                 dateTime = { view.movedAt }
-                title = 'when something in it last changed'>
+                title = 'last change'>
                 { timeOf(view.movedAt) }
               </time>
             ) : null }
@@ -132,9 +132,7 @@ export const DesignList = (props: { missing?: string }) => {
           </p>
         ) : null }
         { designs.data?.length === 0 ? (
-          <p className = 'text-sm text-desk-ink'>
-            none yet: a design is a folder with an asks.json
-          </p>
+          <p className = 'text-sm text-desk-ink'>no designs yet</p>
         ) : null }
         <ul className = 'grid grid-cols-[repeat(auto-fill,minmax(250px,1fr))] gap-4'>
           { designListJSX }

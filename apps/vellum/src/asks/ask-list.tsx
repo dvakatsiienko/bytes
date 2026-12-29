@@ -307,9 +307,7 @@ const wordOf = (ask: AskView, said: readonly number[], hasScreen: boolean) => {
   if (ask.isMoved && said.length > 0)
     return `you answered in ${ said.map((number) => `#${ number }`).join(', ') }`;
   if (ask.isMoved && ask.state === 'open')
-    return hasScreen
-      ? 'its spot is gone, the designer marks it anew'
-      : 'the designer took its screen away';
+    return hasScreen ? 'its spot is gone' : 'the designer took its screen away';
   if (ask.state === 'cleared') return 'cleared';
 
   // locked, it has no mark that says it

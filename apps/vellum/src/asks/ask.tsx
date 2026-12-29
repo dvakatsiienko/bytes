@@ -82,7 +82,7 @@ export const Ask = (props: AskProps) => {
       case 'open':
         return null;
       case 'cleared':
-        return <span>its round is over and its replies are cleared</span>;
+        return <span>cleared</span>;
       case 'answered':
         return props.isUnsaved ? <span>not saved yet</span> : null;
       case 'read':
@@ -124,18 +124,9 @@ export const Ask = (props: AskProps) => {
       { props.ask.isMoved ? (
         <output className = 'well flex gap-2 rounded-xl px-3 py-2.5 text-sm'>
           <MapPinOffIcon aria-hidden className = 'mt-0.5 size-4 shrink-0' />
-          { props.screen ? (
-            <span>
-              <span className = 'font-medium'>its spot is gone</span>, the
-              designer marks it anew. You can answer below meanwhile
-            </span>
-          ) : (
-            <span>
-              <span className = 'font-medium'>its screen is gone</span>: the
-              designer took it away. The decision is locked until the screen is
-              back; the others go on without it
-            </span>
-          ) }
+          <span className = 'font-medium'>
+            { props.screen ? 'its spot is gone' : 'its screen is gone' }
+          </span>
         </output>
       ) : null }
       <AnsweredIn design = { props.design } numbers = { props.answeredIn } />
