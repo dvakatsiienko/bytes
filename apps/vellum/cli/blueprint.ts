@@ -22,6 +22,7 @@ import {
   noPlace,
   readEndWord,
   readMarked,
+  sayDeleted,
 } from '../wire/index.ts';
 import type {
   BlueprintEntry,
@@ -143,10 +144,11 @@ export const blueprint = async (args: string[]) => {
     case undefined:
       return show(name);
     case 'new': {
-      const { repo } = await call<{ repo: string }>('/api/blueprints', {
+      const { repo } = await callNamed<{ repo: string }>(
         name,
-        repo: rest[ 0 ] ?? '',
-      });
+        '/api/blueprints',
+        { name, repo: rest[ 0 ] ?? '' },
+      );
       console.log(`${ name } is new in ${ repo }: ${ linkTo(name) }`);
 
       return;
@@ -196,7 +198,7 @@ export const blueprint = async (args: string[]) => {
     }
     case 'rename': {
       const to = rest[ 0 ] ?? '';
-      await call(blueprintApi(name, 'rename'), { to });
+      await callNamed(to, blueprintApi(name, 'rename'), { to });
       console.log(`${ name } is ${ to } now: ${ linkTo(to) }`);
 
       return;
@@ -361,10 +363,10 @@ const draw = async (name: string, repo: string, file: string | undefined) => {
       `draw: which parts file? ${ BLUEPRINT } <name> draw <repo> <file>`,
     );
   const text = textIn(file);
-  const { ids, repo: where } = await call<{
+  const { ids, repo: where } = await callNamed<{
     ids:  Record<string, string>;
     repo: string;
-  }>('/api/blueprints', { draw: text, name, repo });
+  }>(name, '/api/blueprints', { draw: text, name, repo });
   const named = Object.entries(ids);
   console.log(
     [
@@ -373,6 +375,17 @@ const draw = async (name: string, repo: string, file: string | undefined) => {
     ].join('\n'),
   );
 };
+
+/** a call that gives something this name; when a deleted drawing has it still, the refusal says the way back too */
+const callNamed = <T>(name: string, path: string, body: object) =>
+  call<T>(path, body).catch((error: unknown): never => {
+    const why = sayDeleted(name);
+    throw error instanceof InputError && error.message === why
+      ? new InputError(
+          `${ why }. to have it back:\nbun run vellum ${ BLUEPRINT } ${ name } give-back last`,
+        )
+      : error;
+  });
 
 const textIn = (file: string) => {
   try {

@@ -475,6 +475,17 @@ export interface BlueprintEntry {
   why?:     string | undefined;
 }
 
+/** one he deleted: its store is kept, and so is its name */
+export interface DeletedBlueprint {
+  at:     string;
+  name:   string;
+  repo:   string;
+  /** what gives back this very one */
+  undoes: string;
+}
+/** why nothing can have that name; the page and the command put the way back beside it */
+export const sayDeleted = (name: string) => `${ name } is deleted`;
+
 /** a drawing that was replaced from outside, and can be given back */
 export interface KeptDrawing {
   at:    string;

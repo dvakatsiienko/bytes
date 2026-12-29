@@ -10,6 +10,7 @@ import {
   readFileSync,
   renameSync,
   symlinkSync,
+  utimesSync,
   writeFileSync,
 } from 'node:fs';
 import { join } from 'node:path';
@@ -34,6 +35,7 @@ const {
   type,
   until,
   url,
+  vellum,
 } = await openRoom({ repos: [ 'frame', 'bytes' ] });
 
 for (const repo of [ 'frame', 'bytes' ]) mkdirSync(join(root, repo, 'vellum'));
@@ -67,6 +69,9 @@ const otherSays = () => other('eval', `(${ read })()`);
 
 const seen = () =>
   js(() => ({
+    deleted: [ ...document.querySelectorAll('[data-deleted]') ].map((one) =>
+      one.innerText.replace(/\s+/gu, ' ').trim(),
+    ),
     field:
       document.activeElement?.getAttribute('aria-label') ??
       document.activeElement?.innerText ??
@@ -291,10 +296,11 @@ try {
   );
   await rest(1500);
   check(
-    '«delete», by keys: the file goes, the next card has the focus, the other page says so, and nothing makes it anew',
+    '«delete», by keys: the file goes, «undo» has the focus, the other page says so, and nothing makes it anew',
     byKeys === '1' &&
       gone.undo.at(-1) === 'map is deleted undo' &&
-      gone.field === 'zoo' &&
+      gone.field === 'undo: map is deleted' &&
+      gone.deleted.length === 0 &&
       otherGone.includes('there is no blueprint map') &&
       !existsSync(fileOf('map')) &&
       existsSync(storeOf('map')),
@@ -308,6 +314,83 @@ try {
       readFileSync(fileOf('map')).equals(bytes) &&
       (await call('/map')).comments?.length === 1,
     again,
+  );
+
+  js(() => document.querySelector('[aria-label="delete map"]').focus());
+  ab('press', 'Enter');
+  await until(seen, ({ field }) => field === 'undo: map is deleted');
+  await rest(10_000);
+  const over = await until(seen, (now) => now.undo.length === 0);
+  check(
+    'after ten seconds the undo line goes, the focus goes on to the next card, and a line under the list says it still',
+    over.field === 'zoo' && over.deleted.join() === 'map is deleted give back',
+    over,
+  );
+  await list();
+  js(() =>
+    [ ...document.querySelectorAll('main li button') ]
+      .find((one) => one.innerText.includes('new blueprint'))
+      .click(),
+  );
+  type('map');
+  const newOne = await until(seen, ({ why }) => why !== '');
+  ab('press', 'Enter');
+  ab('press', 'Escape');
+  await does('rename', 'zoo');
+  type('map');
+  const other2 = await until(seen, ({ why }) => why !== '');
+  const ways = js(
+    () => document.querySelectorAll('[aria-label="give back map"]').length,
+  );
+  ab('press', 'Enter');
+  await rest(300);
+  check(
+    'its name is taken still, for a new one and for a rename, with «give back» beside it',
+    newOne.why === 'map is deleted' &&
+      other2.why === 'map is deleted' &&
+      ways === 2 &&
+      !existsSync(fileOf('map')) &&
+      existsSync(fileOf('zoo')),
+    { newOne, other2, ways },
+  );
+  js(() =>
+    document.querySelector('main li [aria-label="give back map"]').click(),
+  );
+  const beside = await until(seen, ({ field }) => field === 'map');
+  check(
+    '«give back» there brings the same bytes, with the comment, and the zoo keeps its name',
+    beside.names.includes('map') &&
+      beside.names.includes('zoo') &&
+      beside.deleted.length === 0 &&
+      readFileSync(fileOf('map')).equals(bytes) &&
+      (await call('/map')).comments?.length === 1,
+    beside,
+  );
+
+  for (const name of [ 'old', 'p1', 'p2', 'p3' ]) {
+    put(name, DRAWING);
+    await call(`/${ name }`);
+    await call(`/${ name }/delete`, {});
+  }
+  const longAgo = new Date(Date.now() - 8 * 86_400_000);
+  utimesSync(join(storeOf('old'), 'deleted'), longAgo, longAgo);
+  await list();
+  const three = await until(seen, ({ deleted }) => deleted.length > 0);
+  js(() => document.querySelector('[data-deleted] button').click());
+  const names = await until(seen, ({ deleted }) => deleted[ 0 ]?.includes('p1'));
+  js(() => document.querySelector('[aria-label="give back p2"]').click());
+  const two = await until(seen, ({ field }) => field === 'p2');
+  const command = await vellum([ 'blueprint', 'old', 'give-back', 'last' ]);
+  check(
+    'three deleted ones are one line that opens to their names; one of 8 days ago is not on it, and the command brings it back',
+    three.deleted.join() === '3 deleted' &&
+      names.deleted.join() ===
+        '3 deleted p3 give back p2 give back p1 give back' &&
+      two.deleted.join() === '2 deleted p3 give back p1 give back' &&
+      command.code === 0 &&
+      existsSync(fileOf('p2')) &&
+      existsSync(fileOf('old')),
+    { command, names, three, two },
   );
 
   for (const [ name, why ] of [

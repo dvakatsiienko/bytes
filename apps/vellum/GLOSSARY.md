@@ -310,3 +310,7 @@ _Avoid_: broken arrow, orphan
 **Kept drawing**:
 A blueprint as it was before git or a hand replaced it, one of the last twenty, or before dima deleted it; it can be given back.
 _Avoid_: backup, version (that is the file's format)
+
+**Deleted blueprint**:
+One dima deleted, with its last drawing and all that was said on it kept, and its name with them, until it is given back.
+_Avoid_: removed, archived

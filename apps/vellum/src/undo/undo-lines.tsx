@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useLayoutEffect, useRef } from 'react';
 import { Button } from '@ui/kit/components/button';
 import { cn } from 'cn';
 
@@ -24,9 +24,20 @@ export const UndoLines = () => {
 };
 
 const UndoLine = (props: { offer: Offer }) => {
-  const { id, says, undo } = props.offer;
+  const { focusAfter, id, says, undo } = props.offer;
+  const buttonRef = useRef<HTMLButtonElement>(null);
   // taken away under his pointer, it says nothing of having been left
   useEffect(() => () => runOut(id), [ id ]);
+  // a layout effect ends while the button is still on the page, so it can tell where his focus is
+  useLayoutEffect(() => {
+    const button = buttonRef.current;
+    if (!focusAfter || !button) return;
+    button.focus({ preventScroll: true });
+
+    return () => {
+      if (document.activeElement === button) focusAfter();
+    };
+  }, [ focusAfter ]);
 
   return (
     <li className = 'well arrive flex items-center gap-2 rounded-2xl py-1.5 pr-1.5 pl-3.5 text-sm'>
@@ -36,6 +47,7 @@ const UndoLine = (props: { offer: Offer }) => {
         { plainWords(says) }
       </span>
       <Button
+        ref = { buttonRef }
         className = 'key h-8 rounded-xl px-3'
         size = 'sm'
         variant = 'ghost'
@@ -47,7 +59,10 @@ const UndoLine = (props: { offer: Offer }) => {
           endOffer(id);
           undo?.();
         } }
-        onFocus = { () => holdOffer(id) }
+        onFocus = { () => {
+          // it was put here, he did not come: the line runs out as any other
+          if (!focusAfter) holdOffer(id);
+        } }
         onPointerEnter = { () => holdOffer(id) }
         onPointerLeave = { () => runOut(id) }>
         { undo ? 'undo' : 'ok' }

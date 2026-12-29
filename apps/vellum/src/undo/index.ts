@@ -1,2 +1,2 @@
-export { offerUndo } from './offers.ts';
+export { endOfferAbout, offerUndo, useOffers } from './offers.ts';
 export { UndoLines } from './undo-lines';

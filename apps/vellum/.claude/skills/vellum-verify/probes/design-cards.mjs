@@ -65,6 +65,13 @@ const cards = () =>
             counts: [
               ...card.querySelectorAll('.bg-primary > [aria-hidden]'),
             ].map((node) => node.innerText),
+            // the small drop a comment has on a screen
+            drops: [ ...card.querySelectorAll('.bg-primary') ]
+              .filter(
+                (node) =>
+                  getComputedStyle(node).borderBottomLeftRadius === '3px',
+              )
+              .map((node) => node.lastChild.innerText),
             hover:   card.querySelector('a').title,
             isLit:   !!card.querySelector('.lamp'),
             isWhole: card.scrollWidth <= card.clientWidth,
@@ -105,7 +112,7 @@ for (const [ wide, high ] of [
       Object.keys(seen),
     );
     check(
-      `${ scheme }, ${ wide } px: one that waits says its first question on two lines at most, a comment where it has no question, and bare numbers`,
+      `${ scheme }, ${ wide } px: one that waits says its first question on two lines at most, a comment where it has no question, and bare numbers, the comments' in a drop`,
       three?.words?.startsWith('which of the two rows') &&
         three.lines === 2 &&
         three.counts.join() === '3' &&
@@ -114,6 +121,9 @@ for (const [ wide, high ] of [
         talk.counts.join() === '1' &&
         both?.words === 'dark or light?' &&
         both.counts.join() === '3,1' &&
+        three.drops.length === 0 &&
+        talk.drops.join() === '1 comment' &&
+        both.drops.join() === '1 comment' &&
         both.hover.startsWith('3 decisions, 1 comment: ') &&
         [ both, talk, three ].every(({ isLit, isWhole }) => isLit && isWhole),
       { both, talk, three },

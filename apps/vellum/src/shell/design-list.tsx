@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { cn } from 'cn';
 
 import type { DesignView } from '../../wire/index.ts';
 import { designPath } from '../../wire/index.ts';
@@ -70,7 +71,10 @@ export const DesignList = (props: { missing?: string }) => {
           <a
             className = 'self-start rounded-sm text-[17px]/6 font-semibold tracking-[-0.01em] outline-none after:absolute after:inset-0 after:rounded-3xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring focus-visible:outline-solid'
             href = { designPath(design) }
-            title = { waits && `${ waits.counts.join(', ') }: ${ waits.words }` }
+            title = {
+              waits &&
+              `${ waits.counts.map(({ says }) => says).join(', ') }: ${ waits.words }`
+            }
             onClick = { handleLinkClick }>
             { design }
           </a>
@@ -91,7 +95,7 @@ export const DesignList = (props: { missing?: string }) => {
             { waits ? (
               <>
                 { waits.counts.map((count) => {
-                  return <Count key = { count }>{ count }</Count>;
+                  return <Count key = { count.of } { ...count } />;
                 }) }
               </>
             ) : view ? null : (
@@ -229,15 +233,21 @@ const waitsOf = ({ asks, comments }: DesignView) => {
       };
 };
 
-const countOf = (count: number, of: string) =>
-  count === 0 ? [] : [ `${ count } ${ of }${ count === 1 ? '' : 's' }` ];
+const countOf = (count: number, of: 'comment' | 'decision') =>
+  count === 0
+    ? []
+    : [{ count, of, says: `${ count } ${ of }${ count === 1 ? '' : 's' }` }];
 
-/** the number alone, as on the tabs of the panel: what it counts is on the card's hover, and read aloud */
-const Count = (props: { children: string }) => {
+/** the number alone, as on the tabs of the panel, of comments in the drop they have on a screen: what it counts is on the card's hover, and read aloud */
+const Count = (props: ReturnType<typeof countOf>[ number ]) => {
   return (
-    <span className = 'min-w-4.5 rounded-full bg-primary px-1.5 text-center text-xs/4.5 font-semibold text-primary-foreground'>
-      <span aria-hidden>{ Number.parseInt(props.children, 10) }</span>
-      <span className = 'sr-only'>{ props.children }</span>
+    <span
+      className = { cn(
+        'min-w-4.5 rounded-full bg-primary px-1.5 text-center text-xs/4.5 font-semibold text-primary-foreground',
+        props.of === 'comment' && 'rounded-bl-[3px]',
+      ) }>
+      <span aria-hidden>{ props.count }</span>
+      <span className = 'sr-only'>{ props.says }</span>
     </span>
   );
 };

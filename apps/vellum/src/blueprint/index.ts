@@ -6,6 +6,7 @@ export {
   renameBlueprint,
   useBlueprint,
   useBlueprints,
+  useDeletedBlueprints,
 } from './client.ts';
 export { Drawing } from './drawing';
 export { partDraftsNow, usePartsKept } from './part-drafts.ts';

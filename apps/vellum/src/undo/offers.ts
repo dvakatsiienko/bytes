@@ -11,18 +11,28 @@ const change = (next: readonly Offer[]) => {
   for (const listener of listeners) listener();
 };
 
-export const offerUndo = (says: string, undo?: () => void) => {
+export const offerUndo = (
+  says: string,
+  undo?: () => void,
+  more: Pick<Offer, 'about' | 'focusAfter'> = {},
+) => {
   // told again, it stands there once
   const said = undo ? undefined : offers.find((one) => one.says === says);
   if (said) endOffer(said.id);
   const id = crypto.randomUUID();
-  change([ ...offers, { id, says, undo }]);
+  change([ ...offers, { ...more, id, says, undo }]);
   runOut(id);
 };
 
 export const endOffer = (id: string) => {
   holdOffer(id);
   change(offers.filter((offer) => offer.id !== id));
+};
+
+/** it came back by another way */
+export const endOfferAbout = (about: string) => {
+  const offer = offers.find((one) => one.about === about);
+  if (offer) endOffer(offer.id);
 };
 
 /** his pointer or focus is on it: it does not go from under his hand */
@@ -53,8 +63,12 @@ const subscribe = (listener: () => void) => {
 const OFFER_MS = 10_000;
 
 export interface Offer {
-  id:   string;
-  says: string;
+  /** what it brings back, for whoever offers the same in another place */
+  about?:      string;
+  /** what he pressed by keys is gone, so the line takes the focus; this gives it on when the line goes */
+  focusAfter?: () => void;
+  id:          string;
+  says:        string;
   /** none: he is only told */
-  undo: (() => void) | undefined;
+  undo:        (() => void) | undefined;
 }

@@ -16,9 +16,10 @@ import {
   blueprintName,
   DRAWING_ENDINGS,
   PICTURE_FOLDERS,
+  sayDeleted,
   STORE_FOLDERS,
 } from '../../wire/index.ts';
-import type { BlueprintEntry } from '../../wire/index.ts';
+import type { BlueprintEntry, DeletedBlueprint } from '../../wire/index.ts';
 import { GoneError, InputError } from '../errors.ts';
 import { firstThere } from '../first-there.ts';
 import { createTurns } from '../turns.ts';
@@ -147,8 +148,35 @@ export const openBlueprints = ({
             return at === undefined ? [] : [{ at, place }];
           })
           .toSorted((a, b) => b.at - a.at)
-          .map(({ place }) => place)
       : [];
+  /** the last one of each name, while no repo has one again */
+  const allDeleted = (): DeletedBlueprint[] => {
+    if (data === undefined) return [];
+    const names = new Set(
+      places.flatMap(({ repo }) =>
+        STORE_FOLDERS.flatMap((folder) =>
+          foldersIn(join(data, folder, repo)).map((dir) => basename(dir)),
+        ),
+      ),
+    );
+
+    return [ ...names ]
+      .flatMap((name) => {
+        const [ last ] = deletedIn(name);
+        if (!last || inRepos(name).length > 0) return [];
+        const { repo } = last.place;
+
+        return [
+          {
+            at:     new Date(last.at).toISOString(),
+            name,
+            repo,
+            undoes: noteOf(repo, name, DELETED) ?? '',
+          },
+        ];
+      })
+      .toSorted((a, b) => b.at.localeCompare(a.at));
+  };
   /** git, a hand or an undo brought its file back, so it is a deleted one no more */
   const standsAgain = (repo: string, name: string) =>
     rmSync(join(dirOf(repo, name), DELETED), { force: true });
@@ -158,10 +186,11 @@ export const openBlueprints = ({
       inRepos(name).length > 0
         ? undefined
         : deletedIn(name).find(
-            ({ repo }) =>
-              undoes === undefined || noteOf(repo, name, DELETED) === undoes,
+            ({ place }) =>
+              undoes === undefined ||
+              noteOf(place.repo, name, DELETED) === undoes,
           );
-    if (deleted) return open(deleted, name);
+    if (deleted) return open(deleted.place, name);
 
     return undoes === undefined
       ? find(name)
@@ -173,10 +202,11 @@ export const openBlueprints = ({
     return existsSync(path) ? readFileSync(path, 'utf8') : undefined;
   };
 
-  /** why no drawing of that repo can have this name; a store with no file is one a branch took, or one he deleted */
+  /** why no drawing of that repo can have this name; a store with no file is one a branch took, unless he deleted it */
   const whyTaken = (repo: string, name: string) => {
     const [ there ] = inRepos(name);
     if (there) return `${ name } is in ${ there.repo } already`;
+    if (deletedIn(name).length > 0) return sayDeleted(name);
 
     return existsSync(dirOf(repo, name)) ? wasBefore(name) : undefined;
   };
@@ -278,7 +308,7 @@ export const openBlueprints = ({
     const [ taken ] = inRepos(name);
     if (taken) return { why: `${ name } is in ${ taken.repo } already` };
     // the new one would stand between him and the one he deleted
-    if (deletedIn(name).length > 0) return { why: wasBefore(name) };
+    if (deletedIn(name).length > 0) return { why: sayDeleted(name) };
     const blueprint = await open(place, name);
     let ids: Ids | undefined;
     const shapes = await shapesOf(screensNamedIn(draw ?? ''), shapeOf);
@@ -309,6 +339,8 @@ export const openBlueprints = ({
       inTurn(() => create(name, repo, draw)),
     /** it is gone, and `giveBack` of `last` brings it back; or why it can't be */
     delete:   (name: string) => inTurn(() => remove(name)),
+    /** the ones that `giveBack` of `last` still brings back, the last one first, however old */
+    deleted:  allDeleted,
     find,
     findKept,
     giveBack: (name: string, kept: string, undoes?: string) =>

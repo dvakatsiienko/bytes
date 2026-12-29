@@ -5,6 +5,7 @@ import type {
   BlueprintEntry,
   BlueprintView,
   CopyEdit,
+  DeletedBlueprint,
   HoldBody,
   ScreenOnBlueprint,
   SeveralEdit,
@@ -210,13 +211,21 @@ const blueprintsOptions = queryOptions({
 /** the blueprints of all repos, by name */
 export const useBlueprints = () => useQuery(blueprintsOptions);
 
+/** the ones he deleted, the last one first; read again with the list, whose key it is under */
+export const useDeletedBlueprints = () => useQuery(deletedOptions).data;
+const deletedOptions = queryOptions({
+  networkMode: 'always',
+  queryFn:     () => api<DeletedBlueprint[]>('/api/deleted-blueprints'),
+  queryKey:    [ ...blueprintsOptions.queryKey, 'deleted' ],
+});
+
 /** an empty one; what stops it is thrown, and then none is made */
 export const makeBlueprint = (name: string, repo: string) =>
-  post('/api/blueprints', { name, repo });
+  changing(() => post('/api/blueprints', { name, repo }));
 
 /**
- * What stops any of these three is thrown. The list is read again all the same: a server that went away may have done it.
- * The first two give what their undo names the drawing by, so it touches no later one of that name.
+ * What stops any of these is thrown. The list is read again all the same: a server that went away may have done it.
+ * A rename and a delete give what their undo names the drawing by, so it touches no later one of that name.
  */
 export const renameBlueprint = async (
   name: string,
@@ -231,13 +240,19 @@ export const renameBlueprint = async (
 
   return done.undoes;
 };
-export const deleteBlueprint = async (name: string) => {
-  const done = await changing(() =>
-    post<{ undoes: string }>(blueprintApi(name, 'delete'), {}),
-  );
+export const deleteBlueprint = async (
+  name: string,
+  /** before the list is read again, which has it among the deleted ones then */
+  onDone: (undoes: string) => void,
+) => {
+  await changing(async () => {
+    const { undoes } = await post<{ undoes: string }>(
+      blueprintApi(name, 'delete'),
+      {},
+    );
+    onDone(undoes);
+  });
   forget(name);
-
-  return done.undoes;
 };
 export const giveBackDeleted = (name: string, undoes: string) =>
   changing(() =>

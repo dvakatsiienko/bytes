@@ -10,6 +10,7 @@ import {
   renameSync,
   symlinkSync,
   unlinkSync,
+  utimesSync,
   writeFileSync,
 } from 'node:fs';
 import { createServer } from 'node:http';
@@ -20,7 +21,7 @@ import { promisify } from 'node:util';
 import { afterAll, beforeAll, expect, it } from 'vitest';
 
 import { blueprintApi } from '../../wire/index.ts';
-import type { BlueprintEntry } from '../../wire/index.ts';
+import type { BlueprintEntry, DeletedBlueprint } from '../../wire/index.ts';
 import { openBlueprints } from '../blueprint/index.ts';
 import { createVellum } from './index.ts';
 
@@ -858,6 +859,8 @@ const storeOf = (name: string, repo = 'frame') =>
 const rename = (name: string, to: string) =>
   call(blueprintApi(name, 'rename'), { to });
 const remove = (name: string) => call(blueprintApi(name, 'delete'), {});
+const deletedNow = async () =>
+  (await call('/api/deleted-blueprints')).said as DeletedBlueprint[];
 
 it('has what was said and done on a drawing under its new name', async () => {
   const { add, edit } = await drawn('was');
@@ -919,6 +922,17 @@ it('brings a deleted drawing back byte for byte, with what was said on it, by on
     status: 404,
   });
 
+  // days later it is told still, with when: the page alone leaves an old one out
+  const longAgo = new Date(Date.now() - 8 * 86_400_000);
+  utimesSync(join(storeOf('gone'), 'deleted'), longAgo, longAgo);
+  expect(await deletedNow()).toContainEqual(
+    expect.objectContaining({
+      at:   longAgo.toISOString(),
+      name: 'gone',
+      repo: 'frame',
+    }),
+  );
+
   // a server that knows nothing of it but the disk
   const other = createServer(vellumOn(join(root, 'data')).handle);
   other.listen(0, 'localhost');
@@ -938,6 +952,7 @@ it('brings a deleted drawing back byte for byte, with what was said on it, by on
   other.close();
 
   expect(readFileSync(fileOf('gone')).equals(before)).toBe(true);
+  expect((await deletedNow()).map(({ name }) => name)).not.toContain('gone');
   expect((await call(blueprintApi('gone'))).said).toMatchObject(HAS_WHY);
   await edit('gone', 'gone-4', { does: 'undo' });
   expect(readFileSync(fileOf('gone'), 'utf8')).toContain('second');
@@ -965,9 +980,13 @@ it('gives nothing back by a name that is a path', async () => {
 it('gives no deleted drawing back over one that has its name by now', async () => {
   await drawn('twice');
   const { undoes } = (await remove('twice')).said;
+
   // a new one would stand between him and it
-  expect((await make('twice', 'bytes')).status).toBe(400);
-  expect((await make('twice', 'frame')).status).toBe(400);
+  for (const repo of [ 'bytes', 'frame' ])
+    expect(await make('twice', repo)).toEqual({
+      said:   { error: 'twice is deleted' },
+      status: 400,
+    });
   mkdirSync(join(root, 'bytes', 'vellum'), { recursive: true });
   cpSync(fileOf('map'), fileOf('twice', 'bytes'));
   expect(
@@ -1000,9 +1019,25 @@ it('moves nothing it can’t move, and says why', async () => {
   expect(await refusedOf(rename('stays', 'stays'))).toBe(
     'stays is in frame already',
   );
-  expect(await refusedOf(rename('stays', 'kept'))).toBe(
-    'there was a kept before, and what was said on it is kept: take another name',
-  );
+  expect(await refusedOf(rename('stays', 'kept'))).toBe('kept is deleted');
+  // the command says the way back under it
+  await expect(
+    promisify(execFile)(
+      process.execPath,
+      [
+        join(import.meta.dirname, '../../cli/vellum.ts'),
+        'blueprint',
+        'stays',
+        'rename',
+        'kept',
+      ],
+      { env: { ...process.env, VELLUM_URL: origin } },
+    ),
+  ).rejects.toMatchObject({
+    stderr: expect.stringContaining(
+      'kept is deleted. to have it back:\nbun run vellum blueprint kept give-back last',
+    ) as string,
+  });
   // no drawing by its name, and in the way all the same
   mkdirSync(fileOf('folder'));
   expect(await refusedOf(rename('stays', 'folder'))).toBe(
@@ -1121,6 +1156,7 @@ it('knows a deleted drawing that git brought back for one like any other, though
   const text = readFileSync(fileOf('seen'));
   await remove('seen');
   writeFileSync(fileOf('seen'), text);
+  expect((await deletedNow()).map(({ name }) => name)).not.toContain('seen');
   await call('/api/blueprints');
   unlinkSync(fileOf('seen'));
   expect((await call(blueprintApi('seen'))).said).toMatchObject(HAS_WHY);
