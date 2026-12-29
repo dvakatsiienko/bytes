@@ -103,12 +103,11 @@ const DeletedCard = (props: {
   const day = `deleted ${ dayOf(time) }${ props.hasTwin ? `, ${ clockOf(at) }` : '' }`;
   const cardRef = useRef<HTMLLIElement>(null);
   const lineRef = useRef<LineDoor>(null);
-  const close = () => {
+  const close = (done = asks?.does) => {
     // a name that lands late takes him from nothing he went on to
     const isHere = cardRef.current?.contains(document.activeElement);
     props.onNamed();
-    if (isHere)
-      (asks?.does === 'recover' ? recoverRef : renameRef).current?.focus();
+    if (isHere) (done === 'recover' ? recoverRef : renameRef).current?.focus();
   };
 
   return (
@@ -184,7 +183,8 @@ const DeletedName = (props: {
   deleted:    DeletedBlueprint;
   does:       Does;
   onBack:     (name: string) => void;
-  onClose:    () => void;
+  /** `done` where another button than the line's own did it */
+  onClose:    (done?: Does) => void;
   ref:        Ref<LineDoor>;
   /** why it can't have the name it had */
   why:        string | undefined;
@@ -240,7 +240,7 @@ const DeletedName = (props: {
     }
     // it would say the name that is no more
     endOfferAbout(undoes);
-    if (isThereRef.current) props.onClose();
+    if (isThereRef.current) props.onClose(by);
     offerUndo(`the deleted ${ name } is ${ typed } now`, () =>
       orSay(`the deleted ${ typed } keeps its name`, () =>
         renameDeleted({ folder, undoes }, name),
@@ -264,7 +264,7 @@ const DeletedName = (props: {
         name = { name }
         typed = { typed }
         whyId = { whyId }
-        onClose = { props.onClose }
+        onClose = { () => props.onClose() }
         onSubmit = { () => void act() }
         onType = { setTyped }
       />
