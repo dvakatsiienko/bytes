@@ -164,7 +164,10 @@ them, needs a fresh `start`.
     `src/blueprint/held-place.tsx` `into && !closed && !resize` → `into && false` → `🐞 into an open section`;
     `src/blueprint/use-ends.ts` `if (grip.isHeld) setHand(handOf(grip));` taken out → `🐞 ⇧ shows five points`;
     `src/blueprint/use-press.ts` `if (!isRewording && !isSecond && (!isTaken || isArrowTool(tool)))` → `if (true)` → `🐞 a double press on it with the box on`;
-    `src/blueprint/use-flow.ts` `handles:  HANDLES,` taken out → `🐞 every arrow is drawn`
+    `src/blueprint/use-flow.ts` `handles:  HANDLES,` taken out → `🐞 every arrow is drawn`;
+    `layout/arrows.ts` `if (!loose || rects.has(end))` → `if (loose || !loose)` → `blueprint-arrow stray`;
+    `src/blueprint/drawing.tsx` `[ under, selected ].find(` → `[ under ].find(` → `blueprint-peek`, by keys;
+    `src/blueprint/use-card.ts` `: cardSpot(size, around);` → `: undefined;` → `blueprint-card`
 - `$K links` — **one link per round**, and a new build under an open page, about 100 s: with words in a line of two tabs, in sight and hidden, with an undo or a picture in that page alone, and a page too old to read its server
   - red: `src/shell/new-build.tsx` `fixed top-32` → `fixed top-3` → `🐞 a newer page on the server`; `(!hasWords || document.hidden) &&` → `!hasWords &&` → `🐞 words in a line of two tabs`; `isOld && !isTold(error)` → `false` → `🐞 a page that can’t read`; `, [data-undo] > *` taken out → `🐞 a hidden tab waits`; `!pictures.some(isInHand) &&` taken out → `🐞 and so it does`
 - `$K presses` — **a press is never lost**, about 45 s: a dead server and a closed page, two tabs, a server killed five times

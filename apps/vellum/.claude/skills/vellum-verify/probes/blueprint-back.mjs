@@ -30,6 +30,12 @@ const until = async (isSo, most) => {
 
   return false;
 };
+/** the new page is there before its drawing is */
+const isDrawn = () =>
+  until(
+    () => hand.js(() => document.querySelector('.react-flow__node') !== null),
+    5,
+  );
 
 try {
   const { parts } = await open();
@@ -50,10 +56,7 @@ try {
   const was = await settled();
   await build('next');
   const isLoaded = await until(async () => !(await isOld()), 25);
-  await until(
-    () => hand.js(() => document.querySelector('.react-flow__node') !== null),
-    5,
-  );
+  await isDrawn();
   const is = await settled();
   const ids = Object.keys(was.parts);
   check(
@@ -103,11 +106,7 @@ try {
   await settled();
   await tap('x');
   const isFree = await until(async () => !(await isOld()), 12);
-  // the new page is there before its drawing is
-  await until(
-    () => hand.js(() => document.querySelector('.react-flow__node') !== null),
-    5,
-  );
+  await isDrawn();
   await settled();
   check(
     'it waits while the rest stands aside for a part he put beside an open level, and loads once that is closed',
@@ -129,6 +128,7 @@ try {
   const isWaiting = whileDrawn && (await isOld());
   await tap('Escape');
   const loaded = await until(async () => !(await isOld()), 12);
+  await isDrawn();
   await settled();
   const made = Object.values(await filed()).filter(
     ({ text }) => text === 'drawn meanwhile',

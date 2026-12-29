@@ -495,7 +495,7 @@ try {
   await call('/p2/delete', {});
   await list();
   await openArchive();
-  await does('give back', 'p2');
+  await does('recover', 'p2');
   await until(seen, ({ undo: lines }) =>
     lines.some((one) => one.startsWith('p2 is back')),
   );
