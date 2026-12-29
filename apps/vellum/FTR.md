@@ -574,7 +574,12 @@
   - when he takes the arrow from the bar below, or by `a`, and drags from one part to another; or presses one, then the other; or by keys presses `a` on the picked part, walks to another and presses `⏎`
   - then the arrow runs between them, by a drag or by keys with a ring on both parts before he ends it, by presses on the first alone; no line opens for its words, and the tool stays on for the next one, till `v` or `esc`; a double press on the arrow writes on it, with the tool on too; one `⌘Z` takes the arrow back. drawn by the mouse it is picked; by keys he stays on the part he came to, and `⏎` begins the next one there
   - and it ends on a closed level as on one part; in the room of a section on the section, but from a part in it on its title or its edge alone; up to 8 px beside a part is still that part
-  - and let go over the desk, over its own part or begun on the desk it is gone, and a line says why; `esc` drops the arrow under his mouse, then the tool
+  - and let go over its own part it is gone, and a line says why, as after a press alone on the desk; `esc` drops the arrow under his mouse, then the tool
+- ✅ he leaves an arrow or a line that goes nowhere yet
+  - when he drags from a part to empty room, from empty room to a part, or over empty room alone, on the desk, in a section or in an open level
+  - then it stays as he drew it, picked, and no line says a thing; a section's room is empty for what stands in it, and is the section for what comes from outside
+  - and its loose end stays where he put it while its part moves; it goes with the section or the level it is in, and is away with a closed one; a copy takes it along
+  - and by its grip that end goes elsewhere, or joins the part it is dropped on, as one edit; by keys an arrow key leads it to the next part that way, and `⏎` keeps it
   - and words he types on it stay through a reload; when a part it joins is deleted meanwhile he is asked, and can put them into a text
 - ✅ he puts an end of an arrow where he wants it
   - makes: one edit by dima, with the part and the place on it: a side and how far along it, or its middle
@@ -583,7 +588,7 @@
   - then the part it would take has a ring, a dot stands on the very point, and the end stays there however the parts move and grow
   - and with `⇧` held it keeps to the nearest of five, shown as dots: the middle of each side and the part's own
   - and between two parts that face each other almost level, or almost under one another, a step of up to 24 px in the arrow is none: it runs straight, and both ends give way for it by a few px, never onto a corner; two between the same parts do so beside each other, 8 px apart at least, and keep their step where there is no room for both; the place he gave stays in the file (codie, 2026-12-26)
-  - and let go further inside a part the end is free: vellum picks the place; over the desk or on the arrow's other part it goes back, and a line says why
+  - and let go further inside a part the end is free: vellum picks the place; over the desk an end that was on a part goes back, and so does any over the arrow's other part, and a line says why
   - and an arrow he draws takes such a place too, where the drag begins or ends near an outline, or with `⇧`; far out a small part still has an inside, where an end is free
   - and an end in a closed level stays on its part in there, with its place, till he takes it to another part; a line says so
   - and by keys `tab` goes from a picked part onto its arrow, where the arrow keys go to the next one that way, and from the picked arrow to its start, then its end, then on; there an arrow key puts it on the next part that way, `⌥` with one goes along the outline, `⌥⇧` with one to the next of the five; `⏎`, going on, back or a reload keeps it, `esc` puts it back, `⌥⌫` frees it; with the focus outside of the drawing `tab` goes through the page as ever; each time a screen reader hears which end it is, on which part and side

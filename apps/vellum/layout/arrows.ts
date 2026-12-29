@@ -1,6 +1,5 @@
 import {
   isArrow,
-  isLoose,
   isPlaced,
   kindOf,
   placeOf,
@@ -42,12 +41,11 @@ export const endRect = (
   );
 };
 
-/** a circle's side has one point on its edge, and so has a pill's end and a spot */
+/** a circle's side has one point on its edge, and so has a pill's end */
 export const isRound = (parts: Parts, id: string) => {
   const part = parts.get(id);
 
   return (
-    isLoose(id) ||
     kindOf(id) === 'circle' ||
     (part !== undefined && 'look' in part && part.look === 'pill')
   );

@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest';
 
 import type { BlueprintPart } from '../../wire/index.ts';
-import { endAt, placeAt } from '@/blueprint/draw-arrow.ts';
+import { endAt, endsOfDrag, inFile, placeAt } from '@/blueprint/draw-arrow.ts';
 import { drawnWith } from '@/blueprint/view.ts';
 
 const at = (
@@ -67,4 +67,67 @@ it.each([
 it('far out a small part still has an inside, where an end is free', () => {
   expect(placeAt(drawn, 'b4', { x: 1124, y: 440 }, 40)).toBeUndefined();
   expect(placeAt(drawn, 'b4', { x: 1124, y: 370 }, 40)).toBe('top 50');
+});
+
+it.each([
+  [ 'a part to the desk', [ 1100, 440 ], [ 700, 700 ], 'b4', '700,700' ],
+  [ 'the desk to a part', [ 700, 700 ], [ 1100, 440 ], '700,700', 'b4' ],
+  [ 'the desk to the desk', [ 700, 700 ], [ 760, 640 ], '700,700', '760,640' ],
+  [
+    'a part to the room of its section',
+    [ 830, 70 ],
+    [ 1100, 200 ],
+    'b3',
+    '300,200 in s1',
+  ],
+  [
+    'the room of a section to a part in it',
+    [ 1100, 200 ],
+    [ 830, 70 ],
+    '300,200 in s1',
+    'b3',
+  ],
+  [
+    'the room of a section, both',
+    [ 1100, 200 ],
+    [ 1000, 250 ],
+    '300,200 in s1',
+    '200,250 in s1',
+  ],
+  [
+    'a section’s room to a part beside it',
+    [ 1100, 200 ],
+    [ 1100, 440 ],
+    's1',
+    'b4',
+  ],
+  [ 'the desk to a section’s room', [ 700, 700 ], [ 1100, 200 ], '700,700', 's1' ],
+] as const)('a drag from %s joins just that', (_, from, to, start, end) => {
+  const [ a, b ] = [ from, to ].map(([ x, y ]) => ({ x, y })) as [Spot, Spot];
+  expect(
+    endsOfDrag(drawn, endAt(drawn, a, 8), { from: a, slack: 8, to: b }),
+  ).toEqual({ from: start, to: end });
+});
+
+interface Spot {
+  x: number;
+  y: number;
+}
+
+it('a drag back onto the part it left joins nothing', () => {
+  expect(
+    endsOfDrag(drawn, 'b4', {
+      from:  { x: 1080, y: 440 },
+      slack: 8,
+      to:    { x: 1160, y: 440 },
+    }),
+  ).toBeUndefined();
+});
+
+it('beside an open level the file has a spot where it is once that is closed', () => {
+  const file = new Map(FILE).set('b9', at(0, 0, 900, 700, { in: 's2' }));
+  const open = drawnWith(file, new Set([ 's2' ]));
+  const [ x, y ] = open.seen.seenAt(undefined, [ 1300, 700 ]);
+  expect(x).toBeGreaterThan(1300);
+  expect(inFile(open, `${ Math.round(x) },${ Math.round(y) }`)).toBe('1300,700');
 });

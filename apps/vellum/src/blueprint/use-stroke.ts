@@ -106,6 +106,18 @@ export const useStroke = <Kind extends string = Tool>(
     stroke,
   };
 };
+/** where he began, on the canvas: it goes with the section he began it in */
+export const beganAt = (
+  { rects }: { rects: ReadonlyMap<string, Point> },
+  { corner, from, in: into }: Pick<Stroke, 'corner' | 'from' | 'in'>,
+): Point => {
+  const now = into === undefined ? undefined : rects.get(into);
+
+  return now && corner
+    ? { x: from.x + now.x - corner.x, y: from.y + now.y - corner.y }
+    : from;
+};
+
 const pointOf = (event: PointerEvent): Point => ({
   x: event.clientX,
   y: event.clientY,

@@ -13,6 +13,7 @@ import type { Highest, Hold, Route } from '../../layout/index.ts';
 import {
   blueprintHome,
   DIMA,
+  endsOn,
   isArrow,
   isLevel,
   isPlaced,
@@ -367,8 +368,8 @@ const askOf = ({ refused, text, to }: PartDraft, file: Parts) => {
 const isGround = ({ grounds }: Drawn, id: string) =>
   kindOf(id) === 'box' && grounds.has(id);
 
-const areThere = ({ from, to }: NewArrow, file: Parts) =>
-  file.has(from) && file.has(to);
+const areThere = (arrow: NewArrow, file: Parts) =>
+  endsOn(arrow).every((id) => file.has(id));
 
 /** all of it is hidden while its words stand in the line; a section shows on, and so does an arrow */
 const isTile = (

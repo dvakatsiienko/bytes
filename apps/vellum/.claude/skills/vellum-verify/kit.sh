@@ -815,6 +815,7 @@ arrow drawn
 arrow none
 arrow lost
 arrow page
+arrow stray
 ends places
 ends others
 ends drawn

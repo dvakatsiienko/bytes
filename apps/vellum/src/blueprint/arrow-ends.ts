@@ -1,7 +1,9 @@
-import { EDGES, isArrow } from '../../wire/index.ts';
+import { EDGES, isArrow, isLoose } from '../../wire/index.ts';
 import type { Arrow, EndPlace } from '../../wire/index.ts';
 import {
   endAt,
+  inFile,
+  looseAt,
   NEAR_PX,
   NO_ARROW,
   placeAt,
@@ -26,7 +28,8 @@ export const heldEnd = (
   if (!arrow || !isArrow(arrow) || !route) return undefined;
   const other = arrow[ end === 'from' ? 'to' : 'from' ];
   const part = endAt(drawn, at, NEAR_PX * px, other);
-  const why = whyNone(other, part);
+  const isStill = part === undefined && isLoose(arrow[ end ]);
+  const why = isStill ? undefined : whyNone(other, part);
   const taken = part === undefined || why ? undefined : part;
   const place =
     taken === undefined
@@ -34,6 +37,15 @@ export const heldEnd = (
       : placeAt(drawn, taken, at, NEAR_PX * px, isSticky);
   if (taken !== undefined)
     return heldAt(drawn, arrow, { end, id, isSticky, place, taken });
+  // it went nowhere yet, and goes on doing so elsewhere
+  if (isStill)
+    return heldAt(drawn, arrow, {
+      end,
+      id,
+      isSticky: false,
+      place:    undefined,
+      taken:    looseAt(drawn, at),
+    });
 
   return {
     end,
@@ -108,6 +120,7 @@ export const isEndInside = (
     seen !== undefined &&
     isArrow(seen) &&
     seen[ end ] === taken &&
+    !isLoose(seen[ end ]) &&
     arrow[ end ] !== taken
   );
 };
@@ -118,8 +131,10 @@ export const setFor = (
   drawn: Drawn,
   put: Pick<HeldEnd, 'end' | 'id' | 'place' | 'taken'>,
 ): EndSet | undefined => {
-  const { end, place, taken } = put;
-  if (taken === undefined || isEndInside(arrow, drawn, put)) return undefined;
+  const { end, place } = put;
+  if (put.taken === undefined || isEndInside(arrow, drawn, put))
+    return undefined;
+  const taken = inFile(drawn, put.taken);
   const isThere = arrow[ end ] === taken;
   const its = end === 'from' ? arrow.fromAt : arrow.toAt;
   if (isThere && its === place) return undefined;

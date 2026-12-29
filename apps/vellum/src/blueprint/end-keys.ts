@@ -1,5 +1,10 @@
-import { placeNear, roundnessOf } from '../../layout/index.ts';
-import { isArrow, readPlace } from '../../wire/index.ts';
+import {
+  endRect,
+  NOWHERE,
+  placeNear,
+  roundnessOf,
+} from '../../layout/index.ts';
+import { isArrow, isLoose, readPlace } from '../../wire/index.ts';
 import type { Edge, EndPlace } from '../../wire/index.ts';
 import { heldAt } from '@/blueprint/arrow-ends.ts';
 import type { End, HeldEnd } from '@/blueprint/arrow-ends.ts';
@@ -33,10 +38,10 @@ export const endAfter = (
 ): EndByKeys | undefined => {
   const { end, id, place, taken } = now;
   const arrow = drawn.parts.get(id);
-  const rect = drawn.rects.get(taken);
+  const rect = endRect(drawn.rects, taken);
   if (!arrow || !isArrow(arrow) || !rect) return undefined;
   if (does === 'toPart') {
-    const others = new Map(drawn.rects);
+    const others = new Map(drawn.rects).set(taken, rect);
     others.delete(arrow[ end === 'from' ? 'to' : 'from' ]);
     const next = partBeside(others, taken, way);
 
@@ -50,6 +55,8 @@ export const endAfter = (
           taken:    next,
         };
   }
+  // a spot has no outline to go along
+  if (isLoose(taken)) return undefined;
   const shown = placeNear(rect, roundnessOf(drawn.parts, taken), at).place;
   if (does === 'alongOutline')
     return {
@@ -122,6 +129,8 @@ export const saysEnd = (
   at: Point,
   isHeld: boolean,
 ) => {
+  const named = `${ end === 'from' ? 'start' : 'end' } of ${ id }`;
+  if (isLoose(taken)) return `${ named }, ${ NOWHERE }`;
   const rect = rects.get(taken);
   if (!rect) return '';
   const shown = placeNear(rect, roundnessOf(parts, taken), at).place;
@@ -130,7 +139,7 @@ export const saysEnd = (
       ? `vellum picks the place, the ${ shown.split(' ')[ 0 ] } side now`
       : saysPlace(place);
 
-  return `${ end === 'from' ? 'start' : 'end' } of ${ id }, on ${ nameOf(parts, taken) }, ${ where }${ isHeld ? '. enter keeps it, escape puts it back' : '' }`;
+  return `${ named }, on ${ nameOf(parts, taken) }, ${ where }${ isHeld ? '. enter keeps it, escape puts it back' : '' }`;
 };
 const saysPlace = (place: EndPlace) => {
   const read = readPlace(place);

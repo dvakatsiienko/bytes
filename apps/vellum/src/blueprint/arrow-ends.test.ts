@@ -131,3 +131,27 @@ it('takes the other end alike, and nothing once the arrow is gone', () => {
     }),
   ).toBeUndefined();
 });
+
+it('an end that goes nowhere yet goes where he lets go, and joins a part', () => {
+  const stray: Arrow = { from: 'b1', to: '300,200' };
+  const all = drawnWith(new Map(FILE).set('a1', stray), new Set());
+  const put = (x: number, y: number) => {
+    const held = heldEnd(all, {
+      at:       { x, y },
+      end:      'to',
+      id:       'a1',
+      isSticky: false,
+      px:       1,
+    });
+
+    return held && { set: setFor(stray, all, held), why: held.why };
+  };
+  expect(put(320, 240)).toEqual({
+    set: { to: '320,240', toAt: null },
+    why: undefined,
+  });
+  expect(put(300, 200)).toEqual({ set: undefined, why: undefined });
+  expect(put(500, 350)?.set).toEqual({ to: 'b3', toAt: null });
+  // over its other part it stays as it was
+  expect(put(100, 50)).toEqual({ set: undefined, why: 'needs two parts' });
+});

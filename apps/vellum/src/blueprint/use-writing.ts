@@ -1,5 +1,6 @@
 import { useEffect, useEffectEvent, useState } from 'react';
 
+import { readLoose } from '../../wire/index.ts';
 import type { BlueprintSpot } from '../../wire/index.ts';
 import type { PartDraft } from '@/blueprint/part-drafts.ts';
 import {
@@ -119,5 +120,10 @@ const spotOf = ({ to }: PartDraft): BlueprintSpot => {
   if (to.is === 'new')
     return { at: to.at, ...(to.in !== undefined && { in: to.in }) };
 
-  return { part: to.is === 'old' ? to.part : to.from };
+  if (to.is === 'old') return { part: to.part };
+  const { at, in: section } = readLoose(to.from) ?? {};
+
+  return at
+    ? { at: [ ...at ], ...(section !== undefined && { in: section }) }
+    : { part: to.from };
 };

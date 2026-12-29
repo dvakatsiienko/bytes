@@ -17,10 +17,12 @@ import type { BlueprintSpot, CommentView } from '../../wire/index.ts';
 import {
   blueprintHome,
   blueprintPath,
+  endsOn,
   isArrow,
   isLevel,
   isPlaced,
   kindOf,
+  leansOn,
 } from '../../wire/index.ts';
 import { isEndInside, setFor } from '@/blueprint/arrow-ends.ts';
 import type { HeldEnd } from '@/blueprint/arrow-ends.ts';
@@ -453,7 +455,8 @@ export const Drawing = (props: DrawingProps) => {
     const arrow = file.get(id);
     if (!arrow || !isArrow(arrow)) return;
     if (!isLeft) pick(id, true);
-    if (isComing(taken)) return setNote({ of: id, says: PART_NOT_SAVED });
+    if (isComing(leansOn(taken ?? '')))
+      return setNote({ of: id, says: PART_NOT_SAVED });
     if (isEndInside(arrow, drawn, put))
       return setNote({
         of:   id,
@@ -605,8 +608,7 @@ export const Drawing = (props: DrawingProps) => {
     highest: props.given ?? {},
     lit,
     onArrow: (ends, isByKey) => {
-      if (isComing(ends.from) || isComing(ends.to))
-        return setNote({ says: PART_NOT_SAVED });
+      if (endsOn(ends).some(isComing)) return setNote({ says: PART_NOT_SAVED });
       setNote(undefined);
       partLine.addArrow(ends, isByKey);
     },

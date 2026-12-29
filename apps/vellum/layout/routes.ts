@@ -849,10 +849,7 @@ const portsOf = (end: End, other: End, stub: number, only?: number): Port[] => {
 
 /** how far in from its box a round edge lies there */
 const curveAt = (off: number, long: number, deep: number) =>
-  // a spot has no edge
-  deep === 0
-    ? 0
-    : (deep / 2) * (1 - Math.sqrt(Math.max(0, 1 - (off / (long / 2)) ** 2)));
+  (deep / 2) * (1 - Math.sqrt(Math.max(0, 1 - (off / (long / 2)) ** 2)));
 
 /** the words stand beside their line and on nothing; where no such place is, by its middle all the same */
 const wordsBeside = (
