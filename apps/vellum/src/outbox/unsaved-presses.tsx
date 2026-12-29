@@ -1,6 +1,6 @@
 import { Button } from '@ui/kit/components/button';
 
-import { addedPicture } from '../../wire/index.ts';
+import { addedPicture, isHomeBefore } from '../../wire/index.ts';
 import { timeOf } from '@/clock';
 import { SERVER_AWAY } from '@/http';
 import { isStopped } from '@/outbox/in-force.ts';
@@ -68,7 +68,9 @@ export const UnsavedPresses = (props: {
     const place =
       press.call === 'answer' ? props.placeOf?.(press.body) : 'here';
     const isGone = place === 'gone' || place === 'moved';
-    const hasWords = !isGone && asWords(press) !== press;
+    // nothing sends what was for an earlier drawing of the name
+    const isOver = isHomeBefore(press.design);
+    const hasWords = !isGone && !isOver && asWords(press) !== press;
     const comment = isGone
       ? asComment(press, place === 'moved' ? props.round : undefined)
       : undefined;
@@ -80,7 +82,8 @@ export const UnsavedPresses = (props: {
           not done: { press.refused }
         </p>
         <div className = '-ml-2.5 flex flex-wrap gap-1'>
-          { isGone ||
+          { isOver ||
+          isGone ||
           isOfSeveral(press) ||
           (isMark(press) && !lacksPicture(press)) ? null : (
             <Button
@@ -90,7 +93,7 @@ export const UnsavedPresses = (props: {
               { group.length === 1 ? 'press it again' : 'press them again' }
             </Button>
           ) }
-          { lacksPicture(press) ? (
+          { lacksPicture(press) && !isOver ? (
             <Button
               size = 'sm'
               variant = 'ghost'

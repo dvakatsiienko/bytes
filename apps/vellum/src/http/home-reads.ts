@@ -42,4 +42,7 @@ export const homeReads = {
 
     return state ? (state.data?.asked ?? 0) : Number.POSITIVE_INFINITY;
   },
+  /** which drawing this page shows there, for its name can be another's later */
+  storeId: (home: string) =>
+    queryClient.getQueryData<{ storeId?: string }>(homeKey(home))?.storeId,
 };

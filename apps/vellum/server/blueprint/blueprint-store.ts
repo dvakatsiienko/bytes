@@ -580,7 +580,11 @@ export const createBlueprintStore = ({
         );
       }),
     /** puts a kept drawing into the file; what stood there is kept, so this can be taken back too */
-    giveBack: (name: string): Promise<GivenBack> =>
+    giveBack: (
+      name: string,
+      /** its text, where the name can stand for another one by now */
+      own?: string,
+    ): Promise<GivenBack> =>
       inTurn(async () => {
         const read = await look();
         if (read.is === 'newer' || read.is === 'link')
@@ -589,9 +593,10 @@ export const createBlueprintStore = ({
         if (read.is === 'broken' && read.why === NO_TEXT)
           return { refused: `${ whyNot(read) }: move it away first` };
         const now = 'text' in read ? read.text : undefined;
-        const version = (await versions.list(now)).find(
-          (one) => one.name === name,
-        );
+        const version =
+          own === undefined
+            ? (await versions.list(now)).find((one) => one.name === name)
+            : { parts: partsIn(own), text: own };
         if (!version) return { refused: `there is no kept drawing ${ name }` };
         if (version.parts === undefined)
           return { refused: `${ name } was broken when it was put away` };
@@ -706,6 +711,12 @@ const saved = ({ asked, changes, dug, part }: NewEdit): Landed => ({
   is:   'saved',
   part,
 });
+
+const partsIn = (text: string) => {
+  const read = readBlueprint(text);
+
+  return read.is === 'good' ? read.blueprint.size : undefined;
+};
 
 /** the page of each screen that is there */
 export const shapesOf = async (

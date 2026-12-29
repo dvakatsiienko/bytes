@@ -15,7 +15,7 @@ const { ab, check, js, tally, until, vellumOrThrow } = drive(
 const LONG = 'which of the two rows of sliders stays, '.repeat(9).trim();
 const given = JSON.parse(readFileSync(join(design, 'asks.json'), 'utf8'));
 /** one more design beside the first, with its questions, and an agent's comment where it has one */
-const make = (name, asks, comment) => {
+const make = (name, asks, ...comments) => {
   const dir = join(dirname(design), name);
   cpSync(design, dir, { recursive: true });
   writeFileSync(
@@ -30,7 +30,8 @@ const make = (name, asks, comment) => {
       '<p id="ask-8">a</p><p id="ask-9">b</p></x-dc>',
     ),
   );
-  if (comment)
+
+  for (const comment of comments)
     vellumOrThrow([
       'comments',
       dir,
@@ -49,7 +50,12 @@ const more = [
 ];
 make('quiet', []);
 make('three', [{ ...one, question: LONG }, ...more ]);
-make('talk', [], 'is [this voice](https://example.com) the one?');
+make(
+  'talk',
+  [],
+  'is [this voice](https://example.com) the one?',
+  'and a later one',
+);
 make('both', [{ ...one, question: 'dark or light?' }, ...more ], 'and here?');
 
 /** each card by its design: its words in sight, its numbers, its lamp, the lines its question stands on */
@@ -118,15 +124,25 @@ for (const [ wide, high ] of [
         three.counts.join() === '3' &&
         three.hover.startsWith('3 decisions: ') &&
         talk?.words === 'is this voice the one?' &&
-        talk.counts.join() === '1' &&
+        talk.counts.join() === '2' &&
         both?.words === 'dark or light?' &&
         both.counts.join() === '3,1' &&
         three.drops.length === 0 &&
-        talk.drops.join() === '1 comment' &&
+        talk.drops.join() === '2 comments' &&
         both.drops.join() === '1 comment' &&
         both.hover.startsWith('3 decisions, 1 comment: ') &&
         [ both, talk, three ].every(({ isLit, isWhole }) => isLit && isWhole),
       { both, talk, three },
     );
   }
+js(() => document.querySelector('a[href="/talk"]').click());
+const path = await until(
+  () => js(() => location.pathname),
+  (now) => now !== '/' && now !== '/talk',
+);
+check(
+  'a press on a card with comments alone opens the one whose words it says',
+  path === '/talk/comment/1',
+  path,
+);
 tally('design-cards');

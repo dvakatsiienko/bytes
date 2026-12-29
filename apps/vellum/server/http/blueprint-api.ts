@@ -16,6 +16,7 @@ import {
   renameBody,
   sendBody,
   sleepBody,
+  STORE_ID,
   themeName,
   wakeBody,
 } from '../../wire/index.ts';
@@ -26,6 +27,7 @@ import type {
 } from '../../wire/index.ts';
 import { findScreen, pathOf } from '../awake/index.ts';
 import type { openAwake, openPictures } from '../awake/index.ts';
+import { isAnother } from '../blueprint/index.ts';
 import type { openBlueprints } from '../blueprint/index.ts';
 import { GoneError } from '../errors.ts';
 import { InputError } from '../store/index.ts';
@@ -58,10 +60,17 @@ export const routeBlueprint = async (
   if (req.method === 'POST') await readBody(req);
   const isAsked = (what: string, method = 'POST') =>
     req.method === method && rest.join('/') === what;
+  // the one place for every write: it was pressed on an earlier drawing of that name
+  const meant = req.headers[ STORE_ID ]?.toString();
+  if (meant !== undefined) {
+    const there = await blueprints.find(name);
+    if (!('why' in there) && there.storeId() !== meant)
+      throw new GoneError(isAnother(name));
+  }
   /** both are heard on the pages and by every `wait`, of the old name and of the new one */
   if (isAsked('rename')) {
     const { to, undoes } = asked(renameBody, await readBody(req));
-    const done = await blueprints.rename(name, to, undoes);
+    const done = await blueprints.rename(name, to, undoes, meant);
     if ('why' in done) throw new InputError(done.why);
     news.tell(name);
     news.tell(to);
@@ -69,7 +78,7 @@ export const routeBlueprint = async (
     return send(res, 200, done);
   }
   if (isAsked('delete')) {
-    const done = await blueprints.delete(name);
+    const done = await blueprints.delete(name, meant);
     if ('why' in done) throw new InputError(done.why);
     news.tell(name);
 
@@ -88,7 +97,7 @@ export const routeBlueprint = async (
     ? blueprints.findKept(name)
     : blueprints.find(name));
   if ('why' in blueprint) return sendNone(res, blueprint);
-  const { comments, picturesDir, repo, store } = blueprint;
+  const { comments, picturesDir, repo, store, storeId } = blueprint;
   /** every page and every `wait` on it reads it again */
   const told = <T>(said: T) => {
     news.tell(name);
@@ -147,6 +156,7 @@ export const routeBlueprint = async (
         parts:   drawn && Object.fromEntries(drawn),
         placedByDima,
         repo,
+        storeId: storeId(),
         steps,
         why,
       } satisfies BlueprintView);
@@ -155,6 +165,7 @@ export const routeBlueprint = async (
       const body = await readBody(req);
       const { hold } = asked(endsHold, body);
       const landed = await store.edit(asked(blueprintEdit, body));
+      if (landed.is === 'saved') blueprints.goesOn(blueprint);
       if (hold !== undefined)
         store[ landed.is === 'not now' ? 'holdOn' : 'letGo' ](hold);
 
@@ -229,7 +240,10 @@ export const routeBlueprint = async (
     case 'POST comments': {
       const { by, writes } = asked(blueprintCommentsBody, await readBody(req));
 
-      return send(res, 200, told(await comments.write(by, writes)));
+      const written = await comments.write(by, writes);
+      if (written.some((one) => !('why' in one))) blueprints.goesOn(blueprint);
+
+      return send(res, 200, told(written));
     }
     case 'POST comments/claim': {
       const { by } = asked(claimBody, await readBody(req));

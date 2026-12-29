@@ -1164,13 +1164,158 @@ it('has the drawing he deleted back, and no other of its name', async () => {
   expect((await back('pair', renamed.undoes)).status).toBe(200);
 });
 
-it('knows a deleted drawing that git brought back for one like any other, though only the list saw it', async () => {
-  await drawn('seen');
+it('gives back the very drawing he deleted, whatever git had under its name since', async () => {
+  const { edit } = await drawn('oak');
+  const older = readFileSync(fileOf('oak'), 'utf8');
+  await edit('oak', 'oak-his', {
+    does: 'change',
+    part: 'b1',
+    set:  { text: 'his last words' },
+  });
+  const his = readFileSync(fileOf('oak'));
+  const { storeId } = (await call(blueprintApi('oak'))).said;
+  const { undoes } = (await remove('oak')).said;
+  const undo = () =>
+    call(blueprintApi('oak', 'give-back'), { name: 'last', undoes });
+
+  // an undo says «done» for no other drawing, though a list and a page saw that one
+  writeFileSync(fileOf('oak'), older);
+  await call('/api/blueprints');
+  await call(blueprintApi('oak'));
+  expect((await undo()).status).toBe(404);
+  expect(readFileSync(fileOf('oak'), 'utf8')).toBe(older);
+  // and what was pressed on his lands on no other
+  const late = () =>
+    call(
+      blueprintApi('oak', 'edit'),
+      { by: 'dima', does: 'delete', id: 'oak-late', part: 'b2' },
+      { 'vellum-store-id': storeId },
+    );
+  expect((await late()).status).toBe(410);
+
+  // the branch goes again, and his is still the one that is deleted
+  unlinkSync(fileOf('oak'));
+  expect(await deletedNow()).toContainEqual(
+    expect.objectContaining({ name: 'oak', undoes }),
+  );
+  expect((await undo()).status).toBe(200);
+  expect(readFileSync(fileOf('oak')).equals(his)).toBe(true);
+  expect((await late()).status).toBe(200);
+
+  // deleted anew: the undo of the first time is over, with git's file there too
+  await remove('oak');
+  expect((await undo()).status).toBe(404);
+  writeFileSync(fileOf('oak'), older);
+  expect((await undo()).status).toBe(404);
+});
+
+it('undoes a rename only while his own drawing has the name', async () => {
+  const { edit } = await drawn('ash');
+  const renamed = (await rename('ash', 'birch')).said;
+  const back = () =>
+    call(blueprintApi('birch', 'rename'), {
+      to:     'ash',
+      undoes: renamed.undoes,
+    });
+  const his = readFileSync(fileOf('birch'));
+  writeFileSync(fileOf('birch'), readFileSync(fileOf('map')));
+  await call('/api/blueprints');
+  await call(blueprintApi('birch'));
+  expect(await back()).toMatchObject({
+    said:   { error: 'there is another birch by now' },
+    status: 400,
+  });
+  // his again, and worked on since: it is his still
+  writeFileSync(fileOf('birch'), his);
+  await edit('birch', 'birch-on', {
+    does: 'change',
+    part: 'b1',
+    set:  { text: 'since' },
+  });
+  expect((await back()).status).toBe(200);
+  expect(readFileSync(fileOf('ash'), 'utf8')).toContain('since');
+});
+
+it('gives the deleted one back by the command over the one git put there, which is kept', async () => {
+  await drawn('fir');
+  const his = readFileSync(fileOf('fir'));
+  await remove('fir');
+  const gits = readFileSync(fileOf('map'), 'utf8');
+  writeFileSync(fileOf('fir'), gits);
+  expect(
+    (await call(blueprintApi('fir', 'give-back'), { name: 'last' })).status,
+  ).toBe(200);
+  expect(readFileSync(fileOf('fir')).equals(his)).toBe(true);
+  await call(blueprintApi('fir', 'give-back'), { name: '2' });
+  expect(readFileSync(fileOf('fir'), 'utf8')).toBe(gits);
+});
+
+it('takes an undo for done when git brought the very same drawing back first', async () => {
+  await drawn('elm');
+  const his = readFileSync(fileOf('elm'));
+  const { undoes } = (await remove('elm')).said;
+  writeFileSync(fileOf('elm'), his);
+  expect(
+    (await call(blueprintApi('elm', 'give-back'), { name: 'last', undoes }))
+      .status,
+  ).toBe(200);
+  // his again, so one a branch takes, and not a deleted one
+  unlinkSync(fileOf('elm'));
+  expect((await deletedNow()).map(({ name }) => name)).not.toContain('elm');
+});
+
+it('refuses what was pressed on an earlier drawing of the name, and knows the drawing by its new one', async () => {
+  const { add } = await drawn('first');
+  const { storeId } = (await call(blueprintApi('first'))).said;
+  await rename('first', 'second');
+  await make('first', 'frame');
+  await call(blueprintApi('first', 'edit'), {
+    ...add(0, 'of the new one'),
+    by: 'dima',
+    id: 'first-new',
+  });
+  const pressed = async (name: string, what: string, body: object) =>
+    (
+      await call(blueprintApi(name, what), body, {
+        'vellum-store-id': storeId,
+      })
+    ).status;
+  const gone = { by: 'dima', does: 'delete', id: 'first-late', part: 'b1' };
+  const comment = {
+    by:     'dima',
+    writes: [
+      { id: 'first-c', kind: 'open', spot: { part: 'b1' }, text: 'late' },
+    ],
+  };
+
+  for (const [ what, body ] of [
+    [ 'edit', gone ],
+    [ 'comments', comment ],
+    [ 'send', {}],
+    [ 'delete', {}],
+    [ 'rename', { to: 'third' }],
+  ] as const)
+    expect(await pressed('first', what, body)).toBe(410);
+  expect((await call(blueprintApi('first'))).said).toMatchObject({
+    comments: [],
+    parts:    { b1: { text: 'of the new one' } },
+  });
+  expect(await pressed('second', 'edit', gone)).toBe(200);
+});
+
+it('knows a deleted drawing that git brought back for one like any other once somebody works on it', async () => {
+  const { edit } = await drawn('seen');
   const text = readFileSync(fileOf('seen'));
   await remove('seen');
   writeFileSync(fileOf('seen'), text);
-  expect((await deletedNow()).map(({ name }) => name)).not.toContain('seen');
-  await call('/api/blueprints');
+  await edit('seen', 'seen-on', {
+    does: 'change',
+    part: 'b1',
+    set:  { text: 'worked on' },
+  });
   unlinkSync(fileOf('seen'));
-  expect((await call(blueprintApi('seen'))).said).toMatchObject(HAS_WHY);
+  expect((await deletedNow()).map(({ name }) => name)).not.toContain('seen');
+  expect((await call(blueprintApi('seen'))).said).toMatchObject({
+    parts: { b1: { text: 'worked on' } },
+  });
 });

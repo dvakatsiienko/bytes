@@ -7,7 +7,7 @@ import { MOVED_EVENT, RING_MOVED_EVENT } from '@/screen';
 /**
  * The hairline from what is open in the panel to its spot: it ends on the ring,
  * wherever a drag or a zoom takes it, and at the window's edge with an arrow when
- * the ring is out of sight. Over a screen it is thin and quiet. It is drawn by hand
+ * the ring is out of sight. It is drawn by hand
  * in the very move of the view, so it never lags a frame behind it.
  */
 export const Leader = (props: {

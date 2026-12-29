@@ -12,13 +12,20 @@ import type {
   Side,
   Theme,
 } from '../../wire/index.ts';
-import { blueprintApi, blueprintHome, DIMA } from '../../wire/index.ts';
+import {
+  blueprintApi,
+  blueprintHome,
+  DIMA,
+  homeBefore,
+  STORE_ID,
+} from '../../wire/index.ts';
 import type { EndSet } from '@/blueprint/arrow-ends.ts';
 import type { NewArrow } from '@/blueprint/draw-arrow.ts';
 import type { ShapeTool } from '@/blueprint/draw.ts';
 import { moveOpenLevels } from '@/blueprint/open-levels.ts';
 import type { Wear } from '@/blueprint/wear.ts';
 import { nextLapse } from '@/clock';
+import { setDraftsAside } from '@/drafts';
 import {
   api,
   HIDDEN_MS,
@@ -30,18 +37,41 @@ import {
   queryClient,
   useFollow,
 } from '@/http';
-import { addPress, commentsInForce, drawnInForce, useOutbox } from '@/outbox';
+import {
+  addPress,
+  commentsInForce,
+  drawnInForce,
+  setPressesAside,
+  useOutbox,
+} from '@/outbox';
 
 const blueprintOptions = (name: string) =>
   queryOptions({
     // the server is this mac: a dropped wifi changes nothing
-    networkMode:                 'always',
-    queryFn:                     () => numbered(() => api<BlueprintView>(blueprintApi(name))),
+    networkMode: 'always',
+    queryFn:     () =>
+      numbered(async () => {
+        const view = await api<BlueprintView>(blueprintApi(name));
+        setAside(view);
+
+        return view;
+      }),
     queryKey:                    homeKey(blueprintHome(name)),
     refetchIntervalInBackground: true,
     retry:                       (count, error) =>
       count < 1 && !isMissing(error) && !isUnreachable(error),
   });
+
+/** before the page draws it: what he typed or pressed on an earlier drawing of that name is not for this one */
+const setAside = ({
+  name,
+  storeId,
+}: Pick<BlueprintEntry, 'name' | 'storeId'>) => {
+  if (storeId === undefined) return;
+  const home = blueprintHome(name);
+  setDraftsAside(home, homeBefore(home), storeId);
+  setPressesAside(home, storeId, `there is another ${ name } by now`);
+};
 
 /** a blueprint, read again whenever its file changes, comes or goes; the last good one stays while it cannot be read */
 export const useBlueprint = (name: string) => {
@@ -101,6 +131,7 @@ export const editDrawing = (
       id,
       design: blueprintHome(name),
       says:   saysOf(edit),
+      text:   wordsOf(edit),
     },
     onKept,
   );
@@ -115,6 +146,11 @@ const saysOf = (edit: HisWork) => {
 
   return 'part' in edit ? `${ edit.does } ${ edit.part }` : edit.does;
 };
+/** a list has the edit alone to show, where its drawing is gone */
+const wordsOf = (edit: HisWork) =>
+  (edit.does === 'change' && 'text' in edit.set && edit.set.text) ||
+  (edit.does === 'add' && edit.part.text) ||
+  undefined;
 type HisWork =
   | {
       does: 'add';
@@ -204,8 +240,15 @@ export const sleepScreen = (name: string, key: string) =>
 
 const blueprintsOptions = queryOptions({
   networkMode: 'always',
-  queryFn:     () => api<BlueprintEntry[]>('/api/blueprints'),
-  queryKey:    [ 'blueprints' ],
+  queryFn:     async () => {
+    const all = await api<BlueprintEntry[]>('/api/blueprints');
+
+    // of two that share a name neither is known to be the other's later one
+    for (const one of all) if (!one.why) setAside(one);
+
+    return all;
+  },
+  queryKey: [ 'blueprints' ],
 });
 
 /** the blueprints of all repos, by name */
@@ -237,7 +280,11 @@ export const renameBlueprint = async (
   undoes?: string,
 ) => {
   const done = await changing(() =>
-    post<{ undoes: string }>(blueprintApi(name, 'rename'), { to, undoes }),
+    post<{ undoes: string }>(
+      blueprintApi(name, 'rename'),
+      { to, undoes },
+      asListed(name),
+    ),
   );
   moveOpenLevels(name, to);
   forget(name);
@@ -253,6 +300,7 @@ export const deleteBlueprint = async (
     const { undoes } = await post<{ undoes: string }>(
       blueprintApi(name, 'delete'),
       {},
+      asListed(name),
     );
     onDone(undoes);
   });
@@ -267,6 +315,16 @@ export const giveBackDeleted = (name: string, undoes: string) => {
   return changing(() =>
     post(blueprintApi(name, 'give-back'), { name: 'last', undoes }),
   );
+};
+/** the one whose card he sees */
+const asListed = (name: string) => {
+  const storeId = queryClient
+    .getQueryData(blueprintsOptions.queryKey)
+    ?.find((one) => one.name === name)?.storeId;
+
+  return storeId === undefined
+    ? undefined
+    : { headers: { [ STORE_ID ]: storeId } };
 };
 const changing = async <T>(change: () => Promise<T>) => {
   try {

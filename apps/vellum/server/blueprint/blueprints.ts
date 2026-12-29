@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import {
+  copyFileSync,
   existsSync,
   lstatSync,
   readdirSync,
@@ -108,6 +109,16 @@ export const openBlueprints = ({
       ),
       repo,
       store,
+      /** given at the first look; none while nothing is kept of it */
+      storeId: () => {
+        const dir = dirOf(repo, name);
+        const known = noteOf(repo, name, STORE_ID_FILE);
+        if (known !== undefined || !existsSync(dir)) return known;
+        const id = randomUUID();
+        writeFileSync(join(dir, STORE_ID_FILE), id);
+
+        return id;
+      },
     };
     // it runs before any call: everything of a store is one after another
     await store.start();
@@ -124,8 +135,6 @@ export const openBlueprints = ({
       return { why: `${ name } is no blueprint name` };
     const found = inRepos(name);
     if (found.length > 1) return { why: twice(name, found) };
-
-    for (const { repo } of found) standsAgain(repo, name);
     // its file went with a branch: what it was is still here
     const [ place ] =
       found.length > 0
@@ -177,10 +186,17 @@ export const openBlueprints = ({
       })
       .toSorted((a, b) => b.at.localeCompare(a.at));
   };
-  /** git, a hand or an undo brought its file back, so it is a deleted one no more */
+  /** the note of a delete that is over; while git's file has the name it says nothing, and with that one gone again he still has his back */
+  const endDeleted = (repo: string, name: string) => {
+    for (const note of [ DELETED, DELETED_ID, DELETED_TEXT ])
+      rmSync(join(dirOf(repo, name), note), { force: true });
+  };
+  /** his own stands there again: what was typed and pressed on it is for it once more */
   const standsAgain = (repo: string, name: string) => {
-    const note = join(dirOf(repo, name), DELETED);
-    if (existsSync(note)) renameSync(note, join(dirOf(repo, name), RETURNED));
+    const dir = dirOf(repo, name);
+    if (existsSync(join(dir, DELETED_ID)))
+      renameSync(join(dir, DELETED_ID), join(dir, STORE_ID_FILE));
+    endDeleted(repo, name);
   };
   /** a deleted one too: its drawings are kept. `undoes` names which */
   const findKept = async (name: string, undoes?: string) => {
@@ -194,9 +210,7 @@ export const openBlueprints = ({
           );
     if (deleted) return open(deleted.place, name);
 
-    return undoes === undefined
-      ? find(name)
-      : { why: `there is another ${ name } by now` };
+    return undoes === undefined ? find(name) : { why: isAnother(name) };
   };
   const noteOf = (repo: string, name: string, note: string) => {
     const path = join(dirOf(repo, name), note);
@@ -216,14 +230,18 @@ export const openBlueprints = ({
     name: string,
     to: string,
     undoes?: string,
+    meant?: string,
   ): Promise<Gone> => {
     const blueprint = await find(name);
     if ('why' in blueprint) return blueprint;
+    // it may have waited here while the name went to another
+    if (meant !== undefined && blueprint.storeId() !== meant)
+      return { why: isAnother(name) };
     const { repo } = blueprint;
     const place = places.find((one) => one.repo === repo);
     if (!place) return { why: noBlueprint(name) };
     if (undoes !== undefined && noteOf(repo, name, RENAMED) !== undoes)
-      return { why: `there is another ${ name } by now` };
+      return { why: isAnother(name) };
     const id = randomUUID();
     const why = await blueprint.goes(() => {
       const taken = whyTaken(repo, to);
@@ -231,6 +249,11 @@ export const openBlueprints = ({
       const file = fileIn(place.path, name);
       const dir = dirOf(repo, name);
       const next = join(dirname(dir), to);
+      const text = readFileSync(file, 'utf8');
+      const renamed = noteOf(repo, name, RENAMED_TEXT);
+      // git may have put another one there since
+      if (undoes !== undefined && renamed !== undefined && renamed !== text)
+        return isAnother(name);
       const nextFile = join(
         dirname(file),
         to + basename(file).slice(name.length),
@@ -238,6 +261,8 @@ export const openBlueprints = ({
       // what no list shows: this mac's disk takes Map for map, and a move would write over it
       if (lstatSync(nextFile, { throwIfNoEntry: false }))
         return `${ to } is in ${ repo } already`;
+      // the drawing that goes on is another than the one he deleted
+      endDeleted(repo, name);
       writeFileSync(join(dir, RENAMING), name);
       try {
         renameSync(dir, next);
@@ -246,6 +271,7 @@ export const openBlueprints = ({
         for (const one of [ dir, next ]) settleRename(place, one);
       }
       writeFileSync(join(next, RENAMED), id);
+      writeFileSync(join(next, RENAMED_TEXT), text);
 
       return undefined;
     });
@@ -269,16 +295,27 @@ export const openBlueprints = ({
   };
 
   /** its file goes from the repo; what was said and done, and its last drawing, stay */
-  const remove = async (name: string): Promise<Gone> => {
+  const remove = async (name: string, meant?: string): Promise<Gone> => {
     const blueprint = await find(name);
     if ('why' in blueprint) return blueprint;
+    if (meant !== undefined && blueprint.storeId() !== meant)
+      return { why: isAnother(name) };
     const place = places.find(({ repo }) => repo === blueprint.repo);
     if (!place) return { why: noBlueprint(name) };
+    const file = fileIn(place.path, name);
     const id = randomUUID();
     const why = await blueprint.goes(() => {
+      // git may have another one there later, and that is `last` then
+      copyFileSync(file, join(dirOf(place.repo, name), DELETED_TEXT));
+      // an undo of the delete before this one is too late
+      rmSync(join(dirOf(place.repo, name), RETURNED), { force: true });
       // first, or a death between the two leaves one that looks taken by a branch; with the file there it says nothing
       writeFileSync(join(dirOf(place.repo, name), DELETED), id);
-      unlinkSync(fileIn(place.path, name));
+      // the next one of the name is another, whoever brings it
+      const dir = dirOf(place.repo, name);
+      if (existsSync(join(dir, STORE_ID_FILE)))
+        renameSync(join(dir, STORE_ID_FILE), join(dir, DELETED_ID));
+      unlinkSync(file);
 
       return undefined;
     });
@@ -287,19 +324,45 @@ export const openBlueprints = ({
   };
   const giveBack = async (name: string, kept: string, undoes?: string) => {
     const [ there ] = inRepos(name);
-    // another tab was first, and he has what he asks for
-    if (
-      there &&
-      undoes !== undefined &&
-      noteOf(there.repo, name, RETURNED) === undoes
-    )
-      return { parts: undefined };
+    if (there && undoes !== undefined) {
+      // another tab was first, and he has what he asks for
+      if (noteOf(there.repo, name, RETURNED) === undoes)
+        return { parts: undefined };
+      // git was, with the very same
+      if (
+        noteOf(there.repo, name, DELETED) === undoes &&
+        noteOf(there.repo, name, DELETED_TEXT) ===
+          readFileSync(fileIn(there.path, name), 'utf8')
+      ) {
+        writeFileSync(join(dirOf(there.repo, name), RETURNED), undoes);
+        standsAgain(there.repo, name);
+
+        return { parts: undefined };
+      }
+    }
     const blueprint = await findKept(name, undoes);
     if ('why' in blueprint) return blueprint;
-    const back = await blueprint.store.giveBack(kept);
-    if (!('refused' in back)) standsAgain(blueprint.repo, name);
+    const { repo, store } = blueprint;
+    // asked for by the command it takes the place of git's too, which is kept then
+    const id = noteOf(repo, name, DELETED);
+    const his =
+      id !== undefined && kept === 'last'
+        ? noteOf(repo, name, DELETED_TEXT)
+        : undefined;
+    // first: a death before the other note is gone would leave the one he has again as deleted
+    const returned = join(dirOf(repo, name), RETURNED);
+    if (id !== undefined && his !== undefined) writeFileSync(returned, id);
+    let isBack = false;
+    try {
+      const back = await store.giveBack(kept, his);
+      isBack = !('refused' in back);
+      if (isBack && (his !== undefined || !there)) standsAgain(repo, name);
+      else if (isBack) endDeleted(repo, name);
 
-    return back;
+      return back;
+    } finally {
+      if (!isBack && his !== undefined) rmSync(returned, { force: true });
+    }
   };
 
   const create = async (
@@ -334,8 +397,6 @@ export const openBlueprints = ({
       () => inRepos(name).length === 0,
     );
 
-    if (isMade) standsAgain(repo, name);
-
     return isMade
       ? { ...blueprint, ...(ids ? { ids } : {}) }
       : { why: `${ name } is in ${ inRepos(name)[ 0 ]?.repo ?? repo } already` };
@@ -348,11 +409,16 @@ export const openBlueprints = ({
     create: (name: string, repo: string, draw?: string) =>
       inTurn(() => create(name, repo, draw)),
     /** it is gone, and `giveBack` of `last` brings it back; or why it can't be */
-    delete:   (name: string) => inTurn(() => remove(name)),
+    delete:  (name: string, meant?: string) => inTurn(() => remove(name, meant)),
     /** the ones that `giveBack` of `last` still brings back, the last one first, however old */
-    deleted:  allDeleted,
+    deleted: allDeleted,
     find,
     findKept,
+    /** somebody works on it, so it is no more the one he deleted, and stays if a branch takes its file */
+    goesOn:  ({ name, repo }: Blueprint) => {
+      endDeleted(repo, name);
+      rmSync(join(dirOf(repo, name), RENAMED_TEXT), { force: true });
+    },
     giveBack: (name: string, kept: string, undoes?: string) =>
       inTurn(() => giveBack(name, kept, undoes)),
     list: (): BlueprintEntry[] => {
@@ -367,20 +433,20 @@ export const openBlueprints = ({
       return all
         .map(({ name, path, repo }) => {
           const found = inRepos(name);
-          standsAgain(repo, name);
 
           return {
             name,
             repo,
             ...looksIn(path, fileIn(path, name)),
+            storeId: noteOf(repo, name, STORE_ID_FILE),
             ...(found.length > 1 ? { why: twice(name, found) } : {}),
           };
         })
         .toSorted((a, b) => (a.name < b.name ? -1 : 1));
     },
     /** it has the new name, with all that was said and done; or why it can't be */
-    rename: (name: string, to: string, undoes?: string) =>
-      inTurn(() => rename(name, to, undoes)),
+    rename: (name: string, to: string, undoes?: string, meant?: string) =>
+      inTurn(() => rename(name, to, undoes, meant)),
     /** when the server starts: a rename or an edit a death cut off ends now, not when somebody looks */
     start: async () => {
       if (data === undefined) return;
@@ -394,7 +460,9 @@ export const openBlueprints = ({
       for (const { path, repo } of places)
         for (const name of namesIn(join(path, FOLDER)))
           if (existsSync(dirOf(repo, name))) {
-            standsAgain(repo, name);
+            const id = noteOf(repo, name, DELETED);
+            if (id !== undefined && id === noteOf(repo, name, RETURNED))
+              standsAgain(repo, name);
             await open({ path, repo }, name).catch((error: unknown) =>
               console.error(`vellum: blueprint ${ name }: ${ String(error) }`),
             );
@@ -457,18 +525,27 @@ const foldersIn = (dir: string) =>
       )
     : [];
 
+export const isAnother = (name: string) => `there is another ${ name } by now`;
 const wasBefore = (name: string) =>
   `there was a ${ name } before, and what was said on it is kept: take another name`;
 const noBlueprint = (name: string) => `there is no blueprint ${ name }`;
 
 /** in a store: he deleted the drawing, no branch took it */
 const DELETED = 'deleted';
+/** beside it: its `store-id`, which one git puts there meanwhile has not */
+const DELETED_ID = 'deleted-store-id';
+/** beside it: the drawing he deleted, as its file was */
+const DELETED_TEXT = 'deleted-drawing';
 /** in a store: the note of a delete that is over, so an undo of it that comes late is no fault */
 const RETURNED = 'returned';
 /** in a store on its way to a new name; it holds the old one */
 const RENAMING = 'renaming';
+/** in a store: tells the drawing from every other one that has, had or gets its name */
+const STORE_ID_FILE = 'store-id';
 /** in a store: which rename gave it the name it has */
 const RENAMED = 'renamed';
+/** beside it: its text then, until somebody works on it here */
+const RENAMED_TEXT = 'renamed-drawing';
 
 /** the blueprint a file of the folder holds, if it holds one */
 export const blueprintNameOf = (file: string) => {
@@ -522,4 +599,5 @@ export interface Blueprint {
   picturesDir: string;
   repo:        string;
   store:       ReturnType<typeof createBlueprintStore>;
+  storeId:     () => string | undefined;
 }

@@ -92,7 +92,9 @@ them, needs a fresh `start`.
     `src/screen/bubble.tsx` `tie();` taken out → `🐞 its number on the screen`;
     `src/screen/screen.tsx` `new Event(RING_MOVED_EVENT)` → `new Event(MOVED_EVENT)` → `🐞 the element walks by itself`
 - `$K design-cards` — **the list of designs**, about 25 s: five made-up designs, wide and narrow, light and dark: a quiet one says nothing, one that waits says its first question or comment and bare numbers, the comments' in a drop
-  - red: `src/shell/design-list.tsx` `const first = decisions[ 0 ]?.question ??` → `const first =` → `🐞 one that waits`
+  - red: `src/shell/design-list.tsx` `decisions[ 0 ]?.question ?? firstNeedsYou` → `firstNeedsYou` → `🐞 one that waits`
+  - the lists of drawings are parts of `$K blueprint`, alone `node probes/blueprint-list.mjs <port>` and `node probes/blueprint-rename.mjs <port>`:
+    red: `server/blueprint/blueprints.ts` `{ outline: outlineOf(read.blueprint), says` → `{ says` → `🐞 a drawing shows its own shapes`; `src/outbox/outbox.ts` `press.storeId !== storeId,` → `false,` → `🐞 none of it lands on the later drawing`
 - `$K full` — **a browser with no room left**, about 30 s: what the page says then, and words an older build left in its other store: alone, beside other words of that line, thrown away, with no room for them
   - red: `src/drafts/index.ts` `const whole = texts.find((one) => hasAll(one.draft, draft));` → `const whole = texts[ 0 ];` → `🐞 the line is ticked` and `🐞 two tabs with words of their own`;
     `took: [ idOf(there) ]` → `took: []` → `🐞 ticked, they come back in no tab`
@@ -195,6 +197,7 @@ them, needs a fresh `start`.
 
 - **essentials**: `x:drive-browser` → `$K essentials <port> /speak /speak/ask/2 /speak/ask/3 /speak/comments` — the essentials
   at 1280 and 390 on the overview, an ask, a moved target and the comments, with vellum's allows:
+  - on `/`: `--allow 'truncation=^span .* cut with no title$'`: a card cuts a long question after two lines, and its whole words are in the card's hover
   - an allow for a row's link, «no visible focus ring»: the whole row has the line round it, and `$K rows` holds it
   - `--allow 'covered=use T1 .* covered by|^… [0-9]+ more$'` — the surface is a canvas: a screen that
     runs past the surface edge sits under the panel, and its cover's centre is the panel (at 390 the

@@ -9,6 +9,7 @@ import type {
 import { nameInOurs } from '../../wire/index.ts';
 import { spokenName, typedIn } from '@/comments/spoken.ts';
 import { createDrafts } from '@/drafts';
+import { homeReads } from '@/http';
 import { plainWords } from '@/words';
 
 /** the words typed in a comment's line and not saved yet: a new comment, a reply, or new words for an old one */
@@ -100,7 +101,13 @@ export const typeLine = (
   else {
     const key = crypto.randomUUID();
     typedHere.set(name, key);
-    lines.set(name, { ...about, key, pictures, text });
+    lines.set(name, {
+      ...about,
+      key,
+      pictures,
+      storeId: homeReads.storeId(about.design),
+      text,
+    });
   }
 };
 
@@ -212,6 +219,7 @@ export interface Draft {
   kind:      'open' | 'reply' | 'resolve' | 'reword';
   /** by name; each is in the browser's store or on the server */
   pictures?: readonly string[];
+  storeId?:  string | undefined;
   text:      string;
   /** a new comment's place; without it a reload could not tell what it was about */
   to:        NewPlace | { comment: number };
