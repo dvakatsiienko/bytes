@@ -349,6 +349,20 @@ describe('an arrow out of an open level to a part that lies under it', () => {
     expect(isIn).toBe(false);
   });
 
+  it('one that shows only beside the outer of two is reached there', () => {
+    // it shows by 20 px at the left of the outer one, and by more beside the inner one, where the outer covers it
+    const { drawn, end } = under(
+      {
+        a7: { from: 'b21', text: '', to: 'b4' },
+        b4: { ...box([ 380, 520 ]), size: [ 900, 72 ] },
+      },
+      [ 's5', 's6' ],
+    );
+    const [ level, part ] = [ drawn.rects.get('s5'), drawn.rects.get('b4') ];
+    expect(end.x).toBeLessThanOrEqual(level?.x ?? 0);
+    expect(end.x).toBeGreaterThanOrEqual(part?.x ?? 0);
+  });
+
   it('one beside the level is reached where it stands', () => {
     const { drawn, end } = under({ a7: { from: 'b11', text: '', to: 'b1' } });
     const part = drawn.rects.get('b1');
