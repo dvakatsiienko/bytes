@@ -360,9 +360,11 @@ export const unreadOf = (log: Log, asks: ThreadsOfAsks) => {
   return new Map(
     log.threads.flatMap((thread) => {
       const going = goingOf(log, asks, thread);
+      const { heard, stand } = foldThread(log, going);
+      const isCalled =
+        stand === 'sent' || (stand === 'with him' && heard?.as === 'sent');
 
-      return waiting.has(thread) ||
-        (asks.current.has(thread) && standOf(log, going) === 'sent')
+      return waiting.has(thread) || (asks.current.has(thread) && isCalled)
         ? [ [ thread, going ] as const ]
         : [];
     }),
@@ -375,7 +377,16 @@ export const goingOf = (log: Log, { current }: ThreadsOfAsks, thread: Thread) =>
 
 /** the ask as the designer has it, or gets it: what he says over that and does not tick is not for it yet */
 export const heldOf = (log: Log, thread: Thread): Thread => {
-  const { at, stand } = foldThread(log, thread);
+  const { at, heard, stand } = foldThread(log, thread);
+  // taken back, and a wake told of it: that stands, whatever he looks at since
+  if (stand === 'with him' && heard)
+    return {
+      ...thread,
+      replies: thread.replies.slice(
+        0,
+        thread.replies.findLastIndex(({ id }) => log.sentReplies.has(id)) + 1,
+      ),
+    };
 
   return (stand === 'changed' || stand === 'taken back') && at !== -1
     ? { ...thread, replies: thread.replies.slice(0, at + 1) }

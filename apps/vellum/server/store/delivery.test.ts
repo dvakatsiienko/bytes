@@ -839,6 +839,16 @@ describe('what nobody read yet', () => {
     // the tick he took off is told, whatever he looks at next
     expect(await readNew()).toEqual([ 'ask-1' ]);
     expect(await readNew()).toEqual([]);
+    // the same once a wake took it and no `wait` came, with another pick since, and that one untold
+    await tick('ask-1');
+    await readNew();
+    await reopenAsk(design, { id: 'ask-1' });
+    await sendToDesigner(design);
+    await writeAnswer(design, { id: 'ask-1', note: '', pick: 0 });
+    const taken: string[] = [];
+    expect(await readNew(undefined, taken)).toEqual([ 'ask-1' ]);
+    expect(taken.join()).toMatch(/^ask-1[^\n]*\n[^\n]*reopened\n/u);
+    expect([ await readNew(), await waitPrints() ]).toEqual([[], []]);
   });
 
   it('is printed once: with no pin not before it has one, and dropped by its round with all he said', async () => {
