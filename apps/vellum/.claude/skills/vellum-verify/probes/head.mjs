@@ -336,6 +336,64 @@ try {
     lists,
   );
 
+  const geared = [];
+  const gear = () =>
+    js(() => ({
+      focus:
+        document.activeElement?.ariaLabel ?? document.activeElement?.tagName,
+      isOpen:
+        document.querySelector(
+          '[data-slot=popover-content] [aria-label=theme]',
+        ) !== null,
+    }));
+  const isGearOpen = ({ isOpen }) => isOpen;
+  const isGearAway = ({ isOpen }) => !isOpen;
+
+  for (const path of Object.keys(PAGES)) {
+    await go(path);
+    js(() => document.querySelector('header nav a').focus());
+    const before = gear();
+    keyDown(',');
+    const byKey = await until(gear, isGearOpen);
+    await rest(300);
+    keyDown(',');
+    const byKeyAgain = await until(gear, isGearAway);
+    await rest(300);
+    const after = gear();
+    keyDown(',');
+    await until(gear, isGearOpen);
+    keyDown('Escape');
+    const byEsc = await until(gear, isGearAway);
+    press(spotOf('header [aria-label=settings]'));
+    const byHand = await until(gear, isGearOpen);
+    await rest(300);
+    keyDown(',');
+    const handThenKey = await until(gear, isGearAway);
+    geared.push({
+      after,
+      before,
+      is: [ byKey, byKeyAgain, byEsc, byHand, handThenKey ]
+        .map(({ isOpen }) => isOpen)
+        .join(),
+      path,
+    });
+  }
+  check(
+    '`,` opens the settings on all four pages and closes them, by mouse opened too, and leaves the focus where it was',
+    geared.every(
+      ({ after, before, is }) =>
+        is === 'true,false,false,true,false' && after.focus === before.focus,
+    ),
+    geared,
+  );
+
+  await go(`/${ LONG }/ask/1`);
+  const lineOf = () => js(() => document.activeElement?.value ?? null);
+  js(() => document.querySelector('aside textarea').focus());
+  ab('keyboard', 'type', 'a, b');
+  const typed = lineOf();
+  check('in a line it is a comma', typed === 'a, b' && !gear().isOpen, typed);
+
   await go(`/${ LONG }/ask/1`);
   // from here on it stands at a zoom he can read
   keyDown('j');

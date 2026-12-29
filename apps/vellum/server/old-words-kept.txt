@@ -320,3 +320,6 @@ server/blueprint/model.test.ts: repeat(30_000) } canvas`
 server/blueprint/model.test.ts: `canvas${ 'a'
 server/blueprint/model.test.ts: `canvas${ '\\"'
 server/blueprint/model.test.ts: {\n"canvas": "${
+
+# his own words
+FTR.md: shown on the canvas at all

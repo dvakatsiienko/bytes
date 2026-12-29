@@ -1,5 +1,5 @@
-// numbers.mjs all <port> <design> <pid> <session> — the number of every comment at once, by `n` and its button: far out, where one mark counts them, and
-// of resolved ones, which are off the screens. By real presses. One `✅` or `🐞` line a check.
+// numbers.mjs all <port> <design> <pid> <session> — the numbers of the comments on the screens, on or off by `n` and its button: far out, over a reload, with
+// one opened from the panel, and with `c`. By real presses. One `✅` or `🐞` line a check.
 import { drive, fromKit } from './drive.mjs';
 
 const { design, port, session } = fromKit('all');
@@ -40,16 +40,16 @@ vellumOrThrow(
 
 const seen = () =>
   js(() => ({
-    counted: [ ...document.querySelectorAll('[data-crowd]') ].map(
-      (one) => one.innerText,
-    ),
-    isOn: document
-      .querySelector('button[aria-label="show all comments"]')
-      ?.getAttribute('aria-pressed'),
     numbers: [ ...document.querySelectorAll('[data-bubble]') ]
       .filter((one) => one.checkVisibility())
       .map((one) => one.dataset.bubble)
       .toSorted(),
+    panel: [ ...document.querySelectorAll('[data-comment], [role=tab]') ]
+      .map((one) => one.innerText)
+      .join(' '),
+    path: location.pathname,
+    says: document.querySelector('button[aria-label$="all comments"]')
+      ?.ariaLabel,
   }));
 const middle = (selector) =>
   js((wanted) => {
@@ -71,39 +71,70 @@ js(() =>
     ?.click(),
 );
 await rest(600);
-ab('open', `${ page }/comments`);
-ab('wait', '[data-crowd]');
-await rest(900);
-const far = await seen();
-key('n');
-await rest(300);
-const all = await seen();
-key('n');
-await rest(300);
-const again = await seen();
-press(middle('button[aria-label="show all comments"]'));
+const [ , ...open4 ] = numbers;
+const shows = ({ numbers: shown }, wanted) =>
+  JSON.stringify(shown) === JSON.stringify(wanted);
+const go = async (path) => {
+  ab('open', `${ page }${ path }`);
+  ab('wait', '[data-comment]');
+  await rest(900);
+
+  return seen();
+};
+const pressed = async (name) => {
+  key(name);
+  await rest(300);
+
+  return seen();
+};
+const button = 'button[aria-label$="all comments"]';
+const far = await go('/comments');
+check(
+  'far out each open one has its number, a resolved one none, with nothing pressed',
+  shows(far, open4) && far.says === 'hide all comments',
+  far,
+);
+const off = await pressed('n');
+const reloaded = await go('/comments');
+check(
+  '`n` takes every trace of them off the screens and leaves the panel as it was, over a reload too',
+  [ off, reloaded ].every(
+    (one) =>
+      shows(one, []) &&
+      one.says === 'show all comments' &&
+      one.panel === far.panel,
+  ),
+  off,
+  reloaded,
+);
+const own = await go(`/comment/${ open4[ 1 ] }`);
+check(
+  'with them off, one he opened from the panel shows its own number',
+  shows(own, [ open4[ 1 ] ]),
+  own,
+);
+await pressed('c');
+const adding = await pressed('Escape');
+check('`c` turns them all on', shows(adding, open4), adding);
+await go('/comments');
+press(middle(button));
 await rest(300);
 const byButton = await seen();
-const isEach = ({ counted, isOn, numbers: shown }) =>
-  counted.length === 0 &&
-  isOn === 'true' &&
-  JSON.stringify(shown) === JSON.stringify(numbers);
+press(middle(button));
+await rest(300);
+const back = await seen();
+press(middle(`[data-bubble="${ open4[ 0 ] }"]`));
+await rest(900);
+const opened = await seen();
 check(
-  'far out one mark counts them; `n` shows the number of each, a resolved one too, `n` hides them, and its button does the same',
-  far.counted.length === 1 &&
-    far.numbers.length === 0 &&
-    isEach(all) &&
-    JSON.stringify(again) === JSON.stringify(far) &&
-    isEach(byButton),
-  far,
-  all,
-  again,
+  'its button does the same, and far out a number opens its comment',
+  shows(byButton, []) &&
+    shows(back, open4) &&
+    opened.path.endsWith(`/comment/${ open4[ 0 ] }`),
   byButton,
+  back,
+  opened,
 );
-
-ab('open', `${ page }/comment/${ numbers[ 1 ] }`);
-ab('wait', `[data-ring="${ numbers[ 1 ] }"]`);
-await rest(700);
 js(() => document.querySelector('[data-comment] textarea').focus());
 type('n');
 await rest(300);
@@ -114,7 +145,7 @@ const typed = await until(
 );
 check(
   'in a line `n` is a letter',
-  inLine.isOn === 'false' && typed === 'n',
+  shows(inLine, open4) && typed === 'n',
   inLine,
   typed,
 );

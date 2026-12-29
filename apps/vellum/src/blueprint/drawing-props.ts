@@ -54,10 +54,10 @@ export interface DrawingProps {
   steps?:     BlueprintView[ 'steps' ] | undefined;
   /** what is said on it; a picture is free of it */
   talk?: {
-    /** each comment by its number */
-    hasAllNumbers: boolean;
-    comments:      readonly CommentView[];
-    openComment:   number | undefined;
+    comments:    readonly CommentView[];
+    /** off, the drawing has the open one's alone */
+    hasNumbers:  boolean;
+    openComment: number | undefined;
   };
   /** what he draws with; none is the hand that picks */
   tool?:    Mode | undefined;

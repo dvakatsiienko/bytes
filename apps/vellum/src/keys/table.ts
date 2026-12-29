@@ -257,9 +257,9 @@ export const TABLE = [
   {
     act: 'allComments',
     on:  {
-      asks:      [ 'look around', 'show all comments' ],
-      blueprint: [ 'comments', 'show all of them' ],
-      comments:  [ 'look around', 'show all comments' ],
+      asks:      [ 'look around', 'comments on or off' ],
+      blueprint: [ 'comments', 'all on or off' ],
+      comments:  [ 'look around', 'comments on or off' ],
     },
     outOfScreen: true,
     press:       'n',
@@ -270,6 +270,17 @@ export const TABLE = [
     on:          { list: [ 'keys', 'this list' ] },
     outOfScreen: true,
     press:       '?',
+  },
+  {
+    act: 'settings',
+    on:  {
+      asks:      [ 'look around', 'settings' ],
+      blueprint: [ 'look around', 'settings' ],
+      comments:  [ 'look around', 'settings' ],
+      list:      [ 'keys', 'settings' ],
+    },
+    outOfScreen: true,
+    press:       ',',
   },
   {
     act: 'back',

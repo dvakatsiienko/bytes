@@ -184,7 +184,7 @@ A comment an agent resolved that dima has not looked at. It keeps its place and 
 _Avoid_: resolved and new, seen, done
 
 **Bubble**:
-A comment's number, drawn at the corner of its element, the same size at every zoom. A screen zoomed far out shows one mark with their count instead.
+A comment's number, drawn at the corner of its element, the same size at every zoom. `n` takes them all away and puts them back.
 _Avoid_: pin (that is an ask's), marker, badge
 
 **Moved comment**:
@@ -296,7 +296,7 @@ One of five a part or an arrow may have, by name: none, blue, green, yellow, red
 _Avoid_: tint, theme, status
 
 **Settings**:
-What is true on every page of vellum, behind the gear in the head: today the theme alone. What is set on one part stands in the panel beside it.
+What is true on every page of vellum, behind the gear in the head, or `,`: today the theme alone. What is set on one part stands in the panel beside it.
 _Avoid_: preferences, options
 
 **Letters**:
@@ -312,5 +312,9 @@ A blueprint as it was before git or a hand replaced it, one of the last twenty, 
 _Avoid_: backup, version (that is the file's format)
 
 **Deleted blueprint**:
-One dima deleted, with its last drawing and all that was said on it kept, and its name with them, until it is given back.
+One dima deleted, with its last drawing and all that was said on it kept, and its name with them, until it is given back or takes another name.
 _Avoid_: removed, archived
+
+**Archive**:
+All the deleted blueprints, under the list of the others. It is of blueprints alone.
+_Avoid_: trash, bin, history

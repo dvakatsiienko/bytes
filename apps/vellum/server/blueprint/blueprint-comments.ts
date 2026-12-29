@@ -204,8 +204,11 @@ export const openBlueprintComments = (
     write: (
       author: string,
       writes: readonly BlueprintWrite[],
+      /** throws when they were meant for an earlier drawing */
+      mustBeMeant: () => void = () => {},
     ): Promise<Written[]> =>
       inTurn(async () => {
+        mustBeMeant();
         const { messages } = await readLog(path);
         const landed = landedIn(messages);
         const {
@@ -214,6 +217,8 @@ export const openBlueprintComments = (
           drawn: blueprint = new Map(),
           newest,
         } = await drawnNow();
+        // another one may have been made while this waited
+        mustBeMeant();
         /** with what went while he typed: his words are kept, and the list says that it is gone. An agent is told instead */
         const known = new Map(blueprint);
         const lookUp = async (id: string | undefined) => {

@@ -10,7 +10,7 @@ export const idAt = (target: EventTarget) => {
   if (
     !(target instanceof Element) ||
     !target.closest('.react-flow__renderer') ||
-    target.closest('[data-bubble]')
+    target.closest('[data-bubble], [data-said]')
   )
     return ELSEWHERE;
 

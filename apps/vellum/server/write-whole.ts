@@ -16,6 +16,8 @@ export const swapIf = async (
   beforeLook: () => Promise<void> | void,
   /** a name of its own where another server may write the same file */
   beside = besideOf(path),
+  /** right before the swap, once it is sure */
+  onSwap: () => void = () => {},
 ) => {
   if (!isStill()) return false;
   const made = await makeBeside(path, text, beside);
@@ -25,6 +27,7 @@ export const swapIf = async (
 
     return false;
   }
+  onSwap();
   renameSync(made, path);
 
   return true;

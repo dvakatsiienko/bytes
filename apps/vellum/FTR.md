@@ -251,7 +251,7 @@
 - ✅ a screen made interactive
   - when dima clicks a screen
   - then it takes hover and play; Esc returns to panning
-  - and `c`, `d`, `j`, `k`, `m`, `n`, `p`, `s` and `?` still work, unless he types in the screen or has half a line typed beside it; what answers in his name, the digits, Enter, `r` and `a`, does so once the screen let go of them, after a press on the page, Tab or Esc there, or a second with no key (dima, 2026-12-23)
+  - and `c`, `d`, `j`, `k`, `m`, `n`, `p`, `s`, `,` and `?` still work, unless he types in the screen or has half a line typed beside it; what answers in his name, the digits, Enter, `r` and `a`, does so once the screen let go of them, after a press on the page, Tab or Esc there, or a second with no key (dima, 2026-12-23)
 - ✅ a design opened in a tab
   - given a link to a file of the screens folder, `localhost:5181/screens/cv/try.html`, in an ask or typed
   - then it opens at `screens.localhost:5181`, drawn, with its query, and a page that shows other screens of that folder in frames works
@@ -278,10 +278,11 @@
 - ✅ he sets the theme, for every page at once
   - makes: his choice, kept in this browser
   - given any page of vellum, with a gear in its head
-  - when he presses the gear and picks «light» or «dark», by mouse or by keys
+  - when he presses the gear, or `,`, and picks «light» or «dark», by mouse or by keys
   - then every page and every open tab is so at once, the pictures of the screens of designs on a drawing too, and a reload shows nothing of the other one first
   - and «system», as it is at the start and in a browser that kept the old word «by the Mac», follows the Mac again; in a browser that lets no page keep anything his choice holds till a reload
-  - and while its window is open no key goes to what lies behind it: `⌘ ⏎` sends no answer there, and does again once it is closed
+  - and `,` closes it again and leaves the focus where it was, so the next Enter is for what he was at; a screen that ran is let go of as they open; on a Ukrainian layout the same key does it; in a line it is a comma (his o1 tick, 2026-12-29)
+  - and while its window is open no other key goes to what lies behind it: `⌘ ⏎` sends no answer there, and does again once it is closed
   - decision: a design's screen that runs keeps its own theme; the switch for settled asks stays by their list (dima, 2026-12-24)
 - ✅ nothing outside the designs folder is served or written
   - given a design with a link that leads out of the designs folder, whatever the file is called and however many links it takes, a dead one too, or a design whose `asks.json` or comments name such a path
@@ -300,8 +301,10 @@
   - and what he picked stays framed until he is done with the words, also with an ask open
   - and its bubble sits on the element, also after a reload; the pointer stays on for the next one until Esc, `c` or its button
   - and while it is on, the cursor is a comment mark, on a blueprint too: what lies under its tip gets the comment, at every zoom
-  - and many bubbles stand side by side, each opened by one click with the view unmoved; a screen zoomed far out shows their count
-  - and `n`, or the button beside «comment», shows the number of every comment, far out and a resolved one too, and hides them again; with no comments the button is off
+  - and many bubbles stand side by side, each opened by one click with the view unmoved, far out too, where one screen's never lie on the next one's
+  - and `n`, or the button beside «comment», takes every number off the screens and the drawing, with the counts on closed levels, and puts them back; the panel and the marks of decisions stay. on is how it begins, his choice holds over a reload, for every design and drawing in this browser; with no comments the button rests
+  - and with them off one he opens from the panel shows its own number till he closes it, and `c` turns all on; a resolved one has its number only while the list shows the resolved ones
+  - decision: on or off, with nothing between (dima, 2026-12-29: «When «show all comments» is off, no comments are shown on the canvas at all. When it's on, the comments' indicators are shown and interactive.»)
   - and words typed when the server is down go by themselves once it is back; words in a line whose page went away are kept, said beside the asks too, and saved by one press; none is saved twice
   - and with one comment open in two tabs, the words are the tab's he types them in: the other saves none of them when it goes elsewhere or is closed, and they stand under «typed and not saved» once that tab is gone
   - and no button saves it; saved, any agent can read it, and «wake the designer» in the bar calls it
@@ -375,7 +378,7 @@
 
 > purpose: a picture of how something works, drawn by an agent with short commands and looked at by dima while it grows
 > pages: `/blueprint` every drawing, and the line for a new one · `/blueprint/<name>` a drawing · `/blueprint/<name>/<part>` with a part picked · `/blueprint/<name>/comments` the comments at the side · `/blueprint/<name>/comment/<n>` one at its place
-> states of the list of blueprints: every drawing by its name and a small picture of its shapes, an empty well for one with nothing in it, the name alone for one whose file is broken · a name that two files have, no link, with «… rename one of the two files» · the line for a new one, open or shut · a card with a line for its new name, or with why it can't be renamed or deleted · «map is deleted» or «map is plan now», with an undo · «map is deleted» or «3 deleted» under the list, with «give back» · none yet: the new one alone · «there is no blueprint …» over it, for a link to one that is not there · «the local server does not answer», with none
+> states of the list of blueprints: every drawing by its name and a small picture of its shapes, an empty well for one with nothing in it, the name alone for one whose file is broken · a name that two files have, no link, with «… rename one of the two files» · the line for a new one, open or shut · a card with a line for its new name, or with why it can't be renamed or deleted · «map is deleted» or «map is plan now», with an undo · «3 deleted» under the list, shut, or open to the archive, a card each, one with a line for its new name · none yet: the new one alone · «there is no blueprint …» over it, for a link to one that is not there · «the local server does not answer», with none
 > states of a drawing: a part of it picked, with its handles and its panel, or an arrow with its two grips · a card about the picked part · a part, an end or a new shape in his hand · words being typed in a part · a tool taken · a line at the foot of the drawing on what his hand did or could not, as «no smaller: its words need this room» · a level open or closed · a design's screen as its picture, awake, or gone · the comments at the side or put away, none yet, one open, or being pointed or written · nothing drawn yet · «showing the last good drawing», once its file is gone or broken, or «nothing to show» with none before · «the local server does not answer» alone in place of either of them · «no edit goes in», with the reason, over one of a newer vellum · «there is no b9 here» · changes not saved yet, or refused with the reason · an arrow with an end that is not there: named, not drawn, and nothing to press · a small link of the drawing library, «React Flow», in the corner
 
 - ✅ an agent draws with one short command a change
@@ -639,7 +642,7 @@
   - and «copy link» on an open comment copies its address
   - and a mark, `p` or «list» opens the list beside the drawing, with a design's own turns; its keys too, but `⇧A` asks for a replay and `⇧R` settles, for the letters alone are the tools'; opened by its link or from the list a comment's place is framed, opened by its mark his zoom stays; `esc` or a press on the bare desk lets go of it
   - and a mark hides no words of an arrow while they are large enough to be read: it takes the nearest free spot, one on another part only where nothing else is free, for an arrow's words come first
-  - and many comments on one part stand over that part, never over the one beside it; those with no room there are counted by one mark, «+6», which opens the first of them; `n`, or the button beside «comment», shows each of them, and those of a closed level stay counted on its tile
+  - and many comments on one part stand over that part, in rows no wider than it, or of three on a narrow one, each with its number; those of a closed level are counted on its tile, «3 comments», and a press on that, or `⏎` on it by `tab`, opens the level at the first open one; `n` takes the count away too
   - and a drawing that is renamed, or moved to the other repo, has its comments, its undos and its numbers under the new name: a rename by its card or by `blueprint <name> rename <new>`, a move by the two `mv` of `AGENTS.md`; with the file moved by hand alone they stay under the old name
   - and one whose part or section was deleted stays in the list, marked «gone», with no mark on the drawing, until an undo brings it back
   - and words the server does not have open the list by themselves, are named there and land once it is back
@@ -696,7 +699,7 @@
 - ✅ what went comes back
   - when an agent runs `undo`, or `give-back` with a name that `kept` lists
   - then a deleted part is back with its insides, its arrows and their old ids, or it is refused with the reason and nothing is; and any of the last 20 drawings that git or a hand replaced can be given back
-  - and a whole blueprint that was deleted is back by `give-back last`, byte for byte, with its comments and its undo, one git never saw too; refused once another has its name
+  - and a whole blueprint that was deleted is back by `give-back last`, byte for byte, with its comments and its undo, one git never saw too; once another has its name only the undo is refused, and `give-back last` takes the place of that one, which is kept
 - ✅ he renames a blueprint, or deletes it
   - makes: the drawing's file under its new name, or gone from `<repo>/vellum/`, for him or an agent to commit
   - given the list of blueprints, his pointer or the keys on a card, or a finger
@@ -705,9 +708,11 @@
   - when he presses the bin
   - then its file goes from the repo and its card from the list, and a page or a `wait` on it says that there is none; what was said and done on it stays in vellum
   - and for ten seconds a line in the window has an «undo» for either; it brings the old name, or the very same file, back with all of that; after a delete by keys the focus is on that «undo», and on the next card once the line goes
-  - and after it a quiet line under the list names what he deleted in the last 7 days, over a reload too, with «give back»; two or more are one line with their number, that opens to the names. an older one is on no line, and `give-back last` brings it as any other; nothing deletes one for good; one that a branch brings under that name for a while leaves the line and «give back» as they were, until somebody works on it
-  - and no other drawing takes the name of a deleted one, unless git brings it: «map is deleted» stands beside the name he types, for a new one and for a rename, with «give back», and the command says its own way back
-  - and an edit or a comment that was on its way to the old name is not done and says so where it was made, over a reload too; words typed there and not sent stand over the cards, «typed and not saved in blueprint/map», to be copied or thrown away; and none of it lands on a later drawing of that name, or stands in it: the list has it, as «blueprint/map (before)»
+  - and after it a quiet line under the list, «3 deleted», opens the archive, over a reload too: every deleted one, the last first, however long ago, with its picture, its name and its day, and the repo where two have one name; each has «give back» and «rename», and nothing goes from it by itself or for good; one that a branch brings under that name for a while leaves the line and «give back» as they were, until somebody works on it
+  - and no other drawing takes the name of a deleted one, unless git brings it: «map is deleted» stands under the name he types, for a new one and for a rename, with «give back» and «rename the old one», but for a name a drawing of the other repo has too, which neither would free, and the command says both ways too
+  - and «rename the old one» opens its line in the archive, where a name is checked as on a card; its store alone moves, no repo gets a file; then his focus is back in the name he typed, which is free, and an undo line takes the rename back while no drawing has the name; an agent does it by `blueprint <name> rename-deleted <new>`, the last one deleted where two have the name (dima, 2026-12-29: «a clash must be solvable when I want that name»)
+  - and one deleted in each repo under one name both stand there, and each comes back or takes another name alone; while the one is back, the other is refused with why. a known limit: what git brings back under the old name after such a rename begins anew, for its comments went with the renamed one
+  - and an edit or a comment that was on its way to the old name is not done and says so where it was made, over a reload too; words typed there and not sent stand over the cards, «typed and not saved in blueprint/map», to be copied or thrown away; and none of it lands on a later drawing of that name, or stands in it: the list has it, as «blueprint/map (before)»; a write that names no drawing goes to whatever has the name now: an agent's command, a page of the build before, a card of a drawing nobody opened yet; and an edit that a server's death cut off lands at the next start on what git put there meanwhile
   - and a taken name, a bad one, a file that is a link, broken or newer, a part in his hand, and, on the card, words or edits this browser has not saved are refused with the reason, and nothing on the disk changed
   - given the server killed between the two moves
   - then its next start has the blueprint under one name, whole

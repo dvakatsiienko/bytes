@@ -36,10 +36,10 @@ export const Toolbar = (props: ToolbarProps) => {
         onPress = { props.pointer.toggle }
       />
       <ToolButton
-        disabled = { !props.all.canShow }
+        disabled = { !props.all.canTurn }
         icon = { MessagesSquareIcon }
         isOn = { props.all.isOn }
-        label = 'show all comments'
+        label = { props.all.says }
         name = 'allComments'
         onPress = { props.all.toggle }
       />
@@ -123,17 +123,20 @@ const ICONS = {
 const ToolButton = (props: ToolButtonProps) => {
   const { icon: Icon, isOn, name } = props;
   const label = props.label ?? name;
+  // one whose words turn round with it is no pressed one to a screen reader
+  const isTold = props.label === undefined;
   const key = hintOf(name);
 
   return (
     <Button
       aria-label = { label }
-      aria-pressed = { isOn }
+      aria-pressed = { isTold ? isOn : undefined }
+      data-on = { isOn && !isTold ? '' : undefined }
       disabled = { props.disabled }
       title = { `${ label } (${ key })` }
       variant = 'ghost'
       className = { cn(
-        'h-12 w-8 flex-col gap-0.5 rounded-xl px-0 @3xl:w-11 aria-pressed:bg-primary aria-pressed:text-primary-foreground',
+        'h-12 w-8 flex-col gap-0.5 rounded-xl px-0 @3xl:w-11 aria-pressed:bg-primary aria-pressed:text-primary-foreground data-on:bg-foreground/12',
         props.className,
       ) }
       onClick = { (event) => {
@@ -157,7 +160,12 @@ const toDrawing = (event: MouseEvent<HTMLElement>) => {
 };
 
 interface ToolbarProps {
-  all:     { canShow: boolean; isOn: boolean; toggle: () => void };
+  all: {
+    canTurn: boolean;
+    isOn:    boolean;
+    says:    string;
+    toggle:  () => void;
+  };
   onTool:  (tool: Mode | undefined) => void;
   pointer: { canPoint: boolean; isPointing: boolean; toggle: () => void };
   tool:    Mode | undefined;
@@ -168,7 +176,7 @@ interface ToolButtonProps {
   disabled?:  boolean;
   icon:       ComponentType;
   isOn:       boolean;
-  /** its words, where they are not its name */
+  /** what a press does, where that is not its name; they say too whether it is on */
   label?:     string;
   /** its words, and its row in the table of keys */
   name:       Mode | 'allComments' | 'comment' | 'select';

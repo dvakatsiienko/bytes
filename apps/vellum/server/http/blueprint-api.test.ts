@@ -8,6 +8,7 @@ import {
   readdirSync,
   readFileSync,
   renameSync,
+  rmdirSync,
   symlinkSync,
   unlinkSync,
   utimesSync,
@@ -922,13 +923,16 @@ it('brings a deleted drawing back byte for byte, with what was said on it, by on
     status: 404,
   });
 
-  // days later it is told still, with when: the page alone leaves an old one out
-  const longAgo = new Date(Date.now() - 8 * 86_400_000);
+  // however old, it is told, with when and a picture
+  const longAgo = new Date(Date.now() - 400 * 86_400_000);
   utimesSync(join(storeOf('gone'), 'deleted'), longAgo, longAgo);
   expect(await deletedNow()).toContainEqual(
     expect.objectContaining({
-      at:   longAgo.toISOString(),
-      name: 'gone',
+      at:      longAgo.toISOString(),
+      name:    'gone',
+      outline: expect.objectContaining({
+        shapes: expect.arrayContaining([ expect.anything() ]) as unknown,
+      }) as unknown,
       repo: 'frame',
     }),
   );
@@ -999,6 +1003,132 @@ it('gives no deleted drawing back over one that has its name by now', async () =
   expect(existsSync(fileOf('twice'))).toBe(false);
 });
 
+it('frees the name of a deleted drawing by another name, and each is whole, by a server that knows only the disk', async () => {
+  const { edit } = await drawn('shop');
+  const old = readFileSync(fileOf('shop'));
+  await remove('shop');
+  expect((await make('shop', 'frame')).said.error).toBe('shop is deleted');
+  const run = (from: string, ...words: string[]) =>
+    promisify(execFile)(
+      process.execPath,
+      [ join(import.meta.dirname, '../../cli/vellum.ts'), 'blueprint', ...words ],
+      { env: { ...process.env, VELLUM_URL: from } },
+    );
+  expect((await run(origin, 'shop', 'rename-deleted', 'shop-old')).stdout).toBe(
+    'the deleted shop of frame is shop-old now\n',
+  );
+  // nothing came into a repo, and its name is one that is taken
+  expect(existsSync(fileOf('shop-old'))).toBe(false);
+  expect((await make('shop-old', 'bytes')).said.error).toBe(
+    'shop-old is deleted',
+  );
+  await drawn('shop');
+  await edit('shop', 'shop-new', { does: 'delete', part: 'b2' });
+  const anew = readFileSync(fileOf('shop'));
+
+  const other = createServer(vellumOn(join(root, 'data')).handle);
+  other.listen(0, 'localhost');
+  await once(other, 'listening');
+  const { port } = other.address() as AddressInfo;
+  await run(`http://localhost:${ port }`, 'shop-old', 'give-back', 'last');
+  other.close();
+  expect(readFileSync(fileOf('shop-old')).equals(old)).toBe(true);
+  expect(readFileSync(fileOf('shop')).equals(anew)).toBe(true);
+
+  for (const name of [ 'shop', 'shop-old' ])
+    expect((await call(blueprintApi(name))).said).toMatchObject(HAS_WHY);
+});
+
+it('has a deleted one of each repo under one name, and each comes back or takes another name alone', async () => {
+  await drawn('both');
+  const inFrame = readFileSync(fileOf('both'));
+  const { undoes: ofFrame } = (await remove('both')).said;
+  mkdirSync(join(root, 'bytes', 'vellum'), { recursive: true });
+  cpSync(fileOf('map'), fileOf('both', 'bytes'));
+  const inBytes = readFileSync(fileOf('both', 'bytes'));
+  await call(blueprintApi('both'));
+  // one of them is there, and the other is told all the same
+  const both = async () =>
+    (await deletedNow())
+      .filter(({ name }) => name.startsWith('both'))
+      .map(({ name, repo }) => `${ repo }/${ name }`)
+      .toSorted();
+  expect(await both()).toEqual([ 'frame/both' ]);
+  await remove('both');
+  expect(await both()).toEqual([ 'bytes/both', 'frame/both' ]);
+
+  // not the last one, but the one he means
+  const renamed = await call(blueprintApi('both', 'rename-deleted'), {
+    to:     'both-old',
+    undoes: ofFrame,
+  });
+  expect(renamed).toMatchObject({ said: { repo: 'frame' }, status: 200 });
+  expect(await both()).toEqual([ 'bytes/both', 'frame/both-old' ]);
+  // and back: its twin keeps no name of the other repo
+  const again = (to: string) =>
+    call(blueprintApi(to === 'both' ? 'both-old' : 'both', 'rename-deleted'), {
+      to,
+      undoes: ofFrame,
+    });
+  expect((await again('both')).status).toBe(200);
+  expect(await both()).toEqual([ 'bytes/both', 'frame/both' ]);
+  expect((await again('both-old')).status).toBe(200);
+
+  for (const name of [ 'both', 'both-old' ])
+    expect(
+      (await call(blueprintApi(name, 'give-back'), { name: 'last' })).status,
+    ).toBe(200);
+  expect(readFileSync(fileOf('both-old')).equals(inFrame)).toBe(true);
+  expect(readFileSync(fileOf('both', 'bytes')).equals(inBytes)).toBe(true);
+  expect(await both()).toEqual([]);
+});
+
+it('renames no deleted one to a name that is taken, and no drawing that is there', async () => {
+  await drawn('lost');
+  const { undoes } = (await remove('lost')).said;
+  await drawn('lost-too');
+  await remove('lost-too');
+  await drawn('there');
+  await drawn('branch');
+  unlinkSync(fileOf('branch'));
+  const why = async (name: string, to: string, more = {}) => {
+    const { said, status } = await call(blueprintApi(name, 'rename-deleted'), {
+      to,
+      ...more,
+    });
+    expect(status).toBe(400);
+
+    return said.error as string;
+  };
+  expect(await why('lost', 'there')).toBe('there is in frame already');
+  expect(await why('lost', 'lost-too')).toBe('lost-too is deleted');
+  expect(await why('lost', 'branch')).toContain('there was a branch before');
+  expect(await why('lost', '../out')).toContain('lower-case letters');
+  expect(await why('lost', 'free', { undoes: 'another' })).toContain(
+    'no deleted blueprint',
+  );
+  expect(await why(encodeURIComponent('../frame/lost'), 'free')).toContain(
+    'no deleted blueprint',
+  );
+  expect(await why('there', 'free')).toContain('no deleted blueprint');
+  // no list shows it, and it is in the way all the same
+  mkdirSync(fileOf('free'));
+  expect(await why('lost', 'free')).toBe('free is in frame already');
+  rmdirSync(fileOf('free'));
+  mkdirSync(fileOf('lost'));
+  expect(
+    (await call(blueprintApi('lost', 'give-back'), { name: 'last' })).said,
+  ).toEqual({ error: 'lost is in frame already' });
+  rmdirSync(fileOf('lost'));
+  // git has another one there now, which needs the store
+  cpSync(fileOf('map'), fileOf('lost'));
+  expect(await why('lost', 'free', { undoes })).toContain(
+    'no deleted blueprint',
+  );
+  expect(existsSync(storeOf('free'))).toBe(false);
+  expect(existsSync(storeOf('lost'))).toBe(true);
+});
+
 it('moves nothing it can’t move, and says why', async () => {
   await drawn('stays');
   await make('other', 'bytes');
@@ -1035,7 +1165,7 @@ it('moves nothing it can’t move, and says why', async () => {
     ),
   ).rejects.toMatchObject({
     stderr: expect.stringContaining(
-      'kept is deleted. to have it back:\nbun run vellum blueprint kept give-back last',
+      'kept is deleted. to have it back:\nbun run vellum blueprint kept give-back last\nor to free its name:\nbun run vellum blueprint kept rename-deleted kept-old',
     ) as string,
   });
   // no drawing by its name, and in the way all the same
@@ -1318,4 +1448,233 @@ it('knows a deleted drawing that git brought back for one like any other once so
   expect((await call(blueprintApi('seen'))).said).toMatchObject({
     parts: { b1: { text: 'worked on' } },
   });
+});
+
+/** what a page or git does to a drawing, and the id it has then */
+const idRoom = async (name: string) => {
+  const { edit } = await drawn(name);
+  const older = readFileSync(fileOf(name), 'utf8');
+  await edit(name, `${ name }-his`, {
+    does: 'change',
+    part: 'b1',
+    set:  { text: 'his last words' },
+  });
+  let count = 0;
+
+  return {
+    /** a press of a page that has this drawing open */
+    press: async (storeId: string, text = 'late', at = name) =>
+      (
+        await call(
+          blueprintApi(at, 'edit'),
+          {
+            by:   'dima',
+            does: 'change',
+            id:   `${ name }-press-${ (count += 1) }`,
+            part: 'b1',
+            set:  { text },
+          },
+          { 'vellum-store-id': storeId },
+        )
+      ).status,
+    git: (text?: string) =>
+      text === undefined
+        ? unlinkSync(fileOf(name))
+        : writeFileSync(fileOf(name), text),
+    giveBack: (body: object = {}) =>
+      call(blueprintApi(name, 'give-back'), { name: 'last', ...body }),
+    his: readFileSync(fileOf(name), 'utf8'),
+    now: async (at = name) =>
+      (await call(blueprintApi(at))).said.storeId as string,
+    older,
+  };
+};
+
+it('keeps a drawing’s id through a rename, its undo and a branch that goes and comes with any text', async () => {
+  const { git, his, now, older, press } = await idRoom('id-goes');
+  const id = await now();
+  const { undoes } = (await rename('id-goes', 'id-went')).said;
+  expect(await now('id-went')).toBe(id);
+  await call(blueprintApi('id-went', 'rename'), { to: 'id-goes', undoes });
+  expect(await now()).toBe(id);
+  git();
+  git(older);
+  expect(await now()).toBe(id);
+  git(his);
+  expect(await press(id)).toBe(200);
+});
+
+it('gives a new drawing an id of its own where a branch took one, and the old undo of a rename is not for it', async () => {
+  await idRoom('id-early');
+  const { undoes } = (await rename('id-early', 'id-new')).said;
+  const id = (await call(blueprintApi('id-new'))).said.storeId;
+  unlinkSync(fileOf('id-new'));
+  await make('id-new', 'frame');
+  await call(blueprintApi('id-new', 'edit'), {
+    by:   'dima',
+    does: 'add',
+    id:   'id-new-1',
+    kind: 'box',
+    part: { at: [ 0, 0 ], size: [ 240, 72 ], text: 'of the new one' },
+  });
+  expect((await call(blueprintApi('id-new'))).said.storeId).not.toBe(id);
+  expect(
+    (
+      await call(
+        blueprintApi('id-new', 'edit'),
+        { by: 'dima', does: 'delete', id: 'id-new-late', part: 'b3' },
+        { 'vellum-store-id': id },
+      )
+    ).status,
+  ).toBe(410);
+  expect(
+    (await call(blueprintApi('id-new', 'rename'), { to: 'id-early', undoes }))
+      .status,
+  ).toBe(400);
+});
+
+it('keeps the id of a deleted drawing whose own text git brings back, and a press that waited lands', async () => {
+  const { git, giveBack, his, now, older, press } = await idRoom('id-same');
+  const id = await now();
+  await remove('id-same');
+  git(his);
+  // with no look before it, as after a death between the note and the file
+  expect(await press(id, 'worked on')).toBe(200);
+  expect(await now()).toBe(id);
+  await remove('id-same');
+  git(older);
+  expect(await now()).not.toBe(id);
+  expect(await press(id)).toBe(410);
+  git();
+  await giveBack();
+  expect(await now()).toBe(id);
+});
+
+it('swaps no id between his deleted drawing and one of git’s that nobody opened', async () => {
+  const { git, giveBack, now, older, press } = await idRoom('id-gits');
+  const id = await now();
+  await remove('id-gits');
+  git(older);
+  const { undoes } = (await remove('id-gits')).said;
+  await giveBack({ undoes });
+  expect(readFileSync(fileOf('id-gits'), 'utf8')).toBe(older);
+  expect(await now()).not.toBe(id);
+  expect(await press(id)).toBe(410);
+  expect(readFileSync(fileOf('id-gits'), 'utf8')).toBe(older);
+});
+
+it('swaps no id between git’s drawing and his deleted one that nobody opened', async () => {
+  const { git, giveBack, his, now, older, press } = await idRoom('id-his');
+  const { undoes } = (await remove('id-his')).said;
+  git(older);
+  const gits = await now();
+  // the server starts anew over it, after a death in a «give back» maybe: his is still the deleted one
+  await openBlueprints({ data: join(root, 'data'), repos }).start();
+  expect((await giveBack({ undoes })).status).toBe(404);
+  expect((await giveBack()).status).toBe(200);
+  expect(readFileSync(fileOf('id-his'), 'utf8')).toBe(his);
+  expect(await now()).not.toBe(gits);
+  expect(await press(gits)).toBe(410);
+  expect(readFileSync(fileOf('id-his'), 'utf8')).toBe(his);
+});
+
+const soon = (ms = 60) =>
+  new Promise((resolve) => {
+    setTimeout(resolve, ms);
+  });
+
+it('puts no press and no comment that waits in line on a drawing that is made meanwhile', async () => {
+  const { git, now, press } = await idRoom('id-waits');
+  const id = await now();
+  git();
+  // it waits a moment for a file that is away, and all else waits for it
+  const look = now();
+  await soon();
+  const made = call('/api/blueprints', {
+    draw: 'box a: of the new one',
+    name: 'id-waits',
+    repo: 'frame',
+  });
+  await soon();
+  const late = press(id);
+  const said = call(
+    blueprintApi('id-waits', 'comments'),
+    {
+      by:     'dima',
+      writes: [
+        { id: 'waits-c', kind: 'open', spot: { at: [ 9, 9 ] }, text: 'late' },
+      ],
+    },
+    { 'vellum-store-id': id },
+  );
+  await look;
+  expect((await made).said.ids).toBeDefined();
+  expect(await late).toBe(410);
+  expect((await said).status).toBe(410);
+  expect(readFileSync(fileOf('id-waits'), 'utf8')).toContain('of the new one');
+});
+
+it('lands a press on no other text that git puts there while the press waits for the file', async () => {
+  const { git, his, now, older, press } = await idRoom('id-half');
+  await remove('id-half');
+  git(older);
+  const gits = await now();
+  // half written
+  git('');
+  const late = press(gits);
+  await soon(120);
+  git(his);
+  expect(await late).toBe(410);
+  expect(readFileSync(fileOf('id-half'), 'utf8')).toBe(his);
+});
+
+it('gives his drawing back with his id though somebody works on git’s that very moment', async () => {
+  const { git, giveBack, his, now, older, press } = await idRoom('id-both');
+  const id = await now();
+
+  for (const wait of [ 0, 3, 8 ]) {
+    await remove('id-both');
+    git(older);
+    const gits = await now();
+    const worked = press(gits);
+    await soon(wait);
+    await giveBack();
+    await worked;
+    const isHis = readFileSync(fileOf('id-both'), 'utf8') === his;
+    expect((await now()) === id).toBe(isHis);
+    git(his);
+    await giveBack();
+  }
+});
+
+it('says what «last» is as «give-back last» brings it, with git’s come and gone', async () => {
+  const { git, giveBack } = await idRoom('id-kept');
+  await remove('id-kept');
+  await make('id-none', 'frame');
+  git(readFileSync(fileOf('id-none'), 'utf8'));
+  await call(blueprintApi('id-kept'));
+  git();
+  const { said } = await call(blueprintApi('id-kept', 'kept'));
+  const last = said.filter(({ name }: { name: string }) => name === 'last');
+  expect(last).toHaveLength(1);
+  expect((await giveBack()).said.parts).toBe(last[ 0 ].parts);
+});
+
+it('reads a damaged id as his or gives a new one, and the list stands', async () => {
+  const { now, press } = await idRoom('id-hurt');
+  const id = await now();
+  const path = join(storeOf('id-hurt'), 'store-id');
+  writeFileSync(path, `${ id }\n`);
+  expect(await press(id)).toBe(200);
+
+  for (const text of [ '', 'жук' ]) {
+    writeFileSync(path, text);
+    const fresh = await now();
+    expect(fresh).toMatch(/^[\da-f-]{36}$/u);
+    expect(await press(fresh)).toBe(200);
+  }
+  unlinkSync(path);
+  mkdirSync(path);
+  expect((await call('/api/blueprints')).status).toBe(200);
+  expect((await call(blueprintApi('id-hurt'))).status).toBe(200);
 });
