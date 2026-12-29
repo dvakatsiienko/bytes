@@ -3,6 +3,8 @@
 @import './frame.css';
 @import './parts.css';
 @import './display.css';
+@import './lost.css';
+@import './fade.css';
 @import './cv.css';
 
 /* kit's stylesheet scans every kit component; the site draws one, the dev badge, and that wears kit's button */
@@ -106,13 +108,15 @@
     }
   }
 
-  .part-plate::before,
+  .part-saucer,
+  .part-beam,
   .part-record {
     display: none;
   }
 
   /* a ground with a picture in it stays, so it is taken off by hand */
   .part-plate,
+  .part-strip,
   .part-bar::before,
   .part-list {
     background: Canvas;
@@ -195,7 +199,9 @@
   }
 
   .part-bar,
-  .part-plate::before,
+  .part-strip,
+  .part-saucer,
+  .part-beam,
   .part-address button,
   .part-display,
   section:has(> .part-display) {

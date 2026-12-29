@@ -32,6 +32,12 @@
   - given a page load, then the status light comes on, and on the cover the ticks of the years count up, once; a walk between the pages repeats nothing
   - given the system asks for less motion, then nothing slides, counts or draws itself
   - decision: motion.dev does all of it; a key's press and the bar under a scroll are css, since they must answer before a script and without one
+- ⬜ a move between two of the site's pages, by a link or a hotkey, fades the page's content, about 200 ms in all
+  - then the bar, the plate and the strip above it are the new page's from the first frame, only the content fades in, and no word shows over them
+  - when something is pressed during the fade, in the bar or on the new page, then the press counts once, and the site ends on the page asked for last
+  - given the key of the open page, then the page goes to its top and nothing fades
+  - given the browser's back or forward, less motion asked for, or a browser without page transitions, then the page changes at once
+  - decision: React's own `<ViewTransition>` (dima, 28 Dec); the browser's back never animates with it, and no second tool comes in for that
 - ✅ a screen reader hears each page in the order it reads: the name, who he is, the work, then the rest
   - then every picture that says something has its words, and what only decorates is silent
 - ✅ in a system's high-contrast mode a line draws each part, and the open page and app are underlined
@@ -81,8 +87,10 @@
 
 ## any other address
 
-- ✅ a page that says nothing is here, and leads to the cover
-  - then the glass shows 404, its needle parked past the last track, and the answer's code is 404
+- ⬜ «You may have reached aliens here.», and «Return» leads to the cover
+  - then the answer's code is 404, and «Return» stands at the window's bottom from the first moment, with no scroll at 390 × 660 or larger; a lower window scrolls
+  - then the cover's record hovers over it as a saucer: it drifts in once, within a second its light falls on «Return», and nothing moves after that
+  - given less motion asked for, then it stands there from the start; a screen reader hears nothing of it
 - ✅ the old `/cover` leads to `/` for good
 
 ## scripts

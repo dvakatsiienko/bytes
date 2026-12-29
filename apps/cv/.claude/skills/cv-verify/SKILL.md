@@ -22,8 +22,9 @@ description: Verify a cv change against the running site — drive `/` and `/cv`
 8. **the words** — `bun run content:check`, `bun run paper:check` and `bun run test`
 9. **the hotkeys** — each key of `FTR.md` does its one thing; nothing with a modifier, on a repeat, while typing, or once switched off in the `?` list
 10. **the record**: an app change moves the light once, with no swing; a mouse over the glass moves it in the next frame (`--record-lean` on `.part-record`), and nothing with less motion; without webgl, or with its context lost, the still record is there; with less motion or save-data no `three` chunk is asked for
-11. **high contrast**: `agent-browser --args --force-high-contrast`: every part has its line, the open page and app are underlined
-12. **speed and access**: lighthouse at phone speed on the built site, five runs, the middle one 95 or more in all four marks; axe finds nothing on the three pages in both themes
+11. **the fade**: on the built site alone, a frame at a time, from the top and from 600 px down: no word over the bar or in the gap above it, back and forward at once
+12. **high contrast**: `agent-browser --args --force-high-contrast`: every part has its line, the open page and app are underlined
+13. **speed and access**: lighthouse at phone speed on the built site, five runs, the middle one 95 or more in all four marks; axe finds nothing on the three pages in both themes
 
 ## essentials
 
