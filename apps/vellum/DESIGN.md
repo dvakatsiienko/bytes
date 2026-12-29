@@ -330,7 +330,7 @@ motion is short and one-shot: a press 120ms, what opens rises 4px in 160ms, the 
 
 ### Comment
 - the same tile and the same flat row. **folded**, its opening words are large, three lines at most, and a chip in the last line says the screen, or the part of a drawing; the element is on the chip's hover. **open**, its head is one line, the number, the chip and where his last word is, and under it a chat.
-- **Chat:** every entry is 14px in a bubble with 16px corners, at most 88% wide. his stand at the right, filled with pressed, sharp at the lower right; an agent's at the left, a hairline and no fill, sharp at the lower left. the name stands once over a run, 4px between bubbles, 10px more where the speaker changes, the time on a bubble's hover. pictures and what an agent would take are in the bubble they belong to.
+- **Chat:** every entry is 14px in a bubble with 18px corners, at most 88% wide. his stand at the right, filled with pressed, sharp at the lower right; an agent's at the left, a hairline and no fill, sharp at the lower left. the name stands once over a run, 4px between bubbles, 10px more where the speaker changes, the time on a bubble's hover. pictures and what an agent would take are in the bubble they belong to.
 - its mark is the small drop with its number, drawn as on the screen, at the start of its first line: the ring's purple when it is open or next, dark when it is his turn, a pale outline otherwise. on the screen, a waiting one is filled with primary, the others are pale with a dark edge, the open one takes the ring's purple. a screen too small for its bubbles shows one count. one that asks has tick and replay as one pair side by side under its note line, 36px high, in the same look.
 
 ### Head
