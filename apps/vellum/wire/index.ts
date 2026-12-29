@@ -27,6 +27,7 @@ export {
   backTo,
   goesWithSend,
   heldAfter,
+  isSomething,
   heldFrom,
   isMovedAsk,
   isNews,

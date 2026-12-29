@@ -97,6 +97,18 @@ export const heldAfter = (
   isTakenBack: boolean,
 ): Held => {
   const { heard, stand, told } = before;
+  if (!now.ready && isEmptied(heard, notes)) {
+    const isTicked = told?.as === 'ready' && told.ready;
+
+    return heldAfter(
+      isTicked
+        ? { stand, told: { ...told, wasTakenBack: false } }
+        : { stand: 'with him' },
+      now,
+      notes,
+      isTakenBack,
+    );
+  }
   const wasTakenBack = stand === 'taken back' || told?.wasTakenBack === true;
   if (now.ready)
     return heard && !isNews(now, notes, heard)
@@ -120,6 +132,16 @@ export const heldAfter = (
     ? before
     : withoutGone({ ...before, stand: 'changed' }, notes);
 };
+
+/** it was notes alone, and he took them away before the designer read one: there is nothing it knows of */
+const isEmptied = (heard: Told | undefined, notes: readonly Note[]) =>
+  heard?.ready === true &&
+  !isSomething(heard, []) &&
+  heard.notes.length > 0 &&
+  heard.notes.every(
+    ({ id, isRead }) =>
+      isRead === false && !notes.some((note) => note.id === id),
+  );
 
 /** a note he took away goes with no tick from before, unless the designer read it; a tick with nothing left in it is none */
 const withoutGone = (held: Held, notes: readonly Note[]): Held => {
@@ -149,7 +171,7 @@ export const heldFrom = (heard: Told | undefined): Held =>
     ? { heard, stand: heard.as, told: heard }
     : { heard, stand: 'with him' };
 
-const isSomething = (
+export const isSomething = (
   { pick, youDecide }: Pick<Standing, 'pick' | 'youDecide'>,
   notes: readonly Note[],
 ) => pick !== null || youDecide || notes.length > 0;
