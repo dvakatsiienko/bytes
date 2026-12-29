@@ -60,7 +60,8 @@ const sitesIn = (words: string) =>
     .replaceAll(BETWEEN, (run) => (/^\p{M}+$/u.test(run) ? run : '.'))
     .split(/[^\p{L}\p{N}\p{M}_.:-]+|\.{2,}|:(?!\d)/u)
     .map((name) => name.replaceAll(/^[_.:-]+|(?<![_.:-])[_.:-]+$/gu, ''))
-    .filter((name) => IS_SITE.test(name) && !NO_SITE.test(name))
+    // `github.com_login` is no site, and its beginning reads as one
+    .flatMap((name) => (isSite(name) ? [ name ] : name.split('_').filter(isSite)))
     .map((name) => bareSite(URL.parse(`http://${ name }`)?.host ?? name));
 const THIN_BY_DOT =
   /[\u2000-\u200A\u202F\u205F](?=\p{Po})|(?<=\p{Po})[\u2000-\u200A\u202F\u205F]/gu;
@@ -73,6 +74,7 @@ const IS_SITE =
 /** no site ends in one of these */
 const NO_SITE =
   /\.(?:css|csv|env|gif|go|html?|jpe?g|jsonl?|jsx?|log|mjs|mp4|pdf|png|sql|svg|swift|toml|tsx?|txt|vue|webp|woff2?|ya?ml)(?::\d+)?$/iu;
+const isSite = (name: string) => IS_SITE.test(name) && !NO_SITE.test(name);
 const bareSite = (host: string) => host.replace(/^www\./u, '');
 
 /** the same as he sees it, where no link can stand */

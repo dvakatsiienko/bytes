@@ -479,6 +479,44 @@ check(
   said,
 );
 
+// he calls with nobody there, and then says more to two of the three: the next `wait` prints each as it was called, and names those two
+const three = [ 'first', 'second', 'third' ];
+
+for (const text of three) await say('dima', comment(text));
+const called = (await view()).comments.slice(-3).map(({ number }) => number);
+await until(foot, (now) => now.startsWith(WAKE));
+await pressButton(WAKE);
+await until(foot, (now) => UNHEARD.test(now));
+await say('dima', {
+  comment: called[ 0 ],
+  id:      'more-1',
+  kind:    'reply',
+  text:    'said after',
+});
+await say('dima', {
+  comment: called[ 1 ],
+  id:      'more-2',
+  kind:    'resolve',
+  text:    'settled after',
+});
+said = '';
+wait();
+await until(
+  () => said,
+  (text) => text.includes('third') && text.includes('with no call'),
+);
+waiter.kill('SIGKILL');
+vellum('', 'comments', design, '--as', 'designer', ...called.map(String));
+await until(foot, (now) => now === QUIET);
+check(
+  'said more after a call nobody heard: a `wait` that starts prints the comment as it was called, and names it as said since, but not the one he left',
+  three.every((text) => said.includes(text)) &&
+    said.includes(`nobody read it: #${ called[ 0 ] }, #${ called[ 1 ] } — `) &&
+    !said.includes('said after'),
+  called,
+  said,
+);
+
 // an answer the designer has, and a comment nobody read: both ways of the tick wake for the comment
 const late = [];
 

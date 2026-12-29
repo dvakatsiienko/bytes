@@ -61,7 +61,7 @@ const sourceOf = (designDir: string): WaitSource => {
         ...(isStart
           ? [
               ...(await leftBefore(log, taken, designDir, design, told)),
-              ...(await unreadBefore(log, designDir, design, told)),
+              ...(await unreadBefore(log, designDir, design)),
             ]
           : []),
       ];
@@ -130,12 +130,14 @@ const leftBefore = async (
   ];
 };
 
-/** he ticks and comments with no call, so a wait that starts names what nobody read yet, and how to read it */
+/**
+ * He ticks and comments with no call, so a wait that starts names what nobody read yet, and how to read it: also what he said more
+ * to a comment that is printed beside this line, for a call prints it as it stood then.
+ */
 const unreadBefore = async (
   log: Awaited<ReturnType<typeof readDesignLog>>,
   designDir: string,
   { comments = [] }: Partial<DesignView>,
-  told: ReadonlySet<number>,
 ) => {
   const asks = await readAsks(designDir);
   const ticked = waitingThreads(
@@ -144,7 +146,7 @@ const unreadBefore = async (
   ).map(({ ask }) => ask);
   // by number, for the list alone leaves out one he settled
   const said = comments.flatMap((comment) =>
-    waitsForSend(comment) && !told.has(comment.number) ? [ comment.number ] : [],
+    waitsForSend(comment) ? [ comment.number ] : [],
   );
   if (ticked.length + said.length === 0) return [];
   const design = shellWord(designDir);
