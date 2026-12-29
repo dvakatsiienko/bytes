@@ -7,9 +7,10 @@
 
 ## every page — the plate and its bar
 
-- ✅ one plate holds every page, and one bar over them
+- ⬜ one plate holds every page, and one bar over them
   - given any width from 360 px up, light or dark, then nothing is cut and nothing scrolls sideways
   - given a page longer than the window, when the visitor scrolls, then the bar stays, lower and with round corners, and no line of the page moves by itself
+  - then nothing of the page shows in the gap above the bar: no text, and neither the plate's edge nor its shadow at its sides
 - ✅ the page keys: «Cover» and «CV»
   - then the key of the open page is down and its number is red; on one column it is a light
   - given a window from 940 px, when the visitor goes between `1` and `2`, then the name, the role, the status and «Me» stand on the same pixels, «Me» with the same line breaks
@@ -57,10 +58,12 @@
 - ✅ the years count themselves
   - then a year with a tool counts only once it has fully passed, by Kyiv's day, and the place says UTC+2 in winter and UTC+3 in summer
   - decision: full years only (dima, 23 Dec)
-- ✅ an address opens on a press and copies by its small button
-  - makes: the address on the clipboard
-  - given the browser copied, then a tick shows for 1.8 s; given it refused, then a cross for 4 s and the address is selected
-- ✅ the printed cover is light and flat, with no bar and no display
+- ⬜ an address opens on a press and copies by its small button
+  - makes: the address on the clipboard, whole, with its `https://`
+  - then the links read «GitHub», «LinkedIn», «Telegram», for a screen reader too, and the email is the email
+  - given the browser copied, then a tick shows for 1.8 s; given it refused, then a cross for 4 s, the name lit, and the whole address is selected, not the name
+  - decision: the name shows and the full link lies under it; the PDF keeps `github.com/…` as its text, since a hiring program may read only what is visible (dima, 28 Dec)
+- ⬜ the printed cover is light and flat, with no bar and no display, and each link is its short address, for nobody presses a name on paper
 
 ## /cv — the CV
 
@@ -71,9 +74,10 @@
 - ✅ a job says who, what and when in its first line
   - then the running job's dates are cut into the plate with a light on, and past ones are not
 - ✅ a tool's badge carries the light of its kind, eight kinds and a grey one
+- ⬜ the links at the top read «GitHub», «LinkedIn», «Telegram», each with its full address under it
 - ✅ a link to another site opens in a new tab, on the cover too, so the CV stays open
   - decision: on one column a link inside a text is 29 px high, not 42: taller ones would take each other's press
-- ✅ a print from the browser is light, with no bar, and no job and no school is torn between two sheets
+- ⬜ a print from the browser is light, with no bar, no job and no school is torn between two sheets, and the links at the top are their short addresses
 
 ## any other address
 

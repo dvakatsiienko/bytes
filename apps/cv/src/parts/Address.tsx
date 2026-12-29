@@ -1,7 +1,8 @@
 'use client';
 
 import type { ReactNode } from 'react';
-import { useRef } from 'react';
+import { useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
 
 import { CopiedIcon } from './CopiedIcon';
 import { useIsHotkeysOn } from './Hotkeys';
@@ -13,10 +14,14 @@ export const Address = (props: AddressProps) => {
   const { copy, copyText } = useCopy();
   const isOn = useIsHotkeysOn();
   const wordsRef = useRef<HTMLSpanElement>(null);
+  const addressRef = useRef<HTMLSpanElement>(null);
+  const [ isRefused, setIsRefused ] = useState(false);
 
-  // the browser refused: the address is selected, ready for the keyboard
+  // the browser refused: the address is selected, ready for the keyboard, and never the name that stands for it
   const handleRefused = () => {
-    if (wordsRef.current) getSelection()?.selectAllChildren(wordsRef.current);
+    flushSync(() => setIsRefused(true));
+    const address = addressRef.current ?? wordsRef.current;
+    if (address) getSelection()?.selectAllChildren(address);
   };
   const said = {
     copied:  `${ props.label } address copied`,
@@ -34,8 +39,15 @@ export const Address = (props: AddressProps) => {
           target: '_blank',
         }) }>
         { props.icon }
-        <span ref = { wordsRef }>{ props.words }</span>
+        <span ref = { wordsRef } className = 'part-address-words'>
+          { props.words }
+        </span>
       </a>
+      { isRefused && props.words !== props.copies && (
+        <span ref = { addressRef } aria-hidden className = 'sr-only'>
+          { props.copies }
+        </span>
+      ) }
       <button
         aria-keyshortcuts = { props.hotkey }
         aria-label = { hint }
@@ -61,5 +73,5 @@ interface AddressProps {
   icon:    ReactNode;
   label:   string;
   look?:   'red';
-  words:   string;
+  words:   ReactNode;
 }

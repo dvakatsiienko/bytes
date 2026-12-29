@@ -415,6 +415,12 @@
       color: var(--refused);
     }
 
+    /* its address is selected, which nobody sees */
+    &[data-copy='refused'] .part-address-words {
+      color: HighlightText;
+      background: Highlight;
+    }
+
     @variant column {
       height: 48px;
 
