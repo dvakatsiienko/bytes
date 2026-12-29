@@ -6,6 +6,7 @@ import {
   heldAfter,
   heldFrom,
   isNews,
+  isSameAsk,
   isSameQuestion,
   isSomething,
   NOTHING_SAID,
@@ -104,7 +105,7 @@ export const foldLog = (messages: readonly Message[]): Log => {
   const printing = new Map<string, Delivery[]>();
   const sentReplies = new Set<string>();
   const lastThreadOf = (ask: string) =>
-    threads.findLast((thread) => thread.ask === ask);
+    threads.findLast((thread) => isSameAsk(thread.ask, ask));
 
   for (const message of messages) {
     switch (message.kind) {
@@ -399,7 +400,9 @@ export const threadOf = (
   ask: { id: string; question: string },
   round: number,
 ) => {
-  const thread = log.threads.findLast((candidate) => candidate.ask === ask.id);
+  const thread = log.threads.findLast((candidate) =>
+    isSameAsk(candidate.ask, ask.id),
+  );
 
   return thread && isSameQuestion(thread, { question: ask.question, round })
     ? thread
@@ -543,7 +546,7 @@ export const isLatest = (log: Log, thread: Thread, id: string | undefined) => {
 
 /** what the designer was given of one ask, oldest first: a version a handover, as its last reply */
 export const versionsOf = (log: Log, ask: string) => {
-  const threads = log.threads.filter((thread) => thread.ask === ask);
+  const threads = log.threads.filter((thread) => isSameAsk(thread.ask, ask));
   const versions: { reply: Reply; version: number }[] = [];
 
   for (const parts of Map.groupBy(
@@ -585,7 +588,7 @@ export const readReplyOf = (log: Log, ask: string, wasCleared: boolean) => {
   );
 
   return log.threads
-    .filter((thread) => thread.ask === ask)
+    .filter((thread) => isSameAsk(thread.ask, ask))
     .flatMap((thread) => thread.replies)
     .findLast((reply) => read.has(reply.id) || log.readReplies.has(reply.id));
 };

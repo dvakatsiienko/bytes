@@ -1,5 +1,5 @@
 import type { Address, Part } from '../../wire/index.ts';
-import { addressOf } from '../../wire/index.ts';
+import { addressOf, isSameAsk } from '../../wire/index.ts';
 import { readMarkup } from './markup.ts';
 
 /**
@@ -39,7 +39,10 @@ export const findElements = (html: string, said: string): FoundElement[] => {
 /** the element that carries an ask's pin; with the pin gone, the whole screen */
 export const addressOfPin = (html: string, pin: string) => {
   const parts = allIn(readMarkup(html).body);
-  const part = parts.find(({ attrs }) => attrs.id === pin) ?? parts[ 0 ];
+  const part =
+    parts.find(({ attrs }) => attrs.id === pin) ??
+    parts.find(({ attrs }) => attrs.id && isSameAsk(attrs.id, pin)) ??
+    parts[ 0 ];
 
   return part && addressOf(part);
 };

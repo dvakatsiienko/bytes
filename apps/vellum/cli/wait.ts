@@ -2,6 +2,7 @@ import { watch } from 'node:fs';
 
 import {
   handoversFor,
+  isAsksFile,
   leftOf,
   movedOnDisk,
   readAsks,
@@ -20,6 +21,7 @@ import { waitOn } from './wait-core.ts';
 import type { Block, WaitSource } from './wait-core.ts';
 import {
   describeHandover,
+  describeLeftFile,
   describePinless,
   shellWord,
   warnBroken,
@@ -57,6 +59,7 @@ const sourceOf = (designDir: string): WaitSource => {
       const design: Partial<DesignView> =
         isStart || isTold ? await readFromServer(designDir) : {};
       const head = [
+        ...describeLeftFile(design),
         ...describePinless(design, isTold),
         ...(isStart
           ? [
@@ -81,7 +84,7 @@ const sourceOf = (designDir: string): WaitSource => {
     },
     watch: (look) => {
       watch(designDir, { recursive: true }, (_event, name) => {
-        if (name === 'asks.json' || name?.startsWith(repliesDir)) look();
+        if (isAsksFile(name) || name?.startsWith(repliesDir)) look();
       });
     },
   };

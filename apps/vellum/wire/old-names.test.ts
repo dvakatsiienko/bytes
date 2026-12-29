@@ -53,6 +53,14 @@ const written = [
     '{"kind":"past vellum","parts":[{"fields":["at","screen"],"id":"d1"}]}',
   ],
   [
+    '{"asks": [ { "id": "ask-3" } ],"path":"/shop/ask/3"}',
+    '{"decisions": [ { "id": "ask-3" } ],"path":"/shop/decision/3"}',
+  ],
+  [
+    '{"kind":"answer","ask":"ask-3","note":"ask"}',
+    '{"kind":"answer","decision":"ask-3","note":"ask"}',
+  ],
+  [
     '{"spot":{"part":"d1"},"to":{"called":"a board with no words"}}',
     '{"spot":{"part":"d1"},"to":{"called":"a screen with no words"}}',
   ],
@@ -71,6 +79,8 @@ it('leaves his own words and everybody else’s names alone', () => {
     '{"address":{"name":"board: open","path":{"name":"board"}},"element":"x"}',
     '{"job":"canvas","path":"/shop/boards","title":"a board with no words"}',
     '{"text":"empty spot of the canvas"}',
+    '{"asks":{"pick":"decision"},"text":"decision","title":"/shop/decision/3"}',
+    '{"decisions":{"pick":"ask"},"path":"/decision/3"}',
     '{"text":"\\"fields\\":[\\"board\\"]"}',
     '{"board',
   ];
@@ -109,6 +119,10 @@ it.each([
   [ '/shop/board/Front', '/shop/screen/Front' ],
   [ '/shop/ask/2', '/shop/ask/2' ],
   [ '/canvases/ask/2', '/canvases/ask/2' ],
+  [ '/shop/decision/2', '/shop/ask/2' ],
+  [ '/ask/decision/2', '/ask/ask/2' ],
+  [ '/shop/decision/two', '/shop/decision/two' ],
+  [ '/blueprint/decision/2', '/blueprint/decision/2' ],
 ])('leads an old link to its page: %s', (old, now) => {
   expect(pathInOurs(old)).toBe(now);
   expect(pathInOurs(now)).toBe(now);

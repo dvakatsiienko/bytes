@@ -115,7 +115,7 @@ const Design = (props: DesignProps) => {
   // said in the panel alone, beside what waits for it
   const isServerGone = isUnreachable(props.problem);
   const why = useReadError(props.problem);
-  const askId = askIdOf(target);
+  const askId = askIdOf(target, design.asks);
   const ask = design.asks.find((candidate) => candidate.id === askId);
   const openComment = target.kind === 'comment' ? target.comment : undefined;
   const shows =
@@ -249,7 +249,7 @@ const Design = (props: DesignProps) => {
               }
               pin = {
                 ask && !ask.isMoved
-                  ? { screen: ask.screen, id: ask.id }
+                  ? { screen: ask.screen, id: ask.pin ?? ask.id }
                   : undefined
               }
               onDrawn = { (some) =>

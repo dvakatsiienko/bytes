@@ -1,7 +1,7 @@
 import { queryOptions, useQueries, useQuery } from '@tanstack/react-query';
 
-import type { AskView, DesignView } from '../../wire/index.ts';
-import { designApi } from '../../wire/index.ts';
+import type { AskView } from '../../wire/index.ts';
+import { designApi, viewInOurs } from '../../wire/index.ts';
 import { nextLapse } from '@/clock';
 import {
   api,
@@ -27,10 +27,15 @@ const designOptions = (design: string) =>
     enabled:     design !== '',
     // the server is this mac: a dropped wifi changes nothing
     networkMode: 'always',
-    queryFn:     () => numbered(() => api<DesignView>(designApi(design))),
-    queryKey:    homeKey(design),
+    queryFn:     () =>
+      numbered(async () =>
+        viewInOurs(
+          await api<Parameters<typeof viewInOurs>[ 0 ]>(designApi(design)),
+        ),
+      ),
+    queryKey: homeKey(design),
     // once more for a half-written file, then say it: the next write to the design asks again anyway
-    retry:       (count, error) =>
+    retry:    (count, error) =>
       count < 1 && !isMissing(error) && !isUnreachable(error),
     refetchIntervalInBackground: true,
   });

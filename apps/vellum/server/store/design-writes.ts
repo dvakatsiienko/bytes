@@ -10,16 +10,17 @@ import type {
   NumberedScreens,
   ReopenInput,
 } from '../../wire/index.ts';
-import { afterPress, backTo } from '../../wire/index.ts';
+import { afterPress, backTo, isAskSaid, isSameAsk } from '../../wire/index.ts';
 import { InputError } from '../errors.ts';
 import { noteLastRound, numberDesign } from '../numbers/index.ts';
 import {
   askStateOf,
   isRoundGone,
   movedOnDisk,
+  pinsOnDisk,
   threadsOfAsks,
 } from './ask-state.ts';
-import { readAsks, stampAsks, stampRounds } from './asks-file.ts';
+import { leftFileOf, readAsks, stampAsks, stampRounds } from './asks-file.ts';
 import type { Ask, Asks } from './asks-file.ts';
 import {
   countUnsentComments,
@@ -56,7 +57,7 @@ export const writeAnswer = (designDir: string, input: AnswerInput) =>
 
 const writeAnswerNow = async (designDir: string, input: AnswerInput) => {
   const asks = await readAsks(designDir);
-  const ask = asks.asks.find((candidate) => candidate.id === input.id);
+  const ask = asks.asks.find(({ id }) => isSameAsk(id, input.id));
   const before = await readDesignLog(designDir);
   const heard = heardIn(before, input.key);
   const isReworded =
@@ -83,7 +84,7 @@ const writeAnswerNow = async (designDir: string, input: AnswerInput) => {
 
     return;
   }
-  if (!ask) throw new InputError(`${ input.id } is not in asks.json`);
+  if (!ask) throw new InputError(`${ input.id } is not in the design's asks`);
   if (isReworded)
     throw new InputError(
       `${ input.id } asks something else now: read it again, your words are still here`,
@@ -445,7 +446,7 @@ export const reopenAsk = (designDir: string, input: ReopenInput) =>
       throw new InputError(
         `${ id }'s spot is gone: it is locked until the designer marks it anew`,
       );
-    const ask = asks.asks.find((candidate) => candidate.id === id);
+    const ask = asks.asks.find((candidate) => isSameAsk(candidate.id, id));
     if (!ask || [ 'cleared', 'open' ].includes(askStateOf(ask, asks, log)))
       throw new InputError(`${ id } has no answer to reopen`);
     checkApplied(threadOf(log, ask, asks.round), input);
@@ -472,7 +473,13 @@ const markNow = async (designDir: string, mark: Mark): Promise<Marked> => {
   const refused: Marked[ 'refused' ] = [];
 
   for (const name of new Set(mark.asks)) {
-    const [ ask = '', version ] = name.split('@');
+    const [ said = '', version ] = name.split('@');
+    // it may type the number alone, or the other form
+    const ask =
+      [
+        ...asks.asks.map(({ id }) => id),
+        ...log.threads.map((one) => one.ask),
+      ].find((id) => isAskSaid(id, said)) ?? said;
     const reply =
       version === undefined
         ? readReplyOf(log, ask, wasCleared)
@@ -484,7 +491,7 @@ const markNow = async (designDir: string, mark: Mark): Promise<Marked> => {
     if (!(reply && thread)) {
       const isKnown =
         asks.asks.some(({ id }) => id === ask) ||
-        log.threads.some((one) => one.ask === ask);
+        log.threads.some((one) => isSameAsk(one.ask, ask));
       const nothing =
         version === undefined
           ? 'no answer of it was handed over to you yet'
@@ -642,6 +649,11 @@ export const claimPush = (designDir: string) =>
   inTurn(() => claimNow(designDir));
 
 const claimNow = async (designDir: string): Promise<Announced> => {
+  const left = leftFileOf(designDir);
+  if (left)
+    throw new InputError(
+      `there are two lists in the design, and ${ left } is not read: move what is only in it over, then move it away`,
+    );
   const { pushed, round } = await readAsks(designDir);
   if (pushed === round) {
     const comments = await linkDesignComments(designDir);
@@ -676,6 +688,18 @@ const claimNow = async (designDir: string): Promise<Announced> => {
   };
 };
 
+/** one number in both forms */
+const twinIn = (ids: readonly string[]) => {
+  for (const [ at, id ] of ids.entries()) {
+    const other = ids
+      .slice(at + 1)
+      .find((one) => one !== id && isSameAsk(one, id));
+    if (other) return [ id, other ];
+  }
+
+  return undefined;
+};
+
 /** throws why the round of these asks can't be announced */
 const checkClaim = async (designDir: string, asks: Asks) => {
   if (asks.pushed === asks.round)
@@ -684,7 +708,9 @@ const checkClaim = async (designDir: string, asks: Asks) => {
     );
   const log = await readDesignLog(designDir);
   const reused = asks.asks.find((ask) => {
-    const last = log.threads.findLast((thread) => thread.ask === ask.id);
+    const last = log.threads.findLast((thread) =>
+      isSameAsk(thread.ask, ask.id),
+    );
 
     return (
       ask.round !== undefined &&
@@ -699,6 +725,19 @@ const checkClaim = async (designDir: string, asks: Asks) => {
     throw new InputError(
       `${ reused.id } asks something new under an old round: give it a new id or drop its \`round\``,
     );
+  const twins = twinIn(asks.asks.map(({ id }) => id));
+  if (twins)
+    throw new InputError(
+      `${ twins.join(' and ') } are one number: give one of them another`,
+    );
+
+  for (const [ screen, pins ] of await pinsOnDisk(designDir, asks)) {
+    const two = twinIn(pins);
+    if (two)
+      throw new InputError(
+        `${ screen } has a pin ${ two.join(' and a pin ') }, one number: take one of them off`,
+      );
+  }
 
   return log;
 };

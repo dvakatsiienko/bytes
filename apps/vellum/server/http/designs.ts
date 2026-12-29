@@ -6,6 +6,7 @@ import { basename, dirname, join } from 'node:path';
 import { InputError } from '../errors.ts';
 import { isInside } from '../inside.ts';
 import { designFoldersOf } from '../place.ts';
+import { asksFilesOf } from '../store/index.ts';
 import { openStream, SETTLE_MS, tellAll, whoListens } from './stream.ts';
 import { watchDesign } from './watch-design.ts';
 
@@ -24,8 +25,7 @@ export const openDesigns = (root: string) => {
           (await readdir(folder))
             .map((name) => join(folder, name))
             .filter(
-              (dir) =>
-                existsSync(join(dir, 'asks.json')) && isInside(folder, dir),
+              (dir) => asksFilesOf(dir).length > 0 && isInside(folder, dir),
             ),
         ),
       )

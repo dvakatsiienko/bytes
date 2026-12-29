@@ -11,6 +11,7 @@ import {
   unreadOf,
 } from '../server/store/index.ts';
 import type { Log, Thread } from '../server/store/index.ts';
+import { isAskSaid } from '../wire/index.ts';
 import type { HandedOver } from '../wire/index.ts';
 import { post } from './client.ts';
 import { describeHandedOver, designCall } from './comment-words.ts';
@@ -28,6 +29,7 @@ export const replies = async (designDir: string, filters: string[]) => {
     options: {
       all:      { type: 'boolean' },
       ask:      { multiple: true, type: 'string' },
+      decision: { multiple: true, type: 'string' },
       handover: { multiple: true, type: 'string' },
       new:      { type: 'boolean' },
       round:    { type: 'string' },
@@ -41,6 +43,10 @@ export const replies = async (designDir: string, filters: string[]) => {
   warnBroken(log.broken);
   if (values.handover) return printAgain(designDir, log, values.handover);
   const asks = await readAsks(designDir);
+  const said =
+    values.ask || values.decision
+      ? [ ...(values.ask ?? []), ...(values.decision ?? []) ]
+      : undefined;
   const hasFilter = Object.keys(values).length > 0;
   // a locked one is his to tick again: it is told with its new pin
   const news =
@@ -52,13 +58,13 @@ export const replies = async (designDir: string, filters: string[]) => {
   const toldOf = (thread: Thread) =>
     (news && news.get(thread)) || heldOf(log, thread);
   const threads = findThreads(log, {
-    ask:    values.ask,
+    ask:    said,
     round:  hasFilter ? round : asks.round,
     search: values.search,
     unread: news ? new Set(news.keys()) : undefined,
   });
   const gone = clearedAsks(asks, log).filter(({ id }) =>
-    values.ask?.includes(id),
+    said?.some((one) => isAskSaid(id, one)),
   );
 
   for (const ask of gone)

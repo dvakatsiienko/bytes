@@ -46,6 +46,11 @@ export const Panel = (props: PanelProps) => {
           { props.design.brokenReplies.join(', ') }
         </p>
       ) : null }
+      { props.design.leftFile === undefined ? null : (
+        <p className = 'px-5.5 pt-3 text-sm text-destructive' role = 'alert'>
+          { props.design.leftFile } is not read: there is a newer list beside it
+        </p>
+      ) }
       { props.children }
       { props.shows === 'asks' ? (
         <LeftNote design = { props.design } writingNow = { props.writingNow } />

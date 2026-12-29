@@ -9,12 +9,13 @@
 import { stringEnd } from './string-end.ts';
 
 /** which words the code says in their new form by now */
-const isSwapped = { board: true, canvas: true, job: true };
+const isSwapped = { board: true, canvas: true, decision: false, job: true };
 
 const words = {
-  board:  { now: 'screen', old: 'board' },
-  canvas: { now: 'blueprint', old: 'canvas' },
-  job:    { now: 'design', old: 'job' },
+  board:    { now: 'screen', old: 'board' },
+  canvas:   { now: 'blueprint', old: 'canvas' },
+  decision: { now: 'decision', old: 'ask' },
+  job:      { now: 'design', old: 'job' },
 } as const satisfies Record<Word, { now: string; old: string }>;
 
 /** where in a stored json a word is a name: the key a string stands at, none for a key itself, and what is around the word in it */
@@ -36,6 +37,17 @@ const places: readonly Place[] = [
     word:        'board',
   },
   { after: '$', before: '^', word: 'job' },
+  // his own words hold it often, and a text that has it in no such place is not read whole
+  { after: '$', before: '^', seenAs: '"', word: 'decision' },
+  // a comment that asks him has the same key with no list behind it
+  { after: 's$', before: '^', isOfList: true, seenAs: '"', word: 'decision' },
+  {
+    after:  String.raw`/\d+(?:/|$)`,
+    at:     /^path$/u,
+    before: '^/(?!canvas/|blueprint/)[^/]+/',
+    seenAs: '/',
+    word:   'decision',
+  },
   // a line of his is kept by its drawing: `canvas/map/reply/1`
   { after: '(?:/|$)', before: '^', word: 'canvas' },
   { after: '/', at: /^(?:design|job)$/u, before: '^', word: 'canvas' },
@@ -101,7 +113,7 @@ export const argsInOurs = (args: readonly string[]) => {
 };
 
 const turned = (text: string, turns: readonly Turn[]) => {
-  if (!turns.some(({ from }) => text.includes(from))) return text;
+  if (!turns.some(({ seenAs }) => text.includes(seenAs))) return text;
   const isDrawing = text.includes('"spot":');
   const here = turns.filter(({ isOfDrawing }) => isDrawing || !isOfDrawing);
   const listed = namesInLists(text, here);
@@ -122,8 +134,10 @@ const turned = (text: string, turns: readonly Turn[]) => {
     const colon = isClosed ? COLON.exec(listed)?.[ 0 ] : undefined;
     if (!isClosed) said.push(listed.slice(start, end));
     else if (colon !== undefined) {
-      said.push(`"${ turnedAt(undefined, words, here) }"${ colon }`);
       done = end + colon.length;
+      said.push(
+        `"${ turnedAt(undefined, words, here, listed[ done ] === '[') }"${ colon }`,
+      );
       key = { end: done, name: words };
       continue;
     } else
@@ -160,22 +174,26 @@ const turnedAt = (
   at: string | undefined,
   said: string,
   turns: readonly Turn[],
+  /** it is the key of a list */
+  isOfList = false,
 ) =>
   turns
-    .filter((turn) =>
-      at === undefined ? turn.at === undefined : turn.at?.test(at),
+    .filter(
+      (turn) =>
+        (at === undefined ? turn.at === undefined : turn.at?.test(at)) &&
+        (isOfList || !turn.isOfList),
     )
     .reduce((name, { is, to }) => name.replace(is, to), said);
 
 const turnsTo = (isNow: (word: Word) => boolean): readonly Turn[] =>
-  places.map(({ after, before, word, ...place }) => {
+  places.map(({ after, before, seenAs = '', word, ...place }) => {
     const { now, old } = words[ word ];
     const [ from, to ] = isNow(word) ? [ old, now ] : [ now, old ];
 
     return {
       ...place,
-      from,
-      is: new RegExp(`(?<=${ before })${ from }(?=${ after })`, 'u'),
+      is:     new RegExp(`(?<=${ before })${ from }(?=${ after })`, 'u'),
+      seenAs: seenAs + from,
       to,
     };
   });
@@ -197,8 +215,10 @@ export const PICTURE_FOLDERS = bothWays('board', 'boards', 'screens');
 
 /** the folder the designs lie in, by its name in the studio; both are read */
 export const DESIGN_FOLDERS = bothWays('job', 'jobs', 'designs');
+/** the designer's list of what he decides */
+export const ASK_FILES = bothWays('decision', 'asks.json', 'decisions.json');
 
-type Word = 'board' | 'canvas' | 'job';
+type Word = 'board' | 'canvas' | 'decision' | 'job';
 
 interface Place {
   after:        string;
@@ -206,13 +226,19 @@ interface Place {
   before:       string;
   /** said so of a drawing alone: a design's element may be called the same */
   isOfDrawing?: true;
+  /** the key of a list alone */
+  isOfList?:    true;
+  /** what stands right before it wherever it is a name */
+  seenAs?:      string;
   word:         Word;
 }
 
 interface Turn {
   at?:          RegExp;
-  from:         string;
   is:           RegExp;
   isOfDrawing?: true;
+  isOfList?:    true;
+  /** a text without it holds none */
+  seenAs:       string;
   to:           string;
 }

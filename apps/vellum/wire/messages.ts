@@ -127,6 +127,8 @@ export interface AskView {
   isMoved:    boolean;
   kind:       'pick' | 'confirm' | 'compare' | 'open';
   options:    string[];
+  /** the id its element carries on the screen: the other form of its own, maybe */
+  pin?:       string | undefined;
   question:   string;
   /** index into `options` */
   recommend?: number | undefined;
@@ -155,8 +157,25 @@ export interface ScreenView {
   y:       number;
 }
 
+/** a design as a server tells it that has the later names alone: a page of this build is open while the build is swapped */
+export const viewInOurs = ({ comments, ...view }: ToldView): DesignView => ({
+  ...view,
+  asks:     view.asks ?? view.decisions ?? [],
+  comments: comments.map(({ decision, ...comment }) =>
+    decision === undefined ? comment : { ...comment, ask: decision },
+  ),
+});
+type ToldView = Omit<DesignView, 'asks' | 'comments'> & {
+  asks?:    AskView[];
+  comments: (CommentView & { decision?: CommentView[ 'ask' ] })[];
+};
+
 export interface DesignView {
   asks:           AskView[];
+  /** the same list, for a page that knows no other name of it; the page itself reads `asks` */
+  decisions?:     AskView[];
+  /** a second list lies in the design, and nothing of it is read */
+  leftFile?:      string | undefined;
   /** where its screens are served, locked in */
   screenFiles:    string;
   screens:        ScreenView[];

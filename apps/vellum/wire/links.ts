@@ -1,3 +1,5 @@
+import { askNumberOf, isSameAsk } from './ask-id.ts';
+
 /**
  * The path is the place: `/speak/ask/2` opens an ask, `/speak/screen/Main`
  * frames a screen, `/speak/comments` lists the comments and `/speak/comment/5` opens one, anything else is the overview.
@@ -40,7 +42,7 @@ const textOf = (part: string) => {
 export const designPath = (design: string) => `/${ encodeURIComponent(design) }`;
 
 export const askPath = (design: string, askId: string) =>
-  `${ designPath(design) }/ask/${ askId.replace(ASK_PREFIX, '') }`;
+  `${ designPath(design) }/ask/${ askNumberOf(askId) ?? askId }`;
 
 /** what a screen is called in a link: its file, less what every screen's file ends on */
 export const screenNameOf = (file: string) => file.replace(/\.dc\.html$/u, '');
@@ -75,11 +77,13 @@ const homePath = (home: string) => {
   return blueprint === undefined ? designPath(home) : blueprintPath(blueprint);
 };
 
-export const askIdOf = (route: Route) =>
-  route.kind === 'ask' ? route.ask : undefined;
+/** the id in the design's own form; one the design has no more is as the link says it */
+export const askIdOf = (route: Route, asks: readonly { id: string }[]) =>
+  route.kind === 'ask'
+    ? (asks.find(({ id }) => isSameAsk(id, route.ask))?.id ?? route.ask)
+    : undefined;
 
 const ONLY_DIGITS = /^\d+$/u;
-const ASK_PREFIX = /^ask-/u;
 
 /** the first part of a blueprint's path, and so no design's name */
 export const BLUEPRINT = 'blueprint';

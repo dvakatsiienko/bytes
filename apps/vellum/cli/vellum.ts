@@ -1,7 +1,6 @@
-import { existsSync } from 'node:fs';
-import { join, resolve } from 'node:path';
+import { resolve } from 'node:path';
 
-import { InputError } from '../server/store/index.ts';
+import { asksFilesOf, InputError } from '../server/store/index.ts';
 import { argsInOurs, OLD_VERB } from '../wire/index.ts';
 import { blueprint, BLUEPRINT, blueprintUsage } from './blueprint.ts';
 import { clear } from './clear.ts';
@@ -102,8 +101,8 @@ const runVerb = async (name: string) => {
   if (!designArg) fail(`${ name } needs a design dir — vellum --help`);
   const designDir = resolve(designArg ?? '');
   await sayPlace();
-  if (!existsSync(join(designDir, 'asks.json')))
-    fail(`no asks.json in ${ designDir }`);
+  if (asksFilesOf(designDir).length === 0)
+    fail(`no asks.json or decisions.json in ${ designDir }`);
   await verb(designDir, rest);
 };
 

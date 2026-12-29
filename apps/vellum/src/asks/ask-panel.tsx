@@ -6,7 +6,7 @@ import type { SettledAsks } from '@/asks/settled.ts';
 
 /** the round's asks: what is left of them, and the list */
 export const AskPanel = (props: AskPanelProps) => {
-  const askId = askIdOf(props.target);
+  const askId = askIdOf(props.target, props.design.asks);
   const active = props.design.asks.find((ask) => ask.id === askId);
 
   return (

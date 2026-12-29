@@ -1,7 +1,12 @@
 import { watch } from 'node:fs';
 import { dirname, resolve, sep } from 'node:path';
 
-import { readAsks, repliesDir, screensDirOf } from '../store/index.ts';
+import {
+  isAsksFile,
+  readAsks,
+  repliesDir,
+  screensDirOf,
+} from '../store/index.ts';
 import { followFolder } from './follow-folder.ts';
 
 /**
@@ -15,7 +20,7 @@ export const watchDesign = (designDir: string, onChange: () => void) => {
     clearTimeout(timer);
     timer = setTimeout(onChange, 80);
   };
-  // the screens folder comes from asks.json, so a new round can move it: re-read on every asks.json change
+  // the asks' file names the screens folder, so a new round can move it: re-read on every change of it
   let screens: { dir: string; stop: () => void } | undefined;
   const followScreens = async () => {
     const dir = await readAsks(designDir)
@@ -33,7 +38,7 @@ export const watchDesign = (designDir: string, onChange: () => void) => {
     // the takes live deeper in the same folder; only the design's own files and the log speak here
     if (file?.includes(sep) && !file.startsWith(`${ repliesDir }${ sep }`)) return;
     announce();
-    if (file === 'asks.json') followScreens();
+    if (isAsksFile(file)) followScreens();
   });
   followScreens();
 
