@@ -59,9 +59,9 @@
   - then a year with a tool counts only once it has fully passed, by Kyiv's day, and the place says UTC+2 in winter and UTC+3 in summer
   - decision: full years only (dima, 23 Dec)
 - ✅ an address opens on a press and copies by its small button
-  - makes: the address on the clipboard, whole, with its `https://`
-  - then the links read «GitHub», «LinkedIn», «Telegram», for a screen reader too, and the email is the email
-  - given the browser copied, then a tick shows for 1.8 s; given it refused, then a cross for 4 s, the name lit, and the whole address is selected, not the name
+  - makes: on the clipboard, a link's address whole, with its `https://`; the email as it is
+  - then the links read «GitHub», «LinkedIn», «Telegram», for a screen reader and a program that reads the page too, and the email is the email
+  - given the browser copied, then a tick shows for 1.8 s; given it refused, then a cross for 4 s, the name lit, and the whole address is selected, not the name; a screen reader hears either
   - decision: the name shows and the full link lies under it; the PDF keeps `github.com/…` as its text, since a hiring program may read only what is visible (dima, 28 Dec)
 - ✅ the printed cover is light and flat, with no bar and no display, and each link is its short address, for nobody presses a name on paper
 
@@ -77,7 +77,7 @@
 - ✅ the links at the top read «GitHub», «LinkedIn», «Telegram», each with its full address under it
 - ✅ a link to another site opens in a new tab, on the cover too, so the CV stays open
   - decision: on one column a link inside a text is 29 px high, not 42: taller ones would take each other's press
-- ✅ a print from the browser is light, with no bar, no job and no school is torn between two sheets, and the links at the top are their short addresses
+- ✅ a print from the browser is light, with no bar; no job and no school is torn between two sheets; the links at the top are their short addresses
 
 ## any other address
 

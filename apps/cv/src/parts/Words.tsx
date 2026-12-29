@@ -29,12 +29,15 @@ export const OutLink = (props: OutLinkProps) => {
   );
 };
 
-/** a link by its name; on paper nobody can press it, so there it is the address */
+/** a link by its name; on paper nobody can press it, so there it is the address. css draws that one, or a program that reads the html would find the two words glued */
 export const LinkName = (props: LinkNameProps) => {
   return (
     <>
       <span className = 'print:hidden'>{ props.name }</span>
-      <span className = 'hidden print:inline'>{ shortUrl(props.url) }</span>
+      <span
+        className = 'hidden before:content-[attr(data-short)] print:inline'
+        data-short = { shortUrl(props.url) }
+      />
     </>
   );
 };
