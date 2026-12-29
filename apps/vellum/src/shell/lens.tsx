@@ -71,7 +71,13 @@ export const Lens = (props: { target: DesignRoute }) => {
 
   if (target.design === '') return <DesignList />;
   if (isGone) return <DesignList missing = { target.design } />;
-  if (design.isPending) return <main aria-busy className = 'lens-desk h-dvh' />;
+  if (design.isPending)
+    return (
+      <main aria-busy className = 'lens-desk h-dvh'>
+        { /* its title is not known yet */ }
+        <Head keys = 'list' mode = 'designs' />
+      </main>
+    );
   if (!design.data)
     return (
       <main className = 'lens-desk @container relative grid h-dvh place-items-center p-6'>

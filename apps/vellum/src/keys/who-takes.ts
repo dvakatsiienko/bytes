@@ -52,15 +52,16 @@ const OF_PICKED = [
   'pickAll',
 ] as const satisfies readonly KeyAct[];
 
-/** its own key closes it, though the focus is in its window */
-const openSettings: Taker = (press, { settings }) =>
-  settings?.isOpen &&
-  isKey(press, 'settings') &&
-  !press.isAgain &&
-  !press.hasCommand &&
-  !press.hasAlt
-    ? [ 'settings', 'toggle' ]
+/** its own key closes it, though the focus is in its window, and he goes over to the other mode from there too */
+const openSettings: Taker = (press, { modes, settings }) => {
+  if (!settings?.isOpen || press.isAgain || press.hasCommand || press.hasAlt)
+    return undefined;
+  if (isKey(press, 'settings')) return [ 'settings', 'toggle' ];
+
+  return modes && press.on !== 'line' && isKey(press, 'otherMode')
+    ? [ 'modes', 'goOver' ]
     : undefined;
+};
 
 const dialog: Taker = ({ on }) => (on === 'dialog' ? 'its own' : undefined);
 
@@ -156,7 +157,7 @@ const command: Taker = (press, now) => {
 };
 
 /** he is on an end of the picked arrow: the arrow keys move that, and Tab goes from the one to the other and on */
-const arrowEnd: Taker = (press, { drawing: blueprint }) => {
+const arrowEnd: Taker = (press, { drawing: blueprint, modes }) => {
   const { hasAlt, hasCommand, hasShift, isAgain, isInDrawing, on } = press;
   if (!blueprint?.end || on !== 'page' || hasCommand) return undefined;
   const { end, isHolding } = blueprint;
@@ -170,6 +171,9 @@ const arrowEnd: Taker = (press, { drawing: blueprint }) => {
     return next ? [ 'drawing', 'goToEnd', next ] : 'its own';
   }
   if (end === 'none') return undefined;
+  // what he made of it is kept as he leaves
+  if (modes && isKey(press, 'otherMode'))
+    return hasAlt || isAgain ? 'its own' : [ 'modes', 'goOver' ];
   // the keys that move a part move its end too
   const toMiddle = wayOf(press, 'stretch');
   if (toMiddle) return [ 'drawing', 'moveEnd', 'toMiddle', toMiddle ];
@@ -398,6 +402,7 @@ const page: Taker = (press, now) => {
   if (press.isAgain) return undefined;
   if (isKey(press, 'comment') && now.pointer) return [ 'pointer', 'toggle' ];
   if (isKey(press, 'settings') && now.settings) return [ 'settings', 'toggle' ];
+  if (isKey(press, 'otherMode') && now.modes) return [ 'modes', 'goOver' ];
   if (isKey(press, 'allComments') && now.numbers) return [ 'numbers', 'toggle' ];
   if (isKey(press, 'comments') && now.tabs) return [ 'tabs', 'openComments' ];
   if (isKey(press, 'decisions') && now.tabs?.hasDecisions)
@@ -551,6 +556,11 @@ export interface KeyParts {
   keys: {
     does: { close: () => void; toggle: () => void };
     is:   { isOpen: boolean };
+  };
+  /** designs and blueprints, in the head */
+  modes: {
+    does: { goOver: () => void };
+    is:   { isThere: true };
   };
   /** the numbers of the comments, on or off */
   numbers: {

@@ -9,7 +9,7 @@
 #   agents, asking, bar, chat, comment-pictures, comments, design-cards, edit, first-pick, full, line, links, locked, long, notes, numbers, pins, presses, rows, server,
 #   settled, still, tie, told, two-hands, undo, way, words, sitting [old app] [design]
 #                               on servers of their own
-#   blueprint, hand, head, theme   the drawings, and what is on every page, in throwaway repos
+#   blueprint, hand, head, over, theme   the drawings, and what is on every page, in throwaway repos
 #   red-anchors                 is each line a `red:` names still in the code; no server
 # A verb with no <port> takes a hundred ports no other run has; one with it wants the port `start` printed.
 # The checks print `✅` or `🐞` and exit 1 on any 🐞. Run from anywhere inside a checkout. Nothing here writes the studio design or fixtures/speak itself.
@@ -850,7 +850,7 @@ PARTS
     exit "${fails}"
     ;;
 
-  head | theme)
+  head | over | theme)
     port=${2:?port}
     page
     timeout 170 node "${kit}/probes/$1.mjs" "${port}"
