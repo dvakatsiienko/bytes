@@ -334,7 +334,7 @@ const around = async () => {
   );
   check(
     '`.` on a picked part out of the window says when its panel comes',
-    away === undefined && /once it is in sight/u.test(unseen),
+    away === undefined && unseen === 'no room: zoom out',
     { away, unseen },
   );
   await pick(list);
@@ -348,7 +348,7 @@ const around = async () => {
   );
   check(
     '`.` on a part that fills the window says why no panel comes',
-    filling === undefined && /in sight, with room/u.test(answer),
+    filling === undefined && answer === 'no room: zoom out',
     { answer, filling },
   );
   // a level with an arrow out of its foot, where the panel stands first

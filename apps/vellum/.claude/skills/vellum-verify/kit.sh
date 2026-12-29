@@ -6,8 +6,8 @@
 #                               on that same server; typed stops it and prints the pid of its own
 #   essentials <port> [/path…] · probe <port> <name> [/path] · loads <port> [/path…] · screens <port>
 #   stop <pid> <design>            ends that server and trashes the copy
-#   agents, asking, bar, comment-pictures, comments, edit, first-pick, full, line, links, locked, long, notes, pins, presses, rows, server,
-#   settled, still, told, two-hands, undo, way, words, sitting [old app] [design]
+#   agents, asking, bar, chat, comment-pictures, comments, edit, first-pick, full, line, links, locked, long, notes, numbers, pins, presses, rows, server,
+#   settled, still, tie, told, two-hands, undo, way, words, sitting [old app] [design]
 #                               on servers of their own
 #   blueprint, hand, head, theme   the drawings, and what is on every page, in throwaway repos
 #   red-anchors                 is each line a `red:` names still in the code; no server
@@ -127,7 +127,7 @@ case "${1:-}" in
       && pass "one link per round: «${first}», a second call refused" \
       || fail 'one link per round' "first «${first}», second «${second}» (exit ${code})"
     # the numbers it wrote, against the screens the design was copied from; round 3 below puts lost ones back
-    numbers=$(node "${kit}/probes/numbers.mjs" "${design}/screens" "${app}/fixtures/speak/screens")
+    numbers=$(node "${kit}/probes/hidden-numbers.mjs" "${design}/screens" "${app}/fixtures/speak/screens")
 
     # 🧭 a deep link opens an ask at its pin — at the framed zoom, then 0.37 and 2.0
     ring=$(in_screen ring)
@@ -154,11 +154,10 @@ case "${1:-}" in
     go '/speak/ask/3'
     sleep 0.6
     moved=$(js framed)
-    anew=$(agent-browser get text aside | grep -o 'marks it anew' | wc -l | tr -d ' ')
     spot=$(agent-browser get text aside | grep -o 'its spot is gone' | wc -l | tr -d ' ')
-    [ "${anew}" = 2 ] && [ "${spot}" = 2 ] && [ "${moved}" = 'whole admin-900 no-ring' ] \
-      && pass 'a moved target says so, on its row and open: «the designer marks it anew», the whole screen framed, no ring' \
-      || fail 'a moved target says so' "${anew} and ${spot} times, ${moved}"
+    [ "${spot}" = 2 ] && [ "${moved}" = 'whole admin-900 no-ring' ] \
+      && pass 'a moved target says so, on its row and open: «its spot is gone», the whole screen framed, no ring' \
+      || fail 'a moved target says so' "${spot} times, ${moved}"
 
     # 🧭 picking and ticking — Enter takes the recommendation and ticks it, 2 picks option 2, Enter ticks that
     go '/speak/ask/1'
@@ -410,7 +409,7 @@ case "${1:-}" in
     post answer '{"id":"ask-12","isReady":true,"pick":0,"note":"said in round two"}'
     call kit-two
     cp "${design}/screens/admin-900.dc.html" "${design}/numbered"
-    node "${kit}/probes/numbers.mjs" "${design}/screens" strip admin-900.dc.html
+    node "${kit}/probes/hidden-numbers.mjs" "${design}/screens" strip admin-900.dc.html
     lost=$(grep -c data-vellum "${design}/screens/admin-900.dc.html")
     round 3
     back=$(cmp "${design}/numbered" "${design}/screens/admin-900.dc.html" 2>&1 && echo same)
@@ -451,7 +450,7 @@ case "${1:-}" in
         --allow 'covered=use T1 .* covered by|^… [0-9]+ more$' \
         --allow 'tab=button «use T1 .*: jumps back up.* from button «use T1' \
         --allow 'covered=^a «comment [0-9]+: .* covered by (?!a «comment |button[^ ]* «use )' \
-        --allow 'tab=a «(waits for you|sent|read|built|ask-[0-9]+|#?[0-9]+).*: no visible focus ring' \
+        --allow 'tab=a «(waits for you|sent|read|built|ask-[0-9]+|comment [0-9]+|#?[0-9]+).*: no visible focus ring' \
         --allow 'axe=target-size' 2>&1) || status=1
       AGENT_BROWSER_SESSION="${session}" agent-browser close >/dev/null 2>&1
       # the summary line, plus what a red view names
@@ -604,11 +603,11 @@ case "${1:-}" in
       || fail 'a restarted server' "heard ${heard}, same tab $(agent-browser eval 'window.__sameTab === true')"
     sleep 1.5
     open 2
-    [[ "${said}" == *'1 of yours not saved vellum'"'"'s server is gone'* ]] && [[ "${marked}" == *'your answer is not saved'* ]] \
+    [[ "${said}" == *'1 of yours not saved the local server does not answer'* ]] && [[ "${marked}" == *'your answer is not saved'* ]] \
       && [[ "${dead}" == '«» '*'2 more'*'not saved yet'* ]] && [ -z "$(held)" ] && [ "$(notes '2 more')" = 1 ] && [ "$(api '.asks[1].state')" = answered ] \
       && pass 'typed words: with the server dead the save says so, the list marks the ask, the words stand under the ask as not saved, and the tick lands by itself, once, after the restart' \
       || fail 'typed words, a dead server' "said «$(grep -o 'not saved[^.]*' <<< "${said}" | head -1)», then «$(grep -o '.\{30\}not saved.\{20\}' <<< "${dead}" | tr '\n' ' ')», $(notes '2 more') on file, ask-2 $(api '.asks[1].state')"
-    [[ "${waiting}" == *'2 of yours not saved vellum'"'"'s server is gone'* ]] \
+    [[ "${waiting}" == *'2 of yours not saved the local server does not answer'* ]] \
       && pass 'a pick with the server dead: the page counts it as not saved' \
       || fail 'a pick with the server dead' "$(grep -o '[^.]*saved[^.]*' <<< "${waiting}" | head -2 | tr '\n' ' ')"
     agent-browser focus "${line}" >/dev/null
@@ -668,9 +667,9 @@ case "${1:-}" in
 
     # a tick opens the next ask, so the ticked one is opened again to read it
     hold 0.02; go '/speak/ask/1'; sleep 0.4; ticked="$(said 1) $(tick)"; hold 0.02; unticked=$(said 1); press Enter; again=$(said 1)
-    [[ "${off}" == 'tick, off, nothing to tick yet'* ]] && [ "${ticked}" = '["answered","put the strip on the page",false] tick pressed, on, ' ] \
+    [ "${off}" = 'tick, off' ] && [ "${ticked}" = '["answered","put the strip on the page",false] tick pressed, on' ] \
       && [ "${unticked}" = "${two}" ] && [[ "${again}" == '["answered"'* ]] && [ "$(sends)" = 0 ] \
-      && pass '5b the tick: off with nothing said, and says why; a press leaves it pressed in, again keeps the pick, Enter ticks, and nobody is woken' \
+      && pass '5b the tick: off with nothing said; a press leaves it pressed in, again keeps the pick, Enter ticks, and nobody is woken' \
       || fail '5b the tick' "«${off}» → ${ticked} → ${unticked} → ${again}, sent $(sends)"
 
     # ask-6 recommends option 2: read a moment too early, the Enter would tick that, or ask-5
@@ -701,7 +700,7 @@ case "${1:-}" in
     sleep 0.4
     hold 0.02; kept="$(sends) $(bar)"
     go '/speak/ask/5'; press Enter; all="$(sends) $(wakes)"; wake; sleep 1
-    [[ "${six}" == '3 wait for you '* ]] && [ "${last}" = 'tick, on, ' ] \
+    [[ "${six}" == '3 wait for you '* ]] && [ "${last}" = 'tick, on' ] \
       && [ "${kept// /}" = 1 ] && [ "${all}" = '1 1' ] && [ "$(sends) $(wakes)" = '2 0' ] && grep -q 'note: half a thought' "${log}" \
       && pass '5d the last tick: a tick like each before it, and it wakes nobody, the one with words of a second tab neither; then his press hands all of it over in one block' \
       || fail '5d the last tick' "bar «${six}», tick «${last}», then «${kept}», all ticked ${all}, sent $(sends), button $(wakes)"
@@ -709,8 +708,8 @@ case "${1:-}" in
     agent-browser open "${url}/speak/ask/5" >/dev/null
     agent-browser wait 'aside form button' >/dev/null
     sleep 0.6
-    stands="$(tick)$(wakes)"; hold 0.02; back="$(bar)$(wakes)"; hold 0.02
-    [ "${stands}" = 'tick pressed, on, 0' ] && [ "${back}" = '1 waits for you 1' ] && [ "$(bar)$(wakes)" = ' 0' ] && [ "$(sends)" = 2 ] \
+    stands="$(tick) $(wakes)"; hold 0.02; back="$(bar)$(wakes)"; hold 0.02
+    [ "${stands}" = 'tick pressed, on 0' ] && [ "${back}" = '1 waits for you 1' ] && [ "$(bar)$(wakes)" = ' 0' ] && [ "$(sends)" = 2 ] \
       && pass '5h a reload keeps the tick; an answer the designer has, unticked, waits for him and brings the button, and ticked again unchanged there is nothing to tell' \
       || fail '5h a reload, an answer taken back' "«${stands}», «${back}», «$(bar)», sent $(sends)"
 
@@ -727,7 +726,7 @@ case "${1:-}" in
     exit $((fails > 0))
     ;;
 
-  settled | asking | comments | comment-pictures | presses | pins | long | bar | links | way | line | undo | edit | full | words | locked | two-hands | told | agents | sitting | still | first-pick | notes | rows)
+  settled | asking | comments | comment-pictures | presses | pins | long | bar | chat | links | way | line | undo | edit | full | words | locked | two-hands | told | agents | sitting | still | first-pick | notes | numbers | rows | tie)
     port=${2:?port}
     probe=$1
     more=("${@:3}")

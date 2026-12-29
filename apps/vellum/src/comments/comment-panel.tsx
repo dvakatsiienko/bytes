@@ -5,6 +5,7 @@ import type { CommentView } from '../../wire/index.ts';
 import { commentPath, commentsPath } from '../../wire/index.ts';
 import type { useWriteComment } from '@/comments/client.ts';
 import { commentNow, sawOf } from '@/comments/client.ts';
+import type { Tie } from '@/comments/comment';
 import { Comment } from '@/comments/comment';
 import { groupOf, groupsOf, nextNeedsYou } from '@/comments/comment-order.ts';
 import type { Placed } from '@/comments/comment-order.ts';
@@ -26,11 +27,11 @@ import {
 import { agentNames } from '@/comments/spoken.ts';
 import { ANY_AGENT, isSent, waitsFor } from '@/comments/standing.ts';
 import { Refusals } from '@/comments/word-line';
-import { KeyCaps, useKeys, useRowKeys } from '@/keys';
+import { useKeys, useRowKeys } from '@/keys';
 import { handleLinkClick, hasScreenKeys, navigate } from '@/nav';
 import { isPressed } from '@/outbox';
 import { AddedPictures } from '@/pictures';
-import { useJustPressed, useLateWords } from '@/tick';
+import { useJustPressed, useLateWords, wakeForRest } from '@/tick';
 import { offerUndo } from '@/undo';
 import { LinkedWords } from '@/words';
 
@@ -166,6 +167,7 @@ export const CommentPanel = (props: CommentPanelProps) => {
           asks.is === 'replay' && !hasWords ? 'replay' : 'tick',
           true,
         );
+      else wakeForRest();
     } else if (asks.is !== 'ticked' || hasWords) answerAsk(open, 'tick', false);
     else if (!isSent(now)) answerAsk(open, 'off', false);
   };
@@ -210,6 +212,7 @@ export const CommentPanel = (props: CommentPanelProps) => {
           isNext = { openComment === undefined && comment === groups.needsYou[ 0 ] }
           isOpen = { comment.number === openComment }
           isUnread = { () => isResting() }
+          tie = { props.tie }
           write = { write }
           onDone = { () => openNext(comment.number) }
           onMark = { answerAsk }
@@ -238,13 +241,12 @@ export const CommentPanel = (props: CommentPanelProps) => {
       />
       { openComment !== undefined && !open ? (
         <p className = 'px-5.5 pt-4 text-sm' role = 'alert'>
-          there is no comment { openComment } here; it may be one you took back
+          there is no comment { openComment }
         </p>
       ) : null }
       { design.comments.length === 0 ? (
         <p className = 'px-5.5 pt-4 text-sm text-muted-foreground'>
-          no comments yet: press <KeyCaps of = 'comment' /> and click what you
-          mean
+          no comments yet
         </p>
       ) : null }
       { /* a link to one that is resolved and looked at: it shows, the others stay away */ }
@@ -270,9 +272,9 @@ export const CommentPanel = (props: CommentPanelProps) => {
                   size = 'sm'
                   variant = 'ghost'
                   onClick = { () =>
-                    write.write('seen all', comments.map(lookedOf))
+                    write.write('mark all read', comments.map(lookedOf))
                   }>
-                  seen all
+                  mark all read
                 </Button>
               ) : null }
             </div>
@@ -298,7 +300,7 @@ export const CommentPanel = (props: CommentPanelProps) => {
 
 const GROUPS = [
   { id: 'needsYou', title: 'needs you' },
-  { id: 'resolvedNew', title: 'resolved, new' },
+  { id: 'resolvedNew', title: 'new answers' },
   { id: 'waiting', title: 'with an agent' },
   { id: 'resolved', title: 'resolved' },
 ] as const;
@@ -444,6 +446,8 @@ interface CommentPanelProps {
   design:         CommentHome;
   onShowResolved: (shows: boolean) => void;
   openComment:    number | undefined;
+  /** in the lens alone */
+  tie?:           Tie | undefined;
   withResolved:   boolean;
   write:          ReturnType<typeof useWriteComment>;
   /** the line that is open on a screen right now */

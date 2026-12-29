@@ -38,6 +38,7 @@ const KEYS = [
   'c',
   'd',
   'm',
+  'n',
   'p',
   '?',
   'f',
@@ -70,6 +71,7 @@ const BARE: Row = {
   c:            'pointer.toggle()',
   d:            '·',
   m:            'tabs.openComments()',
+  n:            'numbers.toggle()',
   Enter:        '·',
   Escape:       'drawing.stepOut()',
   '⌘Enter':     '·',
@@ -108,6 +110,7 @@ const NONE = Object.fromEntries(KEYS.map((key) => [ key, '·' ])) as Row;
 const NOTHING = {
   drawing: { isAwake: false, isHolding: false, picked: undefined },
   keys:    { isOpen: false },
+  numbers: { isThere: true },
   panel:   { isAway: true },
   pointer: { isOn: false },
   tabs:    { hasDecisions: false },
@@ -480,6 +483,7 @@ describe('who has which key on a drawing', () => {
       k:      '·',
       l:      '·',
       m:      '·',
+      n:      '·',
       o:      '·',
       p:      '·',
       r:      '·',
@@ -564,9 +568,10 @@ const LENS: readonly Now[] = [
 ].map(({ comments = { open: undefined }, keys, panel, pointer }) => ({
   comments,
   keys,
+  numbers: { isThere: true },
   panel,
   pointer,
-  tabs: { hasDecisions: true },
+  tabs:    { hasDecisions: true },
 }));
 const NAMES: Record<string, string> = {
   arrows: 'ArrowUp',
@@ -671,6 +676,7 @@ describe('what «?» says, against the keys the page answers', () => {
 const ASKS: Now = {
   asks:    { open: 'to tick' },
   keys:    { isOpen: false },
+  numbers: { isThere: true },
   panel:   { isAway: false },
   pointer: { isOn: false },
   screens: { isLive: false },
@@ -688,6 +694,7 @@ const ASKED = {
   j:        'asks.step(1)',
   k:        'asks.step(-1)',
   m:        'tabs.openComments()',
+  n:        'numbers.toggle()',
   p:        'panel.toggle()',
   s:        'asks.toggleSettled()',
   '⌘Enter': 'asks.tick(true)',
@@ -732,6 +739,25 @@ describe('who has which key beside the asks', () => {
       { ...ASKED, Escape: 'screens.letGo()' },
     ],
     [
+      'an open comment with its line, and nothing else that hears it',
+      { tie: { isOn: true } },
+      { ...ASKED, Escape: 'tie.hide()' },
+    ],
+    [
+      'the same under the pointer and a live screen',
+      {
+        pointer: { isOn: true },
+        screens: { isLive: true },
+        tie:     { isOn: true },
+      },
+      { ...ASKED, Escape: 'pointer.end()' },
+    ],
+    [
+      'the same in a live screen’s page',
+      { screens: { isLive: true }, tie: { isOn: true } },
+      { ...ASKED, Escape: 'screens.letGo()' },
+    ],
+    [
       '«?» open over a live screen',
       { keys: { isOpen: true }, screens: { isLive: true } },
       { ...ASKED, Escape: 'keys.close()' },
@@ -746,6 +772,7 @@ describe('who has which key beside the asks', () => {
         j:   'panel.toggle()',
         k:   'panel.toggle()',
         m:   'tabs.openComments()',
+        n:   'numbers.toggle()',
         p:   'panel.toggle()',
       },
     ],
@@ -854,7 +881,7 @@ it('the digit on an option is the key that picks it', () => {
 
 it('these keys alone work from inside a live screen, and none of them answers', () => {
   expect(EVERY_KEY.filter(goesOutOfScreen).toSorted().join(' ')).toBe(
-    '? c d j k m p s',
+    '? c d j k m n p s',
   );
 });
 

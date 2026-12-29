@@ -218,12 +218,12 @@ const talk = async () => {
   );
   const [ asked ] = comments.map(({ number }) => number);
   const done = comments.slice(2).map(({ number }) => number);
-  const seen = await until(groups, (now) => now[ 1 ] === 'resolved, new 18');
+  const seen = await until(groups, (now) => now[ 1 ] === 'new answers 18');
   const read = panel();
   check(
-    '10c no reload: «needs you 2» stands first, then «resolved, new 18» with the replies, and nothing is there to wake for',
+    '10c no reload: «needs you 2» stands first, then «new answers 18» with the replies, and nothing is there to wake for',
     seen[ 0 ] === 'needs you 2' &&
-      seen[ 1 ] === 'resolved, new 18' &&
+      seen[ 1 ] === 'new answers 18' &&
       read.includes(`which one, ${ asked }?`) &&
       read.includes(`done ${ done.at(-1) }`) &&
       button('wake the designer') === null,
@@ -237,17 +237,17 @@ const talk = async () => {
     done[ 0 ],
   );
   key('j');
-  const left = await until(groups, (now) => now[ 1 ] === 'resolved, new 17');
-  await pressButton('seen all');
+  const left = await until(groups, (now) => now[ 1 ] === 'new answers 17');
+  await pressButton('mark all read');
   const all = await until(groups, (now) => now.length === 1);
   ab('reload');
   ab('wait', '[data-comment]');
   await rest(1500);
   check(
-    '10c opened by its link it is framed; left, it alone is hidden; «seen all» hides the rest, and a reload brings none back',
-    whileOpen === 'resolved, new 18' &&
+    '10c opened by its link it is framed; left, it alone is hidden; «mark all read» hides the rest, and a reload brings none back',
+    whileOpen === 'new answers 18' &&
       hasRing &&
-      left[ 1 ] === 'resolved, new 17' &&
+      left[ 1 ] === 'new answers 17' &&
       all.length === 1 &&
       groups().join() === 'needs you 2',
     whileOpen,

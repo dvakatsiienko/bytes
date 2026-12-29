@@ -6,6 +6,8 @@ export const MiddleCut = (props: {
   className?: string | undefined;
   /** what is drawn of it where the whole has no room */
   short?:     string | undefined;
+  /** what its hover says in place of the whole name */
+  title?:     string | undefined;
 }) => {
   const name = props.children;
   const text = props.short ?? name;
@@ -15,7 +17,9 @@ export const MiddleCut = (props: {
   const at = text.length - tail;
 
   return (
-    <span className = { cn('relative flex min-w-0', props.className) } title = { name }>
+    <span
+      className = { cn('relative flex min-w-0', props.className) }
+      title = { props.title ?? name }>
       { /* the whole name lies under the two pieces: it is the one that is selected, copied and read aloud */ }
       <span className = 'absolute inset-0 overflow-hidden whitespace-pre text-transparent selection:bg-foreground/20 selection:text-transparent'>
         { name }

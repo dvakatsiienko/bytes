@@ -381,9 +381,9 @@
       "name": "Answered Line",
       "kind": "custom",
       "refersTo": "answered-line",
-      "description": "an answered ask, sent: one line; his answer stands whole, the question gives way.",
-      "html": "<div class=\"ds-line\"><span class=\"ds-done\"><svg width=\"10\" height=\"10\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"4\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M20 6 9 17l-5-5\"/></svg></span><span class=\"ds-id\">ask-1</span><span class=\"ds-q\">the strip with the numbers sits in a dark footer. keep it dark?</span><span class=\"ds-a\">keep the dark footer</span></div>",
-      "css": ".ds-line { display: flex; align-items: flex-start; gap: 8px; padding: 8px 14px; border-radius: 18px; color: var(--muted-foreground); font: 400 14px/20px 'Hanken Grotesk Variable', system-ui, sans-serif; transition: background-color 150ms; } .ds-line:hover { background: color-mix(in srgb, var(--card) 60%, transparent); } .ds-done { display: grid; place-items: center; flex: none; width: 14px; height: 14px; margin-top: 3px; border-radius: 999px; background: var(--done); color: var(--done-ink); } .ds-id { flex: none; font-size: 12px; font-weight: 500; } .ds-q { flex: 1; min-width: 24px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; } .ds-a { min-width: 0; color: var(--foreground); font-weight: 500; text-align: right; overflow-wrap: break-word; }"
+      "description": "an answered ask that is built: its question on one line, his answer whole under it.",
+      "html": "<div class=\"ds-line\"><span class=\"ds-done\"><svg width=\"10\" height=\"10\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"4\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M20 6 9 17l-5-5\"/></svg></span><span class=\"ds-q\">the strip with the numbers sits in a dark footer. keep it dark?</span><span class=\"ds-a\">keep the dark footer</span></div>",
+      "css": ".ds-line { display: grid; grid-template-columns: 14px minmax(0, 1fr); gap: 4px 8px; padding: 8px 14px; border-radius: 18px; color: var(--muted-foreground); font: 400 14px/20px 'Hanken Grotesk Variable', system-ui, sans-serif; transition: background-color 150ms; } .ds-line:hover { background: color-mix(in srgb, var(--card) 60%, transparent); } .ds-done { display: grid; place-items: center; flex: none; width: 14px; height: 14px; margin-top: 3px; border-radius: 999px; background: var(--done); color: var(--done-ink); } .ds-q { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; } .ds-a { grid-column: 2; color: var(--foreground); font-weight: 500; overflow-wrap: break-word; }"
     },
     {
       "name": "Head",
@@ -433,7 +433,7 @@
   ],
   "narrative": {
     "northStar": "One Matte Ceramic Tool on a Desk",
-    "overview": "screens lie on a stone-coloured desk, and one ceramic tool lies beside them. the slab is its body. a tile is the part raised for him, a well is pressed in and takes his words, a key sits low and sinks when it is picked. nothing shines.\n\nthe tool has one lamp, and it is purple. it is lit where something waits for him, and a thin line runs from it to the spot on the screen. everything else is warm stone and warm ink. a small lime mark says a thing is settled: ready, sent, or further on.\n\nthe desk belongs to the screens, so vellum draws as little as it can on it: a title above each screen, the ring, the comment bubbles, a small map. the page follows the system theme live. the screens keep their own colours in both themes, and so does the ring.",
+    "overview": "screens lie on a stone-coloured desk, and one ceramic tool lies beside them. the slab is its body. a tile is the part raised for him, a well is pressed in and takes his words, a key sits low and sinks when it is picked. nothing shines.\n\nthe tool has one lamp, and it is purple. it is lit where something waits for him, and a thin line runs from it to the spot on the screen. everything else is warm stone and warm ink. a small lime mark says a thing is done: ticked, or built.\n\nthe desk belongs to the screens, so vellum draws as little as it can on it: a title above each screen, the ring, the comment bubbles, a small map. the page follows the system theme live. the screens keep their own colours in both themes, and so does the ring.",
     "keyCharacteristics": [
       "one material: a fine-grained matte ceramic, in warm stone by day and warm near-black by night",
       "one lamp: purple means «waits for you»",
@@ -444,7 +444,7 @@
     "rules": [
       {
         "name": "The One Lamp Rule",
-        "body": "purple means «waits for you» and is the only lamp: the dot of the open or next ask, the number's mark of the open or next comment, the hairline to its spot, the ring, the tick that sends the round, a design that waits. three named exceptions are just vellum's own colour: the favicon, the caret and the text selection. nothing else is purple.",
+        "body": "purple means «waits for you» and is the only lamp: the dot of the open or next ask, the number's mark of the open or next comment, the hairline and the ring or the corners at its spot, the tick with something to take, «wake the designer» while a ticked answer is unread, a design that waits. three named exceptions are just vellum's own colour: the favicon, the caret and the text selection. nothing else is purple.",
         "section": "colors"
       },
       {
@@ -454,7 +454,7 @@
       },
       {
         "name": "The Small Lime Rule",
-        "body": "lime is small and rare, only for «ready» and «sent», and it stays on an ask that is read or applied. it is a fill with dark ink on it, never text on a light ground.",
+        "body": "lime is small and rare: the check of a ticked key, and the mark of an ask that is built. it is a fill with dark ink on it, never text on a light ground.",
         "section": "colors"
       },
       {
@@ -469,7 +469,7 @@
       },
       {
         "name": "The One Large Question Rule",
-        "body": "only what is open is 17px semibold in the panel. a closed ask never competes with it.",
+        "body": "of the asks only the open one is 17px semibold in the panel, and a closed one never competes with it. a comment is the other way round: its opening words are large while it is folded, and open all its words are one size.",
         "section": "typography"
       },
       {
@@ -479,12 +479,12 @@
       },
       {
         "name": "The One Line When Answered Rule",
-        "body": "an answered ask is one 36px line: its mark, its id, the question, his answer in ink. his answer stands whole and the question gives way, cut short; only a long answer wraps to a second line.",
+        "body": "an answered ask has its mark and its question on one line, cut short at the end, and under it his answer whole: the pick in ink, then his notes. its id and its version are on hover alone.",
         "section": "layout"
       },
       {
         "name": "The One Line Foot Rule",
-        "body": "the foot says the round's state in one line, «N comments not sent» joined to it. who listens is the line under it, and at 390px only its mark, beside the state and «send all». only a server that is gone may take more.",
+        "body": "the foot is a dot for who listens, its name on hover, one link, «2 wait for you», and «wake the designer» while there is something to wake for. a call nobody heard has a line of its own under the link, and so have answers that can't go yet, «1 waits for its pin». with nothing pending all of it but the dot is away. a server that is gone is one line, «the local server does not answer».",
         "section": "layout"
       },
       {
@@ -509,7 +509,7 @@
       },
       {
         "name": "The Always Tied Rule",
-        "body": "the line from the panel always ends on its ring, in every frame of a drag, a glide or a zoom. it goes round a screen that lies between, through the free gap; with no gap in the window it goes over it. over any screen, its own too, it is thin and quiet, and takes the shortest side. a ring out of sight has a small arrow at the edge it lies behind.",
+        "body": "the line from the panel always ends on its ring, in every frame of a drag, a glide or a zoom. it goes round a screen that lies between, through the free gap; with no gap in the window it goes over it. over any screen, its own too, it takes the shortest side: a decision's line is thin and quiet there, a comment's keeps its width and its edges. a ring out of sight has a small arrow at the edge it lies behind. a comment's line and corners rest once the view stood still for 5 seconds, and a move brings them back.",
         "section": "components"
       }
     ],
@@ -526,7 +526,7 @@
       "Don't use purple for hover, focus or a picked option.",
       "Don't write in lime, or put lime and purple in one mark.",
       "Don't add shine, glass or a gradient on a lit key.",
-      "Don't draw over a screen more than the ring and the bubbles.",
+      "Don't draw over a screen more than the ring, the corners, the line and the bubbles.",
       "Don't let any motion run past 200ms, or loop.",
       "Don't put brand values into kit."
     ]

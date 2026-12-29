@@ -1,4 +1,4 @@
-import { useEffect, useEffectEvent, useId, useRef, useState } from 'react';
+import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import { Textarea } from '@ui/kit/components/textarea';
 import { cn } from 'cn';
 
@@ -27,8 +27,6 @@ export const WordLine = (props: WordLineProps) => {
   const { beside, pictures = [], text = '' } = useDrafts()[ name ] ?? {};
   const isKept = useIsKept();
   const lineRef = useRef<HTMLTextAreaElement>(null);
-  const ownId = useId();
-  const hintId = props.hintId ?? ownId;
   const isOver = useFilesOver();
   const [ away, setAway ] = useState(0);
   const waitForHim = () => setAway(Date.now());
@@ -98,7 +96,6 @@ export const WordLine = (props: WordLineProps) => {
       } }>
       <Textarea
         ref = { lineRef }
-        aria-describedby = { hintId }
         aria-label = { props.label }
         data-line = { name }
         placeholder = { props.placeholder }
@@ -151,17 +148,11 @@ export const WordLine = (props: WordLineProps) => {
         </p>
       ) : null }
       <Beside className = 'px-1.5' words = { beside } />
-      <p
-        id = { hintId }
-        className = { cn(
-          'px-1.5 text-xs text-muted-foreground',
-          // under a comment of the list the keys are known, and it is read aloud alone
-          props.isHintQuiet && !isOver && 'sr-only',
-        ) }>
-        { isOver
-          ? 'drop your picture here'
-          : `${ props.hint }. Drop or paste pictures here too` }
-      </p>
+      { isOver ? (
+        <p className = 'px-1.5 text-xs text-muted-foreground'>
+          drop your picture here
+        </p>
+      ) : null }
     </div>
   );
 };
@@ -190,23 +181,17 @@ export const Refusals = (props: { name: string }) => {
 const AWAY_MS = 30_000;
 
 interface WordLineProps {
-  about:        Omit<Draft, 'key' | 'pictures' | 'text'>;
-  /** what Enter does here */
-  hint:         string | undefined;
-  /** so that something else may be described by the hint too */
-  hintId?:      string;
-  /** seen only while he holds a file over the page */
-  isHintQuiet?: boolean;
-  isFocused?:   boolean;
-  label:        string;
-  name:         string;
+  about:       Omit<Draft, 'key' | 'pictures' | 'text'>;
+  isFocused?:  boolean;
+  label:       string;
+  name:        string;
   /** Enter saved words: he is done here, and not on his way elsewhere */
-  onEnter?:     () => void;
+  onEnter?:    () => void;
   /** he left the line; its words are saved then */
-  onLeave:      () => void;
+  onLeave:     () => void;
   /** the line is going away with words in it */
-  onSave:       () => void;
+  onSave:      () => void;
   /** Enter does more than save; false when it did not count, and then he stays in the line */
-  onSubmit?:    ((withCommand: boolean) => boolean) | undefined;
-  placeholder:  string;
+  onSubmit?:   ((withCommand: boolean) => boolean) | undefined;
+  placeholder: string;
 }

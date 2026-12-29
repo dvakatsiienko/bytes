@@ -28,6 +28,7 @@ export {
   markRepliesRead,
   reopenAsk,
   sendToDesigner,
+  spendCalls,
   writeAnswer,
 } from './design-writes.ts';
 export { repliesDir } from './log-file.ts';
@@ -41,5 +42,6 @@ export {
   standingOf,
   stateOf,
   versionsOf,
+  waitingThreads,
 } from './log.ts';
 export type { Log, Reply, Thread } from './log.ts';

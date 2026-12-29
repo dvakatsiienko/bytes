@@ -267,21 +267,18 @@ const none = async () => {
   };
   await tap('a');
   const mid = await drag(at(you), free);
-  await isNone('let go over the desk', 'there is no part where you let go', {
+  await isNone('let go over the desk', 'no part there', {
     mid,
     miss: mid.rings.join() !== you || !mid.isDrawn,
   });
   const [ x, y, w, h ] = parts[ you ];
   await drag([ x + 10, y + h / 2 ], [ x + w - 10, y + h / 2 ]);
-  await isNone('let go over its own part', 'from one part to another');
+  await isNone('let go over its own part', 'needs two parts');
   await drag(free, at(you));
   await isNone('begun on the desk', 'begins on a part');
   const [ left, top, , high ] = parts[ shop ];
   await drag(at(list), [ left + 20, top + high - 12 ]);
-  await isNone(
-    'from a part to the room of its own section',
-    'there is no part where you let go',
-  );
+  await isNone('from a part to the room of its own section', 'no part there');
   await hand.down(at(you));
   await hand.go(at(ok));
   await tap('Escape');

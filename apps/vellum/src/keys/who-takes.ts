@@ -295,6 +295,10 @@ const awake: Taker = (press, { drawing }) =>
 const live: Taker = (press, { screens }) =>
   isKey(press, 'back') && screens?.isLive ? [ 'screens', 'letGo' ] : undefined;
 
+/** the line of the open comment goes last: what runs, what points and what is open over the page had their turn */
+const tie: Taker = (press, now) =>
+  isKey(press, 'back') && now.tie?.isOn ? [ 'tie', 'hide' ] : undefined;
+
 /** what he cut stays where it is */
 const cut: Taker = (press, { drawing }) =>
   isKey(press, 'back') && drawing?.hasCut ? [ 'drawing', 'endCut' ] : undefined;
@@ -383,6 +387,7 @@ const ENTER = {
 const page: Taker = (press, now) => {
   if (press.isAgain) return undefined;
   if (isKey(press, 'comment') && now.pointer) return [ 'pointer', 'toggle' ];
+  if (isKey(press, 'allComments') && now.numbers) return [ 'numbers', 'toggle' ];
   if (isKey(press, 'comments') && now.tabs) return [ 'tabs', 'openComments' ];
   if (isKey(press, 'decisions') && now.tabs?.hasDecisions)
     return [ 'tabs', 'openDecisions' ];
@@ -409,6 +414,7 @@ const TAKERS: readonly Taker[] = [
   comment,
   awake,
   live,
+  tie,
   cut,
   list,
   ask,
@@ -534,6 +540,11 @@ export interface KeyParts {
     does: { close: () => void; toggle: () => void };
     is:   { isOpen: boolean };
   };
+  /** the number of every comment, also where one mark counts them, and of a resolved one */
+  numbers: {
+    does: { toggle: () => void };
+    is:   { isThere: true };
+  };
   panel: {
     does: { putAway: () => void; toggle: () => void };
     is:   { isAway: boolean };
@@ -561,6 +572,11 @@ export interface KeyParts {
     does: { openComments: () => void; openDecisions: () => void };
     /** a drawing has comments alone */
     is:   { hasDecisions: boolean };
+  };
+  /** what ties the open comment to its spot in the lens */
+  tie: {
+    does: { hide: () => void };
+    is:   { isOn: boolean };
   };
   tools: {
     does: {

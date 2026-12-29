@@ -269,9 +269,7 @@ try {
     await settled();
     check(
       'what was said of the last drop is gone once he holds a part again',
-      said.includes('is closed and takes nothing') &&
-        mid === '' &&
-        after === '',
+      said.includes('closed: open it first') && mid === '' && after === '',
       [ said, mid, after ],
     );
   }

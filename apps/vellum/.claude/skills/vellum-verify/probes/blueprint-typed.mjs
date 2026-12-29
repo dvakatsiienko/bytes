@@ -415,7 +415,6 @@ const lost = async () => {
     'a browser with no room and the server away: he is told to leave the page open, a closed page has the words in their line, and they land once',
     full.isShut &&
       full.says.includes('leave this page open') &&
-      !full.says.includes('kept, and it goes') &&
       still?.text === `${ before }, and no room` &&
       (await wordsOf(box)) === `${ before }, and no room`,
     { before, full, is: await wordsOf(box), still },

@@ -3,14 +3,16 @@ import { watch } from 'node:fs';
 import {
   handoversFor,
   leftOf,
+  movedOnDisk,
   readAsks,
   readDesignLog,
   repliesDir,
   threadsOfAsks,
+  waitingThreads,
 } from '../server/store/index.ts';
 import type { Log } from '../server/store/index.ts';
 import type { DesignView, HandedOver } from '../wire/index.ts';
-import { isAnswerToOther } from '../wire/index.ts';
+import { isAnswerToOther, waitsForSend } from '../wire/index.ts';
 import { designPath, follow, post, readFromServer } from './client.ts';
 import { describeHandedOver, designCall } from './comment-words.ts';
 import { hands, isRunning } from './hands.ts';
@@ -57,7 +59,10 @@ const sourceOf = (designDir: string): WaitSource => {
       const head = [
         ...describePinless(design, isTold),
         ...(isStart
-          ? await leftBefore(log, taken, designDir, design, told)
+          ? [
+              ...(await leftBefore(log, taken, designDir, design, told)),
+              ...(await unreadBefore(log, designDir, design)),
+            ]
           : []),
       ];
       ({ before } = next);
@@ -122,6 +127,37 @@ const leftBefore = async (
 
   return [
     `given before, not applied or answered yet: ${ [ ...asks, ...numbers.map((number) => `#${ number }`) ].join(', ') } — ${ calls.join('; ') }`,
+  ];
+};
+
+/**
+ * He ticks and comments with no call, so a wait that starts names what nobody read yet, and how to read it: also what he said more
+ * to a comment that is printed beside this line, for a call prints it as it stood then.
+ */
+const unreadBefore = async (
+  log: Awaited<ReturnType<typeof readDesignLog>>,
+  designDir: string,
+  { comments = [] }: Partial<DesignView>,
+) => {
+  const asks = await readAsks(designDir);
+  const ticked = waitingThreads(
+    log,
+    threadsOfAsks(asks, log, await movedOnDisk(designDir, asks, log)),
+  ).map(({ ask }) => ask);
+  // by number, for the list alone leaves out one he settled
+  const said = comments.flatMap((comment) =>
+    waitsForSend(comment) ? [ comment.number ] : [],
+  );
+  if (ticked.length + said.length === 0) return [];
+  const design = shellWord(designDir);
+
+  return [
+    `he ticked or said this with no call, and nobody read it: ${ [ ...ticked, ...said.map((number) => `#${ number }`) ].join(', ') } — ${ [
+      ...(ticked.length > 0 ? [ `bun run vellum replies ${ design } --new` ] : []),
+      ...(said.length > 0
+        ? [ `bun run vellum comments ${ design } --as designer ${ said.join(' ') }` ]
+        : []),
+    ].join('; ') }`,
   ];
 };
 

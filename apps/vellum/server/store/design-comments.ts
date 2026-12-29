@@ -156,14 +156,40 @@ export const linkDesignComments = (designDir: string) =>
 export const countUnsentComments = async (designDir: string) =>
   unsentOf((await readLog(commentsPath(designDir))).comments).length;
 
-/** that handover brought comments, or news of them */
-export const hasComments = async (designDir: string, handover: string) =>
-  (await readLog(commentsPath(designDir))).messages.some(
+/** his last word on it is one the designer has not read; one he took back before that, or an agent resolved, asks for nothing */
+const isUnread = ({ behind, readers, state, words }: Comment) =>
+  behind.includes(DESIGNER) ||
+  (!readers.includes(DESIGNER) &&
+    (state === 'open' || (state === 'resolved' && words.at(-1)?.by === DIMA)));
+
+/** that handover brought a comment the designer has not read, or tells what another agent said to one: only a `wait` prints that */
+export const hasUnreadComments = async (
+  designDir: string,
+  handover: string,
+) => {
+  const { comments, messages } = await readLog(commentsPath(designDir));
+
+  return messages.some(
     (line) =>
       line.kind === 'sent' &&
       line.handover === handover &&
-      line.comments.length + line.done.length > 0,
+      (line.comments.some((number) => {
+        const comment = comments.get(number);
+
+        return comment !== undefined && isUnread(comment);
+      }) ||
+        line.done.some((number) => {
+          const comment = comments.get(number);
+
+          // he spoke after it, and that goes with a call of its own
+          return (
+            comment !== undefined &&
+            comment.state !== 'taken back' &&
+            comment.words.at(-1)?.by !== DIMA
+          );
+        })),
   );
+};
 
 /** the comments as the page shows them; one dima took back is not there any more */
 export const commentViews = async (

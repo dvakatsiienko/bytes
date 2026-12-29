@@ -737,7 +737,9 @@ const gitPart = async () => {
   );
 
   put(text.replace('"from":"b2","to":"b6"', '"from":"b2","to":"b99"'))();
-  const loose = await until(look, ({ notice }) => notice.includes('b99'));
+  const loose = await until(look, ({ notice }) =>
+    notice.includes('a2 lost its end'),
+  );
   await edit('map', { does: 'change', part: 'b3', set: { text: 'later' } });
   const later = await until(look, ({ parts }) => parts.b3.includes('later'));
   check(
@@ -793,7 +795,8 @@ const gitPart = async () => {
   );
   check(
     'a dead server: said over the drawing, and gone by itself when it is back',
-    dead.notice.includes('does not answer') &&
+    dead.notice.startsWith('the local server does not answer\n') &&
+      !dead.notice.includes('last good') &&
       dead.parts.b1 !== undefined &&
       !alive.notice.includes('does not answer') &&
       alive.view === start.view,

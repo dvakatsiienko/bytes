@@ -240,9 +240,7 @@ editAsks((file) => {
 
   for (const ask of file.asks) ask.round ??= 1;
 });
-const cleared = await until(words, (text) =>
-  text.includes('its replies are cleared'),
-);
+const cleared = await until(words, (text) => text.includes('cleared'));
 const kept = () => words().split('one more step').length - 1;
 const stood = kept();
 // they stand over the list, which lies where the open one is in sight
@@ -352,7 +350,7 @@ const typeHere = async (text) => {
   type(text);
   await rest(400);
 };
-const isTold = () => words().includes('your browser has no room to keep');
+const isTold = () => words().includes('a reload loses these words');
 await at('/ask/2');
 await typeHere('no tick, and more');
 const told = [

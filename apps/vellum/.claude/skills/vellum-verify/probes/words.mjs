@@ -162,12 +162,12 @@ ab('open', `${ page }/ask/1`);
 const [ first, second, third, ...more ] = await shown('[data-ask=ask-1]');
 const said = js(() => document.querySelector('[data-ask=ask-1]').innerText);
 check(
-  'a named link shows its word, a bare address its site and its end, one with no http too, and the name of a file is text',
+  "a named link shows its word, a bare address its page's name, one with no http too, and the name of a file is text",
   first?.text === 'try' &&
     first.href === `${ url }/none/try` &&
-    second?.text === `localhost:${ port }/…/page_(old)?of=1` &&
+    second?.text === 'page_(old)' &&
     second.href === long &&
-    third?.text === `localhost:${ port }/…/deep/try.html` &&
+    third?.text === 'try' &&
     third.href === `${ url }/none/cv/deep/try.html` &&
     more.length === 0 &&
     said.includes('see ask.tsx:136') &&
@@ -228,7 +228,8 @@ ab('open', `${ page }/ask/1`);
 await shown('[data-ask=ask-1]');
 js(() => document.querySelector('[data-ask=ask-1] [data-link]').focus());
 const steps = tabToLink('deep');
-const byKeys = await until(hint, Boolean);
+// the hint of the one he leaves goes a moment later
+const byKeys = await until(hint, (now) => now?.includes('deep'));
 const before = await view();
 ab('press', 'Enter');
 const byEnter = await newTab();
@@ -577,7 +578,7 @@ check(
   'plain text in the box, a link once the note is given; read aloud it is short, copied alone it is whole',
   typed === 3 &&
     mine.length === 1 &&
-    mine[ 0 ].text === `localhost:${ port }/…/mine/here.html` &&
+    mine[ 0 ].text === 'here' &&
     byItself.read.trim() === mine[ 0 ].text &&
     byItself.took === `${ url }/none/of/mine/here.html` &&
     among.took === 'as it stands',

@@ -16,6 +16,7 @@ import type { AnswerInput } from '../../wire/index.ts';
 import {
   claimPush,
   clearRounds,
+  designCommentsToAgents,
   heldOf,
   leftOf,
   markAsks,
@@ -27,6 +28,7 @@ import {
   readDesignLog,
   reopenAsk,
   sendToDesigner,
+  spendCalls,
   threadsOfAsks,
   unreadOf,
   writeAnswer,
@@ -909,20 +911,8 @@ describe('what nobody read yet', () => {
     expect((await waitPrints()).join('\n')).not.toContain('ask-2');
   });
 
-  it('stays new when he touches it while it is printed', async () => {
-    await tick('ask-1');
-    await tick('ask-2');
-    await readNew(() => tick('ask-1', 1));
-    expect(await stands()).toEqual([ 'ready', 'read' ]);
-    expect(await readNew()).toEqual([ 'ask-1' ]);
-  });
-
-  it('spends a wake nobody heard, but for one that brings a comment', async () => {
-    await tick('ask-1', 0, { sendNow: true });
-    expect(await readNew()).toEqual([ 'ask-1' ]);
-    expect(await waitPrints()).toEqual([]);
-
-    await writeDesignComments(design, 'dima', [
+  const comment = async () =>
+    writeDesignComments(design, 'dima', [
       {
         address: {
           alike:   1,
@@ -947,10 +937,88 @@ describe('what nobody read yet', () => {
         text:   'smaller',
       },
     ]);
+
+  it('stays new when he touches it while it is printed', async () => {
+    await tick('ask-1');
+    await tick('ask-2');
+    await readNew(() => tick('ask-1', 1));
+    expect(await stands()).toEqual([ 'ready', 'read' ]);
+    expect(await readNew()).toEqual([ 'ask-1' ]);
+  });
+
+  it('spends a wake nobody heard, but for one that brings a comment', async () => {
+    await tick('ask-1', 0, { sendNow: true });
+    expect(await readNew()).toEqual([ 'ask-1' ]);
+    expect(await waitPrints()).toEqual([]);
+
+    await comment();
     await tick('ask-2', 0, { sendNow: true });
     expect(await readNew()).toEqual([ 'ask-2' ]);
     expect(await stands()).toEqual([ 'read', 'read' ]);
     expect((await waitPrints()).join('\n')).toContain('ask-2@1');
+  });
+
+  it('spends a call with a comment in it once both its parts were read, in either order', async () => {
+    const list = async () => {
+      await designCommentsToAgents(design).read('designer');
+      await spendCalls(design);
+    };
+    await comment();
+    await tick('ask-1', 0, { sendNow: true });
+    await list();
+    expect(await waitPrints()).not.toEqual([]);
+    await readNew();
+    expect(await waitPrints()).toEqual([]);
+
+    await tick('ask-2', 0, { sendNow: true });
+    await readNew();
+    await writeDesignComments(design, 'dima', [
+      { comment: 1, id: 'c2', kind: 'reply', text: 'and lighter' },
+    ]);
+    await sendToDesigner(design);
+    expect(await waitPrints()).toEqual([
+      'round 1 handed over (send to designer): comments alone',
+    ]);
+    await list();
+    expect(await waitPrints()).toEqual([]);
+  });
+
+  it.each([
+    [ 'read before', true, false ],
+    [ 'never read, so no list shows it', false, true ],
+  ])(
+    'keeps a call with a comment he settled with words, %s',
+    async (_, isRead, isKept) => {
+      const list = async () => {
+        await designCommentsToAgents(design).read('designer');
+        await spendCalls(design);
+      };
+      await comment();
+      if (isRead) await list();
+      await writeDesignComments(design, 'dima', [
+        { comment: 1, id: 'c2', kind: 'resolve', text: 'leave it blue' },
+      ]);
+      await tick('ask-1', 0, { sendNow: true });
+      await readNew();
+      expect((await waitPrints()).join('\n')).toContain('ask-1@1');
+      await list();
+      expect((await waitPrints()).length > 0).toBe(isKept);
+    },
+  );
+
+  it('keeps a call that tells of a comment another agent resolved', async () => {
+    await comment();
+    await sendToDesigner(design);
+    await designCommentsToAgents(design).read('designer');
+    await spendCalls(design);
+    await designCommentsToAgents(design).read('clio');
+    await writeDesignComments(design, 'clio', [
+      { comment: 1, id: 'c2', kind: 'resolve', text: 'done' },
+    ]);
+    await tick('ask-1', 0, { sendNow: true });
+    await readNew();
+    await spendCalls(design);
+    expect((await waitPrints()).join('\n')).toContain('ask-1@1');
   });
 
   it('is nothing while he has only changed what the designer has', async () => {
@@ -979,6 +1047,18 @@ describe('what nobody read yet', () => {
       [ 'ask-1' ],
       [ 'with him', 'with him' ],
     ]);
+  });
+
+  it('is an answer he took back and called, with no word of what he picks since', async () => {
+    await tick('ask-1');
+    await readNew();
+    await reopenAsk(design, { id: 'ask-1' });
+    await sendToDesigner(design);
+    await writeAnswer(design, { id: 'ask-1', note: 'smaller', pick: 1 });
+    const told: string[] = [];
+    expect(await readNew(undefined, told)).toEqual([ 'ask-1' ]);
+    expect(told.join('\n')).toContain('reopened');
+    expect(told.join('\n')).not.toMatch(/«y»|smaller/u);
   });
 });
 

@@ -219,12 +219,8 @@ const others = async () => {
       { after: after.path, rings, says },
     );
   };
-  await back('over the desk', [ 720, 850 ], 'no part where you let go');
-  await back(
-    'on its other part',
-    middle(start[ you ]),
-    'from one part to another',
-  );
+  await back('over the desk', [ 720, 850 ], 'no part there');
+  await back('on its other part', middle(start[ you ]), 'needs two parts');
 
   const moved = await take('to', middle(start[ ok ]));
   const free = await arrowNow();
@@ -276,9 +272,8 @@ const others = async () => {
   await take('to', [ x + w / 2 + 5, y + h / 2 - 4 ]);
   const { says } = await seen();
   check(
-    'let go inside its part with no ⇧ the end is free, and it says so; one ⌘Z gives the place back',
-    (await arrowNow()).toAt === undefined &&
-      says.includes('vellum picks the place'),
+    'let go inside its part with no ⇧ the end is free, with no word of it; one ⌘Z gives the place back',
+    (await arrowNow()).toAt === undefined && says === '',
     { is: await arrowNow(), says },
   );
   await step();
@@ -542,9 +537,10 @@ const keys = async () => {
   const free = await press('Backspace', ALT);
   await settled();
   check(
-    '⌥⌫ frees it, and it says so',
+    '⌥⌫ frees it, and that is read aloud',
     (await arrowNow()).toAt === undefined &&
-      free.says.includes('vellum picks the place'),
+      free.says === '' &&
+      free.heard.includes('vellum picks the place'),
     { free, is: await arrowNow() },
   );
 
@@ -669,7 +665,7 @@ const keys = async () => {
       still.toAt === inside.toAt &&
       hisEdits() === count &&
       [ freed, told ].every(({ says }) =>
-        says.includes(`it ends in there, on ${ inside.to }`),
+        says.includes('it still ends in there'),
       ),
     { freed, onLevel, still, told },
   );

@@ -10,6 +10,7 @@ import { useReadAsks } from '@/asks/client.ts';
 import type { SettledAsks } from '@/asks/settled.ts';
 import { useKeys } from '@/keys';
 import { navigate } from '@/nav';
+import { wakeForRest } from '@/tick';
 
 /** the keys of the asks, while their list is there: which key does what is `src/keys/table.ts`, and who has it `who-takes.ts` */
 export const useAskKeys = ({
@@ -55,8 +56,9 @@ export const useAskKeys = ({
       },
       tick: (sendNow) => {
         const ask = readOpen();
-        if (ask && !(sendNow && isHandedOver(ask) && !hasWords(ask)))
-          tick(ask, sendNow);
+        if (!ask) return;
+        if (sendNow && isHandedOver(ask) && !hasWords(ask)) wakeForRest();
+        else tick(ask, sendNow);
       },
       toggleSettled: () => {
         if (settled.hasLine) settled.toggle();

@@ -249,10 +249,7 @@ if (part === 'given') {
   await rest(300);
   rubOut();
   await rest(300);
-  const empty = [
-    words().includes('nothing left to tick'),
-    button('tick') === null,
-  ];
+  const isOff = button('tick') === null;
   key('Enter');
   await rest(500);
   const held = [ (await ask(10)).state, (await ask(10)).answer.picked ];
@@ -266,14 +263,14 @@ if (part === 'given') {
   await heard(10, 3);
   check(
     'all rubbed out: Enter takes no recommendation; with an option picked the designer reads that the note is taken away',
-    empty.every(Boolean) &&
+    isOff &&
       held[ 0 ] === 'read' &&
       held[ 1 ] === null &&
       /ask-10@3: «[^»]+» — .*\n\s+note taken away: «mine/u.test(
         waiter.said(),
       ) &&
       line()[ 0 ] === '',
-    empty,
+    isOff,
     held,
     line(),
     waiter.said().slice(-600),

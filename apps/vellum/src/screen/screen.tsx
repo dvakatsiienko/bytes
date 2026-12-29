@@ -1,4 +1,4 @@
-import type { MouseEvent, ReactNode } from 'react';
+import type { CSSProperties, MouseEvent, ReactNode } from 'react';
 import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import { motion, useReducedMotion } from 'motion/react';
 import { cn } from 'cn';
@@ -16,7 +16,7 @@ import { MiddleCut } from '@/middle-cut';
 import { isTyping } from '@/nav';
 import { Bubbles } from '@/screen/bubbles';
 import { useScreenFrame } from '@/screen/frame.ts';
-import { MOVED_EVENT } from '@/screen/moved.ts';
+import { MOVED_EVENT, RING_MOVED_EVENT } from '@/screen/moved.ts';
 
 /**
  * One screen at its canvas place. It is a live frame only while it is in view
@@ -45,7 +45,8 @@ export const Screen = (props: ScreenProps) => {
   const [ hovered, setHovered ] = useState<ElementBox | null>(null);
   const openBox =
     props.openComment === undefined ? undefined : boxes.get(props.openComment);
-  const ring = pinRect ?? openBox;
+  const outlined = props.isTied ? openBox : undefined;
+  const ring = pinRect ?? outlined;
   // what a click would take; what he writes on keeps a ring of its own until he is done with the words
   const pointed = props.isPointing ? hovered : null;
 
@@ -59,8 +60,12 @@ export const Screen = (props: ScreenProps) => {
 
   // the line from the panel ends on the ring
   useEffect(() => {
-    window.dispatchEvent(new Event(MOVED_EVENT));
+    window.dispatchEvent(new Event(RING_MOVED_EVENT));
   }, [ ring ]);
+  const hasRing = !!ring;
+  useEffect(() => {
+    window.dispatchEvent(new Event(MOVED_EVENT));
+  }, [ hasRing ]);
 
   const tellDrawn = useEffectEvent(props.onDrawn);
   useEffect(() => {
@@ -217,12 +222,14 @@ export const Screen = (props: ScreenProps) => {
           title = { props.screen.title }
           width = { props.screen.w }
         />
-        { ring ? (
+        { pinRect ? (
           <Ring
-            box = { ring }
+            box = { pinRect }
             isStill = { isStill }
             name = { props.pinId ?? String(props.openComment) }
           />
+        ) : outlined ? (
+          <Corners box = { outlined } name = { String(props.openComment) } />
         ) : null }
         { props.line ? (
           <Ring isStill box = { props.line.box } name = 'writing' />
@@ -277,9 +284,11 @@ export const Screen = (props: ScreenProps) => {
         boxes = { boxes }
         comments = { props.comments }
         design = { props.design }
+        hasAllNumbers = { props.hasAllNumbers }
         openComment = { props.openComment }
         screen = { props.screen }
         zoom = { props.zoom }
+        onTie = { props.onTie }
       />
       { props.line ? (
         // it only keeps a press beside the words from leaving them; nothing here is a control
@@ -305,6 +314,40 @@ export const Screen = (props: ScreenProps) => {
     </div>
   );
 };
+
+/** the outline of what a comment is about: its corners alone, so nothing lies over it */
+const Corners = (props: { box: ElementBox; name: string }) => {
+  const { h, w, x, y } = props.box;
+
+  return (
+    <div
+      className = 'lens-tie pointer-events-none absolute'
+      data-ring = { props.name }
+      style = {{ height: h, left: x, top: y, width: w }}>
+      { CORNERS.map(([ left, top, turn ]) => {
+        return (
+          <svg
+            key = { turn }
+            aria-hidden
+            className = 'lens-corner'
+            style = {{ '--turn': `${ turn }deg`, left, top } as CSSProperties}>
+            <path className = 'lens-edge-dark' d = { CORNER } />
+            <path className = 'lens-edge-light' d = { CORNER } />
+            <path className = 'lens-leader' d = { CORNER } />
+          </svg>
+        );
+      }) }
+    </div>
+  );
+};
+/** as the top left one: the others are turned */
+const CORNER = 'M3 14V6a3 3 0 0 1 3 -3H14';
+const CORNERS = [
+  [ '0%', '0%', 0 ],
+  [ '100%', '0%', 90 ],
+  [ '100%', '100%', 180 ],
+  [ '0%', '100%', 270 ],
+] as const;
 
 const Ring = (props: { box: ElementBox; isStill: boolean; name: string }) => {
   const { box } = props;
@@ -345,35 +388,41 @@ const CHIP_PX = 200;
 const LINE_NEAR_PX = 48;
 
 interface ScreenProps {
-  screen:      ScreenView;
+  screen:        ScreenView;
   /** the ones to show on this screen */
-  comments:    readonly CommentView[];
+  comments:      readonly CommentView[];
   /** where the design's screens are served */
-  files:       string;
-  isLive:      boolean;
+  files:         string;
+  isLive:        boolean;
   /** a click means «comment on this», not «play» */
-  isPointing:  boolean;
+  isPointing:    boolean;
+  /** the open comment has its line and outline */
+  isTied:        boolean;
   /** its name, for the links of its comments */
-  design:      string;
-  left:        number;
+  design:        string;
+  left:          number;
   /** where he is writing a new comment, and its line */
-  line:        (Spot & { node: ReactNode }) | undefined;
+  line:          (Spot & { node: ReactNode }) | undefined;
   /** which comments the drawn screen has the element of */
-  onDrawn:     (drawn: ReadonlyMap<number, boolean>) => void;
+  onDrawn:       (drawn: ReadonlyMap<number, boolean>) => void;
   /** a screen name makes it live, null makes every screen a cover again */
-  onLive:      (screen: string | null) => void;
+  onLive:        (screen: string | null) => void;
   /** keyboard focus landed on the screen's cover */
-  onReveal:    (screen: string) => void;
-  onSpot:      (spot: Spot) => void;
+  onReveal:      (screen: string) => void;
+  onSpot:        (spot: Spot) => void;
+  /** a press on the number of the open comment */
+  onTie:         (() => void) | undefined;
+  /** each comment by its number, however far out */
+  hasAllNumbers: boolean;
   /** where the open ask's pin or the open comment's element is, in the screen's own px, each time that changes */
-  onTarget:    (key: string, box: ElementBox) => void;
-  openComment: number | undefined;
+  onTarget:      (key: string, box: ElementBox) => void;
+  openComment:   number | undefined;
   /** the open ask's pin on this screen, ringed */
-  pinId:       string | undefined;
+  pinId:         string | undefined;
   /** what tells its title from the others', for a screen too narrow for all of it */
-  shortTitle:  string | undefined;
-  top:         number;
-  zoom:        number;
+  shortTitle:    string | undefined;
+  top:           number;
+  zoom:          number;
 }
 
 interface Hover {

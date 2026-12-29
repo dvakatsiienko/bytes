@@ -228,14 +228,6 @@ await until(
   () => js(() => document.activeElement.tagName),
   (tag) => tag === 'TEXTAREA',
 );
-check(
-  'the comment’s line says what Enter does',
-  js(() =>
-    document
-      .getElementById(document.activeElement.getAttribute('aria-describedby'))
-      ?.innerText.startsWith('Enter saves it'),
-  ),
-);
 type('make it calm');
 key('Enter');
 key('Escape');

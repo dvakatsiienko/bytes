@@ -1,12 +1,6 @@
-import {
-  groundsIn,
-  layersIn,
-  MOST_PARTS,
-  rectsOf,
-  seenWith,
-} from '../../layout/index.ts';
+import { groundsIn, layersIn, rectsOf, seenWith } from '../../layout/index.ts';
 import type { Stop } from '../../layout/index.ts';
-import { isLevel, isPlaced, isWithin, kindOf } from '../../wire/index.ts';
+import { isPlaced, isWithin, kindOf } from '../../wire/index.ts';
 import type { Kind } from '../../wire/index.ts';
 import type { Held } from '@/blueprint/hand.ts';
 import type { Parts } from '@/blueprint/place.ts';
@@ -15,29 +9,6 @@ import type { Rect } from '@/geometry';
 import { hintOf } from '@/keys/table.ts';
 
 /** what is said over the drawing of what his hand did, or could not */
-
-export const titleOf = (file: Parts, id: string) => file.get(id)?.text || id;
-/** he may put as much into a level as he likes, and hears when it is more than a look takes in */
-const fullIn = (
-  file: Parts,
-  { id, in: level }: { id?: string; in: string | null | undefined },
-) => {
-  if (level === null || level === undefined || !isLevel(file.get(level)))
-    return undefined;
-  const others = [ ...file ].filter(
-    ([ one, part ]) => one !== id && isPlaced(part) && part.in === level,
-  ).length;
-
-  return others < MOST_PARTS
-    ? undefined
-    : `${ titleOf(file, level) } holds ${ others + 1 } parts now, and one look takes in ${ MOST_PARTS }`;
-};
-
-/** what a shape alone may fill; one round parts only takes in what was there */
-export const saysDrawn = (
-  file: Parts,
-  shape: { in: string | undefined; takes: readonly string[] },
-) => (shape.takes.length === 0 ? fullIn(file, shape) : undefined);
 
 /** why a part he let go of went no further, or what is under it there: one that is covered whole looks as if it were deleted */
 export const saysPut = (
@@ -88,9 +59,7 @@ export const saysPut = (
     shown.length > 0 &&
     `${ namesOf(file, shown) } ${ shown.length > 1 ? 'lie' : 'lies' } on it now, not inside it`;
 
-  return (
-    [ lies, isUnder, fullIn(file, held) ].filter(Boolean).join('. ') || undefined
-  );
+  return [ lies, isUnder ].filter(Boolean).join('. ') || undefined;
 };
 /** a small part stands on a large one, whichever came last, and of two that lie as high the later one: the page draws it so, and this asks the same */
 const isDrawnOver = (
@@ -141,8 +110,8 @@ const firstLine = (text: string) => {
 
 /** why it goes no further */
 export const STOPS = {
-  inside: 'no smaller: what stands in it needs this room',
-  title:  'no narrower: its title needs this room',
+  inside: 'its parts need this room',
+  title:  'its title needs this room',
   words:  'no smaller: its words need this room',
 } as const satisfies Record<Stop, string>;
 export const saysDrag = (hasWords: boolean) =>
@@ -154,14 +123,11 @@ export const saysCut = () =>
   `cut: ${ hintOf('paste') } puts it under your mouse, ${ hintOf('back') } leaves it here`;
 export const COPIED_ELSEWHERE =
   'that copy stayed on the page it was made on: copy it here';
-export const NOT_SAVED =
-  'that section is not saved yet, and takes nothing until it is';
-export const PART_NOT_SAVED =
-  'that part is not saved yet, and nothing can hold to it until it is';
+export const CLOSED = 'closed: open it first';
+export const NOT_SAVED = 'section not saved yet';
+export const PART_NOT_SAVED = 'part not saved yet';
 export const STEP_NOT_SAVED =
   'your step back is not saved yet: do this again once it is';
-export const SEVERAL =
-  'several arrows run as one here: open the part they lead into to write on one';
-export const NOTHING_INSIDE = 'nothing inside';
-export const NO_PANEL =
-  'what you can set on it shows once it is in sight, with room beside it';
+/** several arrows run as one there */
+export const SEVERAL = 'open that part first';
+export const NO_PANEL = 'no room: zoom out';

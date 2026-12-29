@@ -7,7 +7,6 @@ import {
   nameInOurs,
 } from '../../wire/index.ts';
 import { oldWords } from '../disk/index.ts';
-import { spokenOf } from '@/keys/table.ts';
 
 /**
  * Words typed and not saved yet, kept in localStorage from the first key until the server has them: a reload, Back or a
@@ -276,7 +275,7 @@ export const createDrafts = <Draft extends Words>(storeKey: string) => {
 };
 
 /** beside a line with words that the browser did not take */
-export const NOT_KEPT = `your browser has no room to keep these words: a reload loses them. Save them with ${ spokenOf('save') }, or copy them`;
+export const NOT_KEPT = 'a reload loses these words';
 
 const put = (key: string, text: string) => {
   try {

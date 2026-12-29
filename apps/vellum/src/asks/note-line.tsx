@@ -1,4 +1,3 @@
-import { useId } from 'react';
 import { Button } from '@ui/kit/components/button';
 import { Textarea } from '@ui/kit/components/textarea';
 
@@ -14,9 +13,9 @@ import {
 import { NOT_KEPT } from '@/drafts';
 import type { Words } from '@/drafts';
 import { Beside } from '@/drafts/beside';
-import { isKeyOf, spokenOf } from '@/keys';
+import { isKeyOf } from '@/keys';
 import { addPress, isPressed, noteAsComment } from '@/outbox';
-import { TickButton } from '@/tick';
+import { TickButton, wakeForRest } from '@/tick';
 import { offerUndo } from '@/undo';
 import { LinkedWords } from '@/words';
 
@@ -26,7 +25,6 @@ import { LinkedWords } from '@/words';
  * there writes a comment that belongs to it; any other locked one only keeps them.
  */
 export const NoteLine = (props: NoteLineProps) => {
-  const hintId = useId();
   const isKept = useIsKept();
   const { ask } = props;
   const hasDraft = props.isUnticked;
@@ -54,33 +52,6 @@ export const NoteLine = (props: NoteLineProps) => {
       </>
     );
 
-  const hint = (() => {
-    if (isComment)
-      return `${ spokenOf('save') } saves it as a comment that stays with this decision`;
-    if (!canTick && (props.edited || ask.state !== 'open'))
-      return 'nothing left to tick: write a note or pick an option';
-    if (!canTick) {
-      if (ask.options.length === 0)
-        return 'nothing to tick yet: write your answer';
-
-      return ask.recommend === undefined ? (
-        'nothing to tick yet: pick an option or write a note'
-      ) : (
-        <>
-          nothing to tick yet: pick
-          <span className = 'max-md:hidden'>
-            , write a note, or press { spokenOf('tick') } for the recommended one
-          </span>
-          <span className = 'md:hidden'> one, or write a note</span>
-        </>
-      );
-    }
-    if (props.edited && !hasDraft)
-      return 'change your note: the old one stands until you tick';
-
-    return null;
-  })();
-
   const placeholder = (() => {
     if (isComment) return 'your answer, as a comment';
 
@@ -97,7 +68,6 @@ export const NoteLine = (props: NoteLineProps) => {
           if (!isComment) props.onTick(false);
         } }>
         <Textarea
-          aria-describedby = { hintId }
           className = 'well max-h-[min(12.5rem,30dvh)] min-h-11 resize-none rounded-xl px-3 py-3 max-md:max-h-[18dvh] max-md:min-h-10 max-md:py-2'
           placeholder = { placeholder }
           rows = { 1 }
@@ -130,6 +100,7 @@ export const NoteLine = (props: NoteLineProps) => {
             } else if (!isKeyOf(event, 'send'))
               event.currentTarget.form?.requestSubmit();
             else if (hasDraft || !isHandedOver(ask)) props.onTick(true);
+            else wakeForRest();
           } }
         />
         { !isKept && hasDraft ? (
@@ -142,7 +113,6 @@ export const NoteLine = (props: NoteLineProps) => {
           { isComment ? null : (
             <TickButton
               canTick = { canTickNow }
-              hintId = { hintId }
               isHandedOver = { isHandedOver(ask) && isAsGiven }
               isLit = { canTickNow }
               isTicked = { isTicked }
@@ -158,9 +128,6 @@ export const NoteLine = (props: NoteLineProps) => {
               onUntick = { props.onUntick }
             />
           ) }
-          <p className = 'text-xs text-muted-foreground empty:hidden' id = { hintId }>
-            { hint }
-          </p>
           { props.edited && !isComment ? (
             <Button
               className = 'ml-auto shrink-0'

@@ -23,7 +23,7 @@ import {
   useLeftLines,
   useWriteComment,
 } from '@/comments';
-import { isMissing, isUnreachable } from '@/http';
+import { isMissing, isUnreachable, SERVER_AWAY } from '@/http';
 import type { Mode } from '@/keys';
 import { useKeys } from '@/keys';
 import { forgetDrawing, leadOn } from '@/nav';
@@ -42,7 +42,11 @@ import {
 import { aboutIn, AboutPart } from '@/shell/about-part';
 import { BlueprintList } from '@/shell/blueprint-list';
 import { BlueprintPanel } from '@/shell/blueprint-panel';
-import { CommentPointer, useCommentPointer } from '@/shell/comment-pointer';
+import {
+  CommentPointer,
+  useAllNumbers,
+  useCommentPointer,
+} from '@/shell/comment-pointer';
 import { UnfoldButton, useFold } from '@/shell/fold';
 import { Head } from '@/shell/head';
 import { useReadError } from '@/shell/new-build';
@@ -129,9 +133,10 @@ const Desk = (props: DeskProps) => {
   const about = aboutIn(parts, props.selected);
   const writingNow = spot && lineName(home.name, 'open', spot.id);
   const [ withResolved, setWithResolved ] = useState(false);
+  const all = useAllNumbers(home.comments.length);
   const shown = useMemo(
-    () => shownComments(home.comments, openComment, withResolved),
-    [ home, openComment, withResolved ],
+    () => shownComments(home.comments, openComment, withResolved || all.isOn),
+    [ all.isOn, home, openComment, withResolved ],
   );
 
   // what is typed or pressed and not saved is said in the list alone, so that comes by itself
@@ -196,11 +201,17 @@ const Desk = (props: DeskProps) => {
           open = {{ name: props.name, path: blueprintPath(props.name) }}
         />
         <CommentPointer
+          all = { all }
           className = '@max-2xl:top-auto @max-2xl:bottom-6 @max-2xl:z-20 @max-2xl:max-w-[45%] @max-2xl:flex-col @max-2xl:items-end'
           classOfButton = '@2xl:hidden'
           pointer = { pointer }>
           { parts ? (
-            <FoldedToolbar pointer = { pointer } tool = { tool } onTool = { pressTool } />
+            <FoldedToolbar
+              all = { all }
+              pointer = { pointer }
+              tool = { tool }
+              onTool = { pressTool }
+            />
           ) : null }
           { isFolded ? (
             <UnfoldButton count = { needsYou(home.comments) } onUnfold = { toggle }>
@@ -209,7 +220,7 @@ const Desk = (props: DeskProps) => {
           ) : null }
         </CommentPointer>
         { parts ? (
-          <Toolbar pointer = { pointer } tool = { tool } onTool = { pressTool } />
+          <Toolbar all = { all } pointer = { pointer } tool = { tool } onTool = { pressTool } />
         ) : null }
         { parts ? (
           <Section name = 'drawing'>
@@ -225,7 +236,7 @@ const Desk = (props: DeskProps) => {
               parts = { parts }
               selected = { props.selected }
               steps = { steps }
-              talk = {{ comments: shown, openComment }}
+              talk = {{ comments: shown, openComment, hasAllNumbers: all.isOn }}
               tool = { tool }
               unsaved = { editedParts }
               line = {
@@ -361,8 +372,11 @@ const Notices = (props: NoticesProps) => {
         'pointer-events-none absolute inset-x-3 top-18 z-10 flex flex-col items-center gap-2 *:pointer-events-auto *:max-w-xl',
         props.isBesideCard && 'md:right-86',
       ) }>
-      { why ? (
+      { isUnreachable(error) ? (
+        <Notice says = { SERVER_AWAY } />
+      ) : why ? (
         <Notice
+          why = { why }
           says = {
             !view?.parts
               ? 'nothing to show'
@@ -370,24 +384,15 @@ const Notices = (props: NoticesProps) => {
                 ? 'showing the last good drawing'
                 : 'no edit goes in'
           }
-          why = {
-            isUnreachable(error)
-              ? 'the local server does not answer; the page goes on by itself when it is back'
-              : why
-          }
         />
       ) : null }
       { waiting.length > 0 ? (
         <Notice
+          why = { isKept ? undefined : LEAVE_OPEN }
           says = {
             waiting.length === 1
               ? 'your last change is not saved yet'
               : `your last ${ waiting.length } changes are not saved yet`
-          }
-          why = {
-            isKept
-              ? 'kept, and it goes by itself once that is over'
-              : `${ LEAVE_OPEN }: it goes once that is over`
           }
         />
       ) : null }
@@ -398,7 +403,7 @@ const Notices = (props: NoticesProps) => {
             says = { `not saved yet: ${ press.says }` }
             why = {
               isKept
-                ? 'its words are kept, and open again once you are done here'
+                ? 'your words are kept'
                 : `${ LEAVE_OPEN }: its words open again once you are done here`
             }
           />
@@ -421,25 +426,15 @@ const Notices = (props: NoticesProps) => {
           } }
         />
       ) : null }
-      { isLost ? (
-        <Notice
-          says = { `there is no ${ selected } here` }
-          why = 'it was deleted, or never was'
-        />
-      ) : null }
+      { isLost ? <Notice says = { `there is no ${ selected } here` } /> : null }
       { loose.length > 0 ? (
         <Notice
-          says = {
-            loose.length === 1
-              ? 'one arrow is not drawn'
-              : `${ loose.length } arrows are not drawn`
-          }
-          why = { `${ loose
-            .slice(0, NAMED)
-            .map(({ id, lost }) => `${ id } ends on ${ lost }, which is not there`)
-            .join(
-              '; ',
-            ) }${ loose.length > NAMED ? `; and ${ loose.length - NAMED } more` : '' }` }
+          says = { [
+            ...loose.slice(0, NAMED).map(({ id }) => `${ id } lost its end`),
+            ...(loose.length > NAMED
+              ? [ `and ${ loose.length - NAMED } more` ]
+              : []),
+          ].join('; ') }
         />
       ) : null }
     </output>
@@ -458,8 +453,10 @@ const Notice = (props: NoticeProps) => {
 
   return (
     <p className = 'slab rounded-xl px-3.5 py-2.5 text-sm wrap-anywhere'>
-      <span className = 'font-medium'>{ props.says }</span>{ ' ' }
-      <span className = 'text-muted-foreground'>{ props.why }</span>
+      <span className = 'font-medium'>{ props.says }</span>
+      { props.why ? (
+        <span className = 'text-muted-foreground'> { props.why }</span>
+      ) : null }
       { props.onClose ? (
         <Button
           className = 'key -my-1.5 ml-2 rounded-lg'
@@ -480,7 +477,7 @@ interface NoticeProps {
   /** once it was read */
   onLate?:  () => void;
   says:     string;
-  why:      string;
+  why?:     string | undefined;
 }
 
 interface BlueprintPageProps {

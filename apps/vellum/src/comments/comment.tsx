@@ -1,5 +1,5 @@
 import type { MouseEvent } from 'react';
-import { useEffect, useId, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Button } from '@ui/kit/components/button';
 import { cn } from 'cn';
 import {
@@ -16,11 +16,10 @@ import {
   commentPath,
   commentsPath,
   isSaidOn,
-  sayMaybeOn,
   saySaidThen,
   sayTwin,
 } from '../../wire/index.ts';
-import { timeOf } from '@/clock';
+import { Chat } from '@/comments/chat';
 import type { useWriteComment } from '@/comments/client.ts';
 import { commentNow, sawOf } from '@/comments/client.ts';
 import type { CommentHome, Draft } from '@/comments/drafts.ts';
@@ -40,12 +39,7 @@ import {
   typeLine,
   useDrafts,
 } from '@/comments/drafts.ts';
-import {
-  agentName,
-  agentNames,
-  spokenName,
-  typedIn,
-} from '@/comments/spoken.ts';
+import { didOf, nameOf, spokenName, typedIn } from '@/comments/spoken.ts';
 import {
   isSent,
   standingOf,
@@ -53,10 +47,11 @@ import {
   UNREAD,
 } from '@/comments/standing.ts';
 import { WordLine } from '@/comments/word-line';
-import { hintOf, KeyCaps, spokenOf } from '@/keys';
+import { focusFolded, hintOf, KeyCaps } from '@/keys';
 import { MiddleCut } from '@/middle-cut';
 import {
   dropFocus,
+  handleHeadClick,
   handleLinkClick,
   handleRowClick,
   IN_PLACE,
@@ -67,7 +62,7 @@ import {
 import { isPressed, pressSend, WAKE } from '@/outbox';
 import { AddedPictures, PictureCount } from '@/pictures';
 import { FOLDING, FoldMark, ROW } from '@/rows';
-import { ignoreRepeat, TickButton } from '@/tick';
+import { ignoreRepeat, TickButton, wakeForRest } from '@/tick';
 import { offerUndo } from '@/undo';
 import { LinkedWords, plainWords } from '@/words';
 
@@ -76,7 +71,14 @@ export const Comment = (props: CommentProps) => {
   const { comment, isMoved, isOpen, design, write } = props;
   const rowRef = useRef<HTMLLIElement>(null);
   useInSight(rowRef, isOpen);
-  const screen = design.screens.find(({ file }) => file === comment.screen);
+  const element = comment.ask
+    ? `your answer to ${ comment.ask.id }`
+    : spokenName(comment.address);
+  // a drawing has no screen: there the part says where it is
+  const screenName = comment.spot
+    ? undefined
+    : (design.screens.find(({ file }) => file === comment.screen)?.title ??
+      comment.screen);
   const [ first, ...rest ] = comment.words;
   const last = rest.findLast(({ mark, text }) => text !== '' || mark);
   const pictureCount = countIn(comment.words);
@@ -107,10 +109,9 @@ export const Comment = (props: CommentProps) => {
       tabIndex = { -1 }
       className = { cn(
         ROW,
-        'flex flex-col',
         isOpen
-          ? 'tile arrive my-2'
-          : 'cursor-pointer transition-colors hover:bg-card/60',
+          ? 'tile arrive my-2 grid grid-cols-[auto_minmax(0,1fr)_auto]'
+          : 'flex cursor-pointer flex-col transition-colors hover:bg-card/60',
       ) }
       onClick = {
         isOpen
@@ -118,58 +119,70 @@ export const Comment = (props: CommentProps) => {
           : (event) =>
               handleRowClick(event, commentPath(design.name, comment.number))
       }>
-      { /* the mark stands in the line, so what wraps goes under it */ }
+      { /* folded, the mark stands in the line, so what wraps goes under it; open, this is the head that folds it, and the words are in the chat */ }
       { /* oxlint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-noninteractive-element-interactions */ }
       <p
         data-topic
         data-folded = { isOpen ? undefined : '' }
         className = { cn(
-          'text-[17px]/6 font-semibold tracking-[-0.01em] wrap-anywhere select-text',
           isOpen
-            ? `rounded-t-2xl px-3.5 pt-3 whitespace-pre-wrap ${ FOLDING }`
-            : 'mx-3.5 mt-3 line-clamp-3 whitespace-pre-line',
+            ? `col-span-full row-start-1 grid grid-cols-subgrid items-center rounded-t-2xl px-3.5 py-2.5 ${ FOLDING }`
+            : 'mx-3.5 mt-3 line-clamp-3 text-[17px]/6 font-semibold tracking-[-0.01em] wrap-anywhere whitespace-pre-line select-text',
         ) }
         onClick = {
           isOpen
             ? (event) => handleRowClick(event, commentsPath(design.name), true)
             : undefined
         }>
-        <FoldMark className = 'float-right mt-1 ml-2' isOpen = { isOpen } />
+        <FoldMark
+          isOpen = { isOpen }
+          className = {
+            isOpen ? 'col-start-3 row-start-1' : 'float-right mt-1 ml-2'
+          }
+        />
         <NumberMark
           comment = { comment }
           isLit = { isOpen || props.isNext }
           isSource = { isOpen && !isMoved }
+          tie = { isOpen && !isMoved ? props.tie : undefined }
         />
-        { first ? <Said word = { first } /> : null }
+        { first && !isOpen ? <Said word = { first } /> : null }
       </p>
-      { /* drawn last, and before the line he answers in for the Tab key */ }
+      { /* folded it is drawn last, open it stands in the head */ }
       <a
         data-row-link
         aria-current = { isOpen ? 'true' : undefined }
+        aria-expanded = { isOpen }
         draggable = { false }
-        href = { commentPath(design.name, comment.number) }
         className = { cn(
-          'order-last flex items-center gap-2 rounded-b-2xl px-3.5 pt-1 pb-3 text-xs text-muted-foreground transition-colors outline-none hover:text-foreground',
-          isOpen && 'mt-1.5',
+          'flex items-center gap-2 text-xs text-muted-foreground transition-colors outline-none hover:text-foreground',
+          isOpen
+            ? 'col-start-2 row-start-1 mr-2 min-w-0 self-center justify-self-start'
+            : 'order-last rounded-b-2xl px-3.5 pt-1.5 pb-3',
         ) }
+        href = {
+          isOpen
+            ? commentsPath(design.name)
+            : commentPath(design.name, comment.number)
+        }
         // a pointer click lets go of the focus, so the next Enter goes to the line
         onClick = { (event) => {
-          handleLinkClick(event);
+          if (isOpen && event.detail === 0) focusFolded();
+          handleHeadClick(event, isOpen);
           dropFocus(event);
         } }>
         <span className = 'sr-only'>
-          comment { comment.number }: { shortOf(plainWords(first?.text ?? '')) }
+          comment { comment.number }: { shortOf(plainWords(first?.text ?? '')) }, on{ ' ' }
+          { element }
         </span>
-        <MiddleCut>
-          { comment.ask
-            ? `your answer to ${ comment.ask.id }`
-            : spokenName(comment.address) }
-        </MiddleCut>
-        { design.screens.length > 1 ? (
-          <MiddleCut className = 'max-w-[40%] shrink-0'>
-            { screen?.title ?? comment.screen }
+        <span
+          data-chip
+          className = 'flex min-w-0 rounded-md bg-foreground/7 px-1.5 py-0.5'>
+          <MiddleCut
+            title = { screenName ? `${ element }, on ${ screenName }` : element }>
+            { screenName ?? element }
           </MiddleCut>
-        ) : null }
+        </span>
         { isMoved ? (
           <span className = 'shrink-0 rounded-sm border border-dashed px-1.5'>
             { comment.spot ? 'gone' : 'moved' }
@@ -179,7 +192,8 @@ export const Comment = (props: CommentProps) => {
           <span
             data-standing
             className = { cn(
-              'ml-auto shrink-0',
+              'shrink-0',
+              !isOpen && 'ml-auto',
               hasWords && 'font-medium text-foreground',
               isUnsaved && 'text-destructive',
             ) }>
@@ -188,12 +202,7 @@ export const Comment = (props: CommentProps) => {
         ) : null }
       </a>
       { isOpen ? (
-        <div className = 'flex flex-col gap-3.5 px-3.5 pt-1.5'>
-          { first ? <SaidBy word = { first } /> : null }
-          { first ? <AgentsPick word = { first } /> : null }
-          { first?.pictures ? (
-            <AddedPictures isSaved home = { design.name } names = { first.pictures } />
-          ) : null }
+        <div className = 'col-span-full flex flex-col gap-3.5 px-3.5 pt-1 pb-3'>
           { comment.ask ? (
             <p className = 'text-sm text-muted-foreground select-text'>
               <AskName ask = { comment.ask } design = { design } />
@@ -205,10 +214,10 @@ export const Comment = (props: CommentProps) => {
               { sayTwin(comment.twinOf) }
             </p>
           ) }
-          <Words home = { design.name } words = { rest } />
-          <UnsavedWords
+          <Chat
             home = { design.name }
-            words = { write.unsavedWordsOf(comment.number) }
+            unsaved = { write.unsavedWordsOf(comment.number) }
+            words = { comment.words }
           />
           { isMoved ? <MovedNote comment = { comment } /> : null }
           { comment.saidThen === undefined || isMoved ? null : (
@@ -216,8 +225,8 @@ export const Comment = (props: CommentProps) => {
               data-said-then
               className = 'text-sm wrap-break-word text-muted-foreground'>
               { saySaidThen(
-                plainWords(comment.saidThen),
-                plainWords(comment.saysNow ?? ''),
+                comment.saidThen,
+                comment.saysNow ?? '',
                 !comment.spot,
                 160,
               ) }
@@ -274,24 +283,49 @@ const NumberMark = (props: {
   comment:  CommentView;
   isLit:    boolean;
   isSource: boolean;
+  tie:      Tie | undefined;
 }) => {
   const { number, turn } = props.comment;
+  const { tie } = props;
+  const isOff = tie?.isOn === false;
+  const Mark = tie ? 'button' : 'span';
 
   return (
-    <span
+    <Mark
       data-lamp = { props.isSource || undefined }
+      { ...(tie && {
+        'aria-label':   `${ number }, the line: show, hide`,
+        'aria-pressed': tie.isOn,
+        onClick:        (event: MouseEvent<HTMLElement>) => {
+          tie.toggle();
+          dropFocus(event);
+        },
+        title: 'the line: show, hide',
+        type:  'button',
+      }) }
       className = { cn(
-        'mr-2 inline-grid h-5.5 min-w-5.5 place-items-center rounded-full rounded-bl-[3px] border-[1.5px] px-1 align-[2px] text-xs tracking-normal font-semibold tabular-nums select-none',
-        props.isLit && 'border-transparent bg-(--ring-line) text-white',
+        'col-start-1 row-start-1 mr-2 inline-grid h-5.5 min-w-5.5 place-items-center rounded-full rounded-bl-[3px] border-[1.5px] px-1 align-[2px] text-xs tracking-normal font-semibold tabular-nums select-none',
+        tie &&
+          'relative cursor-pointer outline-none after:absolute after:-inset-1 hover:opacity-80 focus-visible:ring-2 focus-visible:ring-ring',
+        isOff && 'border-(--ring-line) text-foreground',
+        props.isLit &&
+          !isOff &&
+          'border-transparent bg-(--ring-line) text-white',
         !props.isLit &&
           (turn === 'dima'
             ? 'border-transparent bg-primary text-primary-foreground'
             : 'border-muted-foreground/40 text-muted-foreground'),
       ) }>
       { number }
-    </span>
+    </Mark>
   );
 };
+
+/** what ties the open comment to its spot on a screen; a drawing has none */
+export interface Tie {
+  isOn:   boolean;
+  toggle: () => void;
+}
 
 /** the words of one, or how many pictures stand in their place */
 const Said = (props: { word: CommentWord }) => {
@@ -352,84 +386,6 @@ const MovedNote = (props: { comment: CommentView }) => {
   );
 };
 
-const SaidBy = (props: { className?: string; word: CommentWord }) => {
-  const { at, by } = props.word;
-
-  return (
-    <p
-      className = { cn(
-        'flex items-baseline gap-1.5 text-xs text-muted-foreground',
-        props.className,
-      ) }>
-      <span className = 'font-semibold text-foreground'>{ nameOf(by) }</span>
-      { didOf(props.word) }
-      <time className = 'ml-auto tabular-nums' dateTime = { at }>
-        { timeOf(at) }
-      </time>
-    </p>
-  );
-};
-
-/** what a tick says yes to, letter by letter as the agent reads it: a link would hide its address */
-const AgentsPick = (props: { word: CommentWord }) => {
-  const { by, pick } = props.word;
-  if (pick === undefined) return null;
-
-  return (
-    <p data-pick className = 'text-sm wrap-anywhere'>
-      <span className = 'text-muted-foreground'>{ nameOf(by) } would take:</span>{ ' ' }
-      <span className = 'select-text'>{ pick }</span>
-    </p>
-  );
-};
-
-/** what was said after it was opened */
-const Words = (props: { home: string; words: readonly CommentWord[] }) => {
-  if (props.words.length === 0) return null;
-  const wordListJSX = props.words.map((word, index) => {
-    return (
-      <li
-        // the lines are only ever added to
-        // oxlint-disable-next-line react/no-array-index-key
-        key = { index }
-        className = 'flex flex-col gap-0.5 text-sm wrap-break-word'>
-        <SaidBy word = { word } />
-        { word.maybeOn ? (
-          <p className = 'text-destructive'>{ sayMaybeOn(word.maybeOn) }</p>
-        ) : null }
-        { typedIn(word) ? (
-          <p className = 'whitespace-pre-wrap select-text'>
-            <LinkedWords>{ word.text }</LinkedWords>
-          </p>
-        ) : null }
-        <AgentsPick word = { word } />
-        { word.pictures ? (
-          <AddedPictures isSaved home = { props.home } names = { word.pictures } />
-        ) : null }
-      </li>
-    );
-  });
-
-  return <ol className = 'flex flex-col gap-3.5'>{ wordListJSX }</ol>;
-};
-
-const UnsavedWords = (props: {
-  home:  string;
-  words: { id: string; pictures: readonly string[]; text: string }[];
-}) => {
-  return props.words.map(({ id, pictures, text }) => {
-    return (
-      <div key = { id } className = 'text-sm wrap-break-word'>
-        <span className = 'text-xs text-destructive'>not saved yet</span>
-        <p className = 'whitespace-pre-wrap select-text'>
-          <LinkedWords>{ typedIn({ pictures, text }) }</LinkedWords>
-        </p>
-        <AddedPictures home = { props.home } names = { pictures } />
-      </div>
-    );
-  });
-};
-
 /** his line under it, and what else he can do with it */
 const Answer = (
   props: Omit<CommentProps, 'isMoved' | 'isNext' | 'isOpen' | 'design'> & {
@@ -448,7 +404,6 @@ const Answer = (
   // an agent read it before his new words landed: they go under it instead of nowhere
   const { canReword } = comment;
   const [ opening ] = comment.words;
-  const hintId = useId();
   const drafts = useDrafts();
   useEffect(() => {
     const draft = draftOf(reword);
@@ -490,9 +445,7 @@ const Answer = (
       <div className = 'flex flex-col gap-1.5'>
         <WordLine
           isFocused
-          isHintQuiet
           about = {{ ...about, kind: 'reword' }}
-          hint = { `${ spokenOf('save') } saves the new words` }
           label = { `new words for comment ${ number }` }
           name = { reword }
           placeholder = 'your comment'
@@ -506,8 +459,7 @@ const Answer = (
         />
         { canReword ? null : (
           <output className = 'text-xs text-muted-foreground'>
-            { agentNames(comment.readBy) || 'an agent' } has read it, so this goes
-            under it as your answer
+            read already: saved as answer
           </output>
         ) }
       </div>
@@ -540,17 +492,10 @@ const Answer = (
   return (
     <div className = 'flex flex-col gap-2'>
       <WordLine
-        isHintQuiet
         about = { about }
-        hintId = { hintId }
         label = { `answer comment ${ number }` }
         name = { reply }
         placeholder = { isAsking ? 'add a note' : placeholderOf(comment) }
-        hint = {
-          isAsking
-            ? askingHintOf(comment, asks, isLineEmpty)
-            : lineHintOf(comment)
-        }
         // more words on one that waits for an agent end nothing
         onEnter = { () => {
           if (comment.turn === 'dima' && !isAsking) props.onDone();
@@ -564,8 +509,11 @@ const Answer = (
                 if (
                   isLineEmpty &&
                   (sendNow ? isSent(comment) : asks.is === 'ticked')
-                )
+                ) {
+                  if (sendNow) wakeForRest();
+
                   return true;
+                }
 
                 return props.onMark(
                   comment,
@@ -589,7 +537,6 @@ const Answer = (
             <TickButton
               canTick
               className = 'h-9 min-w-20 rounded-r-md px-3'
-              hintId = { hintId }
               holding = { JSON.stringify([ number, asks.is, saw ]) }
               isTicked = { asks.is === 'ticked' && isLineEmpty }
               isHandedOver = {
@@ -603,11 +550,6 @@ const Answer = (
               aria-pressed = { asks.is === 'replay' && isLineEmpty }
               className = 'key h-9 rounded-l-md rounded-r-xl px-3'
               variant = 'ghost'
-              title = {
-                asks.pick === undefined
-                  ? 'the agent asks again another way, with your words in mind when there are some'
-                  : 'the agent makes another proposal, with your words in mind when there are some'
-              }
               onClick = { () =>
                 answer(asks.is === 'replay' && isLineEmpty ? 'off' : 'replay')
               }
@@ -710,7 +652,7 @@ const AsideWords = (props: {
         data-aside
         className = 'well flex flex-col gap-1 rounded-xl px-3 py-2.5 text-sm'>
         <p className = 'text-xs text-muted-foreground'>
-          set aside: you typed this before the newest question
+          typed before the newest question
         </p>
         <p className = 'wrap-break-word whitespace-pre-wrap select-text'>
           <LinkedWords>{ draft.text }</LinkedWords>
@@ -768,63 +710,14 @@ const CopyLink = (props: { path: string }) => {
   );
 };
 
-const placeholderOf = ({ canRemove, state }: CommentView) => {
-  if (state !== 'open') return 'your answer opens it again';
-
-  return canRemove ? 'add to it' : 'your answer';
-};
-
-const lineHintOf = ({ canRemove, state }: CommentView) => {
-  if (state !== 'open')
-    return `${ spokenOf('save') } saves your answer and opens it again`;
-
-  return canRemove
-    ? `${ spokenOf('save') } saves it under your comment`
-    : `${ spokenOf('save') } saves your answer`;
-};
-
-const askingHintOf = (
-  comment: CommentView,
-  asks: NonNullable<CommentView[ 'asks' ]>,
-  isLineEmpty: boolean,
-) => {
-  const { is, pick } = asks;
-  if (!isLineEmpty)
-    return `${ spokenOf('save') } ticks it with these words, «replay» asks for another proposal with them in mind`;
-  if (is === 'open')
-    return `${ spokenOf('answer') } or the tick says yes${ pick === undefined ? '' : ' to what is proposed' }, «replay» asks for ${ pick === undefined ? 'the question another way' : 'another proposal' }`;
-  const standing = standingOf(comment);
-  if (comment.spot && standing === UNREAD)
-    return `${ is === 'ticked' ? 'ticked' : 'asked for another round' }, not read yet`;
-
-  return standing;
-};
-
-const MARKED = {
-  off:    'took the answer back',
-  replay: 'asked for another round',
-  tick:   'ticked it',
-} as const;
-const DID = {
-  open:    '',
-  remove:  'took it back',
-  reopen:  'opened it again',
-  reply:   '',
-  resolve: 'resolved it',
-} as const;
-const didOf = ({ isAnswer, kind, mark }: CommentWord) => {
-  if (mark === 'tick' && isAnswer) return 'answered';
-
-  return mark ? MARKED[ mark ] : DID[ kind ];
-};
+const placeholderOf = ({ canRemove, state }: CommentView) =>
+  state === 'open' && canRemove ? 'add to it' : 'your answer';
 
 const countIn = (words: readonly (CommentWord | undefined)[]) =>
   words.reduce((count, word) => count + (word?.pictures?.length ?? 0), 0);
 
 /** the press leaves the focus in the line, so its words are not sent on their own first */
 const keepFocus = (event: MouseEvent) => event.preventDefault();
-
-const nameOf = (by: string) => (by === 'dima' ? 'you' : agentName(by));
 
 /** its first words, and no half one at the end */
 const shortOf = (text: string) =>
@@ -849,5 +742,7 @@ interface CommentProps {
     is: 'off' | 'replay' | 'tick',
     sendNow: boolean,
   ) => boolean;
+  /** in the lens alone */
+  tie?:  Tie | undefined;
   write: ReturnType<typeof useWriteComment>;
 }

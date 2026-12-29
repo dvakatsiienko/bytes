@@ -26,7 +26,7 @@ export const linksIn = (text: string): WordPart[] => {
         href,
         words: named(words, href),
       });
-    else add(index, index + address.length, { href, words: shortOf(href) });
+    else add(index, index + address.length, { href, words: pageOf(href) });
   }
   if (from < text.length) parts.push({ words: text.slice(from) });
 
@@ -60,7 +60,8 @@ const sitesIn = (words: string) =>
     .replaceAll(BETWEEN, (run) => (/^\p{M}+$/u.test(run) ? run : '.'))
     .split(/[^\p{L}\p{N}\p{M}_.:-]+|\.{2,}|:(?!\d)/u)
     .map((name) => name.replaceAll(/^[_.:-]+|(?<![_.:-])[_.:-]+$/gu, ''))
-    .filter((name) => IS_SITE.test(name) && !NO_SITE.test(name))
+    // `github.com_login` is no site, and its beginning reads as one
+    .flatMap((name) => (isSite(name) ? [ name ] : name.split('_').filter(isSite)))
     .map((name) => bareSite(URL.parse(`http://${ name }`)?.host ?? name));
 const THIN_BY_DOT =
   /[\u2000-\u200A\u202F\u205F](?=\p{Po})|(?<=\p{Po})[\u2000-\u200A\u202F\u205F]/gu;
@@ -73,6 +74,7 @@ const IS_SITE =
 /** no site ends in one of these */
 const NO_SITE =
   /\.(?:css|csv|env|gif|go|html?|jpe?g|jsonl?|jsx?|log|mjs|mp4|pdf|png|sql|svg|swift|toml|tsx?|txt|vue|webp|woff2?|ya?ml)(?::\d+)?$/iu;
+const isSite = (name: string) => IS_SITE.test(name) && !NO_SITE.test(name);
 const bareSite = (host: string) => host.replace(/^www\./u, '');
 
 /** the same as he sees it, where no link can stand */
@@ -163,54 +165,27 @@ const webAddress = (address: string) => {
     : undefined;
 };
 
-/** a way in another alphabet in its own letters, unless they could play a trick: a space, or a mark nobody sees */
-const readable = ({ hash, host, pathname, search }: URL) => {
-  const asIs = { hash, host, pathname, search };
-  try {
-    const read = {
-      hash:     decodeURI(hash),
-      host,
-      pathname: decodeURI(pathname),
-      search:   decodeURI(search),
-    };
+/** the page's own name, the last step of its way; with no way, the site. Whole, so two pages of one name end alike and never look cut */
+const pageOf = (href: string) => {
+  const { host, pathname } = new URL(href);
+  const step = pathname.split('/').findLast(Boolean) ?? '';
+  const page = readable(step).replace(/\.html?$/iu, '');
 
-    return /[\p{C}\p{Z}\p{M}]/u.test(Object.values(read).join(''))
-      ? asIs
-      : read;
-  } catch {
-    return asIs;
-  }
+  return page === '' ? bareSite(host) : named(page, href);
 };
 
-/** the site and the end of the way, the middle left out: two pages of one site stay apart */
-const shortOf = (href: string) => {
-  const { hash, host, pathname, search } = readable(new URL(href));
-  const site = bareSite(host);
-  const way = pathname === '/' && search + hash === '' ? '' : pathname;
-  const whole = site + way + search + hash;
-  if (whole.length <= SHORT) return whole;
-  const steps = way.split('/').filter(Boolean);
-  let end = `/${ steps.pop() ?? '' }${ way.endsWith('/') && way !== '/' ? '/' : '' }${ search }${ hash }`;
-  if (end.length > LAST)
-    end = `${ end.slice(0, LAST / 2) }…${ end.slice(-LAST / 2) }`;
+/** a name in another alphabet in its own letters, unless they could play a trick: a space, or a mark nobody sees */
+const readable = (step: string) => {
+  try {
+    const read = decodeURI(step);
 
-  while (steps.length > 0) {
-    const more = `/${ steps.at(-1) }${ end }`;
-    if (site.length + 2 + more.length > SHORT) break;
-    end = more;
-    steps.pop();
+    return /[\p{C}\p{Z}\p{M}]/u.test(read) ? step : read;
+  } catch {
+    return step;
   }
-
-  const short = steps.length > 0 ? `${ site }/…${ end }` : site + end;
-
-  // three letters less are no gain
-  return short.length > whole.length - 4 ? whole : short;
 };
 /** brackets inside brackets: past this it is no address, so a text full of open ones takes no time */
 const DEEPEST = 5;
-const SHORT = 32;
-/** a page's own name stays whole up to this: it is what tells two of them apart */
-const LAST = 26;
 
 interface Link {
   /** the whole address; with it the words are a link */

@@ -385,7 +385,7 @@ try {
   check(
     'one line answers whether his words arrived: new and to be read, called with nobody there, read at a time',
     unsent > arrival.comments &&
-      fresh.list.includes(`${ arrival.comments } new, any agent can read`) &&
+      fresh.list.includes(`${ arrival.comments } new`) &&
       isPressed &&
       sent.unsent === 0 &&
       /called \d\d:\d\d, waits for an agent/u.test(missed.list) &&

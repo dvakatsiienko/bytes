@@ -78,6 +78,16 @@ const foot = () =>
       document.querySelector('[data-called]')?.innerText ?? '',
     ].join('|');
   });
+const command = (name) =>
+  js((pressed) => {
+    (document.activeElement ?? document.body).dispatchEvent(
+      new KeyboardEvent('keydown', {
+        bubbles: true,
+        key:     pressed,
+        metaKey: true,
+      }),
+    );
+  }, name);
 const WAKE = 'wake the designer';
 const CALLED = /^\|unlit\|called \d\d:\d\d$/;
 const UNHEARD = /^\|unlit\|called \d\d:\d\d, waits for the designer$/;
@@ -430,19 +440,150 @@ check(
   said.slice(0, 200),
 );
 
+// he ticks and comments with no call, and a session of the designer's begins: its `wait` says so first
+await write('answer', { id: 'ask-1', isReady: true, note: '', pick: 1 });
+await say('dima', comment('and this one'));
+await until(foot, (now) => now.startsWith(WAKE));
+said = '';
+wait();
+await until(
+  () => said,
+  (text) => text.includes('with no call'),
+);
+waiter.kill('SIGKILL');
+const loud = said;
+const { number: last } = (await view()).comments.at(-1);
+await pressButton(WAKE);
+await until(foot, (now) => UNHEARD.test(now));
+vellum('', 'replies', design, '--new');
+const half = foot();
+vellum('', 'comments', design, '--as', 'designer');
+const spent = await until(foot, (now) => now === QUIET);
+said = '';
+wait();
+await rest(2000);
+waiter.kill('SIGKILL');
+check(
+  'ticked and said with no call: a `wait` that starts names both, with the two calls; called with nobody there, both calls spend it and the next `wait` prints nothing of it',
+  loud.includes(`nobody read it: ask-1, #${ last } — `) &&
+    loud.includes('--new; ') &&
+    loud.includes(`--as designer ${ last }`) &&
+    !loud.includes('handed over') &&
+    UNHEARD.test(half) &&
+    spent === QUIET &&
+    !said.includes('handed over') &&
+    !said.includes('with no call'),
+  loud,
+  half,
+  spent,
+  said,
+);
+
+// he calls with nobody there, and then says more to two of the three: the next `wait` prints each as it was called, and names those two
+const three = [ 'first', 'second', 'third' ];
+
+for (const text of three) await say('dima', comment(text));
+const called = (await view()).comments.slice(-3).map(({ number }) => number);
+await until(foot, (now) => now.startsWith(WAKE));
+await pressButton(WAKE);
+await until(foot, (now) => UNHEARD.test(now));
+await say('dima', {
+  comment: called[ 0 ],
+  id:      'more-1',
+  kind:    'reply',
+  text:    'said after',
+});
+await say('dima', {
+  comment: called[ 1 ],
+  id:      'more-2',
+  kind:    'resolve',
+  text:    'settled after',
+});
+said = '';
+wait();
+await until(
+  () => said,
+  (text) => text.includes('third') && text.includes('with no call'),
+);
+waiter.kill('SIGKILL');
+vellum('', 'comments', design, '--as', 'designer', ...called.map(String));
+await until(foot, (now) => now === QUIET);
+check(
+  'said more after a call nobody heard: a `wait` that starts prints the comment as it was called, and names it as said since, but not the one he left',
+  three.every((text) => said.includes(text)) &&
+    said.includes(`nobody read it: #${ called[ 0 ] }, #${ called[ 1 ] } — `) &&
+    !said.includes('said after'),
+  called,
+  said,
+);
+
+// an answer the designer has, and a comment nobody read: both ways of the tick wake for the comment
+const late = [];
+
+for (const way of [ 'keys', 'hold' ]) {
+  await say('dima', comment(`by ${ way }`));
+  await at('/ask/2');
+  late.push(await until(foot, (now) => now.startsWith(WAKE)));
+  await rest(700);
+  if (way === 'keys') command('Enter');
+  else {
+    const [ x, y ] = js(() => {
+      const { height, width, x, y } = document
+        .querySelector('[data-tick]')
+        .getBoundingClientRect();
+
+      return [ x + width / 2, y + height / 2 ];
+    });
+    ab('mouse', 'move', String(x), String(y));
+    ab('mouse', 'down');
+    await rest(1300);
+    ab('mouse', 'up');
+  }
+  late.push(await until(foot, (now) => UNHEARD.test(now)), isTicked());
+}
+check(
+  '⌘Enter and a held tick on an answer the designer has: it stays ticked, and they wake for the comment nobody read',
+  late.every((one, index) =>
+    index % 3 === 0
+      ? one === `${ WAKE }|unlit|`
+      : index % 3 === 1
+        ? UNHEARD.test(one)
+        : one,
+  ),
+  late,
+);
+
 // the server dies
 process.kill(server, 'SIGTERM');
 const dead = await heard('gone');
 const other = js(() => document.querySelectorAll('[role=alert]').length);
 const count = js(() => document.body.innerText).includes('last good version');
+const told = () =>
+  js(
+    () =>
+      document.body.innerText.split('the local server does not answer').length -
+      1,
+  );
+const once = [ told() ];
+await at('/comments');
+once.push(told());
+await at('/ask/1');
+await pickAt(0);
+await until(words, (text) => text.includes('not saved'));
+once.push(told());
 server = serve();
 const back = await until(listens, (word) => word !== 'gone');
 check(
-  'a dead server: the bar alone says so within 5 s, and it is gone once the server is back, with no «nobody listens» in its first seconds',
-  dead < 5000 && other === 1 && !count && back === '',
+  'a dead server: the page says so within 5 s and once, on the comments and beside a press that waits too, and it is gone once the server is back, with no «nobody listens» in its first seconds',
+  dead < 5000 &&
+    other === 1 &&
+    !count &&
+    once.join() === '1,1,1' &&
+    back === '',
   dead,
   other,
   count,
+  once,
   back,
 );
 ab('close');

@@ -642,7 +642,7 @@ const strays = async () => {
   await hand.up();
   const told = await says();
   await isSame('a closed level takes nothing, and that is said', {
-    miss: !told.includes('is closed and takes nothing'),
+    miss: !told.includes('closed: open it first'),
     told,
   });
 
@@ -1061,8 +1061,8 @@ const looks = async () => {
                 ? 'data-about'
                 : one.className,
             ),
-          // what a press there would hit
-          isFree: [ ...bar.querySelectorAll('button') ].every((one) => {
+          // what a press there would hit; one that is off takes none
+          isFree: [ ...bar.querySelectorAll('button:enabled') ].every((one) => {
             const { left, top } = rectOf(one);
 
             return one.contains(document.elementFromPoint(left + 9, top + 9));

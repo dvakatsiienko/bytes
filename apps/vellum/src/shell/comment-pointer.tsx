@@ -2,9 +2,9 @@ import type { ReactNode } from 'react';
 import { useState } from 'react';
 import { Button } from '@ui/kit/components/button';
 import { cn } from 'cn';
-import { MessageSquarePlusIcon } from 'lucide-react';
+import { MessageSquarePlusIcon, MessagesSquareIcon } from 'lucide-react';
 
-import { KeyCaps, useKeys } from '@/keys';
+import { hintOf, KeyCaps, useKeys } from '@/keys';
 import { dropFocus } from '@/nav';
 
 /** the pointer that comments: on with `c` or its button, off with either or Esc, and it stays on for the next one; with nothing to point at it is off */
@@ -34,7 +34,21 @@ export const useCommentPointer = <Spot extends object>(canPoint = true) => {
   };
 };
 
+/** every number at once, on with `n` or its button, off with either */
+export const useAllNumbers = (count: number) => {
+  const [ isAsked, setIsAsked ] = useState(false);
+  // unseen, it would be on by itself with his next first comment
+  if (isAsked && count === 0) setIsAsked(false);
+  const toggle = () => {
+    if (count > 0) setIsAsked((is) => !is);
+  };
+  useKeys('numbers', { does: { toggle }, is: { isThere: true } });
+
+  return { canShow: count > 0, isOn: isAsked, toggle };
+};
+
 export const CommentPointer = (props: {
+  all:            ReturnType<typeof useAllNumbers>;
   children?:      ReactNode;
   className?:     string;
   /** for its button, which may stand elsewhere too */
@@ -44,6 +58,7 @@ export const CommentPointer = (props: {
     'canPoint' | 'isPointing' | 'toggle'
   >;
 }) => {
+  const { all } = props;
   const { canPoint, isPointing, toggle } = props.pointer;
 
   return (
@@ -55,7 +70,7 @@ export const CommentPointer = (props: {
       ) }>
       { isPointing ? (
         <output className = 'slab arrive rounded-xl px-3.5 py-2 text-sm'>
-          click what you mean; <KeyCaps of = 'back' /> ends it
+          click what you mean
         </output>
       ) : null }
       <Button
@@ -69,6 +84,22 @@ export const CommentPointer = (props: {
           dropFocus(event);
         } }>
         <MessageSquarePlusIcon aria-hidden /> comment <KeyCaps of = 'comment' />
+      </Button>
+      <Button
+        aria-label = 'show all comments'
+        aria-pressed = { all.isOn }
+        disabled = { !all.canShow }
+        title = { `show all comments (${ hintOf('allComments') })` }
+        variant = 'ghost'
+        className = { cn(
+          'key size-9 rounded-xl p-0 aria-pressed:bg-primary aria-pressed:text-primary-foreground',
+          props.classOfButton,
+        ) }
+        onClick = { (event) => {
+          all.toggle();
+          dropFocus(event);
+        } }>
+        <MessagesSquareIcon aria-hidden />
       </Button>
       { props.children }
     </div>

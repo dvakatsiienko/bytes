@@ -36,9 +36,6 @@ export const walksOf = (given: Given) => {
       const inner =
         rect && partNear(within.parts, within.rects, rect, selected);
       if (!inner) {
-        // said anew each time, so a second press keeps it as long as the first
-        if (file.has(selected)) given.sayNothingInside(selected);
-
         return;
       }
       if (isClosed) given.openLevel(selected);
@@ -63,18 +60,17 @@ export const walksOf = (given: Given) => {
 
 interface Given {
   /** where he is: what is picked, or the section he is in */
-  at:               string | undefined;
-  closeLevel:       (id: string) => void;
-  coming:           readonly string[] | undefined;
-  drawn:            Drawn;
-  file:             Parts;
+  at:         string | undefined;
+  closeLevel: (id: string) => void;
+  coming:     readonly string[] | undefined;
+  drawn:      Drawn;
+  file:       Parts;
   /** what is shown as picked */
-  from:             string | undefined;
-  middleNow:        () => Point;
-  open:             ReadonlySet<string>;
-  openLevel:        (id: string) => void;
-  pick:             (id: string | undefined) => void;
-  sayNothingInside: (id: string) => void;
-  selected:         string | undefined;
-  toDesk:           () => void;
+  from:       string | undefined;
+  middleNow:  () => Point;
+  open:       ReadonlySet<string>;
+  openLevel:  (id: string) => void;
+  pick:       (id: string | undefined) => void;
+  selected:   string | undefined;
+  toDesk:     () => void;
 }

@@ -149,7 +149,7 @@ const asksBefore = () =>
 
     return event.defaultPrevented;
   });
-const isRed = () => panel().includes('no room to keep these words');
+const isRed = () => panel().includes('a reload loses these words');
 const toTab = async (index) => {
   ab('tab', tabs()[ index ]);
   await rest(300);

@@ -57,17 +57,15 @@ import { ELSEWHERE, idAt, KEYS_OF } from '@/blueprint/press.ts';
 import type { Press } from '@/blueprint/press.ts';
 import { SaidNote } from '@/blueprint/said-note.tsx';
 import {
+  CLOSED,
   NO_PANEL,
   NOT_SAVED,
-  NOTHING_INSIDE,
   PART_NOT_SAVED,
   saysDrag,
-  saysDrawn,
   saysPut,
   SEVERAL,
   STEP_NOT_SAVED,
   STOPS,
-  titleOf,
 } from '@/blueprint/says.ts';
 import {
   idsInView,
@@ -288,7 +286,9 @@ export const Drawing = (props: DrawingProps) => {
         ? undefined
         : {
             of:   `comment ${ talk?.openComment }`,
-            says: `${ file.get(first)?.text || first } stays open: ${ line ? 'you write a comment in it' : 'a comment in it is open' }`,
+            says: line
+              ? `${ file.get(first)?.text || first } stays open: you write a comment in it`
+              : 'a comment is open here',
           },
     );
     if (left.size === open.size) return open;
@@ -413,18 +413,17 @@ export const Drawing = (props: DrawingProps) => {
   };
   const pan = (way: Way) => tell({ is: 'pans', way });
   const { closeOne, goIn, stepOut, walk } = walksOf({
-    at:               several.ids[ 0 ] ?? picked ?? (target && sectionIn(target)),
+    at:   several.ids[ 0 ] ?? picked ?? (target && sectionIn(target)),
     closeLevel,
     coming,
     drawn,
     file,
-    from:             several.ids[ 0 ] ?? lit,
+    from: several.ids[ 0 ] ?? lit,
     middleNow,
     open,
     openLevel,
     pick,
     selected,
-    sayNothingInside: (of) => setNote({ of, says: NOTHING_INSIDE }),
     toDesk,
   });
   /** the corner of what a spot is on, now */
@@ -457,23 +456,19 @@ export const Drawing = (props: DrawingProps) => {
   // closed over what he picked, in another tab maybe
   const isCovered =
     lit !== undefined && lit !== selected && isLevel(file.get(lit));
-  const saysClosed = (level: string) =>
-    `${ titleOf(file, level) } is closed and takes nothing: open it first`;
   const isComing = (id: string | null | undefined) =>
     typeof id === 'string' && coming?.includes(id) === true;
   const handlePutAll = (held: Held, others: readonly Along[]) => {
     if ([ held, ...others ].some((one) => isComing(one.in)))
       return setNote({ says: NOT_SAVED });
-    if (held.closed) return setNote({ says: saysClosed(held.closed) });
+    if (held.closed) return setNote({ says: CLOSED });
     if (!held.isPut) return;
     holdStill(held.hold);
     several.put(held, endWith());
   };
   const handlePut = (held: Held) => {
     if (held.isCopy)
-      return held.closed
-        ? setNote({ says: saysClosed(held.closed) })
-        : copies.drop(held);
+      return held.closed ? setNote({ says: CLOSED }) : copies.drop(held);
     if (held.others) return handlePutAll(held, held.others);
     if (isComing(held.in)) {
       pick(held.id, true);
@@ -483,7 +478,7 @@ export const Drawing = (props: DrawingProps) => {
     if (held.closed) {
       pick(held.id, true);
 
-      return setNote({ of: held.id, says: saysClosed(held.closed) });
+      return setNote({ of: held.id, says: CLOSED });
     }
     if (held.isPut) {
       holdStill(held.hold);
@@ -508,7 +503,7 @@ export const Drawing = (props: DrawingProps) => {
     setPut({});
   };
   const handleEnd = (put: HeldEnd, isLeft = false) => {
-    const { id, place, taken, why } = put;
+    const { id, taken, why } = put;
     const arrow = file.get(id);
     if (!arrow || !isArrow(arrow)) return;
     if (!isLeft) pick(id, true);
@@ -516,13 +511,12 @@ export const Drawing = (props: DrawingProps) => {
     if (isEndInside(arrow, drawn, put))
       return setNote({
         of:   id,
-        says: `back where it was: it ends in there, on ${ nameOf(file, arrow[ put.end ]) }`,
+        says: 'it still ends in there',
       });
     const set = setFor(arrow, drawn, put);
     if (set)
       editDrawing(name, { does: 'change', part: id, set }, { hold: endWith() });
     if (why) setNote({ of: id, says: why });
-    else if (set && !place) setNote({ of: id, says: 'vellum picks the place' });
   };
   const toCanvas = (at: Point) =>
     flowRef.current?.screenToFlowPosition(at, { snapToGrid: false });
@@ -635,8 +629,7 @@ export const Drawing = (props: DrawingProps) => {
     // the section's own number may change yet
     if (isComing(shape.in)) return setNote({ says: NOT_SAVED });
     if (shape.takes.some(isComing)) return setNote({ says: PART_NOT_SAVED });
-    const says = saysDrawn(file, shape);
-    setNote(says ? { says } : undefined);
+    setNote(undefined);
     // the others are drawn in a row
     if (shape.kind === 'text') props.onTool?.(undefined);
     partLine.addNew(shape);
@@ -663,7 +656,7 @@ export const Drawing = (props: DrawingProps) => {
       setNote(undefined);
       partLine.addArrow(ends, isByKey);
     },
-    onClosed: (level) => setNote({ says: saysClosed(level) }),
+    onClosed: () => setNote({ says: CLOSED }),
     onDrawn:  handleDrawn,
     onNone:   (why) => setNote({ says: why }),
     open,
@@ -738,7 +731,7 @@ export const Drawing = (props: DrawingProps) => {
     name,
     onMade:    pickMade,
     open,
-    sayClosed: (level) => setNote({ says: saysClosed(level) }),
+    sayClosed: () => setNote({ says: CLOSED }),
     setNote,
     sightNow,
     toCanvas,
@@ -976,20 +969,21 @@ export const Drawing = (props: DrawingProps) => {
   const isSaid = isNoted ? note.says : undefined;
   const { shape } = pen;
   const marks = talk && {
-    before:      held?.resize && rects,
-    comments:    talk.comments,
-    home:        blueprintHome(name),
+    before:        held?.resize && rects,
+    comments:      talk.comments,
+    home:          blueprintHome(name),
     isAway,
     open,
-    openComment: talk.openComment,
-    rects:       rectsNow,
-    routes:      routesNow,
+    openComment:   talk.openComment,
+    hasAllNumbers: talk.hasAllNumbers,
+    rects:         rectsNow,
+    routes:        routesNow,
     seen,
   };
   const arrow = pen.arrow ?? newArrow;
   const closed = held?.closed ?? shape?.closed;
   const says = closed
-    ? saysClosed(closed)
+    ? CLOSED
     : held?.resize?.stop
       ? STOPS[ held.resize.stop ]
       : isSaid;

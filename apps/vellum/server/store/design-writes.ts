@@ -23,7 +23,7 @@ import { readAsks, stampAsks, stampRounds } from './asks-file.ts';
 import type { Ask, Asks } from './asks-file.ts';
 import {
   countUnsentComments,
-  hasComments,
+  hasUnreadComments,
   linkDesignComments,
   sendDesignComments,
 } from './design-comments.ts';
@@ -348,7 +348,7 @@ export const markRepliesRead = (
       // it brings an answer or a comment that is not read: the next `wait` still prints it
       const lines =
         now.length < taken.length ||
-        (await hasComments(designDir, handover.handover))
+        (await hasUnreadComments(designDir, handover.handover))
           ? now.map(({ reply, thread: { ask, question } }) => ({
               ...lineOf('designer', asks.round),
               ask,
@@ -366,6 +366,28 @@ export const markRepliesRead = (
         readBy:   pid,
       });
   });
+
+/** the designer listed the comments by itself: a call that has nothing else unread is spent, as by `markRepliesRead` */
+export const spendCalls = (designDir: string) =>
+  inTurn(async () => {
+    const { round } = await readAsks(designDir);
+    const log = await readDesignLog(designDir);
+
+    for (const handover of log.handovers) {
+      if (
+        log.delivered.has(handover.id) ||
+        handover.isRead ||
+        !handover.replies.every((id) => log.readReplies.has(id)) ||
+        (await hasUnreadComments(designDir, handover.handover))
+      )
+        continue;
+      await appendLog(designDir, roundOf(log, handover), [
+        deliveredLine(handover.id, NO_WAIT, round),
+      ]);
+    }
+  });
+/** no `wait` printed it, so none can be running still */
+const NO_WAIT = 0;
 
 /** the file its line stands in: that of its replies, or, with comments alone, of the round it was made in */
 const roundOf = (log: DesignLog, handover: DesignLog[ 'handovers' ][ number ]) =>

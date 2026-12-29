@@ -34,7 +34,11 @@ export const useDrawArrow = (given: Given) => {
   const start = begun && isEnd(drawn, begun.id) ? begun : undefined;
 
   const sayNone = (why: keyof typeof NO_ARROW) =>
-    given.onNone(`no ${ isLine ? 'line' : 'arrow' }: ${ NO_ARROW[ why ] }`);
+    given.onNone(
+      why === 'start'
+        ? `no ${ isLine ? 'line' : 'arrow' }: ${ NO_ARROW.start }`
+        : NO_ARROW[ why ],
+    );
   const make = (
     from: string | undefined,
     to: string | undefined,
