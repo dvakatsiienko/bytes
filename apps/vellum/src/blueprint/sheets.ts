@@ -106,18 +106,18 @@ export const sheetsOf = (
                 id,
                 // a loose end stands by its section's corner, so that one stays
                 ends.has(id) && !leaned.has(id)
-                  ? levels
-                      .slice(0, at)
-                      .filter(
-                        (one) =>
-                          id !== one &&
-                          !isWithin(file, id, one) &&
-                          !isWithin(file, one, id),
-                      )
-                      .reduceRight(
-                        (shown, one) => shownBeside(shown, all.get(one)),
-                        rect,
-                      )
+                  ? shownBeside(
+                      rect,
+                      levels
+                        .slice(0, at)
+                        .filter(
+                          (one) =>
+                            id !== one &&
+                            !isWithin(file, id, one) &&
+                            !isWithin(file, one, id),
+                        )
+                        .flatMap((one) => all.get(one) ?? []),
+                    )
                   : rect,
               ]),
           );
@@ -149,9 +149,8 @@ export const sheetsOf = (
 
 /** the least of a part that shows and is still an end to see */
 const SHOWS = 8;
-/** what an arrow out of a level ends on when the part lies under it: what shows of that part, or with none the nearest edge of the level */
-const shownBeside = (part: Rect, level: Rect | undefined): Rect => {
-  if (!level) return part;
+/** what stands beside a level of a part: the whole of it when it is clear of the level */
+const besideLevel = (part: Rect, level: Rect): Rect[] => {
   const [ right, bottom ] = [ level.x + level.w, level.y + level.h ];
   const beside = [
     { ...part, w: level.x - part.x },
@@ -159,19 +158,31 @@ const shownBeside = (part: Rect, level: Rect | undefined): Rect => {
     { ...part, h: level.y - part.y },
     { ...part, h: part.y + part.h - bottom, y: bottom },
   ];
-  // one of them is the whole of it: it stands clear of the level
-  if (beside.some(({ h, w }) => w >= part.w && h >= part.h)) return part;
-  const [ shown ] = beside
-    .filter(({ h, w }) => Math.min(h, w) >= SHOWS)
-    .toSorted((a, b) => b.h * b.w - a.h * a.w);
-  if (shown) return shown;
+  if (beside.some(({ h, w }) => w >= part.w && h >= part.h)) return [ part ];
+
+  return beside.filter(({ h, w }) => Math.min(h, w) >= SHOWS);
+};
+/**
+ * what an arrow out of a level ends on when the part lies under it, or under one it stands in, the outermost first: the most of that part
+ * that shows, or with none the nearest edge of the outermost
+ */
+const shownBeside = (part: Rect, levels: readonly Rect[]): Rect => {
+  const [ shown ] = levels
+    .reduce<Rect[]>(
+      (left, level) => left.flatMap((piece) => besideLevel(piece, level)),
+      [ part ],
+    )
+    .toSorted((one, other) => other.h * other.w - one.h * one.w);
+  const [ level ] = levels;
+  if (shown || !level) return shown ?? part;
+  const [ right, bottom ] = [ level.x + level.w, level.y + level.h ];
   const [ x, y ] = [ part.x + part.w / 2, part.y + part.h / 2 ];
   const [ nearest ] = [
     { far: x - level.x, rect: { ...part, w: SHOWS, x: level.x - SHOWS } },
     { far: right - x, rect: { ...part, w: SHOWS, x: right } },
     { far: y - level.y, rect: { ...part, h: SHOWS, y: level.y - SHOWS } },
     { far: bottom - y, rect: { ...part, h: SHOWS, y: bottom } },
-  ].toSorted((a, b) => a.far - b.far);
+  ].toSorted((one, other) => one.far - other.far);
 
   return nearest?.rect ?? part;
 };
