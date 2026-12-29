@@ -33,7 +33,7 @@
   - given the system asks for less motion, then nothing slides, counts or draws itself
   - decision: motion.dev does all of it; a key's press and the bar under a scroll are css, since they must answer before a script and without one
 - ⬜ a move between two of the site's pages, by a link or a hotkey, fades the page's content, about 200 ms in all
-  - then the bar, the plate and the strip above it never fade: each frame shows them as on the old page or as on the new one, and no word shows over them
+  - then the bar, the plate and the strip above it are the new page's from the first frame, only the content fades in, and no word shows over them
   - when something is pressed during the fade, in the bar or on the new page, then the press counts once, and the site ends on the page asked for last
   - given the key of the open page, then the page goes to its top and nothing fades
   - given the browser's back or forward, less motion asked for, or a browser without page transitions, then the page changes at once

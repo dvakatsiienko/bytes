@@ -1,10 +1,16 @@
 'use client';
 
+import { useEffect, useRef } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 
 export const PageKeys = () => {
   const pathname = usePathname();
+  /** another page is asked for and not here yet: on a slow network that takes a while */
+  const isAwayRef = useRef(false);
+  useEffect(() => {
+    isAwayRef.current = false;
+  }, [ pathname ]);
 
   const pageListJSX = pageList.map((page) => {
     return (
@@ -15,8 +21,11 @@ export const PageKeys = () => {
         className = 'part-page'
         href = { page.href }
         onNavigate = { (event) => {
-          if (pathname !== page.href) return;
-          // the page he is on would fade into itself
+          const isAway = isAwayRef.current;
+          isAwayRef.current = pathname !== page.href;
+          // with another one on its way, the page he is on calls it off
+          if (isAwayRef.current || isAway) return;
+          // else it would fade into itself
           event.preventDefault();
           scrollTo(0, 0);
         } }>

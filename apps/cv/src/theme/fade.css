@@ -1,121 +1,37 @@
 /*
- * from one page to another by a link or a hotkey. the old page fades out as it stood, then the new one fades in, and everything
- * else changes between the two in one step: so the bar, the plate and the strip look like one page or the other, never between,
- * and no word shows over them, however far down the old page was
+ * from one page to another by a link or a hotkey. everything is the new page's from the first frame, and its content fades in on it.
+ * one animation and no more: with the old page still there, its bar and plate would have to change places at the same moment on both of
+ * the browser's threads, and on a busy phone they don't: words of the old page showed over the bar
  */
 @layer components {
-  .part-plate {
-    view-transition-name: plate;
-  }
-
   .part-plate > main {
     view-transition-name: page;
-  }
-
-  .part-strip {
-    view-transition-name: strip;
-  }
-
-  .part-bar {
-    view-transition-name: bar;
   }
 }
 
 /* so a press reaches the ground under the fade, and `FadePress` finds what it was meant for */
 ::view-transition {
-  --out: 90ms;
-  --in: 110ms;
-
   pointer-events: none;
 }
 
-/* the browser's own move from the old place to the new one, taken in one step */
-::view-transition-group(*) {
-  animation-duration: var(--out);
-  animation-timing-function: step-end;
-}
-
-::view-transition-group(page) {
-  z-index: 1;
-}
-
-::view-transition-group(strip) {
-  z-index: 2;
-}
-
-::view-transition-group(bar) {
-  z-index: 3;
+::view-transition-group(*),
+::view-transition-new(*) {
+  animation: none;
 }
 
 ::view-transition-old(*) {
-  animation: page-gone var(--out) step-end both;
+  display: none;
 }
 
-::view-transition-new(*) {
-  animation: page-here var(--out) step-end both;
-}
-
-::view-transition-old(page) {
-  animation:
-    page-gone var(--out) step-end both,
-    page-out var(--out) ease-in;
-}
-
-::view-transition-new(page) {
-  animation:
-    page-here var(--out) step-end both,
-    page-in var(--in) ease-out var(--out);
-}
-
-/* the page keys change once the new bar shows, or nobody sees them move */
-:root:active-view-transition .part-page,
-:root:active-view-transition .part-page .part-cap {
-  transition-delay: 90ms;
-}
-
-@keyframes page-gone {
-  from {
-    opacity: 1;
-  }
-
-  to {
-    opacity: 0;
-  }
-}
-
-@keyframes page-here {
-  from {
-    opacity: 0;
-  }
-
-  to {
-    opacity: 1;
-  }
-}
-
-/* never down to nothing: an empty plate between two pages is a blink */
-@keyframes page-out {
-  to {
-    opacity: 0.25;
+/* never from nothing: an empty plate between two pages is a blink */
+@media (prefers-reduced-motion: no-preference) {
+  ::view-transition-new(page) {
+    animation: page-in 200ms ease-out;
   }
 }
 
 @keyframes page-in {
   from {
     opacity: 0.25;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  ::view-transition-group(*),
-  ::view-transition-old(*),
-  ::view-transition-new(*),
-  ::view-transition-old(page),
-  ::view-transition-new(page) {
-    animation: none;
-  }
-
-  ::view-transition-old(*) {
-    display: none;
   }
 }

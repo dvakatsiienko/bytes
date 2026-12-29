@@ -11,7 +11,6 @@ export const Plate = (props: React.PropsWithChildren) => {
   return (
     <div className = 'part-frame'>
       <div className = 'part-plate'>
-        <i aria-hidden className = 'part-strip' />
         <header className = 'part-bar'>
           <PageKeys />
           <span className = 'flex-1' />
