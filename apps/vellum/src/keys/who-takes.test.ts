@@ -503,6 +503,11 @@ describe('who has which key on a drawing', () => {
     });
   });
 
+  it('`,` held down shuts the settings no more than it opens them', () => {
+    const now = { ...QUESTION, settings: { isOpen: true } };
+    expect(rowOf(now, { isAgain: true, on: 'dialog' })[ ',' ]).toBe('·');
+  });
+
   it('words he selected on the page are what ⌘C copies', () => {
     expect(rowOf(picked('part'), { hasSelection: true })).toEqual({
       ...rowOf(picked('part'), {}),

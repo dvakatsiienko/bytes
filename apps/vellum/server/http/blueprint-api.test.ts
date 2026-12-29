@@ -1057,6 +1057,8 @@ it('has a deleted one of each repo under one name, and each comes back or takes 
   await remove('both');
   expect(await both()).toEqual([ 'bytes/both', 'frame/both' ]);
 
+  // a page asked for a drawing of the new name before there was one
+  await call(blueprintApi('both-old'));
   // not the last one, but the one he means
   const renamed = await call(blueprintApi('both', 'rename-deleted'), {
     to:     'both-old',
