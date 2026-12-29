@@ -3,7 +3,7 @@ import type { BlueprintSpot } from '../../wire/index.ts';
 import { blueprintPath, isWithin } from '../../wire/index.ts';
 import { NONE, sectionAt } from '@/blueprint/hand.ts';
 import { keepOpenLevels } from '@/blueprint/open-levels.ts';
-import { chainOf, closedOver } from '@/blueprint/place.ts';
+import { chainOf, closedOver, levelsOver } from '@/blueprint/place.ts';
 import type { Parts, Point } from '@/blueprint/place.ts';
 import { sheetAt } from '@/blueprint/sheets.ts';
 import type { Drawn, ViewEvent } from '@/blueprint/view.ts';
@@ -26,11 +26,6 @@ export const levelMovesOf = (given: Given) => {
     return levels;
   };
   const openLevel = (id: string) => openLevels([ id ]);
-  /** the open ones that this spot of the file is not in */
-  const beside = (into: string | undefined) =>
-    [ ...open ].filter(
-      (id) => into === undefined || (into !== id && !isWithin(file, into, id)),
-    );
   /** he has a comment open in it, or writes one */
   const isHeld = (id: string) => {
     const left = new Set([ ...open ].filter((one) => one !== id));
@@ -80,9 +75,9 @@ export const levelMovesOf = (given: Given) => {
   return {
     closeLevel: (id: string) => closeLevels([ id ], id),
     closeLevels,
-    /** he put a part there himself: a level that would lie over it closes */
-    landIn:     (into: string | null) => {
-      const over = beside(into ?? undefined);
+    /** he put these there himself: a level that would lie over one closes */
+    landIn:     (moves: Parameters<typeof levelsOver>[ 2 ]) => {
+      const over = levelsOver(file, open, moves);
       if (over.length === 0) return;
       fade('closes');
       keepOpenLevels(
@@ -98,7 +93,9 @@ export const levelMovesOf = (given: Given) => {
       if (!at) return;
       const other = shutAt(at);
       if (other !== undefined) {
-        const held = beside(other).find(isHeld);
+        const held = [ ...open ].find(
+          (id) => !isWithin(file, other, id) && isHeld(id),
+        );
         if (held !== undefined) return given.onHeld(held);
         openLevel(other);
 

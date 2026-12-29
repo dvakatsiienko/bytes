@@ -143,7 +143,15 @@ const alongIn = (
     const [ part, rect ] = [ file.get(id), drawn.rects.get(id) ];
     if (!isPlaced(part) || !rect) return [];
     const corner = { x: rect.x + x, y: rect.y + y };
-    const into = sectionByKeys(sections, open, part.in, carried, rect, corner);
+    const into = sectionByKeys(
+      sections,
+      open,
+      part.in,
+      carried,
+      rect,
+      corner,
+      sheetIn(drawn, first.in),
+    );
     const around = into === undefined ? DESK : drawn.rects.get(into);
     if (!around) return [];
     const [ left, top ] = drawn.seen.offOf(id, into) ?? [ 0, 0 ];
@@ -237,7 +245,12 @@ export const sectionAt = (
 };
 export const NONE: ReadonlySet<string> = new Set();
 
-/** step by step it goes into a section, or out of one, once its middle crosses the edge; it passes over a closed level, and never goes under an open one */
+const sheetIn = (
+  { sheetOf }: Pick<Drawn, 'sheetOf'>,
+  section: string | null | undefined,
+) => (typeof section === 'string' ? sheetOf(section) : 0);
+
+/** step by step it goes into a section, or out of one, once its middle crosses the edge; it passes over a closed level, and goes under an open one only along with the one in his hand */
 const sectionByKeys = (
   drawn: Pick<Drawn, 'parts' | 'rects' | 'sheetOf'>,
   open: ReadonlySet<string>,
@@ -245,6 +258,7 @@ const sectionByKeys = (
   carried: ReadonlySet<string>,
   rect: Rect,
   corner: Point,
+  lowest = sheetIn(drawn, own),
 ) => {
   const middleAt = ({ x, y }: Point) => ({
     x: x + rect.w / 2,
@@ -256,10 +270,9 @@ const sectionByKeys = (
   const isClosed =
     is !== undefined && isLevel(drawn.parts.get(is)) && !open.has(is);
 
-  const sheetIn = (id: string | undefined) =>
-    id === undefined ? 0 : drawn.sheetOf(id);
+  const isUnder = sheetIn(drawn, is) < Math.min(sheetIn(drawn, own), lowest);
 
-  return was === is || isClosed || sheetIn(is) < sheetIn(own) ? own : is;
+  return was === is || isClosed || isUnder ? own : is;
 };
 
 /** the same for one he makes larger or smaller: `corner` is the point of its edge that he holds */
