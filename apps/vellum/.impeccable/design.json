@@ -236,10 +236,6 @@
       }
     },
     "typographyMeta": {
-      "display": {
-        "displayName": "Display",
-        "purpose": "the title of the designs page."
-      },
       "headline": {
         "displayName": "Headline",
         "purpose": "the headings of the full-page errors."
@@ -248,9 +244,9 @@
         "displayName": "Title",
         "purpose": "the open question, an open comment, a design name."
       },
-      "wordmark": {
-        "displayName": "Wordmark",
-        "purpose": "lens in the panel head, the title of the about card, a part that stopped drawing."
+      "title-small": {
+        "displayName": "Title Small",
+        "purpose": "the name of what is open, in the head; comments over a drawing's list, the title of the about card, a part that stopped drawing."
       },
       "body": {
         "displayName": "Body",
@@ -390,10 +386,17 @@
       "css": ".ds-line { display: flex; align-items: flex-start; gap: 8px; padding: 8px 14px; border-radius: 18px; color: var(--muted-foreground); font: 400 14px/20px 'Hanken Grotesk Variable', system-ui, sans-serif; transition: background-color 150ms; } .ds-line:hover { background: color-mix(in srgb, var(--card) 60%, transparent); } .ds-done { display: grid; place-items: center; flex: none; width: 14px; height: 14px; margin-top: 3px; border-radius: 999px; background: var(--done); color: var(--done-ink); } .ds-id { flex: none; font-size: 12px; font-weight: 500; } .ds-q { flex: 1; min-width: 24px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; } .ds-a { min-width: 0; color: var(--foreground); font-weight: 500; text-align: right; overflow-wrap: break-word; }"
     },
     {
+      "name": "Head",
+      "kind": "nav",
+      "description": "one small slab at the top left of every page: the mode, what is open, the two modes in a well, the keys and the gear.",
+      "html": "<header class=\"ds-top\"><a class=\"ds-sign\" href=\"#\" aria-label=\"all designs\"><svg width=\"20\" height=\"20\" viewBox=\"0 0 20 20\" fill=\"none\" aria-hidden=\"true\"><circle cx=\"8.5\" cy=\"8.5\" r=\"6.5\" stroke=\"currentColor\" stroke-width=\"2\"/><path d=\"m13.4 13.4 4.1 4.1\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-width=\"2.6\"/><circle cx=\"8.5\" cy=\"8.5\" r=\"2.6\" fill=\"currentColor\"/></svg></a><b class=\"ds-name\">a design</b><span class=\"ds-round\">round 1</span><nav class=\"ds-modes\"><a class=\"ds-mode ds-mode-on\" href=\"#\" aria-current=\"true\">designs</a><a class=\"ds-mode\" href=\"#\">blueprints</a></nav><button class=\"ds-small\" aria-label=\"keys\"><kbd class=\"ds-cap\">?</kbd></button><button class=\"ds-small\" aria-label=\"settings\"><svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M9.671 4.136a2.34 2.34 0 0 1 4.659 0 2.34 2.34 0 0 0 3.319 1.915 2.34 2.34 0 0 1 2.33 4.033 2.34 2.34 0 0 0 0 3.831 2.34 2.34 0 0 1-2.33 4.033 2.34 2.34 0 0 0-3.319 1.915 2.34 2.34 0 0 1-4.659 0 2.34 2.34 0 0 0-3.32-1.915 2.34 2.34 0 0 1-2.33-4.033 2.34 2.34 0 0 0 0-3.831A2.34 2.34 0 0 1 6.35 6.051a2.34 2.34 0 0 0 3.319-1.915\"/><circle cx=\"12\" cy=\"12\" r=\"3\"/></svg></button></header>",
+      "css": ".ds-top { display: flex; align-items: center; gap: 8px; width: fit-content; height: 48px; padding: 0 8px 0 14px; border-radius: 18px; background: var(--grain) 0 0 / 120px var(--background); color: var(--foreground); font: 400 14px/20px 'Hanken Grotesk Variable', system-ui, sans-serif; box-shadow: inset 0 1px 0 var(--edge-light), 0 2px 4px rgb(var(--cast) / 0.1), 0 24px 48px -14px rgb(var(--cast) / var(--cast-slab)); } .ds-sign { display: flex; flex: none; border-radius: 8px; color: inherit; } .ds-sign:hover { color: var(--muted-foreground); } .ds-name { max-width: 320px; padding: 0 4px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: 16px; line-height: 24px; font-weight: 600; letter-spacing: -0.01em; } .ds-round { flex: none; color: var(--muted-foreground); font-variant-numeric: tabular-nums; } .ds-modes { display: flex; flex: none; gap: 4px; padding: 4px; border-radius: 14px; background: var(--grain) 0 0 / 120px var(--muted); box-shadow: inset 0 1px 2px var(--sink), inset 0 0 0 1px color-mix(in srgb, var(--sink) 45%, transparent); } .ds-mode { display: flex; align-items: center; height: 28px; padding: 0 10px; border-radius: 10px; color: var(--muted-foreground); font-weight: 500; text-decoration: none; } .ds-mode:hover { color: var(--foreground); } .ds-mode:focus-visible { outline: 2px solid var(--ring); outline-offset: -2px; } .ds-mode-on { background: var(--grain) 0 0 / 120px var(--card); color: var(--foreground); box-shadow: inset 0 1px 0 var(--edge-light), 0 1px 2px rgb(var(--cast) / 0.12), 0 10px 22px -10px rgb(var(--cast) / calc(var(--cast-slab) * 0.7)); } .ds-small { display: grid; place-items: center; flex: none; width: 28px; height: 28px; padding: 0; border: 0; border-radius: 10px; background: none; color: inherit; cursor: pointer; } .ds-small:hover { background: var(--muted); } .ds-small:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; } .ds-cap { display: inline-flex; align-items: center; justify-content: center; min-width: 20px; height: 20px; border-radius: 6px; background: var(--muted); color: var(--muted-foreground); font: 500 12px 'Hanken Grotesk Variable', system-ui, sans-serif; box-shadow: inset 0 1px 1.5px var(--sink); }"
+    },
+    {
       "name": "Tabs",
       "kind": "nav",
-      "description": "asks and comments: a well with one raised tile.",
-      "html": "<nav class=\"ds-tabs\"><a class=\"ds-tab ds-tab-on\" href=\"#\" aria-current=\"page\">asks <span class=\"ds-count\">5</span></a><a class=\"ds-tab\" href=\"#\">comments <span class=\"ds-count\">3</span></a></nav>",
+      "description": "decisions and comments: a well with one raised tile.",
+      "html": "<nav class=\"ds-tabs\"><a class=\"ds-tab ds-tab-on\" href=\"#\" aria-current=\"page\">decisions <span class=\"ds-count\">5</span></a><a class=\"ds-tab\" href=\"#\">comments <span class=\"ds-count\">3</span></a></nav>",
       "css": ".ds-tabs { display: flex; gap: 4px; padding: 4px; border-radius: 14px; background: var(--grain) 0 0 / 120px var(--muted); box-shadow: inset 0 1px 2px var(--sink), inset 0 0 0 1px color-mix(in srgb, var(--sink) 45%, transparent); } .ds-tab { display: flex; flex: 1; align-items: center; justify-content: center; gap: 6px; height: 32px; border-radius: 9px; color: var(--muted-foreground); font: 500 14px/20px 'Hanken Grotesk Variable', system-ui, sans-serif; text-decoration: none; } .ds-tab:hover { color: var(--foreground); } .ds-tab:focus-visible { outline: 2px solid var(--ring); outline-offset: -2px; } .ds-tab-on { background: var(--grain) 0 0 / 120px var(--card); color: var(--foreground); box-shadow: inset 0 1px 0 var(--edge-light), 0 1px 2px rgb(var(--cast) / 0.12); } .ds-count { min-width: 18px; padding: 0 6px; border-radius: 999px; background: var(--primary); color: var(--primary-foreground); font-size: 12px; line-height: 18px; font-weight: 600; text-align: center; }"
     },
     {
@@ -408,7 +411,7 @@
       "kind": "custom",
       "refersTo": "lamp",
       "description": "a lit point: this waits for you.",
-      "html": "<p class=\"ds-waits\"><span class=\"ds-lamp\"></span>5 asks, 3 comments</p>",
+      "html": "<p class=\"ds-waits\"><span class=\"ds-lamp\"></span>5 decisions, 3 comments</p>",
       "css": ".ds-waits { display: flex; align-items: center; gap: 12px; margin: 0; color: var(--foreground); font: 500 14px/20px 'Hanken Grotesk Variable', system-ui, sans-serif; } .ds-lamp { width: 8px; height: 8px; flex: none; border-radius: 999px; background: var(--lens); box-shadow: 0 0 0 3px color-mix(in srgb, var(--lens) 20%, transparent); }"
     },
     {
@@ -505,8 +508,8 @@
         "section": "components"
       },
       {
-        "name": "The Stops at the Edge Rule",
-        "body": "the line from the panel never crosses a screen's art. it stops at the screen's edge, level with the ring; when another screen lies between, it stops beside the panel. it may run down the narrow strip beside the panel, whatever lies under it.",
+        "name": "The Always Tied Rule",
+        "body": "the line from the panel always ends on its ring, in every frame of a drag, a glide or a zoom. it goes round a screen that lies between, through the free gap; with no gap in the window it goes over it. over any screen, its own too, it is thin and quiet, and takes the shortest side. a ring out of sight has a small arrow at the edge it lies behind.",
         "section": "components"
       }
     ],
