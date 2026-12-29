@@ -1,4 +1,6 @@
 import { LED_HERE } from '../../wire/index.ts';
+// by its file: the keys' own door reads this folder
+import { goesOutOfScreen, isKeyOf } from '@/keys/table.ts';
 import { isTyping, letterOf, UNREAD_MS } from '@/nav/keys.ts';
 
 /**
@@ -174,7 +176,7 @@ export const guardAnswers = () => {
       }
       // any key says that his hands do not rest yet
       held.at = now;
-      if (MOVES.test(letterOf(event)) || !canAnswer(event)) return;
+      if (goesOutOfScreen(letterOf(event)) || !canAnswer(event)) return;
       event.preventDefault();
       event.stopImmediatePropagation();
     },
@@ -182,8 +184,6 @@ export const guardAnswers = () => {
   );
 };
 
-/** what a key out of a screen may do: comment, step, the panel, the settled asks, the keys */
-export const MOVES = /^[cjkps?]$/u;
 const REST_MS = 1000;
 const canLeave = ({ isComposing, key, shiftKey }: KeyboardEvent) =>
   !isComposing &&
@@ -197,12 +197,14 @@ const PRESS = [
 ] as const;
 /** Enter, or a sign typed alone, and what changes a drawing: a browser's own ⌘R and an arrow answer nothing */
 const canAnswer = (event: KeyboardEvent) => {
-  const { altKey, ctrlKey, key, metaKey } = event;
-  const hasCommand = metaKey || ctrlKey;
+  const { ctrlKey, key, metaKey } = event;
 
   return (
-    [ 'Backspace', 'Delete', 'Enter' ].includes(key) ||
-    (altKey && key.startsWith('Arrow')) ||
-    (hasCommand ? letterOf(event) === 'z' : key.length === 1)
+    key === 'Enter' ||
+    isKeyOf(event, 'remove') ||
+    isKeyOf(event, 'nudge') ||
+    (metaKey || ctrlKey
+      ? isKeyOf(event, 'undo') || isKeyOf(event, 'redo')
+      : key.length === 1)
   );
 };

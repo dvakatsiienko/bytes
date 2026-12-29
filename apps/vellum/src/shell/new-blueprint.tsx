@@ -8,6 +8,7 @@ import { PlusIcon } from 'lucide-react';
 import type { BlueprintEntry } from '../../wire/index.ts';
 import { blueprintName, blueprintPath } from '../../wire/index.ts';
 import { makeBlueprint } from '@/blueprint';
+import { isKeyOf } from '@/keys';
 import { navigate } from '@/nav';
 import { healthOptions } from '@/shell/new-build';
 import { errorText } from '@/shell/section';
@@ -99,7 +100,7 @@ export const NewBlueprint = (props: {
           value = { name }
           onChange = { (event) => setName(event.target.value) }
           onKeyDown = { (event) => {
-            if (event.key === 'Escape') setIsOpen(false);
+            if (isKeyOf(event, 'back')) setIsOpen(false);
           } }
         />
         <output

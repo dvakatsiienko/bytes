@@ -90,7 +90,7 @@ const DevCrash = (props: { section: SectionName }) => {
 const sections = {
   comments: 'the comments',
   drawing:  'the drawing',
-  panel:    'the ask panel',
+  panel:    'the panel',
   surface:  'the screens',
 } as const;
 

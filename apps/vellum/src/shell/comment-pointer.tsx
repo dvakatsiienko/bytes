@@ -1,11 +1,10 @@
 import type { ReactNode } from 'react';
 import { useState } from 'react';
 import { Button } from '@ui/kit/components/button';
-import { Kbd } from '@ui/kit/components/kbd';
 import { cn } from 'cn';
 import { MessageSquarePlusIcon } from 'lucide-react';
 
-import { useKeys } from '@/keys';
+import { KeyCaps, useKeys } from '@/keys';
 import { dropFocus } from '@/nav';
 
 /** the pointer that comments: on with `c` or its button, off with either or Esc, and it stays on for the next one; with nothing to point at it is off */
@@ -56,7 +55,7 @@ export const CommentPointer = (props: {
       ) }>
       { isPointing ? (
         <output className = 'slab arrive rounded-xl px-3.5 py-2 text-sm'>
-          click what you mean; <Kbd>esc</Kbd> ends it
+          click what you mean; <KeyCaps of = 'back' /> ends it
         </output>
       ) : null }
       <Button
@@ -69,7 +68,7 @@ export const CommentPointer = (props: {
           toggle();
           dropFocus(event);
         } }>
-        <MessageSquarePlusIcon aria-hidden /> comment <Kbd>c</Kbd>
+        <MessageSquarePlusIcon aria-hidden /> comment <KeyCaps of = 'comment' />
       </Button>
       { props.children }
     </div>

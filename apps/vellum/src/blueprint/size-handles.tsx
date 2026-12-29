@@ -4,6 +4,7 @@ import { SIDES } from '../../wire/index.ts';
 import type { Side } from '../../wire/index.ts';
 import type { Held } from '@/blueprint/hand.ts';
 import type { Rect } from '@/geometry';
+import { capsOf } from '@/keys';
 
 /** what he takes the picked part by to make it larger or smaller: as large in the window at every zoom, and none for a finger, which moves the drawing */
 export const SizeHandles = (props: { rect: Rect }) => {
@@ -27,12 +28,16 @@ export const SizeHandles = (props: { rect: Rect }) => {
             key = { side }
             className = 'pointer-events-auto absolute -mt-3 -ml-3 grid size-6 place-items-center after:size-2.5 after:rounded-[3px] after:border-2 after:border-primary after:bg-background hover:after:bg-primary'
             data-handle = { side }
-            title = { side === 'se' ? 'drag, or ⌥⇧ with an arrow key' : undefined }
             style = {{
               cursor: CURSORS[ side ],
               left:   signOf(side, 'w', 'e') * far(w),
               top:    signOf(side, 'n', 's') * far(h),
             }}
+            title = {
+              side === 'se'
+                ? `drag, or ${ capsOf('stretch').slice(0, -1).join('') } with an arrow key`
+                : undefined
+            }
           />
         )) }
       </div>

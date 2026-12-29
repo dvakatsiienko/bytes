@@ -43,12 +43,6 @@ colors:
   destructive: "#b3251e"
   destructive-dark: "#ff8a7d"
 typography:
-  display:
-    fontFamily: "Hanken Grotesk Variable, system-ui, sans-serif"
-    fontSize: "30px"
-    fontWeight: 600
-    lineHeight: "36px"
-    letterSpacing: "-0.03em"
   headline:
     fontFamily: "Hanken Grotesk Variable, system-ui, sans-serif"
     fontSize: "20px"
@@ -60,7 +54,7 @@ typography:
     fontWeight: 600
     lineHeight: "24px"
     letterSpacing: "-0.01em"
-  wordmark:
+  title-small:
     fontFamily: "Hanken Grotesk Variable, system-ui, sans-serif"
     fontSize: "16px"
     fontWeight: 600
@@ -233,10 +227,9 @@ warm stone and warm ink; the two hues are signals, never decoration.
 **Character:** one plain grotesk. the open question is the one large thing in the panel; the rest is told apart by weight and muted ink.
 
 ### Hierarchy
-- **Display** (600, 30px, -0.03em): the title of the designs page.
 - **Headline** (600, 20px): the headings of the full-page errors.
 - **Title** (600, 17px on 24px, -0.01em): the open question, the opening words of a comment, open or not, the summary with no ask open, a design's name.
-- **Wordmark** (600, 16px): «vellum» in the panel's head, «lens», the mode, beside it in quiet ink, the title of the «about» card, and the heading of a part that stopped drawing.
+- **Title Small** (600, 16px): the name of what is open, in the head; «comments» over a drawing's list, the title of the «about» card, and the heading of a part that stopped drawing.
 - **Body** (400, 14px): the other questions, the why, notes, the round's status, screen titles on the desk.
 - **Body Strong** (500, 14px): keys, tabs, his answer in an answered line.
 - **Label** (400, 12px): ask ids, states, times, hints, «recommended». counts and bubble numbers go to 600.
@@ -251,11 +244,11 @@ numbers that change are tabular. a note line is 16px in a narrow window, so a ph
 
 ## Layout
 
-the screens take the window; the slab stands over the desk at the right, 384px wide and 12px off the edges. top to bottom it holds the head, the two tabs in a well, the scrolling list and the foot. the desk is one: the screens run on under the slab, and the view is framed beside it. the map floats 12px from the bottom-left corner, the comment key stands by the slab.
+the screens take the window; the head lies at the top left of every page, 12px off the edges. the panel's slab stands over the desk at the right, 384px wide and 12px off the edges. top to bottom it holds the two tabs in a well with the button that puts it away beside them, the scrolling list and the foot. the desk is one: the screens run on under the slab, and the view is framed beside it. the map floats 12px from the bottom-left corner, a design's comment key stands by the slab, and at the lower right when the desk beside the panel is under 1024px wide.
 
 in the slab, text starts at 22px. a tile is 8px in from the slab and 14px inside, so its text starts on the same line. options are 8px apart, the parts of an open ask 14px. what scrolls fades out over 14px at both ends of the list. the note line and its tick stick to the foot of the list, always whole, when the list is 240px or taller. in a shorter one they would cover the choices, so they scroll with the rest.
 
-under 768px the slab becomes the lower two thirds of the window, full width, with only its top corners round. the map and the line to the spot go away; the ring stays.
+under 768px the panel's slab becomes the lower 72% of the window, 56% in a drawing, full width, with only its top corners round. the map and the line to the spot go away; the ring stays.
 
 the designs page is a centred column up to 896px, with cards at least 250px wide and 16px apart. designs that wait come first.
 
@@ -336,6 +329,10 @@ motion is short and one-shot: a press 120ms, what opens rises 4px in 160ms, the 
 ### Comment
 - the same tile and the same flat row. its mark is the small drop with its number, drawn as on the screen, at the start of its first line: the ring's purple when it is open or next, dark when it is his turn, a pale outline otherwise. on the screen, a waiting one is filled with primary, the others are pale with a dark edge, the open one takes the ring's purple. a screen too small for its bubbles shows one count. one that asks has tick and replay as one pair side by side under its note line, 36px high, in the same look.
 
+### Head
+- one small slab, the same on every page: 48px high with 18px corners. it holds the mode's sign, which leads to its list, the name of what is open, cut at 320px, a design's round, «designs» and «blueprints» in a well with the current one a tile, the `?` key and the gear. with something open and the desk under 768px wide, the two modes show as their signs alone.
+- **Keys list:** a tile 8px under the head, 336px wide; a drawing's takes two columns in 688px from 768px of desk, and three in 992px from 1024px. its rows are 28px high, 26px in a window up to 760px high, and what still does not fit scrolls.
+
 ### Design Card
 - a tile with a well for its picture: the screen that waits, in front of the next one. under it the name, then a lamp and what waits, or «nothing waits for you».
 
@@ -343,9 +340,8 @@ motion is short and one-shot: a press 120ms, what opens rises 4px in 160ms, the 
 - a small slab; screens as muted blocks, the framed one darker, the view bordered in ink. never purple.
 
 ### Drawing
-- it lies on the bare desk over the whole window, with one small slab at the top left for its name and the way back, and the zoom keys at the bottom left. notices stand under the head, in the middle.
+- it lies on the bare desk over the whole window, with the head at the top left and the zoom keys at the bottom left. notices stand under the head, in the middle.
 - **Zoom keys:** out, the zoom in percent, in, the whole drawing. a drawing with levels has one more, «close all that is open», disabled while nothing is open.
-- **Keys list:** a tile under the head. in a window up to 720px high its rows stand 4px apart in place of 10px, and what still does not fit scrolls.
 - **Part:** a tile with its words in the middle. a box has 14px corners; a card starts at the top left with a semibold first line and muted ink under it; a pill and a circle are round. a text lies on the desk with no tile.
 - **A design's screen:** a tile with 8px corners, its title on top and the picture of its whole page under it, edge to edge, in the page's own shape and colours. with no picture yet it shows its name, and «screen of a design» under it in muted ink unless the name says screen; one that is gone keeps its picture and says «gone since 23 Dec» there. picked, it has a small slab under it with «wake it» and «open in the lens». awake, the page itself fills the window in place of its picture, with a 2px line in primary round it, and the slab says that nothing is kept, and «let it go».
 - **Section:** a tray with 22px corners, its name semibold at the top left. a section in a section lies over it in the same tone, told apart by its edge.

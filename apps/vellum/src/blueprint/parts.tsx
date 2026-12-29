@@ -29,6 +29,7 @@ import {
 import type { Route } from '../../layout/index.ts';
 import { COLOURS, kindOf } from '../../wire/index.ts';
 import type { Arrow, Placed } from '../../wire/index.ts';
+import { hintOf } from '@/keys';
 
 /** how each kind of part looks. The library draws a part anew whenever anything moves, unless it is memo */
 
@@ -289,7 +290,7 @@ const Section = memo((props: NodeProps<PartNode>) => {
           aria-label = { `close ${ part.text }` }
           className = '-mt-2.5 -mr-3 grid size-11 shrink-0 place-items-center rounded-xl hover:text-foreground'
           tabIndex = { -1 }
-          title = 'close (x)'
+          title = { `close (${ hintOf('closeOne') })` }
           type = 'button'>
           <ChevronDownIcon aria-hidden className = 'size-5' />
         </button>

@@ -10,6 +10,7 @@ import {
 } from 'lucide-react';
 
 import type { BlueprintView } from '../../wire/index.ts';
+import { hintOf } from '@/keys';
 import { dropFocus } from '@/nav';
 
 /** the zoom by hand, for a mouse with no wheel and for a phone, and his steps back and on; each has its key too */
@@ -23,7 +24,7 @@ export const ZoomBar = (props: ZoomBarProps) => {
       <Button
         aria-label = 'zoom out'
         className = 'size-9 rounded-xl max-md:size-11'
-        title = 'zoom out (-)'
+        title = { `zoom out (${ hintOf('zoomOut') })` }
         variant = 'ghost'
         onClick = { (event) => {
           props.onZoom(false);
@@ -37,7 +38,7 @@ export const ZoomBar = (props: ZoomBarProps) => {
       <Button
         aria-label = 'zoom in'
         className = 'size-9 rounded-xl max-md:size-11'
-        title = 'zoom in (+)'
+        title = { `zoom in (${ hintOf('zoomIn') })` }
         variant = 'ghost'
         onClick = { (event) => {
           props.onZoom(true);
@@ -48,7 +49,7 @@ export const ZoomBar = (props: ZoomBarProps) => {
       <Button
         aria-label = 'show the whole drawing'
         className = 'size-9 rounded-xl max-md:size-11'
-        title = 'show the whole drawing (f)'
+        title = { `show the whole drawing (${ hintOf('fit') })` }
         variant = 'ghost'
         onClick = { (event) => {
           props.onFit();
@@ -61,7 +62,7 @@ export const ZoomBar = (props: ZoomBarProps) => {
           aria-label = 'close all that is open'
           className = 'size-9 rounded-xl max-md:size-11'
           disabled = { !props.canClose }
-          title = 'close all that is open (shift x)'
+          title = { `close all that is open (${ hintOf('closeAll') })` }
           variant = 'ghost'
           onClick = { props.onCloseAll }>
           <ChevronsDownUpIcon />
@@ -72,7 +73,7 @@ export const ZoomBar = (props: ZoomBarProps) => {
         aria-label = 'take back my last change'
         className = 'size-9 rounded-xl max-md:hidden'
         disabled = { !props.steps.undo }
-        title = 'take back my last change (⌘Z)'
+        title = { `take back my last change (${ hintOf('undo') })` }
         variant = 'ghost'
         onClick = { (event) => {
           props.onStep('undo');
@@ -84,7 +85,7 @@ export const ZoomBar = (props: ZoomBarProps) => {
         aria-label = 'do it again'
         className = 'size-9 rounded-xl max-md:hidden'
         disabled = { !props.steps.redo }
-        title = 'do it again (⇧⌘Z)'
+        title = { `do it again (${ hintOf('redo') })` }
         variant = 'ghost'
         onClick = { (event) => {
           props.onStep('redo');

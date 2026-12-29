@@ -8,7 +8,7 @@ import { createRemembered } from '@/remembered';
 const chosen = createRemembered('vellum');
 const NAME = 'theme';
 
-export const THEMES = [ 'by the Mac', 'light', 'dark' ] as const;
+export const THEMES = [ 'system', 'light', 'dark' ] as const;
 export type ThemeChoice = (typeof THEMES)[ number ];
 const isTheme = (text: string): text is Theme =>
   text === 'light' || text === 'dark';
@@ -16,7 +16,7 @@ const isTheme = (text: string): text is Theme =>
 export const useThemeChoice = (): ThemeChoice => {
   const text = chosen.useText(NAME);
 
-  return isTheme(text) ? text : 'by the Mac';
+  return isTheme(text) ? text : 'system';
 };
 export const chooseTheme = (choice: ThemeChoice) =>
   chosen.remember(NAME, isTheme(choice) ? choice : '');
@@ -27,7 +27,7 @@ export const useTheme = (): Theme => {
     darkQuery.matches ? 'dark' : 'light',
   );
 
-  return choice === 'by the Mac' ? ofMac : choice;
+  return choice === 'system' ? ofMac : choice;
 };
 const darkQuery = matchMedia('(prefers-color-scheme: dark)');
 const onMac = (onChange: () => void) => {

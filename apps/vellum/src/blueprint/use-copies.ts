@@ -18,9 +18,9 @@ import type { Parts, Point } from '@/blueprint/place.ts';
 import {
   ARROW_ALONE,
   COPIED_ELSEWHERE,
-  CUT,
   NOT_SAVED,
   PART_NOT_SAVED,
+  saysCut,
 } from '@/blueprint/says.ts';
 import { SLOP } from '@/blueprint/use-hand.ts';
 import type { useNote } from '@/blueprint/use-note.ts';
@@ -169,7 +169,7 @@ export const useCopies = (given: Given) => {
     const sign = crypto.randomUUID();
     event.clipboardData?.setData(KIND, sign);
     event.preventDefault();
-    setNote(isCut ? { says: CUT } : undefined);
+    setNote(isCut ? { says: saysCut() } : undefined);
     setCutIds(
       isCut ? { drawing, ids: now.what.roots.map(({ id }) => id) } : undefined,
     );

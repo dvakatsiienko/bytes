@@ -1,6 +1,7 @@
 import { Button } from '@ui/kit/components/button';
 
 import type { Note } from '@/blueprint/use-note.ts';
+import { hintOf } from '@/keys';
 
 /** a line over the drawing: what his hand did, or could not, and the way back where it took something away */
 export const SaidNote = (props: { note: Note | undefined; says: string }) => {
@@ -16,7 +17,7 @@ export const SaidNote = (props: { note: Note | undefined; says: string }) => {
         <Button
           className = 'key -my-1 -mr-1.5 h-8 rounded-lg px-3'
           size = 'sm'
-          title = 'undo (⌘Z)'
+          title = { `undo (${ hintOf('undo') })` }
           variant = 'ghost'
           onClick = { undo }>
           undo

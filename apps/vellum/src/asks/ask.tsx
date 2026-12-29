@@ -12,6 +12,7 @@ import { reopenAsk } from '@/asks/client.ts';
 import { draftKey, useDrafts } from '@/asks/drafts.ts';
 import { NoteLine } from '@/asks/note-line';
 import { clockOf } from '@/clock';
+import { hintOf, keysOf } from '@/keys';
 import { handleLinkClick } from '@/nav';
 import { ignoreRepeat } from '@/tick';
 import { LinkedWords, plainWords, WordCard } from '@/words';
@@ -29,7 +30,7 @@ export const Ask = (props: AskProps) => {
     return (
       <Choice
         key = { option }
-        digit = { index + 1 }
+        digit = { keysOf('option')[ index ] }
         isDisabled = { isLocked(props.ask) }
         isPicked = { picked === index }
         isRecommended = { index === props.ask.recommend }
@@ -128,8 +129,8 @@ export const Ask = (props: AskProps) => {
           ) : (
             <span>
               <span className = 'font-medium'>its screen is gone</span>: the
-              designer took it away. The ask is locked until the screen is back;
-              the others go on without it
+              designer took it away. The decision is locked until the screen is
+              back; the others go on without it
             </span>
           ) }
         </output>
@@ -138,7 +139,7 @@ export const Ask = (props: AskProps) => {
       <ol className = 'flex flex-col gap-2'>
         { optionListJSX }
         <Choice
-          digit = { 0 }
+          digit = { hintOf('youDecide') }
           isDisabled = { isLocked(props.ask) }
           isSent = { sentPick === 'you decide' }
           isPicked = {
@@ -271,7 +272,7 @@ const Choice = (props: ChoiceProps) => {
 
 interface ChoiceProps {
   children:       string;
-  digit:          number;
+  digit:          string | undefined;
   isDisabled:     boolean;
   isPicked:       boolean;
   isRecommended?: boolean;

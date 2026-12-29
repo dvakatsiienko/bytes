@@ -1,7 +1,7 @@
-import { Kbd } from '@ui/kit/components/kbd';
 import { Switch } from '@ui/kit/components/switch';
 
 import type { SettledAsks } from '@/asks/settled.ts';
+import { hintOf, isKeyOf, KeyCaps } from '@/keys';
 
 /** the asks that are done with, away until he wants them */
 export const SettledSwitch = (props: { settled: SettledAsks }) => {
@@ -15,7 +15,7 @@ export const SettledSwitch = (props: { settled: SettledAsks }) => {
       <label
         className = 'mx-2 flex h-9 cursor-pointer items-center gap-2 rounded-2xl px-3.5 text-xs text-muted-foreground transition-colors select-none hover:bg-card/60 hover:text-foreground'
         data-settled = { count }
-        title = { `${ isShown ? 'hide' : 'show' } the asks you answered and sent (s)` }
+        title = { `${ isShown ? 'hide' : 'show' } the decisions you made and sent (${ hintOf('settled') })` }
         // a press by hand is the line's own: through the label the switch would keep the focus, and take the next Enter
         onClick = { (event) => {
           if (event.detail === 0) return;
@@ -26,9 +26,9 @@ export const SettledSwitch = (props: { settled: SettledAsks }) => {
           <span className = 'sr-only'>show </span>
           { count } settled
         </span>
-        <Kbd aria-hidden className = 'ml-auto'>
-          s
-        </Kbd>
+        <span aria-hidden className = 'ml-auto'>
+          <KeyCaps of = 'settled' />
+        </span>
         <Switch
           checked = { isShown }
           className = 'pointer-events-none data-unchecked:bg-foreground/45'
@@ -36,7 +36,7 @@ export const SettledSwitch = (props: { settled: SettledAsks }) => {
           onCheckedChange = { toggle }
           onKeyDown = { (event) => {
             // ⌘Enter sends the open ask, wherever the focus is
-            if (event.metaKey || event.ctrlKey) event.preventBaseUIHandler();
+            if (isKeyOf(event, 'send')) event.preventBaseUIHandler();
           } }
         />
       </label>

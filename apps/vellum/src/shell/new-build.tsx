@@ -80,7 +80,8 @@ export const NewBuild = () => {
   }, [ isOld ]);
 
   return isOld ? (
-    <output className = 'slab fixed top-3 left-1/2 z-20 flex -translate-x-1/2 items-center gap-3 rounded-2xl py-1.5 pr-1.5 pl-3.5 text-sm'>
+    // under the head and the row below it: nothing there may lie over its button
+    <output className = 'slab fixed top-32 left-1/2 z-20 flex -translate-x-1/2 items-center gap-3 rounded-2xl py-1.5 pr-1.5 pl-3.5 text-sm'>
       <span>
         <span className = 'font-medium'>a new version is here</span>
         { hasWords ? '; your words stay in their line' : null }

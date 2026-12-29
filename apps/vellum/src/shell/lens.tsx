@@ -8,6 +8,8 @@ import {
   askPath,
   blueprintPath,
   commentPath,
+  commentsPath,
+  designPath,
   waitsForSend,
 } from '../../wire/index.ts';
 import {
@@ -28,23 +30,25 @@ import {
   useWriteComment,
 } from '@/comments';
 import { isMissing, isUnreachable } from '@/http';
+import { useKeys } from '@/keys';
 import {
   drawingBefore,
   handleLinkClick,
   isSeenBefore,
   leadOn,
   leaveLine,
+  openTab,
 } from '@/nav';
 import type { DesignInForce } from '@/outbox';
 import type { Spot } from '@/screen';
 import { CommentPointer, useCommentPointer } from '@/shell/comment-pointer';
 import { DesignList } from '@/shell/design-list';
 import { UnfoldButton, useFold } from '@/shell/fold';
+import { Head } from '@/shell/head';
 import { Leader } from '@/shell/leader';
 import { OLD_PAGE, useReadError } from '@/shell/new-build';
 import { Panel } from '@/shell/panel';
 import { Section } from '@/shell/section';
-import { Settings } from '@/shell/settings';
 import { setTab, tabTitle } from '@/shell/tab.ts';
 import { Surface } from '@/surface';
 
@@ -66,16 +70,18 @@ export const Lens = (props: { target: DesignRoute }) => {
   if (design.isPending) return <main aria-busy className = 'lens-desk h-dvh' />;
   if (!design.data)
     return (
-      <main className = 'lens-desk grid h-dvh place-items-center p-6'>
+      <main className = 'lens-desk @container relative grid h-dvh place-items-center p-6'>
+        <Head
+          keys = 'list'
+          mode = 'designs'
+          open = {{ name: target.design, path: designPath(target.design) }}
+        />
         <div
           className = 'slab flex max-w-lg flex-col gap-2 rounded-3xl p-7'
           role = 'alert'>
-          <div className = 'flex items-center justify-between gap-3'>
-            <h1 className = 'text-xl font-semibold'>
-              vellum cannot read the design
-            </h1>
-            <Settings />
-          </div>
+          <h2 className = 'text-xl font-semibold'>
+            vellum cannot read the design
+          </h2>
           <p className = 'font-mono text-xs wrap-anywhere text-muted-foreground select-all'>
             { why }
           </p>
@@ -107,6 +113,10 @@ const Design = (props: DesignProps) => {
   const askId = askIdOf(target);
   const ask = design.asks.find((candidate) => candidate.id === askId);
   const openComment = target.kind === 'comment' ? target.comment : undefined;
+  const shows =
+    target.kind === 'comment' || target.kind === 'comments'
+      ? 'comments'
+      : 'asks';
   const comment = design.comments.find(({ number }) => number === openComment);
   const framedFile = ask?.screen ?? comment?.screen;
   const framed =
@@ -147,20 +157,47 @@ const Design = (props: DesignProps) => {
 
     return askId ?? framed ?? 'overview';
   })();
-  const { isFolded, toggle } = useFold(place);
+  const { isFolded, toggle, unfold } = useFold(place);
+  const nextAsk = nextOpenAsk(design.asks);
+  // one he answered just now waits for him no more, also before the server heard
+  const nextComment =
+    nextNeedsYou(design.comments) ??
+    // nothing else will send these, so they wait for his press
+    (looseCommentsOf(design) > 0
+      ? design.comments.find(waitsForSend)?.number
+      : undefined);
+  // each opens the first that waits for him there; with none the view stays where he looks
+  const tabs = {
+    comments: {
+      isPlace: nextComment !== undefined,
+      path:
+        nextComment === undefined
+          ? commentsPath(design.name)
+          : commentPath(design.name, nextComment),
+    },
+    decisions: {
+      isPlace: nextAsk !== undefined,
+      path:    nextAsk ? askPath(design.name, nextAsk) : designPath(design.name),
+    },
+  };
+  useKeys('tabs', {
+    does: {
+      openComments: () => {
+        unfold();
+        openTab(tabs.comments);
+      },
+      openDecisions: () => {
+        unfold();
+        openTab(tabs.decisions);
+      },
+    },
+    is: { hasDecisions: true },
+  });
   const [ before ] = useState(() => drawingBefore(design.name));
 
   return (
     <main className = 'lens-desk relative flex h-dvh min-h-0 overflow-clip max-md:flex-col'>
       <div className = '@container relative min-w-0 flex-1 max-md:min-h-0'>
-        { props.problem && !isServerGone ? (
-          <p
-            className = 'slab absolute top-12 left-1/2 z-10 w-max max-w-[70%] -translate-x-1/2 rounded-xl px-3.5 py-2.5 text-sm'
-            role = 'alert'>
-            <span className = 'font-medium'>showing the last good version</span>{ ' ' }
-            <span className = 'text-muted-foreground'>{ why }</span>
-          </p>
-        ) : null }
         <Section name = 'surface'>
           { isArrived ? (
             <Surface
@@ -205,11 +242,20 @@ const Design = (props: DesignProps) => {
             />
           ) : null }
         </Section>
-        <div className = 'absolute top-3 left-3 z-10 flex max-w-[calc(100%-1.5rem)] flex-col items-start gap-2 @3xl:max-w-[calc(100%-29rem)]'>
+        <Head
+          isPanelAway = { isFolded }
+          keys = { shows }
+          mode = 'designs'
+          open = {{
+            name:  design.title,
+            path:  designPath(design.name),
+            round: design.round,
+          }}
+        />
+        <div className = 'absolute top-18 left-3 z-10 flex max-w-[calc(100%-1.5rem)] flex-col items-start gap-2 @5xl:max-w-[calc(100%-29rem)]'>
           { before ? (
             <a
-              // in a narrow window it stands under «comment», which has the same corner
-              className = 'slab flex h-11 max-w-full items-center gap-2 rounded-2xl px-4 text-sm font-medium outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring @max-3xl:mt-13'
+              className = 'slab flex h-11 max-w-full items-center gap-2 rounded-2xl px-4 text-sm font-medium outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring'
               href = { blueprintPath(before.blueprint, before.part) }
               title = { `back to ${ before.blueprint }` }
               onClick = { handleLinkClick }>
@@ -223,11 +269,22 @@ const Design = (props: DesignProps) => {
               ) : null }
             </a>
           ) : null }
+          { props.problem && !isServerGone ? (
+            <p
+              className = 'slab max-w-full rounded-xl px-3.5 py-2.5 text-sm'
+              role = 'alert'>
+              <span className = 'font-medium'>showing the last good version</span>{ ' ' }
+              <span className = 'text-muted-foreground'>{ why }</span>
+            </p>
+          ) : null }
           <div className = 'slab rounded-xl px-1 empty:hidden'>
             <BuildBadge placement = 'inline' />
           </div>
         </div>
-        <CommentPointer pointer = { pointer }>
+        <CommentPointer
+          // over the map, where both have no room side by side
+          className = '@max-5xl:top-auto @max-5xl:bottom-3 md:@max-2xl:bottom-39'
+          pointer = { pointer }>
           { isFolded ? (
             <UnfoldButton count = { waitingOf(design) } onUnfold = { toggle } />
           ) : null }
@@ -239,22 +296,11 @@ const Design = (props: DesignProps) => {
             <Panel
               design = { design }
               isServerGone = { isServerGone }
+              shows = { shows }
+              tabs = { tabs }
               writingNow = { writingNow }
-              // one he answered just now waits for him no more, also before the server heard
-              nextComment = {
-                nextNeedsYou(design.comments) ??
-                // nothing else will send these, so they wait for his press
-                (looseCommentsOf(design) > 0
-                  ? design.comments.find(waitsForSend)?.number
-                  : undefined)
-              }
-              shows = {
-                target.kind === 'comment' || target.kind === 'comments'
-                  ? 'comments'
-                  : 'asks'
-              }
               onFold = { toggle }>
-              { target.kind === 'comment' || target.kind === 'comments' ? (
+              { shows === 'comments' ? (
                 <CommentPanel
                   design = { design }
                   isMoved = { isMoved }

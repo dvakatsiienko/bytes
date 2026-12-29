@@ -8,13 +8,15 @@ import {
 } from '@ui/kit/components/dialog';
 import { XIcon } from 'lucide-react';
 
+import { hintOf, isKeyOf } from '@/keys';
+
 /** one of his pictures over the page, as large as it fits; Esc, its ✕ or a press beside it puts it away */
 export const LargePicture = (props: LargePictureProps) => {
   const { onClose, shown } = props;
   // the keys of the page are not for what lies under it
   const handleKey = (event: KeyboardEvent) => {
     event.stopPropagation();
-    if (event.key === 'Escape') onClose();
+    if (isKeyOf(event, 'back')) onClose();
   };
 
   return (
@@ -32,7 +34,7 @@ export const LargePicture = (props: LargePictureProps) => {
               <Button
                 aria-label = 'close the picture'
                 size = 'icon-sm'
-                title = 'close (esc)'
+                title = { `close (${ hintOf('back') })` }
                 variant = 'ghost'
               />
             }>

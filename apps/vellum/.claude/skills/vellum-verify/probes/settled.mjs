@@ -376,7 +376,7 @@ check(
   'with every ask settled the panel says so, the switch beside it',
   done.ids === '' &&
     done.count === 3 &&
-    words.includes('every ask is answered'),
+    words.includes('every decision is made'),
   done,
   words,
 );

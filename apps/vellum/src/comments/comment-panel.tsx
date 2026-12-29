@@ -1,6 +1,5 @@
 import { Fragment, useEffect, useEffectEvent, useRef, useState } from 'react';
 import { Button } from '@ui/kit/components/button';
-import { Kbd } from '@ui/kit/components/kbd';
 
 import type { CommentView } from '../../wire/index.ts';
 import { commentPath, commentsPath } from '../../wire/index.ts';
@@ -27,7 +26,7 @@ import {
 import { agentNames } from '@/comments/spoken.ts';
 import { ANY_AGENT, isSent, waitsFor } from '@/comments/standing.ts';
 import { Refusals } from '@/comments/word-line';
-import { useKeys } from '@/keys';
+import { KeyCaps, useKeys } from '@/keys';
 import { handleLinkClick, navigate } from '@/nav';
 import { isPressed } from '@/outbox';
 import { AddedPictures } from '@/pictures';
@@ -244,7 +243,8 @@ export const CommentPanel = (props: CommentPanelProps) => {
       ) : null }
       { design.comments.length === 0 ? (
         <p className = 'px-5.5 pt-4 text-sm text-muted-foreground'>
-          no comments yet: press <Kbd>c</Kbd> and click what you mean
+          no comments yet: press <KeyCaps of = 'comment' /> and click what you
+          mean
         </p>
       ) : null }
       { /* a link to one that is resolved and looked at: it shows, the others stay away */ }

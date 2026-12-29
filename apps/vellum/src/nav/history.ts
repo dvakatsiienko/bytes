@@ -50,6 +50,14 @@ export const leadOn = (path: string, isSeen = false) => {
   window.dispatchEvent(new PopStateEvent('popstate'));
 };
 
+/** a tab of the panel: it leads to one thing on a screen, or changes the panel alone and the view stays */
+export interface TabLink {
+  isPlace: boolean;
+  path:    string;
+}
+export const openTab = ({ isPlace, path }: TabLink) =>
+  navigate(path, isPlace ? null : IN_PLACE);
+
 /** a plain click stays in the page; a ⌘-click or a middle click still opens a tab */
 export const handleLinkClick = (event: MouseEvent<HTMLAnchorElement>) =>
   follow(event, null);

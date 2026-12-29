@@ -1,3 +1,4 @@
+import { hintOf } from '@/keys/table.ts';
 import type { Press } from '@/outbox/outbox.ts';
 
 /**
@@ -24,7 +25,7 @@ export const stepKeysOf = (presses: readonly Press[]) =>
     ...new Set(
       presses
         .filter(isStep)
-        .map((step) => (doesOf(step) === 'undo' ? '⌘Z' : '⇧⌘Z')),
+        .map((step) => hintOf(doesOf(step) === 'undo' ? 'undo' : 'redo')),
     ),
   ].join(' and ');
 

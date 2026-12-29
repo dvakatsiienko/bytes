@@ -11,6 +11,7 @@ import type {
   ScreenView,
 } from '../../wire/index.ts';
 import { NEAR_MARGIN } from '@/geometry';
+import { spokenOf } from '@/keys';
 import { MiddleCut } from '@/middle-cut';
 import { isTyping } from '@/nav';
 import { Bubbles } from '@/screen/bubbles';
@@ -236,7 +237,7 @@ export const Screen = (props: ScreenProps) => {
           aria-label = {
             props.isPointing
               ? `comment on ${ props.screen.title }`
-              : `use ${ props.screen.title } to hover and play; Esc returns to panning`
+              : `use ${ props.screen.title } to hover and play; ${ spokenOf('back') } returns to panning`
           }
           // a press that moves is a pan, never a click
           onClick = { (event) => {

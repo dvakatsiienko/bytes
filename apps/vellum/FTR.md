@@ -90,7 +90,7 @@
   - then `j` and `k` walk over the ones in the list alone; a link to a settled ask shows it, open, and the switch stays as it was
   - and asks sent in one press stay where they are until a reload or a new round, so the list never jumps under him, and the line over it stays or stays out as long; one that is open again comes back by itself
   - given every ask settled
-  - then the panel says «every ask is answered», the switch under it
+  - then the panel says «every decision is made», the switch under it
   - decision: «by default the processed asks are hidden, and there is an easy way to show them when I want» (dima, 2026-12-24)
   - decision: an ask with no answer is never settled, however old its round (clio, 2026-12-24); one that reads «cleared» stays in the list too, for its id may stand for a new question by now
 - ✅ an ask's question is text
@@ -123,7 +123,7 @@
   - when dima types a note and goes elsewhere: another ask, Back, the list of designs, the screens, a pick, «send all», a reload
   - then the words stand in that ask's line as he left them, no file has them, and the list and the bar say «not ticked» with the ask's name
   - and the tick or Enter takes them, with the pick; a second note goes under the first, each with its time
-  - and words saved with no tick, by an older build or by a tick he took back, stand in the line again, his to change; what he makes of them takes their place, and what the designer has stays as it was
+  - and words saved with no tick, by an older build or by a tick he took back, stand in the line again, his to change; what he makes of them takes their place, and words the designer has read already stay on file
   - and no send takes a note with no tick, whichever press makes it; words left in the line under an answer the designer has change nothing; when he takes its tick off, or an older build saved such a note, the answer is taken back, and the designer hears «taken back» without the words
   - and with no room in the browser for them the line says so in red, «a reload loses them», and the page asks before a reload
   - and with one design open in two tabs, each shows the words last typed in the other, and the newest stay whatever is typed or closed after; words that two tabs hold for one line with no room to keep them are both there once there is room, the newer in the line and the others beside it, as soon as he is back in that tab
@@ -173,7 +173,7 @@
 - ✅ a design file that breaks keeps the page
   - given an open page
   - when `asks.json` cannot be read
-  - then the last good version stays under a small banner naming the file and its line, «asks.json: line 5 is no json», or no line where none is known; a cold open says «vellum cannot read the design» and the same
+  - then the last good version stays under a small banner naming the file and its line, «asks.json: line 5 is no json», «asks.json: line 5: a merge left its marks here», or no line where none is known; a cold open says «vellum cannot read the design» and the same
   - given a line of his answers, or of the comments, that nobody can read
   - then the page names it by its file and its place, all the others show as before, and the file is left as it is
 - ✅ an ask's life is visible
@@ -185,8 +185,8 @@
   - given 3 open asks
   - then the tab reads `(3) speak · vellum` and the favicon carries 3
   - and it counts the comments that wait for him too; when none of either waits, then the count is gone
-  - and a press on «asks» or «comments» opens the first that waits for him there, a comment only his press will send too; with nothing waiting the view stays where he looks
-  - and the counts on «asks» and «comments» hold only what waits for him, and are gone at zero; a quiet dot on «comments» says that an agent resolved some since he looked
+  - and a press on «decisions» or «comments», or `d` and `m`, opens the first that waits for him there, a comment only his press will send too; with nothing waiting the view stays where he looks; both keys bring back a panel put away and work from inside a live screen; on a drawing `m` opens the comments and `d` does nothing
+  - and the counts on «decisions» and «comments» hold only what waits for him, and are gone at zero; a quiet dot on «comments» says that an agent resolved some since he looked
   - and a tab in the background follows within 15 s, or a minute once the browser slows it down; on the list of designs the tab carries no count
 - ✅ what is new since the last round
   - given a round that was announced before
@@ -209,7 +209,7 @@
   - when dima makes the window smaller, down to 390 px, or larger
   - then the question and its spot are both in the window, and the line with its tick is whole; on a phone of 390 by 844 four choices stand above it, or three and a half once the list has its line for settled asks
   - and an answered ask is one line: the question keeps at least half of it, at 390 px too, and a long answer beside it is the one cut, whole in its hint and read aloud whole; with nothing open the lamp sits on the first one that waits for him
-  - and every key stands behind `?`, in groups with a title, a row a line and its keys in one column; a check holds it against the keys the page answers; its key, its button, `esc` or a press anywhere else puts it away, on a drawing too
+  - and every key stands behind `?`, in groups with a title, a row a line and its keys in one column; a check holds it against the keys the page answers, and another changes each key in turn: the list and the button's own hint change with it; its key, its button, `esc` or a press anywhere else puts it away, on a drawing too; on the two lists of designs and blueprints it says what answers there, `?` and `esc`
 - ✅ the panel put away
   - given the panel beside the screens
   - when dima presses `p`, or its button
@@ -238,7 +238,7 @@
 - ✅ a screen made interactive
   - when dima clicks a screen
   - then it takes hover and play; Esc returns to panning
-  - and `c`, `j`, `k`, `p`, `s` and `?` still work, unless he types in the screen or has half a line typed beside it; what answers in his name, the digits, Enter, `r` and `a`, does so once the screen let go of them, after a press on the page, Tab or Esc there, or a second with no key (dima, 2026-12-23)
+  - and `c`, `d`, `j`, `k`, `m`, `p`, `s` and `?` still work, unless he types in the screen or has half a line typed beside it; what answers in his name, the digits, Enter, `r` and `a`, does so once the screen let go of them, after a press on the page, Tab or Esc there, or a second with no key (dima, 2026-12-23)
 - ✅ a design opened in a tab
   - given a link to a file of the screens folder, `localhost:5181/screens/cv/try.html`, in an ask or typed
   - then it opens at `screens.localhost:5181`, drawn, with its query, and a page that shows other screens of that folder in frames works
@@ -252,16 +252,23 @@
   - given the server's designs folder holds two designs
   - when dima opens `/`, or a link to a design that is not there
   - then every design shows by name and round, one click from the first ask or comment in it that waits for his answer, or from its overview where only comments of his wait to be sent, and the missing one is named
-  - and each shows its screen that waits for him, small and drawn for real, what waits there («5 asks, 3 comments») and when it last changed
+  - and each shows its screen that waits for him, small and drawn for real, what waits there («5 decisions, 3 comments») and when it last changed
   - and the ones that wait come first, the newest first, and they alone carry the lamp
   - and a design's bare link, `/<design>`, opens the first ask that waits, else the first comment that waits for his answer, else the overview; inside the design the same path is the overview
-  - decision: the server holds every design, so no design is picked at its start; the logo leads here, the design's title to its overview
+  - decision: the server holds every design, so no design is picked at its start
+- ✅ one head in the same corner of every page
+  - given a design, a drawing, or the list of either
+  - then at the top left stands the sign of the mode he is in, which leads to its list; the name of what is open, a design's to its overview; a design's round; «designs» and «blueprints» side by side, the one he is in marked; `?` and the gear
+  - and it stands there with the panel put away too; at 1,440 × 900 and at 390 × 844 no button lies under another, with the longest name, which is cut, and with «back to morning»; in a narrow window the two modes are their signs
+  - when he presses the other mode, then its list is there, and Back brings him to what was open, as it was
+  - and with the comment pointer on, a press on the head is the head's and starts no comment; an element that lies under the head is brought out from there once he asks for it
 - ✅ he sets the theme, for every page at once
   - makes: his choice, kept in this browser
   - given any page of vellum, with a gear in its head
   - when he presses the gear and picks «light» or «dark», by mouse or by keys
   - then every page and every open tab is so at once, the pictures of the screens of designs on a drawing too, and a reload shows nothing of the other one first
-  - and «by the Mac», as it is at the start, follows the Mac again; in a browser that lets no page keep anything his choice holds till a reload
+  - and «system», as it is at the start and in a browser that kept the old word «by the Mac», follows the Mac again; in a browser that lets no page keep anything his choice holds till a reload
+  - and while its window is open no key goes to what lies behind it: `⌘ ⏎` sends no answer there, and does again once it is closed
   - decision: a design's screen that runs keeps its own theme; the switch for settled asks stays by their list (dima, 2026-12-24)
 - ✅ nothing outside the designs folder is served or written
   - given a design with a link that leads out of the designs folder, whatever the file is called and however many links it takes, a dead one too, or a design whose `asks.json` or comments name such a path
@@ -658,7 +665,7 @@
   - then it keeps its picture, shape, place, arrows and comments, says «gone since 23 Dec», the day vellum first missed it, over a restart too, and once picked says why; it comes back by itself within 5 s
   - given a comment on a screen
   - then it holds to the whole part, and «open in the lens» under it leads to that screen there, where its elements take comments; neither a repo nor the design's folder gets a file by it
-  - and the lens says at its top how he gets back, «back to morning», and «1 comment there» when something is open on that screen in the drawing; a click leads to the screen there; it never stands under «comment», at 390 either
+  - and the lens says under its head how he gets back, «back to morning», and «1 comment there» when something is open on that screen in the drawing; a click leads to the screen there; with less than 1,024 px beside the panel «comment» stands at the lower right, as on a narrow drawing
   - decision: locked in as every screen is, with an address that lives for one wake (clio, 2026-12-23)
 - ✅ no edit is lost, and none lands twice
   - given 20 edits at once and the server killed among them
@@ -675,7 +682,7 @@
   - when an agent runs `undo`, or `give-back` with a name that `kept` lists
   - then a deleted part is back with its insides, its arrows and their old ids, or it is refused with the reason and nothing is; and any of the last 20 drawings that git or a hand replaced can be given back
 - ✅ all blueprints
-  - given `/blueprint`, one press from the designs and back
+  - given `/blueprint`, one press in the head from any page
   - then every blueprint of both repos is there by its name, with a line that says what it is: its title, the text over the whole drawing, or else the names of what it shows; one with no words in it, or with a broken file, has no such line; a name both repos have is said and opens nowhere
 - ✅ he makes a new blueprint
   - makes: an empty drawing's file, `<repo>/vellum/<name>.blueprint.json`, for him or an agent to commit

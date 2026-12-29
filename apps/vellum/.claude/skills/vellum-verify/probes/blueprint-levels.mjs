@@ -253,7 +253,7 @@ try {
   );
   const all = await settled();
   check(
-    'shift x closes all of them and shows the whole drawing',
+    '⇧x closes all of them and shows the whole drawing',
     Object.keys(all.parts).length === 9 && all.view === closed.view,
     all.view,
     closed.view,

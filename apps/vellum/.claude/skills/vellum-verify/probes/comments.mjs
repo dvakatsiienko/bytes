@@ -273,7 +273,7 @@ const talk = async () => {
   // leaving the line by a link saves it
   js(() =>
     [ ...document.querySelectorAll('nav a') ]
-      .find((link) => link.innerText.startsWith('asks'))
+      .find((link) => link.innerText.startsWith('decisions'))
       .click(),
   );
   let now = await until(view, ({ unsentComments }) => unsentComments === 2);

@@ -37,7 +37,7 @@ One artboard of a design, a `.dc.html` file, rendered live from the studio files
 _Avoid_: board (its name before), frame, comp, the glass he looks at (that is the window)
 
 **Ask**:
-One question from the designer to dima, pinned to an element on a screen: a pick, a confirm, a compare or an open question, with a recommendation.
+One question from the designer to dima, pinned to an element on a screen: a pick, a confirm, a compare or an open question, with a recommendation. He reads it as a «decision»; the code, the links and `asks.json` say ask.
 _Avoid_: comment, question (as the record), ballot
 
 **Pin**:
@@ -258,6 +258,10 @@ _Avoid_: grip (that is an arrow's), knob, resizer
 **Grip**:
 One of the two round marks at the ends of the picked arrow, by which he puts that end elsewhere.
 _Avoid_: handle (that is a part's), dot
+
+**Head**:
+The bar at the top left of every page: the mode, the name of what is open, the two modes side by side, `?` and the gear.
+_Avoid_: header, title bar, logo
 
 **Panel**:
 What stands at the side of a page: the asks or the comments, put away and back with `p`. **A part's panel** is the small one beside the picked part, with its colour, its letters and its look, or an arrow's kind.

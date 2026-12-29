@@ -13,7 +13,7 @@ import { needsYou } from '@/comments';
 import { handleLinkClick } from '@/nav';
 import { unsavedOf, UnsavedPresses, useOutbox } from '@/outbox';
 import { ScreenPicture } from '@/screen';
-import { ListHead } from '@/shell/list-head';
+import { Head } from '@/shell/head';
 import { useReadError } from '@/shell/new-build';
 import { setTab } from '@/shell/tab.ts';
 import { UndoLines } from '@/undo';
@@ -118,9 +118,9 @@ export const DesignList = (props: { missing?: string }) => {
   return (
     <main
       aria-busy = { designs.isPending || isPending }
-      className = 'lens-desk flex min-h-dvh flex-col items-center px-6 py-[12vh] max-md:py-8'>
+      className = 'lens-desk flex min-h-dvh flex-col items-center px-6 pt-[max(5.5rem,12vh)] pb-[12vh] max-md:pt-22 max-md:pb-8'>
+      <Head keys = 'list' mode = 'designs' />
       <div className = 'flex w-full max-w-4xl flex-col gap-6'>
-        <ListHead shows = 'designs' />
         { props.missing === undefined ? null : (
           <p
             className = 'slab self-start rounded-2xl px-4 py-3 text-sm'
@@ -208,7 +208,7 @@ const waitsOf = (view: DesignView) => {
   const comments = needsYou(view.comments) + looseCommentsOf(view);
 
   return [
-    asks > 0 ? `${ asks } ${ asks === 1 ? 'ask' : 'asks' }` : '',
+    asks > 0 ? `${ asks } ${ asks === 1 ? 'decision' : 'decisions' }` : '',
     comments > 0
       ? `${ comments } ${ comments === 1 ? 'comment' : 'comments' }`
       : '',

@@ -1,10 +1,9 @@
 import type { MouseEvent } from 'react';
 import { useEffect, useEffectEvent, useState } from 'react';
 import { Button } from '@ui/kit/components/button';
-import { Kbd } from '@ui/kit/components/kbd';
 import { PanelRightCloseIcon, PanelRightOpenIcon } from 'lucide-react';
 
-import { useKeys } from '@/keys';
+import { hintOf, KeyCaps, useKeys } from '@/keys';
 import { REFRAME_EVENT } from '@/nav';
 
 /**
@@ -53,7 +52,7 @@ export const FoldButton = (props: { onFold: () => void }) => {
       data-panel-fold
       aria-label = 'hide the panel'
       className = 'size-7 shrink-0 rounded-lg p-0'
-      title = 'hide the panel (p)'
+      title = { `hide the panel (${ hintOf('panel') })` }
       variant = 'ghost'
       onClick = { (event) => pressFold(event, props.onFold) }>
       <PanelRightCloseIcon aria-hidden />
@@ -72,7 +71,7 @@ export const UnfoldButton = (props: {
     <Button
       data-panel-fold
       className = 'key h-9 rounded-xl px-3'
-      title = 'show the panel (p)'
+      title = { `show the panel (${ hintOf('panel') })` }
       variant = 'ghost'
       onClick = { (event) => pressFold(event, props.onUnfold) }>
       <PanelRightOpenIcon aria-hidden /> { props.children ?? 'panel' }
@@ -82,7 +81,7 @@ export const UnfoldButton = (props: {
           <span className = 'sr-only'> wait for you</span>
         </span>
       ) : null }
-      <Kbd>p</Kbd>
+      <KeyCaps of = 'panel' />
     </Button>
   );
 };

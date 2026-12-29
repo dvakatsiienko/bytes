@@ -1,7 +1,6 @@
 import type { MouseEvent } from 'react';
 import { useEffect, useId, useRef, useState } from 'react';
 import { Button } from '@ui/kit/components/button';
-import { Kbd } from '@ui/kit/components/kbd';
 import { cn } from 'cn';
 import {
   CheckIcon,
@@ -55,6 +54,7 @@ import {
   UNREAD,
 } from '@/comments/standing.ts';
 import { WordLine } from '@/comments/word-line';
+import { hintOf, KeyCaps, spokenOf } from '@/keys';
 import { MiddleCut } from '@/middle-cut';
 import {
   dropFocus,
@@ -478,7 +478,7 @@ const Answer = (
           isFocused
           isHintQuiet
           about = {{ ...about, kind: 'reword' }}
-          hint = 'Enter saves the new words'
+          hint = { `${ spokenOf('save') } saves the new words` }
           label = { `new words for comment ${ number }` }
           name = { reword }
           placeholder = 'your comment'
@@ -533,7 +533,9 @@ const Answer = (
         name = { reply }
         placeholder = { isAsking ? 'add a note' : placeholderOf(comment) }
         hint = {
-          isAsking ? askingHintOf(comment, asks, isLineEmpty) : hintOf(comment)
+          isAsking
+            ? askingHintOf(comment, asks, isLineEmpty)
+            : lineHintOf(comment)
         }
         // more words on one that waits for an agent end nothing
         onEnter = { () => {
@@ -603,7 +605,7 @@ const Answer = (
               ) : (
                 <RotateCcwIcon aria-hidden />
               ) }
-              replay { isOnDrawing ? <Kbd>shift</Kbd> : null } <Kbd>a</Kbd>
+              replay <KeyCaps isDrawing = { isOnDrawing } of = 'replay' />
             </Button>
           </div>
         ) : null }
@@ -625,15 +627,17 @@ const Answer = (
             data-resolve
             className = { isAsking ? 'px-2' : 'key h-9 rounded-xl px-3.5' }
             size = { isAsking ? 'sm' : undefined }
-            title = { isOwn ? `settle (${ isOnDrawing ? '⇧R' : 'r' })` : undefined }
             variant = 'ghost'
+            title = {
+              isOwn ? `settle (${ hintOf('resolve', isOnDrawing) })` : undefined
+            }
             onClick = { pressResolve }
             onMouseDown = { keepFocus }>
             { isOwn ? (
               'settle'
             ) : (
               <>
-                resolve { isOnDrawing ? <Kbd>shift</Kbd> : null } <Kbd>r</Kbd>
+                resolve <KeyCaps isDrawing = { isOnDrawing } of = 'resolve' />
               </>
             ) }
           </Button>
@@ -757,12 +761,13 @@ const placeholderOf = ({ canRemove, state }: CommentView) => {
   return canRemove ? 'add to it' : 'your answer';
 };
 
-const hintOf = ({ canRemove, state }: CommentView) => {
-  if (state !== 'open') return 'Enter saves your answer and opens it again';
+const lineHintOf = ({ canRemove, state }: CommentView) => {
+  if (state !== 'open')
+    return `${ spokenOf('save') } saves your answer and opens it again`;
 
   return canRemove
-    ? 'Enter saves it under your comment'
-    : 'Enter saves your answer';
+    ? `${ spokenOf('save') } saves it under your comment`
+    : `${ spokenOf('save') } saves your answer`;
 };
 
 const askingHintOf = (
@@ -772,9 +777,9 @@ const askingHintOf = (
 ) => {
   const { is, pick } = asks;
   if (!isLineEmpty)
-    return 'Enter ticks it with these words, «replay» asks for another proposal with them in mind';
+    return `${ spokenOf('save') } ticks it with these words, «replay» asks for another proposal with them in mind`;
   if (is === 'open')
-    return `Enter or the tick says yes${ pick === undefined ? '' : ' to what is proposed' }, «replay» asks for ${ pick === undefined ? 'the question another way' : 'another proposal' }`;
+    return `${ spokenOf('answer') } or the tick says yes${ pick === undefined ? '' : ' to what is proposed' }, «replay» asks for ${ pick === undefined ? 'the question another way' : 'another proposal' }`;
   const standing = standingOf(comment);
   if (comment.spot && standing === UNREAD)
     return `${ is === 'ticked' ? 'ticked' : 'asked for another round' }, not read yet`;

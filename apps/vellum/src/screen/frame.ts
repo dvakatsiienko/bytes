@@ -6,13 +6,8 @@ import type {
   FromScreen,
   ToScreen,
 } from '../../wire/index.ts';
-import {
-  giveKeysToScreen,
-  holdPresses,
-  letterOf,
-  MOVES,
-  takeKeysBack,
-} from '@/nav';
+import { goesOutOfScreen, isKeyOf } from '@/keys';
+import { giveKeysToScreen, holdPresses, letterOf, takeKeysBack } from '@/nav';
 import { turnFilesOver } from '@/pictures';
 import { heardFrom } from '@/screen/heard.ts';
 
@@ -76,15 +71,17 @@ export const useScreenFrame = (
     if (said.key === 'Escape') return options.onLeave();
     const key = letterOf(said);
     // half a line is open: a move would leave it, or change which ask his next key means
-    if (!MOVES.test(key) || hasHalfLine()) return;
+    if (!goesOutOfScreen(key) || hasHalfLine()) return;
     const { pathname } = location;
-    window.dispatchEvent(
-      new KeyboardEvent('keydown', { key, repeat: said.repeat }),
-    );
+    const press = new KeyboardEvent('keydown', { key, repeat: said.repeat });
+    window.dispatchEvent(press);
     // the ask that is open now is one the screen chose
     giveKeysToScreen();
-    // any of them can put another button under his hand, but `c` alone, which only waits for a press
-    if (location.pathname !== pathname || (key !== 'c' && !said.repeat))
+    // any of them can put another button under his hand, but the comment pointer's alone, which only waits for a press
+    if (
+      location.pathname !== pathname ||
+      (!isKeyOf(press, 'comment') && !said.repeat)
+    )
       holdPresses();
   };
 

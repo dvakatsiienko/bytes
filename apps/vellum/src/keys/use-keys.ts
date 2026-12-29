@@ -51,7 +51,8 @@ export const listenForKeys = () => {
       // it was for this one, and for nothing under it
       event.stopPropagation();
       const [ part, does, ...given ] = act;
-      if (MOVES.has(does)) moving = { code: event.code, does: nameOf(act) };
+      if (GOES_FARTHER.has(does))
+        moving = { code: event.code, does: nameOf(act) };
       const acts = parts.get(part)?.().does as
         | Record<string, (...given: unknown[]) => void>
         | undefined;
@@ -63,7 +64,12 @@ export const listenForKeys = () => {
 
 /** the browser goes on with these: what is copied travels with its own clipboard, so words copied since are never taken for parts */
 const GOES_ON: ReadonlySet<string> = new Set([ 'copy', 'cut', 'paste' ]);
-const MOVES: ReadonlySet<string> = new Set([ 'moveEnd', 'nudge', 'stretch' ]);
+/** held down, these go on: a part or an end that moves */
+const GOES_FARTHER: ReadonlySet<string> = new Set([
+  'moveEnd',
+  'nudge',
+  'stretch',
+]);
 /** an end is moved in three ways, and each is another key */
 const nameOf = (act: Act | undefined) =>
   act?.[ 1 ] === 'moveEnd' ? `moveEnd ${ act[ 2 ] }` : act?.[ 1 ];
@@ -90,5 +96,5 @@ const placeOf = (target: EventTarget | null): Press[ 'on' ] => {
 
   if (target.closest('[data-panel]')) return 'panel';
 
-  return target.closest('a, button') ? 'button' : 'page';
+  return target.closest('a, button, [role=switch]') ? 'button' : 'page';
 };

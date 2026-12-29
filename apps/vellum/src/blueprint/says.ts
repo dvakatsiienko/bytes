@@ -12,6 +12,7 @@ import type { Held } from '@/blueprint/hand.ts';
 import type { Parts } from '@/blueprint/place.ts';
 import type { Drawn } from '@/blueprint/view.ts';
 import type { Rect } from '@/geometry';
+import { hintOf } from '@/keys/table.ts';
 
 /** what is said over the drawing of what his hand did, or could not */
 
@@ -149,7 +150,8 @@ export const saysDrag = (hasWords: boolean) =>
 /** of ⌘D with nothing but an arrow picked */
 export const ARROW_ALONE =
   'an arrow goes with the two parts it joins: pick those';
-export const CUT = 'cut: ⌘V puts it under your mouse, esc leaves it here';
+export const saysCut = () =>
+  `cut: ${ hintOf('paste') } puts it under your mouse, ${ hintOf('back') } leaves it here`;
 export const COPIED_ELSEWHERE =
   'that copy stayed on the page it was made on: copy it here';
 export const NOT_SAVED =

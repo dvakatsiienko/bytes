@@ -110,7 +110,7 @@ export const revealRect = (
 /**
  * The view that shows one element with the screen around it, never closer than
  * life size. null when it is in sight and can be read: his own zoom stays. One
- * out of sight at a zoom he can read is brought to him at that zoom. `cover` is
+ * out of sight at a zoom he can read is brought to him at that zoom. `covers` are
  * what lies over the surface, in window px: nothing under it is in sight.
  */
 export const frameElement = (
@@ -118,30 +118,76 @@ export const frameElement = (
   screen: Rect,
   view: View | undefined,
   viewport: Size,
-  cover?: Rect,
+  covers: readonly Rect[] = [],
 ): View | null => {
   const pad = Math.min(EDGE, viewport.w / 5, viewport.h / 5);
   const fit = Math.min(1, frameRect(element, viewport, pad).scale);
   const isReadable =
     view !== undefined && view.scale >= Math.min(READABLE, fit);
   if (isReadable) {
-    const seen = {
-      h: element.h * view.scale,
-      w: element.w * view.scale,
-      x: view.x + element.x * view.scale,
-      y: view.y + element.y * view.scale,
-    };
+    const seen = seenIn(element, view);
     const isInside =
       seen.x >= SIGHT_PAD &&
       seen.y >= SIGHT_PAD &&
       seen.x + seen.w <= viewport.w - SIGHT_PAD &&
       seen.y + seen.h <= viewport.h - SIGHT_PAD;
-    if (isInside && !(cover && isOn(seen, cover, 0))) return null;
+    if (isInside && !covers.some((cover) => isOn(seen, cover, 0))) return null;
   }
   const scale = isReadable && view.scale <= fit ? view.scale : fit;
 
-  return middleOf(element, viewport, scale, screen, { x: pad, y: pad }, false);
+  return besideCovers(
+    element,
+    middleOf(element, viewport, scale, screen, { x: pad, y: pad }, false),
+    viewport,
+    covers,
+  );
 };
+
+const seenIn = ({ h, w, x, y }: Rect, view: View): Rect => ({
+  h: h * view.scale,
+  w: w * view.scale,
+  x: view.x + x * view.scale,
+  y: view.y + y * view.scale,
+});
+
+/** the least step off what lies over the place it comes to; with no free room, the one that hides least of it */
+const besideCovers = (
+  element: Rect,
+  view: View,
+  viewport: Size,
+  covers: readonly Rect[],
+): View => {
+  const seen = seenIn(element, view);
+  const steps = covers
+    .filter((cover) => isOn(seen, cover, 0))
+    .flatMap(({ h, w, x, y }) => [
+      { x: 0, y: y + h + SIGHT_PAD - seen.y },
+      { x: 0, y: y - SIGHT_PAD - seen.h - seen.y },
+      { x: x + w + SIGHT_PAD - seen.x, y: 0 },
+      { x: x - SIGHT_PAD - seen.w - seen.x, y: 0 },
+    ]);
+  const window = { ...viewport, x: 0, y: 0 };
+  const [ best = { x: 0, y: 0 } ] = [{ x: 0, y: 0 }, ...steps ]
+    .map((step) => {
+      const at = { ...seen, x: seen.x + step.x, y: seen.y + step.y };
+      const covered = covers.reduce((sum, one) => sum + sharedOf(at, one), 0);
+
+      return {
+        ...step,
+        far:    Math.abs(step.x) + Math.abs(step.y),
+        hidden: Math.round(at.w * at.h - sharedOf(at, window) + covered),
+      };
+    })
+    .toSorted((a, b) => a.hidden - b.hidden || a.far - b.far);
+
+  return { ...view, x: view.x + best.x, y: view.y + best.y };
+};
+
+/** the area two rects have in common */
+const sharedOf = (a: Rect, b: Rect) =>
+  Math.max(0, Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x)) *
+  Math.max(0, Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y));
+
 /** the desk a framed element's screen may leave at an edge, in window px: more than the minimap is high */
 const EDGE = 160;
 /** from this zoom on a screen's words can be read */

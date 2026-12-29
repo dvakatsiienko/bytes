@@ -1,8 +1,8 @@
 import { Button } from '@ui/kit/components/button';
-import { Kbd } from '@ui/kit/components/kbd';
 import { cn } from 'cn';
 import { CheckIcon } from 'lucide-react';
 
+import { KeyCaps } from '@/keys';
 import { ignoreRepeat } from '@/tick/ignore-repeat.ts';
 import { useHold } from '@/tick/use-hold.ts';
 
@@ -66,7 +66,7 @@ export const TickButton = (props: TickButtonProps) => {
         ) }
       />
       { label }
-      { isSent || isTicked || props.sends ? null : <Kbd>⏎</Kbd> }
+      { isSent || isTicked || props.sends ? null : <KeyCaps of = 'tick' /> }
     </Button>
   );
 };
