@@ -8,23 +8,31 @@ import type { DesignView } from '../wire/index.ts';
 import { ensureServer, origin } from './ensure-server.ts';
 
 /** a question to the server, or with a body a change: it alone writes */
-export const call = async <T>(path: string, body?: object): Promise<T> =>
+export const call = async <T>(
+  path: string,
+  body?: object,
+  headers: Record<string, string> = {},
+): Promise<T> =>
   answerOf(
     await reach(
       path,
-      body && {
-        body:    JSON.stringify(body),
-        headers: { 'content-type': 'application/json' },
-        method:  'POST',
-      },
+      body
+        ? {
+            body:    JSON.stringify(body),
+            headers: { ...headers, 'content-type': 'application/json' },
+            method:  'POST',
+          }
+        : { headers },
     ),
   );
 
 /** the same to a server that may have gone since: one is there first */
-export const callAnew = async <T>(path: string, body?: object): Promise<T> => {
+export const callAnew = async <T>(
+  ...asked: Parameters<typeof call>
+): Promise<T> => {
   await ensureServer();
 
-  return call(path, body);
+  return call(...asked);
 };
 
 /** the same until the file can be written again, or its time went by: a merge ends in a moment, or somebody has to mend it */
@@ -88,8 +96,12 @@ export const readFromServer = async (designDir: string): Promise<DesignView> =>
   call(await designPath(designDir));
 
 /** resolves when the server lets go; while it holds, dima's page says that somebody listens. A line comes for each change, and one at the start */
-export const follow = async (path: string, onLine: () => void) => {
-  const events = await reach(path);
+export const follow = async (
+  path: string,
+  onLine: () => void,
+  headers: Record<string, string> = {},
+) => {
+  const events = await reach(path, { headers });
   if (!events.ok) await answerOf(events);
 
   try {

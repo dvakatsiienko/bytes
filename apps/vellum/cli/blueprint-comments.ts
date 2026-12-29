@@ -7,6 +7,7 @@ import {
   commentPath,
   commentsPath,
   sayPlace,
+  STORE_ID,
 } from '../wire/index.ts';
 import type {
   BlueprintHandovers,
@@ -114,28 +115,37 @@ const open = async (
 
 /** a block each time dima calls, until stopped; all he said since the one before is in it */
 export const waitOnBlueprint = async (name: string, by: string) => {
-  const { brokenComments } = await call<BlueprintView>(blueprintApi(name));
+  const { brokenComments, storeId } = await call<BlueprintView>(
+    blueprintApi(name),
+  );
   warnBroken(brokenComments);
   console.error(`vellum: waiting until dima calls on ${ name }`);
-  await waitOn(sourceOf(name, by), hands);
+  await waitOn(sourceOf(name, by, storeId), hands);
 };
 
 /** a blueprint tells by its server's stream, a line for each change */
-const sourceOf = (name: string, by: string): WaitSource => {
+const sourceOf = (
+  name: string,
+  by: string,
+  storeId: string | undefined,
+): WaitSource => {
+  // once another drawing has the name, this one's `wait` ends
+  const meant = storeId === undefined ? {} : { [ STORE_ID ]: storeId };
   let isStart = true;
 
   return {
     follow: async (look) => {
       await ensureServer();
-      await follow(blueprintApi(name, 'events?wait'), look);
+      await follow(blueprintApi(name, 'events?wait'), look, meant);
     },
     mark: (handover) =>
-      callAnew(blueprintApi(name, 'printed'), { by, handover }),
+      callAnew(blueprintApi(name, 'printed'), { by, handover }, meant),
     read: async (printed) => {
       const { all, fresh } = await callAnew<BlueprintHandovers>(
         blueprintApi(name, 'handovers'),
         // nothing yet as it starts: what no `wait` printed is new
         { by, known: isStart ? undefined : [ ...printed ] },
+        meant,
       );
       isStart = false;
 

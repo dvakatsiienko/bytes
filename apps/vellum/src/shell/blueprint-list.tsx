@@ -5,11 +5,10 @@ import { blueprintHome, isBlueprintHome } from '../../wire/index.ts';
 import { useBlueprints, useDeletedBlueprints } from '@/blueprint';
 import { UnsavedPresses, useOutbox } from '@/outbox';
 import { BlueprintCard } from '@/shell/blueprint-card';
-import { DeletedBlueprints, keyOf } from '@/shell/deleted-blueprints';
+import { DeletedBlueprints } from '@/shell/deleted-blueprints';
 import type { Archive } from '@/shell/deleted-blueprints';
 import { Head } from '@/shell/head';
 import { LeftBehind } from '@/shell/left-behind';
-import type { OnRenameOld } from '@/shell/name-clash';
 import { NewBlueprint } from '@/shell/new-blueprint';
 import { useReadError } from '@/shell/new-build';
 import { setTab } from '@/shell/tab.ts';
@@ -29,17 +28,13 @@ export const BlueprintList = (props: { missing?: string }) => {
     setFocused(name === undefined ? undefined : { on: name });
 
   const [ archive, setArchive ] = useState<Archive>({ isOpen: false });
-  const renameOld: OnRenameOld = (one, line) =>
-    setArchive(({ asked = 0 }) => ({
-      asked:    asked + 1,
-      isOpen:   true,
-      line,
-      renaming: keyOf(one),
-    }));
+  /** his undo of a delete came after another drawing took the name */
+  const askName = (undoes: string) =>
+    setArchive({ asks: { does: 'recover', undoes }, isOpen: true });
   // it went, and its line with it: should it come back, no line opens by itself
   if (
-    archive.renaming !== undefined &&
-    !deleted.some((one) => keyOf(one) === archive.renaming)
+    archive.asks &&
+    !deleted.some(({ undoes }) => undoes === archive.asks?.undoes)
   )
     setArchive({ isOpen: archive.isOpen });
 
@@ -63,11 +58,10 @@ export const BlueprintList = (props: { missing?: string }) => {
         key = { `${ repo }/${ name }` }
         blueprint = { blueprint }
         blueprints = { all }
-        deleted = { deleted }
         isFocused = { focusedName === name }
+        onAskName = { askName }
         onFocus = { focusOn }
         onFocusNear = { (after) => setFocused({ after }) }
-        onRenameOld = { renameOld }
       />
     );
   });
@@ -101,12 +95,9 @@ export const BlueprintList = (props: { missing?: string }) => {
           { blueprints.data ? (
             <NewBlueprint
               blueprints = { blueprints.data }
-              deleted = { deleted }
               // no card is left to have it
               isFocused = { focused !== undefined && focusedName === undefined }
-              onBack = { focusOn }
               onFocused = { () => focusOn(undefined) }
-              onRenameOld = { renameOld }
             />
           ) : null }
           { blueprintListJSX }

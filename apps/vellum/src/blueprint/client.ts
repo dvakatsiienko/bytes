@@ -306,30 +306,45 @@ export const deleteBlueprint = async (
   });
   forget(name);
 };
-export const giveBackDeleted = (name: string, undoes: string) => {
+export const isTaken = (name: string) =>
+  queryClient
+    .getQueryData(blueprintsOptions.queryKey)
+    ?.some((one) => one.name === name) === true;
+/** `name`: the folder it lies in, or before the list told it the name it had. Gives the name it has now */
+export const recoverDeleted = async (
+  name: string,
+  undoes: string,
+  to?: string,
+) => {
   // no line offers it a second time while it is on its way; the read after it has it again if it stayed
   queryClient.setQueryData(deletedOptions.queryKey, (all) =>
     all?.filter((one) => one.undoes !== undoes),
   );
 
-  return changing(() =>
-    post(blueprintApi(name, 'give-back'), { name: 'last', undoes }),
+  const back = await changing(() =>
+    post<{ name: string }>(blueprintApi(name, 'recover'), {
+      name: 'last',
+      to,
+      undoes,
+    }),
   );
+
+  return back.name;
 };
 /** a deleted one takes another name in the archive; no repo hears of it */
 export const renameDeleted = async (
-  name: string,
+  {
+    folder,
+    name,
+    undoes,
+  }: Pick<DeletedBlueprint, 'folder' | 'name' | 'undoes'>,
   to: string,
-  undoes: string,
 ) => {
   await changing(() =>
-    post(blueprintApi(name, 'rename-deleted'), { to, undoes }),
+    post(blueprintApi(folder, 'rename-deleted'), { to, undoes }),
   );
-  // the other repo may have one of that name, and they are its own then
-  const isThere = queryClient
-    .getQueryData(blueprintsOptions.queryKey)
-    ?.some((one) => one.name === name);
-  if (!isThere) moveOpenLevels(name, to);
+  // a live one may have that name by now, and they are its own then
+  if (!isTaken(name)) moveOpenLevels(name, to);
 };
 /** the one whose card he sees */
 const asListed = (name: string) => {

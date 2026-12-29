@@ -6,13 +6,13 @@ import {
   blueprintEdit,
   claimBody,
   endsHold,
-  giveBackBody,
   handoversBody,
   holdBody,
   inViewBody,
   newBlueprintBody,
   printedBody,
   readCommentsBody,
+  recoverBody,
   renameBody,
   sendBody,
   sleepBody,
@@ -92,16 +92,18 @@ export const routeBlueprint = async (
     const done = await blueprints.renameDeleted(name, to, undoes);
     if ('why' in done) throw new InputError(done.why);
     news.tell(name);
-    news.tell(to);
 
     return send(res, 200, done);
   }
-  if (isAsked('give-back')) {
-    const { name: kept, undoes } = asked(giveBackBody, await readBody(req));
-    const back = await blueprints.giveBack(name, kept, undoes);
-    if ('why' in back) return sendNone(res, back);
-    if ('refused' in back) throw new InputError(back.refused);
+  if (isAsked('recover')) {
+    const { name: kept, to, undoes } = asked(recoverBody, await readBody(req));
+    const back = await blueprints.recover(name, kept, { to, undoes });
+    if ('why' in back) {
+      if (back.isGone) return sendNone(res, back);
+      throw new InputError(back.why);
+    }
     news.tell(name);
+    news.tell(back.name);
 
     return send(res, 200, back);
   }

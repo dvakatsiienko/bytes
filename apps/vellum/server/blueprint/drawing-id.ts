@@ -1,7 +1,8 @@
-import { randomUUID } from 'node:crypto';
+import { randomBytes, randomUUID } from 'node:crypto';
 import {
   existsSync,
   lstatSync,
+  mkdirSync,
   readFileSync,
   renameSync,
   rmSync,
@@ -10,6 +11,8 @@ import {
 import { join } from 'node:path';
 import { z } from 'zod';
 
+import { blueprintName } from '../../wire/index.ts';
+
 /**
  * Which drawing it is, of all that have, had or get its name. What he typed or pressed carries this id and lands on no other
  * drawing. It is given, moved and dropped here alone:
@@ -17,12 +20,11 @@ import { z } from 'zod';
  * - its first look: it gets one, kept in its store
  * - a new one is made where a branch took one: a new id
  * - it is renamed, and that is undone: the id goes along
- * - it is deleted: the id goes into the note of the delete, with its text; one never looked at gets its id then
- * - that is undone, or `give-back last`: it has its id again, whatever stood there meanwhile
+ * - it is deleted: its store leaves the name with the id in the note of the delete; one never looked at gets its id then
+ * - it is recovered, under its own name or another: it has its id again
  * - git takes its file: the store keeps the id for it
- * - git brings a file where none was deleted: the store's id, whatever its text
- * - git brings a deleted one's own text: the id it had
- * - git brings another text over the note of a delete: an id of its own, which a delete of that one keeps in turn
+ * - git brings a file where a branch took one: the store's id, whatever its text
+ * - git brings a file under a deleted one's name: another drawing, with a store and an id of its own
  */
 export const openDrawingId = (
   dirNow: () => string,
@@ -61,17 +63,7 @@ export const openDrawingId = (
     return give();
   };
   /** none while nothing is kept of it */
-  const now = () => {
-    if (!existsSync(dirNow())) return undefined;
-    const own = kept();
-    const his = deleted();
-    if (!his) return own ?? give();
-    const text = textNow();
-    if (text === undefined) return his.storeId;
-    if (text === his.text) return own === his.storeId ? own : give(his.storeId);
-
-    return own === undefined || own === his.storeId ? anew() : own;
-  };
+  const now = () => (existsSync(dirNow()) ? (kept() ?? give()) : undefined);
 
   return {
     anew,
@@ -79,7 +71,7 @@ export const openDrawingId = (
     /** when he deleted it, by the note's own time */
     deletedAt: () =>
       lstatSync(join(dirNow(), DELETED), { throwIfNoEntry: false })?.mtimeMs,
-    /** right before its file goes; the note says nothing while a file is there. What an undo names it by */
+    /** right before its file goes. What an undo names it by */
     goes: (text: string) => {
       const undoes = randomUUID();
       const id = now() ?? randomUUID();
@@ -92,30 +84,58 @@ export const openDrawingId = (
 
       return undoes;
     },
-    /** somebody works on it, and its file still has the text from before: it is no more the one he deleted, or as it was renamed */
+    /** somebody works on it, and its file still has the text from before: it is no more as it was renamed */
     goesOn: () => {
       // git took it this moment: nobody works on it there
       if (textNow() === undefined) return;
       now();
-      drop(DELETED);
       const was = renamed();
       if (was?.text === undefined) return;
       if (was.text === textNow())
         writeNote(dirNow(), RENAMED, JSON.stringify({ undoes: was.undoes }));
       else drop(RENAMED);
     },
+    /** another store of this name begins with this id */
+    begin: (id: string) => {
+      mkdirSync(dirNow(), { recursive: true });
+      give(id);
+    },
+    kept,
     now,
     renamed,
     /** the delete that was undone last: an undo of it that comes late is no fault */
     returned: () => read(RETURNED),
-    /** the one he deleted stands there again */
-    takeBack: (his = deleted()) => {
+    /** it stands in its repo again, or never went */
+    takeBack: () => {
+      const his = deleted();
       if (his) {
         give(his.storeId);
         writeNote(dirNow(), RETURNED, his.undoes);
       }
       drop(DELETED);
+      drop(DELETED_NAME);
+      drop(ON_ITS_WAY);
     },
+    /** a delete or a recover is under way. Cut off there, the drawing is live where its file is, whatever a hand made of it since */
+    setOut:      () => writeNote(dirNow(), ON_ITS_WAY, ''),
+    arrived:     () => drop(ON_ITS_WAY),
+    isOnItsWay:  () => read(ON_ITS_WAY) !== undefined,
+    /** the name it had, in the folder it has now; none where that folder got a name in another way, from a build that knows no archive */
+    deletedName: () => {
+      const said = noteIn(deletedNameNote, read(DELETED_NAME));
+
+      return said && dirNow().endsWith(`-${ said.key }`) ? said.name : undefined;
+    },
+    /** what it is called in the archive, and the end of the folder it goes to; one that comes from there keeps both */
+    callDeleted: (name: string) => {
+      const before = noteIn(deletedNameNote, read(DELETED_NAME));
+      const key = before?.key ?? randomBytes(8).toString('hex');
+      writeNote(dirNow(), DELETED_NAME, JSON.stringify({ key, name }));
+
+      return key;
+    },
+    /** the name it had when a recover under another one was cut off */
+    calledBefore: () => noteIn(deletedNameNote, read(DELETED_NAME))?.name,
   };
 };
 
@@ -132,6 +152,8 @@ const writeNote = (dir: string, note: string, text: string) => {
 
 const STORE_ID_FILE = 'store-id';
 const DELETED = 'deleted';
+const DELETED_NAME = 'deleted-name';
+const ON_ITS_WAY = 'on-its-way';
 const RETURNED = 'returned';
 const RENAMED = 'renamed';
 
@@ -144,6 +166,12 @@ const deletedNote = z.object({
   undoes: z.string(),
 });
 type Deleted = z.infer<typeof deletedNote>;
+/** beside the note of a delete, whose own time says when that was */
+const deletedNameNote = z.object({
+  /** the end of its folder's name */
+  key:  z.string().regex(/^[0-9a-f]{16}$/u),
+  name: blueprintName,
+});
 const renamedNote = z.object({
   /** its file then, until somebody works on it here */
   text:   z.string().optional(),

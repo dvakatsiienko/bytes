@@ -614,11 +614,12 @@ export const createBlueprintStore = ({
       name: string,
       {
         onBack = () => {},
-        onSwap = () => {},
+        isNew = false,
         ownNow = () => undefined,
       }: {
         onBack?: () => void;
-        onSwap?: () => void;
+        /** only where no file is: what git or a hand put there meanwhile stays */
+        isNew?:  boolean;
         /** its text, where the name can stand for another one by now */
         ownNow?: () => string | undefined;
       } = {},
@@ -631,6 +632,8 @@ export const createBlueprintStore = ({
         // it could not be kept as it is
         if (read.is === 'broken' && read.why === NO_TEXT)
           return { refused: `${ whyNot(read) }: move it away first` };
+        if (isNew && read.is !== 'gone')
+          return { refused: 'a file of that name came this moment' };
         const now = 'text' in read ? read.text : undefined;
         const version =
           own === undefined
@@ -650,8 +653,6 @@ export const createBlueprintStore = ({
           version.text,
           () => !isLink() && textNow(file) === now,
           () => onStep('before the swap'),
-          besideOf(file),
-          onSwap,
         );
         if (!isSwapped)
           return { refused: 'the file changed this moment: look again' };
