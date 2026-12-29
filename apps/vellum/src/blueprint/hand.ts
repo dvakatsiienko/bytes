@@ -139,19 +139,25 @@ const alongIn = (
     ...drawn,
     rects: new Map([ ...drawn.rects ].filter(([ id ]) => kindOf(id) === 'section')),
   };
+  const lowest = sheetIn(drawn, first.in);
+  const own = file.get(first.id);
+  const isOut = isPlaced(own) && sheetIn(drawn, own.in) > lowest;
   const all = others.flatMap((id) => {
     const [ part, rect ] = [ file.get(id), drawn.rects.get(id) ];
     if (!isPlaced(part) || !rect) return [];
     const corner = { x: rect.x + x, y: rect.y + y };
-    const into = sectionByKeys(
+    const by = sectionByKeys(
       sections,
       open,
       part.in,
       carried,
       rect,
       corner,
-      sheetIn(drawn, first.in),
+      lowest,
     );
+    // none stays behind in a level that closes over it
+    const into =
+      isOut && sheetIn(drawn, by) > lowest ? (first.in ?? undefined) : by;
     const around = into === undefined ? DESK : drawn.rects.get(into);
     if (!around) return [];
     const [ left, top ] = drawn.seen.offOf(id, into) ?? [ 0, 0 ];
