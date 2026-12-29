@@ -1,7 +1,15 @@
 import { describe, expect, it } from 'vitest';
 
 import type { KeyPage } from './table.ts';
-import { capsOf, hintOf, isKeyOf, keysOf, listOf, TABLE } from './table.ts';
+import {
+  capsOf,
+  goesOutOfScreen,
+  hintOf,
+  isKeyOf,
+  keysOf,
+  listOf,
+  TABLE,
+} from './table.ts';
 import type { Now, Press } from './who-takes.ts';
 import { actOf } from './who-takes.ts';
 
@@ -793,6 +801,12 @@ it('the digit on an option is the key that picks it', () => {
       actOf({ ...pressOf(digit, {}), isInDrawing: false }, ASKS),
     ),
   ).toEqual(keysOf('option').map((_, index) => [ 'asks', 'pick', index ]));
+});
+
+it('these keys alone work from inside a live screen, and none of them answers', () => {
+  expect(EVERY_KEY.filter(goesOutOfScreen).toSorted().join(' ')).toBe(
+    '? c d j k m p s',
+  );
 });
 
 type Row = Record<Key, string>;

@@ -163,6 +163,23 @@ const now = () =>
         .querySelector('aside nav [aria-current]')
         ?.firstChild?.textContent.trim() ?? null,
   }));
+/** the key a button says it has: in its hint, or drawn on it */
+const keyOn = (selector) =>
+  js((what) => {
+    const button = document.querySelector(what);
+
+    return (
+      /\((\S)\)$/u.exec(button.title)?.[ 1 ] ??
+      button.querySelector('kbd')?.textContent.trim()
+    );
+  }, selector);
+/** what a button of the page's frame can change */
+const around = () =>
+  js(() =>
+    [ 'aside', '[data-keys]', '[data-over] [aria-pressed=true]' ]
+      .map((what) => document.querySelector(what) !== null)
+      .join(' '),
+  );
 const ring = () =>
   js(() => {
     const one = document.querySelector('[data-ring]');
@@ -391,6 +408,46 @@ try {
         }),
     steps,
     stood,
+  );
+
+  const told = [];
+
+  for (const [ path, ...buttons ] of [
+    [
+      `/${ LONG }`,
+      '[data-panel-fold]',
+      '[data-panel-fold]',
+      '[data-over] button[aria-pressed]',
+      'header [aria-label=keys]',
+    ],
+    [ `/blueprint/${ LONG }`, '[data-panel-fold]', 'header [aria-label=keys]' ],
+  ]) {
+    await go(path);
+
+    for (const [ at, button ] of buttons.entries()) {
+      const before = around();
+      const key = keyOn(button);
+      press(spotOf(button));
+      await rest(500);
+      const byHand = around();
+      // back to where it was, and the same by the key that stands on it; the panel is put away by hand first, then shown
+      press(spotOf(button));
+      await rest(500);
+      keyDown(key);
+      await rest(500);
+      const byKey = around();
+      if (byHand === before || byKey !== byHand)
+        told.push({ at, before, button, byHand, byKey, key, path });
+      if (buttons[ at + 1 ] !== button) {
+        press(spotOf(button));
+        await rest(500);
+      }
+    }
+  }
+  check(
+    'the key that stands on a button does what the button does',
+    told.length === 0,
+    told,
   );
 
   await go(`/blueprint/${ LONG }`);

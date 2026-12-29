@@ -129,9 +129,10 @@ them needs a fresh `start`.
     `src/keys/who-takes.ts` `if (press.isAgain || !comments?.open) return undefined;` → `return undefined;` → `🐞 Enter on a comment of a closed level`;
     `src/nav/keys.ts` `if (detail > 0) currentTarget.blur();` taken out → `🐞 after «zoom in» by mouse`;
     `src/nav/history.ts` `window.addEventListener('popstate', renamePath);` taken out → `🐞 Back onto an old address`
-- `$K head` — **the one head**, under a minute: all four pages at five widths with a long name, the panel put away or back, the way back to a drawing, the comment pointer and the list of keys; an element that lies under it; the other mode and Back; `?` on the two lists; `d` and `m` (`probes/head.mjs`).
+- `$K head` — **the one head**, under a minute: all four pages at five widths with a long name, the panel put away or back, the way back to a drawing, the comment pointer and the list of keys; an element that lies under it; the other mode and Back; `?` on the two lists; `d` and `m`; the key on a button against the button (`probes/head.mjs`).
   - red: `src/shell/head.tsx` `? '@5xl:max-w-[calc(100%-34.5rem)]'` → `? ''` → `🐞 the head stands in one corner`; `src/surface/surface.tsx` `header[data-over]` → `header[data-none]` → `🐞 an element that lies under the head`;
-    `src/keys/who-takes.ts` `if (isKey(press, 'comments') && now.tabs) return [ 'tabs', 'openComments' ];` taken out → both `🐞` with `m`
+    `src/keys/who-takes.ts` `if (isKey(press, 'comments') && now.tabs) return [ 'tabs', 'openComments' ];` taken out → both `🐞` with `m`;
+    `src/shell/fold.tsx` `hide the panel (${ hintOf('panel') })` → `hide the panel (${ hintOf('comment') })` → `🐞 the key that stands on a button`
 - `$K theme` — **light and dark**, half a minute: the gear in the head of each page, wide and narrow, his choice over two tabs and a screen's picture, the first paint with no script of the page, «system» both ways, in a browser that kept its old word «by the Mac» too, all by keys too (`probes/theme.mjs`).
   - red: `index.html` `? theme === 'dark'` → `? false` → `🐞 the first paint after a reload`
 - `$K hand` — **his hand on a drawing**, part by part side by side, about a minute, by chrome's own input (`probes/hand.mjs`: a drag in steps, a double press, a held key): each kind of part by the mouse and by
