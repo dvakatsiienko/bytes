@@ -415,10 +415,10 @@
       color: var(--refused);
     }
 
-    /* its address is selected, which nobody sees */
+    /* its address is selected, which nobody sees: the name wears the site's own selection */
     &[data-copy='refused'] .part-address-words {
-      color: HighlightText;
-      background: Highlight;
+      color: #fff;
+      background: var(--red);
     }
 
     @variant column {
