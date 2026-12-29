@@ -180,6 +180,19 @@ try {
     picked = await shown(ids.level);
   }
   const { path } = await settled();
+  const gone = [];
+
+  // out of the window by its own side, and back
+  for (const by of [ 1600, -1600 ]) {
+    await hand.wheel(by, 0);
+    await rest(300);
+    gone.push((await shown(ids.level)).of);
+  }
+  check(
+    'with its tile scrolled out of the window the picture is gone too, and back with it',
+    gone[ 0 ] === undefined && gone[ 1 ] === ids.level,
+    gone,
+  );
   await tap('Enter');
   await rest(300);
   const entered = await shown(ids.level);

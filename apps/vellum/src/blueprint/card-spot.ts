@@ -86,6 +86,35 @@ export const cornerRect = ({ h, w }: Size, room: Size): Rect => ({
   y: HEAD,
 });
 
+/** where the picture of a closed level stands: beside its tile, over nothing of it and off the card; none once the tile is out of the window */
+export const peekSpot = (
+  size: Size,
+  { card, foot, others, own, room }: Peeking,
+): { x: number; y: number } | undefined => {
+  const free = {
+    h: room.h - HEAD - foot,
+    w: room.w - 2 * EDGE,
+    x: EDGE,
+    y: HEAD,
+  };
+  const anchor = within(own, free);
+  if (!anchor) return undefined;
+  const { isClear, ...at } = panelSpot(size, {
+    anchor,
+    free,
+    never:  [ own, ...(card ? [ card ] : []) ],
+    // what lies round it lies under every spot beside it too
+    others: others.filter((one) => within(one, free) && !isRound(one, own)),
+  });
+
+  return isClear ? at : undefined;
+};
+export const isRound = (one: Rect, box: Rect) =>
+  one.x <= box.x &&
+  one.y <= box.y &&
+  one.x + one.w >= box.x + box.w &&
+  one.y + one.h >= box.y + box.h;
+
 const coveredBy = (rect: Rect, others: readonly Rect[]) =>
   others.reduce((sum, one) => sum + overlap(rect, one, 0), 0);
 /** the window less its head and the buttons at its foot */
@@ -108,6 +137,13 @@ export interface CardSpot {
   side:  (typeof SIDES)[ number ];
   /** so many square px of other parts lay under it when it was chosen */
   under: number;
+}
+
+interface Peeking extends Pick<Around, 'others' | 'own' | 'room'> {
+  /** the card about a part, which took its spot first */
+  card: Rect | undefined;
+  /** so much of the window is taken at its foot */
+  foot: number;
 }
 
 interface Around {

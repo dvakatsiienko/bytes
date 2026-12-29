@@ -163,6 +163,8 @@ export const endsOfDrag = (
   start: string | undefined,
   { from, slack, to }: { from: Point; slack: number; to: Point },
 ): { from: string; to: string } | undefined => {
+  // he came back to where he began: it is a press after all
+  if (Math.hypot(to.x - from.x, to.y - from.y) < slack / 2) return undefined;
   // a box that others stand on is a part, as anywhere else
   const isInRoom = (id: string, at: Point) =>
     kindOf(id) === 'section' &&

@@ -20,8 +20,21 @@ export const CardBeside = (props: CardBesideProps) => {
     if (!card) return;
     const size = new ResizeObserver(() => handleSize());
     size.observe(card);
+    // the drawing under it goes on: a pinch there would zoom the browser's page
+    const handleWheel = (event: WheelEvent) => {
+      const isZoom = event.ctrlKey || event.metaKey;
+      if (!isZoom && scrolls(event.target, card)) return;
+      event.preventDefault();
+      room
+        ?.querySelector('.react-flow__pane')
+        ?.dispatchEvent(new WheelEvent('wheel', event));
+    };
+    card.addEventListener('wheel', handleWheel, { passive: false });
 
-    return () => size.disconnect();
+    return () => {
+      size.disconnect();
+      card.removeEventListener('wheel', handleWheel);
+    };
   }, [ cardRef, room ]);
   if (!room)
     return (
@@ -67,6 +80,22 @@ export const CardBeside = (props: CardBesideProps) => {
     </aside>,
     room,
   );
+};
+
+/** its words are longer than it is, right where the mouse is */
+const scrolls = (target: EventTarget | null, card: Element) => {
+  let one = target instanceof Element ? target : null;
+
+  while (one && card.contains(one)) {
+    if (
+      one.scrollHeight > one.clientHeight + 1 &&
+      [ 'auto', 'scroll' ].includes(getComputedStyle(one).overflowY)
+    )
+      return true;
+    one = one.parentElement;
+  }
+
+  return false;
 };
 
 interface CardBesideProps {

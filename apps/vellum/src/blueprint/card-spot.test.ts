@@ -1,6 +1,11 @@
 import { expect, it } from 'vitest';
 
-import { cardRect, cardSpot, isStillGood } from '@/blueprint/card-spot.ts';
+import {
+  cardRect,
+  cardSpot,
+  isStillGood,
+  peekSpot,
+} from '@/blueprint/card-spot.ts';
 import { overlap } from '@/blueprint/panel-spot.ts';
 import type { Rect } from '@/geometry';
 
@@ -47,4 +52,24 @@ it('goes along with the part, is no good once it leaves the window, and there is
   expect(
     cardSpot(CARD, around({ h: 700, w: 1300, x: 70, y: 80 })),
   ).toBeUndefined();
+});
+
+it('the picture of a closed level stands beside its tile and off the card, and goes with a tile that left the window', () => {
+  const size = { h: 148, w: 232 };
+  const card = { h: 200, w: 320, x: PART.x + PART.w + 20, y: 360 };
+  const spotOf = (own: Rect, over?: Rect) =>
+    peekSpot(size, {
+      card:   over,
+      foot:   76,
+      // an open level round it, larger than the window
+      others: [{ h: 3000, w: 4000, x: -1000, y: -1000 }],
+      own,
+      room:   ROOM,
+    });
+  const at = spotOf(PART, card);
+  if (!at) throw new Error('no spot');
+  expect(overlap({ ...size, ...at }, PART, 0)).toBe(0);
+  expect(overlap({ ...size, ...at }, card, 0)).toBe(0);
+  expect(spotOf({ ...PART, x: -300 })).toBeUndefined();
+  expect(spotOf({ ...PART, y: 1200 })).toBeUndefined();
 });

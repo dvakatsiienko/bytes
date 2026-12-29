@@ -579,6 +579,20 @@ const stray = async () => {
       { ...one, path: await pathOf(one.made) },
     );
   }
+  const shaken = hisEdits();
+  await tap('a');
+  await hand.go([ 1200, 700 ], 1);
+  await hand.down([ 1200, 700 ]);
+  await hand.go([ 1260, 700 ], 4);
+  await hand.go([ 1202, 701 ], 4);
+  await hand.up();
+  await tap('Escape');
+  await rest(300);
+  check(
+    'a drag over empty room that comes back to where it began leaves nothing',
+    hisEdits() === shaken,
+    { hisEdits: hisEdits(), shaken },
+  );
   const [ first ] = all;
   const paths = async () => {
     const found = [];

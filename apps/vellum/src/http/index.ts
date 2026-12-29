@@ -122,8 +122,8 @@ export const nextLook = (
   isHidden: boolean,
   lapse: number | false,
 ) => {
-  if (isUnreachable(error)) return LOOK_AGAIN_MS;
+  if (isHidden) return HIDDEN_MS;
 
-  return isHidden ? HIDDEN_MS : lapse;
+  return isUnreachable(error) ? LOOK_AGAIN_MS : lapse;
 };
 const LOOK_AGAIN_MS = 2000;

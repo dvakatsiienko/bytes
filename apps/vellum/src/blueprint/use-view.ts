@@ -141,6 +141,8 @@ export const useView = (given: Given) => {
     const isPut = selected !== undefined && putRef.current === selected;
     tell({ is: 'shows', isInPlace: inPlace, isPut });
     if (isPut) putRef.current = undefined;
+    // another pick has its own room, and so has this one the next time
+    if (cornerRef.current !== selected) cornerRef.current = undefined;
   };
   const showPicked = useEffectEvent(() => show(isInPlace()));
   useEffect(() => showPicked(), [ selected, openComment ]);

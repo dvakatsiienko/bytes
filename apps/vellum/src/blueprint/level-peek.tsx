@@ -2,8 +2,8 @@ import { useMemo } from 'react';
 import { useViewportStore } from '@xyflow/react';
 
 import { outlineOf } from '../../layout/index.ts';
-import { cardRect, cornerRect } from '@/blueprint/card-spot.ts';
-import { panelSpot, withHandles } from '@/blueprint/panel-spot.ts';
+import { cardRect, cornerRect, peekSpot } from '@/blueprint/card-spot.ts';
+import { withHandles } from '@/blueprint/panel-spot.ts';
 import type { Parts } from '@/blueprint/place.ts';
 import { Sketch } from '@/blueprint/sketch';
 import type { CardPlace } from '@/blueprint/use-card.ts';
@@ -12,7 +12,7 @@ import type { Rect } from '@/geometry';
 
 /** what a closed level holds, small and with no words, beside its tile; it takes no press */
 export const LevelPeek = (props: LevelPeekProps) => {
-  const { box, card, file, id, rects } = props;
+  const { box, card, cardBox, file, id, rects } = props;
   const [ x, y, zoom ] = useViewportStore(({ transform }) => transform);
   const w = useViewportStore(({ width }) => width);
   const h = useViewportStore(({ height }) => height);
@@ -24,27 +24,23 @@ export const LevelPeek = (props: LevelPeekProps) => {
     x: one.x * zoom + x,
     y: one.y * zoom + y,
   });
-  const own = withHandles(inWindow(box));
-  // the card took its spot first
-  const over =
-    card &&
-    (card.spot
-      ? cardRect(card.spot, own, card.size)
-      : cornerRect(card.size, { h, w }));
-  const at = panelSpot(SIZE, {
-    anchor: own,
-    free:   {
-      h: h - HEAD - (isNarrow({ w }) ? FOOT_NARROW : FOOT),
-      w: w - 2 * EDGE,
-      x: EDGE,
-      y: HEAD,
-    },
-    never:  [ own, ...(over ? [ over ] : []) ],
+  const room = { h, w };
+  const at = peekSpot(SIZE, {
+    // the card took its spot first
+    card:
+      card &&
+      cardBox &&
+      (card.spot
+        ? cardRect(card.spot, withHandles(inWindow(cardBox)), card.size)
+        : cornerRect(card.size, room)),
+    foot:   isNarrow(room) ? FOOT_NARROW : FOOT,
     others: [ ...rects ].flatMap(([ one, rect ]) =>
       one === id ? [] : [ inWindow(rect) ],
     ),
+    own: withHandles(inWindow(box)),
+    room,
   });
-  if (!at.isClear) return null;
+  if (!at) return null;
 
   return (
     <div
@@ -64,16 +60,15 @@ export const LevelPeek = (props: LevelPeekProps) => {
 
 const LEAST = [ 260, 160 ] as const;
 const SIZE = { h: 148, w: 232 };
-const EDGE = 12;
-const HEAD = 72;
 const FOOT = 76;
 const FOOT_NARROW = 164;
 
 interface LevelPeekProps {
-  box:   Rect;
-  /** where the card about the same level stands */
-  card:  CardPlace | undefined;
-  file:  Parts;
-  id:    string;
-  rects: ReadonlyMap<string, Rect>;
+  box:     Rect;
+  /** where the card about the picked part stands, and that part */
+  card:    CardPlace | undefined;
+  cardBox: Rect | undefined;
+  file:    Parts;
+  id:      string;
+  rects:   ReadonlyMap<string, Rect>;
 }

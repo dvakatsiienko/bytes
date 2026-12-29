@@ -274,6 +274,27 @@ try {
     isBeside(await seen()),
     await seen(),
   );
+  // a pinch and a wheel over the words are the drawing's: chrome's own zoom would take the whole page
+  const { card: words, own: small } = await seen();
+  await hand.go(
+    [ (words.left + words.right) / 2, (words.top + words.bottom) / 2 ],
+    1,
+  );
+  const sized = await hand.js(() => [ visualViewport.scale, innerWidth ]);
+  await hand.wheel(0, -20, 2);
+  await calm();
+  const pinched = await seen();
+  await hand.wheel(40, 0);
+  await calm();
+  const panned = await seen();
+  check(
+    'a pinch over the words zooms the drawing, a wheel there moves it, and the page keeps its size',
+    pinched.own.right - pinched.own.left > small.right - small.left + 1 &&
+      Math.abs(panned.own.left - pinched.own.left + 40) < 2 &&
+      JSON.stringify(sized) ===
+        JSON.stringify(await hand.js(() => [ visualViewport.scale, innerWidth ])),
+    { panned, pinched, small },
+  );
 
   // the colours come second, and find their own room
   await tap('.');
