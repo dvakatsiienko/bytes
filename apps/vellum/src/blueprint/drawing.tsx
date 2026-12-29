@@ -976,14 +976,15 @@ export const Drawing = (props: DrawingProps) => {
   const isSaid = isNoted ? note.says : undefined;
   const { shape } = pen;
   const marks = talk && {
-    before:      held?.resize && rects,
-    comments:    talk.comments,
-    home:        blueprintHome(name),
+    before:        held?.resize && rects,
+    comments:      talk.comments,
+    home:          blueprintHome(name),
     isAway,
     open,
-    openComment: talk.openComment,
-    rects:       rectsNow,
-    routes:      routesNow,
+    openComment:   talk.openComment,
+    hasAllNumbers: talk.hasAllNumbers,
+    rects:         rectsNow,
+    routes:        routesNow,
     seen,
   };
   const arrow = pen.arrow ?? newArrow;

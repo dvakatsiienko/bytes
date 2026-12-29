@@ -39,7 +39,11 @@ import {
 } from '@/nav';
 import type { DesignInForce } from '@/outbox';
 import type { Spot } from '@/screen';
-import { CommentPointer, useCommentPointer } from '@/shell/comment-pointer';
+import {
+  CommentPointer,
+  useAllNumbers,
+  useCommentPointer,
+} from '@/shell/comment-pointer';
 import { DesignList } from '@/shell/design-list';
 import { UnfoldButton, useFold } from '@/shell/fold';
 import { Head } from '@/shell/head';
@@ -48,6 +52,7 @@ import { OLD_PAGE, useReadError } from '@/shell/new-build';
 import { Panel } from '@/shell/panel';
 import { Section } from '@/shell/section';
 import { setTab, tabTitle } from '@/shell/tab.ts';
+import { useTie } from '@/shell/tie.ts';
 import { Surface } from '@/surface';
 
 /** the screens on the left, the asks on the right; the path says which design, and which ask is open */
@@ -124,6 +129,8 @@ const Design = (props: DesignProps) => {
   const write = useWriteComment(design.name);
   const settled = useSettled(design, askId);
   const pointer = useCommentPointer<Spot>();
+  const tie = useTie(openComment);
+  const all = useAllNumbers(design.comments.length);
   const { spot } = pointer;
   const writingNow = spot && lineName(design.name, 'open', spot.id);
   const [ withResolved, setWithResolved ] = useState(false);
@@ -201,14 +208,18 @@ const Design = (props: DesignProps) => {
   const [ before ] = useState(() => drawingBefore(design.name));
 
   return (
-    <main className = 'lens-desk relative flex h-dvh min-h-0 overflow-clip max-md:flex-col'>
+    <main
+      ref = { tie.rootRef }
+      className = 'lens-desk relative flex h-dvh min-h-0 overflow-clip max-md:flex-col'>
       <div className = '@container relative min-w-0 flex-1 max-md:min-h-0'>
         <Section name = 'surface'>
           { isArrived ? (
             <Surface
               design = { design.name }
               framed = { framed }
+              hasAllNumbers = { all.isOn }
               isPointing = { pointer.isPointing }
+              isTied = { tie.isOn }
               openComment = { openComment }
               place = { place }
               screenFiles = { design.screenFiles }
@@ -217,7 +228,7 @@ const Design = (props: DesignProps) => {
               comments = { shownComments(
                 design.comments,
                 openComment,
-                withResolved,
+                withResolved || all.isOn,
               ) }
               line = {
                 spot && {
@@ -244,6 +255,7 @@ const Design = (props: DesignProps) => {
               }
               onPress = { leaveLine }
               onSpot = { pointer.point }
+              onTie = { tie.toggle }
             />
           ) : null }
         </Section>
@@ -287,6 +299,7 @@ const Design = (props: DesignProps) => {
           </div>
         </div>
         <CommentPointer
+          all = { all }
           // over the map, where both have no room side by side
           className = '@max-5xl:top-auto @max-5xl:bottom-3 md:@max-2xl:bottom-39'
           pointer = { pointer }>
@@ -311,6 +324,7 @@ const Design = (props: DesignProps) => {
                   design = { design }
                   isMoved = { isMoved }
                   openComment = { openComment }
+                  tie = { tie }
                   withResolved = { withResolved }
                   write = { write }
                   writingNow = { writingNow }
@@ -323,7 +337,13 @@ const Design = (props: DesignProps) => {
           </Section>
         </aside>
       ) }
-      <Leader key = { String(isFolded) } place = { place } />
+      { openComment === undefined || tie.isOn ? (
+        <Leader
+          key = { String(isFolded) }
+          hasEdges = { openComment !== undefined }
+          place = { place }
+        />
+      ) : null }
     </main>
   );
 };

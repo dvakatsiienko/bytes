@@ -42,7 +42,11 @@ import {
 import { aboutIn, AboutPart } from '@/shell/about-part';
 import { BlueprintList } from '@/shell/blueprint-list';
 import { BlueprintPanel } from '@/shell/blueprint-panel';
-import { CommentPointer, useCommentPointer } from '@/shell/comment-pointer';
+import {
+  CommentPointer,
+  useAllNumbers,
+  useCommentPointer,
+} from '@/shell/comment-pointer';
 import { UnfoldButton, useFold } from '@/shell/fold';
 import { Head } from '@/shell/head';
 import { useReadError } from '@/shell/new-build';
@@ -129,9 +133,10 @@ const Desk = (props: DeskProps) => {
   const about = aboutIn(parts, props.selected);
   const writingNow = spot && lineName(home.name, 'open', spot.id);
   const [ withResolved, setWithResolved ] = useState(false);
+  const all = useAllNumbers(home.comments.length);
   const shown = useMemo(
-    () => shownComments(home.comments, openComment, withResolved),
-    [ home, openComment, withResolved ],
+    () => shownComments(home.comments, openComment, withResolved || all.isOn),
+    [ all.isOn, home, openComment, withResolved ],
   );
 
   // what is typed or pressed and not saved is said in the list alone, so that comes by itself
@@ -196,11 +201,17 @@ const Desk = (props: DeskProps) => {
           open = {{ name: props.name, path: blueprintPath(props.name) }}
         />
         <CommentPointer
+          all = { all }
           className = '@max-2xl:top-auto @max-2xl:bottom-6 @max-2xl:z-20 @max-2xl:max-w-[45%] @max-2xl:flex-col @max-2xl:items-end'
           classOfButton = '@2xl:hidden'
           pointer = { pointer }>
           { parts ? (
-            <FoldedToolbar pointer = { pointer } tool = { tool } onTool = { pressTool } />
+            <FoldedToolbar
+              all = { all }
+              pointer = { pointer }
+              tool = { tool }
+              onTool = { pressTool }
+            />
           ) : null }
           { isFolded ? (
             <UnfoldButton count = { needsYou(home.comments) } onUnfold = { toggle }>
@@ -209,7 +220,7 @@ const Desk = (props: DeskProps) => {
           ) : null }
         </CommentPointer>
         { parts ? (
-          <Toolbar pointer = { pointer } tool = { tool } onTool = { pressTool } />
+          <Toolbar all = { all } pointer = { pointer } tool = { tool } onTool = { pressTool } />
         ) : null }
         { parts ? (
           <Section name = 'drawing'>
@@ -225,7 +236,7 @@ const Desk = (props: DeskProps) => {
               parts = { parts }
               selected = { props.selected }
               steps = { steps }
-              talk = {{ comments: shown, openComment }}
+              talk = {{ comments: shown, openComment, hasAllNumbers: all.isOn }}
               tool = { tool }
               unsaved = { editedParts }
               line = {

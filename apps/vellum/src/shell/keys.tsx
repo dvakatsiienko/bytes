@@ -77,14 +77,14 @@ export const Keys = (props: { shows: KeyPage }) => {
 /** its keys stand in one column, whatever is pressed with them */
 const Group = (props: KeyGroup) => {
   return (
-    <section className = 'break-inside-avoid pb-3'>
+    <section className = 'break-inside-avoid pb-3 [@media(max-height:760px)]:pb-2.5'>
       <h2 className = 'pb-1 font-semibold'>{ props.title }</h2>
       <dl>
         { props.rows.map(([ press, does ]) => {
           return (
             <div
               key = { press }
-              className = 'grid h-7 grid-cols-[7.5rem_1fr] items-center whitespace-nowrap [@media(max-height:760px)]:h-6.5'>
+              className = 'grid h-7 grid-cols-[7.5rem_1fr] items-center whitespace-nowrap [@media(max-height:760px)]:h-6.25'>
               <dt className = 'flex gap-1'>
                 <Caps caps = { press.split(' ') } />
               </dt>

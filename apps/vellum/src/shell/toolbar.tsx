@@ -7,6 +7,7 @@ import {
   CircleIcon,
   HandIcon,
   MessageSquarePlusIcon,
+  MessagesSquareIcon,
   MousePointer2Icon,
   ShapesIcon,
   SlashIcon,
@@ -33,6 +34,14 @@ export const Toolbar = (props: ToolbarProps) => {
         isOn = { props.pointer.isPointing }
         name = 'comment'
         onPress = { props.pointer.toggle }
+      />
+      <ToolButton
+        disabled = { !props.all.canShow }
+        icon = { MessagesSquareIcon }
+        isOn = { props.all.isOn }
+        label = 'all comments'
+        name = 'allComments'
+        onPress = { props.all.toggle }
       />
     </div>
   );
@@ -113,14 +122,15 @@ const ICONS = {
 
 const ToolButton = (props: ToolButtonProps) => {
   const { icon: Icon, isOn, name } = props;
+  const label = props.label ?? name;
   const key = hintOf(name);
 
   return (
     <Button
-      aria-label = { name }
+      aria-label = { label }
       aria-pressed = { isOn }
       disabled = { props.disabled }
-      title = { `${ name } (${ key })` }
+      title = { `${ label } (${ key })` }
       variant = 'ghost'
       className = { cn(
         'h-12 w-9 flex-col gap-0.5 rounded-xl px-0 @3xl:w-11 aria-pressed:bg-primary aria-pressed:text-primary-foreground',
@@ -147,6 +157,7 @@ const toDrawing = (event: MouseEvent<HTMLElement>) => {
 };
 
 interface ToolbarProps {
+  all:     { canShow: boolean; isOn: boolean; toggle: () => void };
   onTool:  (tool: Mode | undefined) => void;
   pointer: { canPoint: boolean; isPointing: boolean; toggle: () => void };
   tool:    Mode | undefined;
@@ -157,7 +168,9 @@ interface ToolButtonProps {
   disabled?:  boolean;
   icon:       ComponentType;
   isOn:       boolean;
+  /** its words, where they are not its name */
+  label?:     string;
   /** its words, and its row in the table of keys */
-  name:       Mode | 'comment' | 'select';
+  name:       Mode | 'allComments' | 'comment' | 'select';
   onPress:    () => void;
 }

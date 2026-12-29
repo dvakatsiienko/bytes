@@ -254,6 +254,16 @@ export const TABLE = [
     outOfScreen: true,
     press:       'c',
   },
+  {
+    act: 'allComments',
+    on:  {
+      asks:      [ 'look around', 'all comments: show, hide' ],
+      blueprint: [ 'comments', 'all of them: show, hide' ],
+      comments:  [ 'look around', 'all comments: show, hide' ],
+    },
+    outOfScreen: true,
+    press:       'n',
+  },
   { act: 'pointAtPicked', press: '⏎' },
   {
     act:         'keys',

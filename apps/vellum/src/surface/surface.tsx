@@ -416,8 +416,10 @@ export const Surface = (props: SurfaceProps) => {
         comments = { props.comments.filter((one) => one.screen === screen.file) }
         design = { props.design }
         files = { props.screenFiles }
+        hasAllNumbers = { props.hasAllNumbers }
         isLive = { liveScreen === screen.name }
         isPointing = { isPointing }
+        isTied = { props.isTied }
         left = { screen.x - bounds.x }
         line = { props.line?.screen === screen.file ? props.line : undefined }
         openComment = { props.openComment }
@@ -431,6 +433,7 @@ export const Surface = (props: SurfaceProps) => {
         onReveal = { revealScreen }
         onSpot = { props.onSpot }
         onTarget = { handleTarget }
+        onTie = { props.onTie }
       />
     );
   });
@@ -598,24 +601,30 @@ interface Wanted {
 
 interface SurfaceProps {
   /** where the design's screens are served */
-  screenFiles: string;
-  screens:     readonly ScreenView[];
+  screenFiles:   string;
+  screens:       readonly ScreenView[];
   /** the ones that show a bubble */
-  comments:    readonly CommentView[];
+  comments:      readonly CommentView[];
   /** the screen to frame, by name; none frames them all */
-  framed:      string | undefined;
+  framed:        string | undefined;
   /** a click on a screen picks an element for a comment */
-  isPointing:  boolean;
-  design:      string;
-  line:        (Spot & { node: ReactNode }) | undefined;
-  onDrawn:     (drawn: ReadonlyMap<number, boolean>) => void;
+  isPointing:    boolean;
+  /** the open comment has its line and outline */
+  isTied:        boolean;
+  design:        string;
+  line:          (Spot & { node: ReactNode }) | undefined;
+  onDrawn:       (drawn: ReadonlyMap<number, boolean>) => void;
   /** a press anywhere on the desk or a screen */
-  onPress:     () => void;
-  onSpot:      (spot: Spot) => void;
-  openComment: number | undefined;
+  onPress:       () => void;
+  onSpot:        (spot: Spot) => void;
+  /** a press on the number of the open comment */
+  onTie:         () => void;
+  /** each comment by its number, however far out */
+  hasAllNumbers: boolean;
+  openComment:   number | undefined;
   /** the element to ring, and the file of its screen */
-  pin:         { screen: string; id: string } | undefined;
+  pin:           { screen: string; id: string } | undefined;
   /** what the path opened; a new one frames again */
-  place:       string;
-  title:       string;
+  place:         string;
+  title:         string;
 }

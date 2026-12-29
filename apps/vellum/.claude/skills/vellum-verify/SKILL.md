@@ -85,6 +85,9 @@ them, needs a fresh `start`.
   - red: `src/outbox/outbox.ts` `...leaving.map((press) => ({ at: nextStep(), press })),` taken out → both `🐞`, all of the 20
 - `$K line` — **the line from the panel to the spot**, about 25 s: read after every paint of a pinch, a drag, two glides and a scroll, at
   three zooms: one piece, ends on the ring, or on an arrow at the edge the spot lies behind. red: draw it in `requestAnimationFrame` on a move
+- `$K tie` — **what ties an open comment to its spot**, about 50 s: line and corners on three kinds of art, away after 5 s, off and on by the number and `esc`
+  - red: `src/shell/tie.ts` `root.dataset.rests = '';` taken out → `🐞 the view stood still`; `src/keys/who-takes.ts` `now.tie?.isOn ? [ 'tie', 'hide' ] : undefined;` → `undefined;` → `🐞 \`esc\` turns them off`;
+    `src/screen/bubble.tsx` `props.onTie();` taken out → `🐞 its number on the screen`
 - `$K full` — **a browser with no room left**, about 30 s: what the page says then, and words an older build left in its other store: alone, beside other words of that line, thrown away, with no room for them
   - red: `src/drafts/index.ts` `const whole = texts.find((one) => hasAll(one.draft, draft));` → `const whole = texts[ 0 ];` → `🐞 the line is ticked` and `🐞 two tabs with words of their own`;
     `took: [ idOf(there) ]` → `took: []` → `🐞 ticked, they come back in no tab`
@@ -107,6 +110,8 @@ them, needs a fresh `start`.
   - red: `src/tick/late-words.ts` `if (performance.now() - ticked.at > LATE_MS) return;` taken out → `🐞 after five seconds a paste`; `src/asks/ask-order.ts` `isOwnAnswer` → `false` → `🐞 a note with no option, ticked`; `src/asks/use-save-answer.ts` `if (!note || isResting(notesOf(ask))) return;` → `if (!note) return;` → `🐞 «delete» takes one note away`
 - `$K notes` — **nothing under the line where he types**, about 20 s: asks with two notes, four choices and a long why, opened one after the other at two widths, and a note he adds; every button in sight is hit at its middle
   - red: `src/asks/ask-list.tsx` `restOverLine,` taken out → `🐞 at 390 px the two notes`; `src/asks/over-the-line.ts` `if (!note && isAtEnd && topOf(ask) < topOf(list))` → `if (false)` → `🐞 at 390 px no choice`
+- `$K numbers` — **every comment by its number**, about 15 s: far out, a resolved one, by `n` and by the button, and `n` in a line; on a drawing `blueprint about` does it
+  - red: `src/screen/bubbles.tsx` `!props.hasAllNumbers &&` taken out → `🐞 far out one mark counts them`; `src/shell/lens.tsx` `withResolved || all.isOn,` → `withResolved,` → the same line
 - `$K rows` — **a row of the panel's list**, about 40 s: the four marks by name, a settled one whole, a click on a head, a drag over it, the arrow keys, «3 wait for you», the same on the comments, at two widths; a digit and Enter after `→`
   - red: `src/nav/history.ts` `navigate(path, IN_PLACE);` → `navigate(path);` → `🐞 at 1440 px a click on the head`; `src/nav/history.ts` `if (foldedAt !== undefined) leadOn(foldedAt, true);` taken out → `🐞 at 1440 px a double click`; `src/keys/use-row-keys.ts` `onceDrawn(() => row.focus({ preventScroll: true }));` taken out → `🐞 at 1440 px unfolded by →`; `src/asks/ask-list.tsx` `...notes.map(({ id, text }) => ({ id, text })),` taken out → `🐞 at 1440 px a settled one shows`
 - `$K settled` — **settled asks step aside**, about 35 s: a send, a reload, the walking keys, the switch by its key, the mouse and Space, a second tab, another design, a new round, all settled, and a settled one in full at three widths

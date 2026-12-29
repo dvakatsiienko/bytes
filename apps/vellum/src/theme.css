@@ -200,6 +200,39 @@
   stroke: var(--lens);
   stroke-width: 1.25;
 }
+/* what ties a comment to its spot is seen on white, on black and on violet art */
+.lens-edge-dark,
+.lens-edge-light {
+  fill: none;
+  stroke: rgb(0 0 0 / 0.5);
+  stroke-width: 4.5;
+}
+.lens-edge-light {
+  stroke: rgb(255 255 255 / 0.95);
+  stroke-width: 3;
+}
+.lens-corner {
+  position: absolute;
+  width: 16px;
+  height: 16px;
+  overflow: visible;
+  transform: scale(calc(1 / var(--zoom, 1))) rotate(var(--turn))
+    translate(-8px, -8px);
+  transform-origin: 0 0;
+}
+.lens-corner .lens-leader,
+.lens-leader-plain .lens-leader {
+  stroke: var(--ring-line);
+  stroke-width: 1.5;
+  opacity: 1;
+}
+/* the view stood still: they are away till it moves */
+.lens-tie {
+  transition: opacity 0.2s;
+}
+[data-rests] .lens-tie {
+  opacity: 0;
+}
 /* over his screens it only hints at the way */
 .lens-leader-quiet {
   stroke-width: 1;

@@ -49,7 +49,11 @@ export const marksAt = (props: MarksProps, zoom: number) => {
     const room = part
       ? Math.max(1, Math.floor((part.w * zoom) / STEP))
       : SIDE_BY_SIDE;
-    const { hidden, shown } = crowdOf(comments, room, props.openComment);
+    const { hidden, shown } = crowdOf(
+      comments,
+      props.hasAllNumbers ? Infinity : room,
+      props.openComment,
+    );
     const row = [ ...shown, ...(hidden.length > 0 ? [ hidden ] : []) ];
     // over the part they are about, and never over the one beside it
     const isLeftward = part !== undefined;
@@ -275,17 +279,19 @@ const markAt = (
 
 export interface MarksProps {
   /** the places before he took hold of a side of a section: what is said in its room stands still */
-  before:      ReadonlyMap<string, Rect> | undefined;
-  comments:    readonly CommentView[];
-  home:        string;
+  before:        ReadonlyMap<string, Rect> | undefined;
+  comments:      readonly CommentView[];
+  home:          string;
   /** it is said on what a closed level holds */
-  isAway:      (spot: BlueprintSpot) => boolean;
+  isAway:        (spot: BlueprintSpot) => boolean;
   /** the levels that are open */
-  open:        ReadonlySet<string>;
-  openComment: number | undefined;
-  rects:       ReadonlyMap<string, Rect>;
-  routes:      ReadonlyMap<string, Route>;
-  seen:        Seen;
+  open:          ReadonlySet<string>;
+  openComment:   number | undefined;
+  rects:         ReadonlyMap<string, Rect>;
+  routes:        ReadonlyMap<string, Route>;
+  seen:          Seen;
+  /** each by its number, also where there is no room */
+  hasAllNumbers: boolean;
 }
 
 interface Around {

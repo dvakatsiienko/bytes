@@ -5,6 +5,7 @@ import type { CommentView } from '../../wire/index.ts';
 import { commentPath, commentsPath } from '../../wire/index.ts';
 import type { useWriteComment } from '@/comments/client.ts';
 import { commentNow, sawOf } from '@/comments/client.ts';
+import type { Tie } from '@/comments/comment';
 import { Comment } from '@/comments/comment';
 import { groupOf, groupsOf, nextNeedsYou } from '@/comments/comment-order.ts';
 import type { Placed } from '@/comments/comment-order.ts';
@@ -210,6 +211,7 @@ export const CommentPanel = (props: CommentPanelProps) => {
           isNext = { openComment === undefined && comment === groups.needsYou[ 0 ] }
           isOpen = { comment.number === openComment }
           isUnread = { () => isResting() }
+          tie = { props.tie }
           write = { write }
           onDone = { () => openNext(comment.number) }
           onMark = { answerAsk }
@@ -444,6 +446,8 @@ interface CommentPanelProps {
   design:         CommentHome;
   onShowResolved: (shows: boolean) => void;
   openComment:    number | undefined;
+  /** in the lens alone */
+  tie?:           Tie | undefined;
   withResolved:   boolean;
   write:          ReturnType<typeof useWriteComment>;
   /** the line that is open on a screen right now */

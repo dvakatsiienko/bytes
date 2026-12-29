@@ -139,6 +139,7 @@ export const Comment = (props: CommentProps) => {
           comment = { comment }
           isLit = { isOpen || props.isNext }
           isSource = { isOpen && !isMoved }
+          tie = { isOpen && !isMoved ? props.tie : undefined }
         />
         { first ? <Said word = { first } /> : null }
       </p>
@@ -274,24 +275,49 @@ const NumberMark = (props: {
   comment:  CommentView;
   isLit:    boolean;
   isSource: boolean;
+  tie:      Tie | undefined;
 }) => {
   const { number, turn } = props.comment;
+  const { tie } = props;
+  const isOff = tie?.isOn === false;
+  const Mark = tie ? 'button' : 'span';
 
   return (
-    <span
+    <Mark
       data-lamp = { props.isSource || undefined }
+      { ...(tie && {
+        'aria-label':   `${ number }, the line to its spot`,
+        'aria-pressed': tie.isOn,
+        onClick:        (event: MouseEvent<HTMLElement>) => {
+          tie.toggle();
+          dropFocus(event);
+        },
+        title: 'the line to its spot',
+        type:  'button',
+      }) }
       className = { cn(
         'mr-2 inline-grid h-5.5 min-w-5.5 place-items-center rounded-full rounded-bl-[3px] border-[1.5px] px-1 align-[2px] text-xs tracking-normal font-semibold tabular-nums select-none',
-        props.isLit && 'border-transparent bg-(--ring-line) text-white',
+        tie &&
+          'relative cursor-pointer outline-none after:absolute after:-inset-1 hover:opacity-80 focus-visible:ring-2 focus-visible:ring-ring',
+        isOff && 'border-(--ring-line) text-foreground',
+        props.isLit &&
+          !isOff &&
+          'border-transparent bg-(--ring-line) text-white',
         !props.isLit &&
           (turn === 'dima'
             ? 'border-transparent bg-primary text-primary-foreground'
             : 'border-muted-foreground/40 text-muted-foreground'),
       ) }>
       { number }
-    </span>
+    </Mark>
   );
 };
+
+/** what ties the open comment to its spot on a screen; a drawing has none */
+export interface Tie {
+  isOn:   boolean;
+  toggle: () => void;
+}
 
 /** the words of one, or how many pictures stand in their place */
 const Said = (props: { word: CommentWord }) => {
@@ -849,5 +875,7 @@ interface CommentProps {
     is: 'off' | 'replay' | 'tick',
     sendNow: boolean,
   ) => boolean;
+  /** in the lens alone */
+  tie?:  Tie | undefined;
   write: ReturnType<typeof useWriteComment>;
 }

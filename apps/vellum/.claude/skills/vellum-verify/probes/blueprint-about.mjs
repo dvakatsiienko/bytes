@@ -386,6 +386,39 @@ try {
     covers,
   );
 
+  // more on one part than have room over it
+  await call('/mods/comments', {
+    by:     'dima',
+    writes: Array.from({ length: 12 }, (_, index) => ({
+      id:   `about-crowd-${ index }`,
+      kind: 'open',
+      spot: { part: idOf.dima },
+      text: `more ${ index }`,
+    })),
+  });
+  await open('/blueprint/mods');
+  const numbersNow = () =>
+    js(() =>
+      [ ...document.querySelectorAll('[data-bubble]') ].map(
+        (one) => one.dataset.bubble,
+      ),
+    );
+  const crowded = numbersNow();
+  await inkey('n');
+  const each = numbersNow();
+  await inkey('n');
+  const asBefore = numbersNow();
+  check(
+    '`n` shows the number of every comment in place of «+6», and hides them again',
+    crowded.includes('more') &&
+      !each.includes('more') &&
+      each.length >= crowded.length + 5 &&
+      asBefore.join(' ') === crowded.join(' '),
+    crowded,
+    each,
+    asBefore,
+  );
+
   ab('set', 'viewport', '1440', '633');
   await open('/blueprint/mods');
   await inkey('?');

@@ -3,7 +3,7 @@ import { cn } from 'cn';
 
 import type { CommentView } from '../../wire/index.ts';
 import { commentPath } from '../../wire/index.ts';
-import { dropFocus, openInPlace } from '@/nav';
+import { dropFocus, isPlain, openInPlace } from '@/nav';
 import { plainWords } from '@/words';
 
 /** one comment as a mark beside what it is about, the same size in the window at every zoom; what holds it says the zoom, as `--zoom` */
@@ -32,7 +32,10 @@ export const Bubble = (props: BubbleProps) => {
       ) }
       // a pointer click lets go of the focus, so the next Enter goes to the line in the list
       onClick = { (event) => {
-        openInPlace(event);
+        if (isOpen && props.onTie && isPlain(event)) {
+          event.preventDefault();
+          props.onTie();
+        } else openInPlace(event);
         dropFocus(event);
       } }>
       { comment.number }
@@ -47,5 +50,7 @@ interface BubbleProps {
   /** the design, or the home of a blueprint */
   home:    string;
   isOpen:  boolean;
+  /** a press on the open one: its line and outline, off or on */
+  onTie?:  (() => void) | undefined;
   style:   CSSProperties;
 }

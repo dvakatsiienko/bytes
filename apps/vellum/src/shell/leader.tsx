@@ -10,8 +10,13 @@ import { MOVED_EVENT } from '@/screen';
  * the ring is out of sight. Over a screen it is thin and quiet. It is drawn by hand
  * in the very move of the view, so it never lags a frame behind it.
  */
-export const Leader = (props: { place: string }) => {
+export const Leader = (props: {
+  /** a light and a dark edge, so it is seen on any art */
+  hasEdges: boolean;
+  place:    string;
+}) => {
   const groupRef = useRef<SVGGElement>(null);
+  const edgesRef = useRef<SVGGElement>(null);
   useEffect(() => {
     let frame = 0;
     let again: ReturnType<typeof setTimeout> | undefined;
@@ -28,10 +33,14 @@ export const Leader = (props: { place: string }) => {
       if (last?.loadsSince) again = setTimeout(draw, AGAIN_MS);
       const line = last && lineTo(last);
       group.toggleAttribute('hidden', !line);
+      edgesRef.current?.toggleAttribute('hidden', !line);
       if (!line) return;
       const [ clear, quiet, end, arrow ] = group.children;
       clear?.setAttribute('d', line.clear);
       quiet?.setAttribute('d', line.quiet);
+
+      for (const edge of edgesRef.current?.children ?? [])
+        edge.setAttribute('d', line.clear + line.quiet);
       end?.setAttribute('cx', String(line.end.x));
       end?.setAttribute('cy', String(line.end.y));
       end?.setAttribute('r', line.arrow ? '0' : '3');
@@ -70,13 +79,22 @@ export const Leader = (props: { place: string }) => {
       window.removeEventListener('scroll', ask, true);
       window.removeEventListener('animationend', ask, true);
     };
-  }, [ props.place ]);
+  }, [ props.hasEdges, props.place ]);
 
   return (
     <svg
       aria-hidden
       className = 'pointer-events-none absolute inset-0 z-30 size-full max-md:hidden'>
-      <g ref = { groupRef } data-leader>
+      { props.hasEdges ? (
+        <g ref = { edgesRef } className = 'lens-tie'>
+          <path className = 'lens-edge-dark' />
+          <path className = 'lens-edge-light' />
+        </g>
+      ) : null }
+      <g
+        ref = { groupRef }
+        data-leader
+        className = { props.hasEdges ? 'lens-tie lens-leader-plain' : undefined }>
         <path className = 'lens-leader' />
         <path className = 'lens-leader lens-leader-quiet' />
         <circle className = 'fill-lens' />

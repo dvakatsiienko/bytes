@@ -225,6 +225,15 @@
   - and with the spot out of sight it ends at the window's edge on that side, in a small arrow
   - and in a window under 768 px it is not drawn
   - decision: it shows where the thing is, even over the art (dima, 2026-12-22, after a drag left it «kind of disconnected»)
+- ✅ the line of a comment lets him look
+  - given an open comment on white, on black or on violet art
+  - then its line and four thin corners round the element are seen on each, and nothing lies over the element
+  - when the view stood still for 5 s
+  - then both are away, and a drag or a zoom shows them again
+  - when dima presses the comment's number, in the list or on the screen, or `esc`
+  - then both are off till he presses the number, whatever he moves; the comment stays open, and the next one starts with its own; while they are only at rest a press on the number shows them
+  - and `esc` is first for the list of keys, the comment pointer and a live screen
+  - decision: «a click on the comment's purple icon in the sidebar turns the pointer and the outline on, another click turns them off», and «standing still hides it, moving shows it» (dima, 2026-12-26)
 - ✅ a click on the minimap goes there
   - given any zoom
   - when dima clicks a spot on the minimap, also with a hand that shakes a few px
@@ -291,6 +300,7 @@
   - and its bubble sits on the element, also after a reload; the pointer stays on for the next one until Esc, `c` or its button
   - and while it is on, the cursor is a comment mark, on a blueprint too: what lies under its tip gets the comment, at every zoom
   - and many bubbles stand side by side, each opened by one click with the view unmoved; a screen zoomed far out shows their count
+  - and `n`, or the button beside «comment», shows the number of every comment, far out and a resolved one too, and hides them again; with no comments the button is off
   - and words typed when the server is down go by themselves once it is back; words in a line whose page went away are kept, said beside the asks too, and saved by one press; none is saved twice
   - and with one comment open in two tabs, the words are the tab's he types them in: the other saves none of them when it goes elsewhere or is closed, and they stand under «typed and not saved» once that tab is gone
   - and no button saves it; saved, any agent can read it, and «wake the designer» in the bar calls it
@@ -626,7 +636,7 @@
   - and «copy link» on an open comment copies its address
   - and a mark, `p` or «list» opens the list beside the drawing, with a design's own turns; its keys too, but `⇧A` asks for a replay and `⇧R` settles, for the letters alone are the tools'; opened by its link or from the list a comment's place is framed, opened by its mark his zoom stays; `esc` or a press on the bare desk lets go of it
   - and a mark hides no words of an arrow while they are large enough to be read: it takes the nearest free spot, one on another part only where nothing else is free, for an arrow's words come first
-  - and many comments on one part stand over that part, never over the one beside it; those with no room there are counted by one mark, «+6», which opens the first of them
+  - and many comments on one part stand over that part, never over the one beside it; those with no room there are counted by one mark, «+6», which opens the first of them; `n`, or the button beside «comment», shows each of them, and those of a closed level stay counted on its tile
   - and a drawing that is renamed, or moved to the other repo, has its comments, its undos and its numbers under the new name once its folder was moved along with its file, by the two `mv` of `AGENTS.md`; with the file moved alone they stay under the old name
   - and one whose part or section was deleted stays in the list, marked «gone», with no mark on the drawing, until an undo brings it back
   - and words the server does not have open the list by themselves, are named there and land once it is back
