@@ -52,6 +52,8 @@ export const createHolds = (file: string, now: () => number = Date.now) => {
   };
 
   return {
+    /** a part he has in his hand on any page */
+    any:  (): string | undefined => inForce()[ 0 ]?.part,
     end,
     /** its edit can't be written this moment, so it is his still */
     goOn: (key: string) => {

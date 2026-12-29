@@ -4,6 +4,7 @@ import { extname } from 'node:path';
 import { z } from 'zod';
 
 import { inOurNames } from '../../wire/index.ts';
+import { GoneError } from '../errors.ts';
 import { BrokenFileError, InputError } from '../store/index.ts';
 
 const types: Record<string, string> = {
@@ -83,6 +84,7 @@ export const sendError = (res: ServerResponse, error: unknown) => {
 
 const statusOf = (error: unknown) => {
   if (error instanceof InputError) return 400;
+  if (error instanceof GoneError) return 404;
 
   // a body is checked before it gets here, so a wrong shape is a file's
   return error instanceof BrokenFileError || error instanceof z.ZodError

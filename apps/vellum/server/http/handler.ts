@@ -59,7 +59,9 @@ import { sendScreen } from './screens-api.ts';
  *   GET  /api/blueprints/<name>/events  a line each time its file changes, comes or goes
  *   POST /api/blueprints/<name>/edit   one change; says whether it is saved, refused or not known
  *   GET  /api/blueprints/<name>/kept   the drawings git or a hand replaced
- *   POST /api/blueprints/<name>/give-back  {name} — one of them again
+ *   POST /api/blueprints/<name>/give-back  {name} — one of them again; `last` brings back a deleted one
+ *   POST /api/blueprints/<name>/rename     {to} — with all that was said and done on it
+ *   POST /api/blueprints/<name>/delete     its file goes, and what was said and done stays
  *   POST /api/blueprints/<name>/comments, comments/claim, comments/read, PUT and GET pictures/<id>.<kind>   as a design's
  *   POST /api/blueprints/<name>/send           {key} — wakes the agent that waits
  *   POST /api/blueprints/<name>/handovers, printed   a `wait` asks for what it has not printed, and says that it did

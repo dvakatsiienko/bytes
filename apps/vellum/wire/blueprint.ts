@@ -290,6 +290,7 @@ export const newBlueprintBody = z.object({
   repo: z.string(),
 });
 export const giveBackBody = z.object({ name: z.string() });
+export const renameBody = z.object({ to: blueprintName });
 
 export type Kind = (typeof KINDS)[ keyof typeof KINDS ];
 export type BlueprintEdit = z.infer<typeof blueprintEdit>;

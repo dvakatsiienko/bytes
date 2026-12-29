@@ -20,6 +20,7 @@ import type {
   Blueprint,
   BlueprintEdit,
   BlueprintPart,
+  HoldBody,
   Landed,
 } from '../../wire/index.ts';
 import { InputError } from '../errors.ts';
@@ -59,12 +60,19 @@ export const createBlueprintStore = ({
   dir,
   file,
   isLink = () => false,
+  mustStand = () => {},
   onStep = () => {},
   shapeOf = () => Promise.resolve(undefined),
 }: Place) => {
   const log = join(dir, 'edits.jsonl');
   const versions = createVersions(dir);
-  const inTurn = createTurns();
+  const turns = createTurns();
+  const inTurn = <T>(work: () => Promise<T>) =>
+    turns(() => {
+      mustStand();
+
+      return work();
+    });
   const holds = createHolds(join(dir, 'holds.json'));
 
   // git may put a link there between any two looks
@@ -520,8 +528,26 @@ export const createBlueprintStore = ({
 
         return land(made.edit, true);
       }),
+    /** runs `move`, which takes the file away, while the file is a good one nobody has in hand; the last look and `move` have nothing between them. Why not, when it can't be */
+    goes: (move: () => string | undefined): Promise<string | undefined> =>
+      inTurn(async () => {
+        await settled();
+        const read = await look();
+        if (read.is !== 'good') return whyNot(read);
+        const held = holds.any();
+        if (held !== undefined)
+          return `${ held } is being moved on a page right now`;
+        if (isLink() || textNow(file) !== read.text)
+          return 'its file changed this moment: try again';
+
+        return move();
+      }),
     /** not after what is written now: from this moment on no agent's edit goes under his hand */
-    hold:      holds.sign,
+    hold: (sign: HoldBody) => {
+      mustStand();
+
+      return holds.sign(sign);
+    },
     holdOn:    holds.goOn,
     letGo:     holds.end,
     /** the parts that are gone, by id, each as it was last known here; one that no drawing holds any more has no words */
@@ -804,13 +830,15 @@ type Made =
 
 interface Place {
   /** this blueprint's own folder in the store: its log and its kept drawings */
-  dir:      string;
-  file:     string;
+  dir:        string;
+  file:       string;
   /** a link stands where the file or its folder should: nothing goes through one */
-  isLink?:  (() => boolean) | undefined;
-  onStep?:  ((step: Step) => Promise<void> | void) | undefined;
+  isLink?:    (() => boolean) | undefined;
+  /** throws once the blueprint went from here, by a new name or his «delete» */
+  mustStand?: (() => void) | undefined;
+  onStep?:    ((step: Step) => Promise<void> | void) | undefined;
   /** how large the page of a design's screen is; the store knows no design */
-  shapeOf?: ShapeOf;
+  shapeOf?:   ShapeOf;
 }
 
 export type Looked =

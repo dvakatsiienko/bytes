@@ -695,6 +695,13 @@
 - ✅ what went comes back
   - when an agent runs `undo`, or `give-back` with a name that `kept` lists
   - then a deleted part is back with its insides, its arrows and their old ids, or it is refused with the reason and nothing is; and any of the last 20 drawings that git or a hand replaced can be given back
+  - and a whole blueprint that was deleted is back by `give-back last`, byte for byte, with its comments and its undo, one git never saw too; refused once another has its name
+- ✅ a blueprint gets another name
+  - when an agent runs `blueprint <name> rename <new>`
+  - then it opens under the new name with its comments, edits and pictures, and the old name says there is none, to a page or a `wait` still on it too; what was on its way there makes nothing anew
+  - and a taken name, a bad one, a file that is a link, broken or newer, and a part in his hand are refused with the reason, and nothing moved
+  - given the server killed between the two moves
+  - then its next start has the blueprint under one name, whole
 - ✅ all blueprints
   - given `/blueprint`, one press in the head from any page
   - then every blueprint of both repos is there by its name and a small picture of itself: its shapes with their colours and its arrows, its levels closed, whole in its frame at 1,440 and 390 px, light and dark; only one with a title, the text over the whole drawing, says it under its name; an empty one has an empty frame, one with a broken file its name alone; a name both repos have is said and opens nowhere

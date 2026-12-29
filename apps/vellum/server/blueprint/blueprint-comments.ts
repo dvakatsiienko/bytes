@@ -61,11 +61,24 @@ export const openBlueprintComments = (
   onceThere: (ids: readonly string[]) => Promise<ReadonlyMap<string, Once>>,
   /** what dima drew after one edit of his, up to another */
   drawnByHim: (between: Between) => Promise<HisDrawing>,
+  /** throws once the blueprint went from here, by a new name or his «delete» */
+  mustStand: () => void = () => {},
 ) => {
-  const inTurn = createTurns();
-  const pictures = openCommentPictures((name) =>
+  const turns = createTurns();
+  const inTurn = <T>(work: () => Promise<T>) =>
+    turns(() => {
+      mustStand();
+
+      return work();
+    });
+  const files = openCommentPictures((name) =>
     commentPictureIn(dirname(path), name),
   );
+  const pictures = {
+    ...files,
+    save: (name: string, bytes: Buffer) =>
+      inTurn(() => files.save(name, bytes)),
+  };
   /** what the empty spots of these held to, and is gone */
   const goneFrom = (
     comments: readonly { near?: Near | undefined }[],
@@ -91,6 +104,8 @@ export const openBlueprintComments = (
   });
 
   return {
+    /** nothing is said on it while this runs */
+    alone:     inTurn,
     claim:     agents.claim,
     /** the handovers an agent's `wait` has not printed: with none named as known, the ones that no `wait` did */
     handovers: async (

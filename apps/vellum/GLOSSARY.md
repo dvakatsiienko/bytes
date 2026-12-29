@@ -308,5 +308,5 @@ An arrow with an end that is not there. It stays in the file and is named, not d
 _Avoid_: broken arrow, orphan
 
 **Kept drawing**:
-A blueprint as it was before git or a hand replaced it, one of the last twenty; it can be given back.
+A blueprint as it was before git or a hand replaced it, one of the last twenty, or before dima deleted it; it can be given back.
 _Avoid_: backup, version (that is the file's format)

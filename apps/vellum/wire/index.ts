@@ -196,6 +196,7 @@ export {
   MOST_SCREEN,
   MOST_LETTERS,
   newBlueprintBody,
+  renameBody,
   partId,
   partShapes,
   isWithin,

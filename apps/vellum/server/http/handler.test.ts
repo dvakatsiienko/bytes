@@ -90,6 +90,40 @@ it('saves an answer in the design it names, and tells the pages of that design',
   expect(other).toMatchObject({ asks: [{ state: 'open' }] });
 });
 
+it.each([ 'claim', 'read' ])(
+  'spends his call once the designer has all it brought by «%s»',
+  async (how) => {
+    const post = async (path: string, body: object) => {
+      const response = await fetch(`${ origin }${ designApi('speak', path) }`, {
+        body:    JSON.stringify(body),
+        headers: { 'content-type': 'application/json' },
+        method:  'POST',
+      });
+      expect(response.status).toBe(200);
+    };
+    const spent = () =>
+      readFileSync(join(root, 'speak/replies/round-1.jsonl'), 'utf8').split(
+        '"delivered"',
+      ).length;
+    await post('comments', {
+      by:     'dima',
+      writes: [
+        {
+          id:     `spent-${ how }`,
+          kind:   'open at pin',
+          pin:    'ask-1',
+          screen: 'a.dc.html',
+          text:   how,
+        },
+      ],
+    });
+    await post('send', { key: `call-${ how }` });
+    const before = spent();
+    await post(`comments/${ how }`, { by: 'designer' });
+    expect(spent()).toBe(before + 1);
+  },
+);
+
 it('tells of a save in a screens folder that came late, and in one made anew', async () => {
   const design = join(root, 'late');
   mkdirSync(design);

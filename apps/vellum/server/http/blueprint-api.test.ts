@@ -1,8 +1,11 @@
+import { execFile } from 'node:child_process';
 import { once } from 'node:events';
 import {
+  cpSync,
   existsSync,
   mkdirSync,
   mkdtempSync,
+  readdirSync,
   readFileSync,
   renameSync,
   symlinkSync,
@@ -13,10 +16,12 @@ import { createServer } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { promisify } from 'node:util';
 import { afterAll, beforeAll, expect, it } from 'vitest';
 
 import { blueprintApi } from '../../wire/index.ts';
 import type { BlueprintEntry } from '../../wire/index.ts';
+import { openBlueprints } from '../blueprint/index.ts';
 import { createVellum } from './index.ts';
 
 const root = mkdtempSync(join(tmpdir(), 'vellum-blueprints-'));
@@ -821,38 +826,50 @@ it('runs a design’s screen under a key of its own, with the files of its folde
   expect((await get('a.dc.html')).status).toBe(404);
 });
 
-it('has what was said and done on a drawing under its new name, once its store and its file were moved', async () => {
-  await make('was', 'frame');
-  const edit = (name: string, id: string, asked: object) =>
-    call(blueprintApi(name, 'edit'), { by: 'dima', id, ...asked });
+/** a drawing with an edit, a comment and a part that went; `edit` goes to any name of it */
+const drawn = async (name: string) => {
+  await make(name, 'frame');
+  const edit = (on: string, id: string, asked: object) =>
+    call(blueprintApi(on, 'edit'), { by: 'dima', id, ...asked });
   const add = (at: number, text: string) => ({
     does: 'add',
     kind: 'box',
     part: { at: [ at, 0 ], size: [ 240, 72 ], text },
   });
-  await edit('was', 'm1', add(0, 'first'));
-  await edit('was', 'm2', add(400, 'second'));
-  await call(blueprintApi('was', 'comments'), {
+  await edit(name, `${ name }-1`, add(0, 'first'));
+  await edit(name, `${ name }-2`, add(400, 'second'));
+  await call(blueprintApi(name, 'comments'), {
     by:     'dima',
-    writes: [{ id: 'm-c', kind: 'open', spot: { part: 'b1' }, text: 'why' }],
-  });
-  await edit('was', 'm3', { does: 'delete', part: 'b2' });
-
-  const storeOf = (name: string) =>
-    join(root, 'data', 'blueprints', 'frame', name);
-  renameSync(storeOf('was'), storeOf('is'));
-  renameSync(fileOf('was'), fileOf('is'));
-
-  expect((await call(blueprintApi('is'))).said).toMatchObject({
-    comments: [
-      { place: { is: 'here' }, spot: { part: 'b1' }, words: [{ text: 'why' }] },
+    writes: [
+      { id: `${ name }-c`, kind: 'open', spot: { part: 'b1' }, text: 'why' },
     ],
   });
+  await edit(name, `${ name }-3`, { does: 'delete', part: 'b2' });
+
+  return { add, edit };
+};
+const HAS_WHY = {
+  comments: [
+    { place: { is: 'here' }, spot: { part: 'b1' }, words: [{ text: 'why' }] },
+  ],
+};
+const storeOf = (name: string, repo = 'frame') =>
+  join(root, 'data', 'blueprints', repo, name);
+const rename = (name: string, to: string) =>
+  call(blueprintApi(name, 'rename'), { to });
+const remove = (name: string) => call(blueprintApi(name, 'delete'), {});
+
+it('has what was said and done on a drawing under its new name', async () => {
+  const { add, edit } = await drawn('was');
+  expect((await rename('was', 'is')).status).toBe(200);
+
+  expect((await call(blueprintApi('is'))).said).toMatchObject(HAS_WHY);
   // a number once given is given to nobody else, and his last edit can be taken back
   expect((await edit('is', 'm4', add(800, 'third'))).said.part).toBe('b3');
   await edit('is', 'm5', { does: 'undo' });
   await edit('is', 'm6', { does: 'undo' });
   expect(readFileSync(fileOf('is'), 'utf8')).toContain('second');
+  expect(readdirSync(storeOf('is'))).not.toContain('renaming');
 
   // the old name is free, and holds nothing of it
   expect((await call(blueprintApi('was'))).status).toBe(404);
@@ -862,3 +879,182 @@ it('has what was said and done on a drawing under its new name, once its store a
     parts:    {},
   });
 });
+
+it.each([ 'rename', 'delete' ] as const)(
+  'makes no folder anew for what was on its way at a %s, and keeps none of it as done',
+  async (how) => {
+    const old = `late-${ how }`;
+    const { add, edit } = await drawn(old);
+    const isGone = how === 'rename' ? rename(old, 'late-new') : remove(old);
+    const late = await Promise.all([
+      edit(old, 'late', add(800, 'late')),
+      call(blueprintApi(old, 'comments'), {
+        by:     'dima',
+        writes: [
+          { id: 'late-c', kind: 'open', spot: { part: 'b1' }, text: 'late' },
+        ],
+      }),
+      isGone,
+    ]);
+    // each came before it, whole, or hears that there is none
+    const heard = late.map(({ status }) => status);
+    expect(heard.filter((status) => status !== 200 && status !== 404)).toEqual(
+      [],
+    );
+    expect((await call(blueprintApi(old))).status).toBe(404);
+    expect((await edit(old, 'later', add(900, 'later'))).status).toBe(404);
+    expect(existsSync(fileOf(old))).toBe(false);
+    if (how === 'rename') expect(existsSync(storeOf(old))).toBe(false);
+  },
+);
+
+it('brings a deleted drawing back byte for byte, with what was said on it, by one command, and git never saw it', async () => {
+  const { edit } = await drawn('gone');
+  const before = readFileSync(fileOf('gone'));
+  expect((await remove('gone')).status).toBe(200);
+  expect(existsSync(fileOf('gone'))).toBe(false);
+  expect(await call(blueprintApi('gone'))).toMatchObject({
+    said:   { error: 'there is no blueprint gone' },
+    status: 404,
+  });
+
+  // a server that knows nothing of it but the disk
+  const other = createServer(vellumOn(join(root, 'data')).handle);
+  other.listen(0, 'localhost');
+  await once(other, 'listening');
+  const { port } = other.address() as AddressInfo;
+  await promisify(execFile)(
+    process.execPath,
+    [
+      join(import.meta.dirname, '../../cli/vellum.ts'),
+      'blueprint',
+      'gone',
+      'give-back',
+      'last',
+    ],
+    { env: { ...process.env, VELLUM_URL: `http://localhost:${ port }` } },
+  );
+  other.close();
+
+  expect(readFileSync(fileOf('gone')).equals(before)).toBe(true);
+  expect((await call(blueprintApi('gone'))).said).toMatchObject(HAS_WHY);
+  await edit('gone', 'gone-4', { does: 'undo' });
+  expect(readFileSync(fileOf('gone'), 'utf8')).toContain('second');
+
+  // it is a drawing like any other again: one a branch takes away is not deleted
+  unlinkSync(fileOf('gone'));
+  expect((await call(blueprintApi('gone'))).status).toBe(200);
+});
+
+it('gives no deleted drawing back over one that has its name by now', async () => {
+  await drawn('twice');
+  await remove('twice');
+  await make('twice', 'bytes');
+  expect(
+    (await call(blueprintApi('twice', 'give-back'), { name: 'last' })).status,
+  ).toBe(400);
+  expect(existsSync(fileOf('twice'))).toBe(false);
+});
+
+it('moves nothing it can’t move, and says why', async () => {
+  await drawn('stays');
+  await make('other', 'bytes');
+  await drawn('kept');
+  await remove('kept');
+  const good = readFileSync(fileOf('stays'), 'utf8');
+  const refusedOf = async (
+    asked: Promise<{ said: { error?: string }; status: number }>,
+  ) => {
+    const { said, status } = await asked;
+    expect(status).toBe(400);
+
+    return said.error;
+  };
+  expect(await refusedOf(rename('stays', 'other'))).toBe(
+    'other is in bytes already',
+  );
+  expect(await refusedOf(rename('stays', 'stays'))).toBe(
+    'stays is in frame already',
+  );
+  expect(await refusedOf(rename('stays', 'kept'))).toBe(
+    'there was a kept before, and what was said on it is kept: take another name',
+  );
+  expect(await refusedOf(rename('stays', '../out'))).toContain(
+    'lower-case letters',
+  );
+
+  const eachWay = async (why: string) => {
+    expect(await refusedOf(rename('stays', 'moved'))).toContain(why);
+    expect(await refusedOf(remove('stays'))).toContain(why);
+    expect(existsSync(fileOf('moved'))).toBe(false);
+    expect(existsSync(storeOf('moved'))).toBe(false);
+  };
+  const hold = (isOver?: true) =>
+    call(blueprintApi('stays', 'hold'), {
+      isOver,
+      key:  'his',
+      page: 'one',
+      part: 'b1',
+    });
+  expect((await hold()).status).toBe(200);
+  await eachWay('b1 is being moved on a page right now');
+  await hold(true);
+
+  for (const [ text, why ] of [
+    [ '{ "b1"', 'broken' ],
+    [ '{"version": 99}', 'newer than this vellum' ],
+    [ '', 'empty' ],
+  ] as const) {
+    writeFileSync(fileOf('stays'), text);
+    await eachWay(why);
+    expect(readFileSync(fileOf('stays'), 'utf8')).toBe(text);
+  }
+  const elsewhere = join(root, 'elsewhere.json');
+  writeFileSync(elsewhere, good);
+  unlinkSync(fileOf('stays'));
+  symlinkSync(elsewhere, fileOf('stays'));
+  await eachWay('is a link');
+  expect(readFileSync(elsewhere, 'utf8')).toBe(good);
+});
+
+it.each([
+  { files: [ 'cut' ], says: 'after its store alone moved', stands: 'cut' },
+  { files: [ 'cut-new' ], says: 'after both moved', stands: 'cut-new' },
+  {
+    files:  [ 'cut', 'cut-new' ],
+    says:   'and git brought the new name in meanwhile',
+    stands: 'cut',
+  },
+])(
+  'has a drawing under one name, whole, when a rename was cut off $says',
+  async ({ files, stands }) => {
+    const at = join(root, `cut-${ files.length }-${ stands }`);
+    const store = (name: string) =>
+      join(at, 'data', 'blueprints', 'frame', name);
+    await drawn('cut');
+    mkdirSync(join(at, 'frame', 'vellum'), { recursive: true });
+    cpSync(storeOf('cut'), store('cut-new'), { recursive: true });
+    writeFileSync(join(store('cut-new'), 'renaming'), 'cut');
+
+    for (const name of files)
+      cpSync(
+        fileOf('cut'),
+        join(at, 'frame', 'vellum', `${ name }.blueprint.json`),
+      );
+    await remove('cut');
+    await call(blueprintApi('cut', 'give-back'), { name: 'last' });
+    await rename('cut', `cut-${ files.length }-${ stands }-over`);
+
+    const blueprints = openBlueprints({
+      data:  join(at, 'data'),
+      repos: [ join(at, 'frame') ],
+    });
+    await blueprints.start();
+    const found = await blueprints.find(stands);
+    if ('why' in found) throw new Error(found.why);
+    const read = await found.store.read();
+    expect((await found.comments.view(read)).comments).toHaveLength(1);
+    expect(existsSync(join(store(stands), 'renaming'))).toBe(false);
+    expect(existsSync(store(stands === 'cut' ? 'cut-new' : 'cut'))).toBe(false);
+  },
+);

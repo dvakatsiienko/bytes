@@ -13,6 +13,7 @@ import {
   newBlueprintBody,
   printedBody,
   readCommentsBody,
+  renameBody,
   sendBody,
   sleepBody,
   themeName,
@@ -54,7 +55,39 @@ export const routeBlueprint = async (
   }
   // git may move the drawing while the words are on their way, and they go where it is then
   if (req.method === 'POST') await readBody(req);
-  const blueprint = await blueprints.find(name);
+  const isAsked = (what: string, method = 'POST') =>
+    req.method === method && rest.join('/') === what;
+  /** both are heard on the pages and by every `wait`, of the old name and of the new one */
+  if (isAsked('rename')) {
+    const { to } = asked(renameBody, await readBody(req));
+    const why = await blueprints.rename(name, to);
+    if (why !== undefined) throw new InputError(why);
+    news.tell(name);
+    news.tell(to);
+
+    return send(res, 200, { name: to });
+  }
+  if (isAsked('delete')) {
+    const why = await blueprints.delete(name);
+    if (why !== undefined) throw new InputError(why);
+    news.tell(name);
+
+    return send(res, 200, { ok: true });
+  }
+  if (isAsked('give-back')) {
+    const back = await blueprints.giveBack(
+      name,
+      asked(giveBackBody, await readBody(req)).name,
+    );
+    if ('why' in back) return send(res, 404, { error: back.why });
+    if ('refused' in back) throw new InputError(back.refused);
+    news.tell(name);
+
+    return send(res, 200, back);
+  }
+  const blueprint = await (isAsked('kept', 'GET')
+    ? blueprints.findKept(name)
+    : blueprints.find(name));
   if ('why' in blueprint) return send(res, 404, { error: blueprint.why });
   const { comments, picturesDir, repo, store } = blueprint;
   /** every page and every `wait` on it reads it again */
@@ -194,14 +227,6 @@ export const routeBlueprint = async (
           }),
         ),
       );
-    case 'POST give-back': {
-      const back = await store.giveBack(
-        asked(giveBackBody, await readBody(req)).name,
-      );
-      if ('refused' in back) throw new InputError(back.refused);
-
-      return send(res, 200, back);
-    }
     case 'POST comments': {
       const { by, writes } = asked(blueprintCommentsBody, await readBody(req));
 
