@@ -89,16 +89,22 @@ export const isInPlace = () =>
   (history.state as Partial<typeof IN_PLACE> | null)?.isInPlace === true;
 export const IN_PLACE = { isInPlace: true };
 
-/** a closed row opens wherever it is clicked; its words are still his to select, and what is pressed in it keeps its own press */
-export const handleRowClick = (event: MouseEvent, path: string) => {
+/** a closed row opens wherever it is clicked, an open one folds by its head; its words are still his to select, and what is pressed in it keeps its own press */
+export const handleRowClick = (
+  event: MouseEvent,
+  path: string,
+  state: object | null = null,
+) => {
   if (
     isPlain(event) &&
+    // the click before it opened the row: a double click folds nothing
+    !(state === IN_PLACE && event.detail > 1) &&
     // the hint of a link in it lies over the page
     event.currentTarget.contains(event.target as Node) &&
     !(event.target as Element).closest('a, button, textarea') &&
     getSelection()?.isCollapsed !== false
   )
-    navigate(path);
+    navigate(path, state);
 };
 
 /** with no key held and the main button: the browser keeps the others, a tab of its own with ⌘ */

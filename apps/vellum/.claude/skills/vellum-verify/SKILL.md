@@ -106,8 +106,10 @@ them needs a fresh `start`.
   - red: `src/tick/late-words.ts` `if (performance.now() - ticked.at > LATE_MS) return;` taken out → `🐞 after five seconds a paste`; `src/asks/ask-order.ts` `isOwnAnswer` → `false` → `🐞 a note with no option, ticked`; `src/asks/use-save-answer.ts` `if (!note || isResting(notesOf(ask))) return;` → `if (!note) return;` → `🐞 «delete» takes one note away`
 - `$K notes` — **nothing under the line where he types**, about 20 s: asks with two notes, four choices and a long why, opened one after the other at two widths, and a note he adds; every button in sight is hit at its middle
   - red: `src/asks/ask-list.tsx` `restOverLine,` taken out → `🐞 at 390 px the two notes`; `src/asks/over-the-line.ts` `if (!note && isAtEnd && topOf(ask) < topOf(list))` → `if (false)` → `🐞 at 390 px no choice`
-- `$K settled` — **settled asks step aside**, about 35 s: a send, a reload, the walking keys, the switch by its key, the mouse and Space, a second tab, another design, a new round, all settled, and a long question and answer on one row at three widths
-  - red: `src/asks/away.ts` `const isAnew = before.isShown || isNewRound;` → `const isAnew = true;` → `🐞 two sent in one press`; `src/asks/use-ask-keys.ts` `shownAsks(asks, settled.hidden, active?.id)` → `asks` → `🐞 the walking keys`; `src/asks/ask-list.tsx` `'min-w-[calc(50%+7px)] flex-1 truncate text-muted-foreground'` → `'min-w-0 truncate text-muted-foreground'` → `🐞 at 1440 px a settled question`
+- `$K rows` — **a row of the panel's list**, about 40 s: the four marks by name, a settled one whole, a click on a head, a drag over it, the arrow keys, «3 wait for you», the same on the comments, at two widths; a digit and Enter after `→`
+  - red: `src/nav/history.ts` `navigate(path, state);` → `navigate(path);` → `🐞 at 1440 px a click on the head`; `src/keys/use-row-keys.ts` `onceDrawn(() => row.focus({ preventScroll: true }));` taken out → `🐞 at 1440 px unfolded by →`; `src/asks/ask-list.tsx` `...notes.map(({ id, text }) => ({ id, text })),` taken out → `🐞 at 1440 px a settled one shows`
+- `$K settled` — **settled asks step aside**, about 35 s: a send, a reload, the walking keys, the switch by its key, the mouse and Space, a second tab, another design, a new round, all settled, and a settled one in full at three widths
+  - red: `src/asks/away.ts` `const isAnew = before.isShown || isNewRound;` → `const isAnew = true;` → `🐞 two sent in one press`; `src/asks/use-ask-keys.ts` `shownAsks(asks, settled.hidden, active?.id)` → `asks` → `🐞 the walking keys`
 - `$K undo` — **what he throws away comes back**, and the list under his hand, about 40 s: a click and a drag on a
   closed row, the panel put away and back, `r`, a comment taken back, a press thrown away, an offer that ends
   - red: `src/nav/history.ts` `getSelection()?.isCollapsed !== false` → `true` → `🐞 a drag over a closed question`;
@@ -127,7 +129,7 @@ them needs a fresh `start`.
   - red: `server/awake/pictures.ts` `if (isGone(screen)) return false;` taken out → `🐞 its last picture stays`; `src/theme.css` `.awake` `overflow: clip` → `hidden` → `🐞 a screen that scrolls`;
     `server/blueprint/unseen.ts` `if (was && isSameIn(field, was, now)) continue;` → `if (was) continue;` → `🐞 an id with its mark`;
     `src/keys/who-takes.ts` `if (press.isAgain || !comments?.open) return undefined;` → `return undefined;` → `🐞 Enter on a comment of a closed level`;
-    `src/nav/keys.ts` `if (detail > 0) currentTarget.blur();` taken out → `🐞 after «zoom in» by mouse`;
+    `src/nav/keys.ts` `else currentTarget.blur();` taken out → `🐞 after «zoom in» by mouse`;
     `src/nav/history.ts` `window.addEventListener('popstate', renamePath);` taken out → `🐞 Back onto an old address`
 - `$K head` — **the one head**, under a minute: all four pages at five widths with a long name, the panel put away or back, the way back to a drawing, the comment pointer and the list of keys; an element that lies under it, in three narrow windows too; the other mode and Back; `?` on the two lists; `d` and `m`; the key on a button against the button (`probes/head.mjs`).
   - red: `src/shell/head.tsx` `? '@5xl:max-w-[calc(100%-34.5rem)]'` → `? ''` → `🐞 the head stands in one corner`; `src/surface/surface.tsx` `header[data-over]` → `header[data-none]` → `🐞 an element that lies under the head`;
@@ -185,8 +187,6 @@ them needs a fresh `start`.
   - `--allow 'covered=use T1 .* covered by|^… [0-9]+ more$'` — the surface is a canvas: a screen that
     runs past the surface edge sits under the panel, and its cover's centre is the panel (at 390 the
     list overflows into a «… N more» line, the same case)
-  - `--allow 'tab=«lens»: jumps back up and left from'` — the screens come first, so the walk wraps
-    once from the last screen cover to the panel's wordmark
   - `--allow 'tab=button «use T1 …'` — the screens' covers stand in the canvas file's order, not left to right
   - on a blueprint, by `run.sh` itself with `--wait .react-flow__node`: at 390 «wake it» comes after the bar at the bottom, `--allow 'tab=«wake it»: jumps back'`, and the drawing, as large as the page, comes after the buttons over it, `--allow 'tab=section .* a drawing»: jumps back'`; each tool of the bar is a stop of its own, as the spec asks (8.5-7), for the arrow keys are the drawing's: `--allow 'tab=button.* «select» and [0-9]+ more'`; and from a picked part `tab` walks on to its arrow and that one's two ends inside of the drawing: `--allow 'tab=section .* a drawing»: repeats at stops'`
   - `--allow 'covered=^a «comment …'` — a bubble past the surface edge sits under the panel, as its screen does; under

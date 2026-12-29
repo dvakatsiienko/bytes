@@ -26,7 +26,7 @@ import {
 import { agentNames } from '@/comments/spoken.ts';
 import { ANY_AGENT, isSent, waitsFor } from '@/comments/standing.ts';
 import { Refusals } from '@/comments/word-line';
-import { KeyCaps, useKeys } from '@/keys';
+import { KeyCaps, useKeys, useRowKeys } from '@/keys';
 import { handleLinkClick, navigate } from '@/nav';
 import { isPressed } from '@/outbox';
 import { AddedPictures } from '@/pictures';
@@ -181,6 +181,7 @@ export const CommentPanel = (props: CommentPanelProps) => {
     if (next) navigate(commentPath(design.name, next.number));
   };
   const asks = open?.asks !== undefined && open.state === 'open';
+  useRowKeys(commentsPath(design.name));
   useKeys('comments', {
     does: {
       replay: () => {

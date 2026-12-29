@@ -316,10 +316,8 @@ check(
 );
 
 // what one move of the view costs, all screens in the window
-ab('open', page);
-await rest(800);
-js(() => document.querySelector('[data-ask] a').click());
-await rest(1200);
+ab('open', `${ page }/ask/1`);
+await rest(2000);
 await zoomTo(0.06);
 const cost = js(() => {
   const start = performance.now();

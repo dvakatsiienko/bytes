@@ -204,32 +204,35 @@ for (const [ width, high ] of [
   await go('/ask/3');
   const row = await js(() => {
     const li = document.querySelector('[data-ask="ask-1"]');
-    const [ question, answer ] = [ '[data-question]', '[data-said]' ].map((one) =>
+    const [ question, said ] = [ '[data-question]', '[data-said]' ].map((one) =>
       li.querySelector(one),
     );
-    const { height, right, width } = li.getBoundingClientRect();
+    const answer = [ ...said.children ].map((one) => one.textContent);
 
     return {
-      answer:   answer.textContent,
-      half:     question.getBoundingClientRect().width / width,
-      high:     height,
-      isCut:    answer.scrollWidth > answer.clientWidth,
-      isInside: answer.getBoundingClientRect().right <= right,
-      seen:     answer.clientWidth,
-      title:    answer.title,
-      whole:    question.title,
+      answer,
+      isLine: question.getBoundingClientRect().height < 24,
+      isInside:
+        said.getBoundingClientRect().right <= li.getBoundingClientRect().right,
+      isUnder:
+        said.getBoundingClientRect().top >=
+        question.getBoundingClientRect().bottom - 4,
+      isWhole: said.scrollHeight <= said.clientHeight + 1,
+      mark:    li.querySelector('[data-mark]').title,
+      text:    li.innerText,
+      whole:   question.title,
     };
   });
   check(
-    `at ${ width } px a settled question keeps half of its row, and its long answer is the one cut, whole in its title`,
-    row.half >= 0.5 &&
-      row.isCut &&
+    `at ${ width } px a settled one has its question on one line and his answer whole under it`,
+    row.isLine &&
       row.isInside &&
-      row.high < 45 &&
-      row.seen > 20 &&
-      row.answer.startsWith(LONG) &&
-      row.title.includes(LONG) &&
-      row.whole.startsWith('which of the two layouts'),
+      row.isUnder &&
+      row.isWhole &&
+      row.answer.join('|').includes(LONG) &&
+      row.mark === 'sent' &&
+      row.whole.startsWith('which of the two layouts') &&
+      row.whole.endsWith('ask-1'),
     row,
   );
 }
@@ -372,10 +375,11 @@ await go('');
 const done = await seen();
 const words = await js(() => document.querySelector('aside').innerText);
 check(
-  'with every ask settled the panel says so, the switch beside it',
+  'with every ask settled the panel says how many, and nothing else about them',
   done.ids === '' &&
     done.count === 3 &&
-    words.includes('every decision is made'),
+    words.includes('3 settled') &&
+    !/every|answered|made|open/u.test(words),
   done,
   words,
 );

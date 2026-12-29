@@ -88,14 +88,15 @@
   - then `j` and `k` walk over the ones in the list alone; a link to a settled ask shows it, open, and the switch stays as it was
   - and asks sent in one press stay where they are until a reload or a new round, so the list never jumps under him, and the line over it stays or stays out as long; one that is open again comes back by itself
   - given every ask settled
-  - then the panel says «every decision is made», the switch under it
+  - then the panel says «56 settled» with its switch, and nothing else about them
   - decision: «by default the processed asks are hidden, and there is an easy way to show them when I want» (dima, 2026-12-24)
   - decision: an ask with no answer is never settled, however old its round (clio, 2026-12-24); one that reads «cleared» stays in the list too, for its id may stand for a new question by now
 - ✅ an ask's question is text
   - given an open ask
   - when dima selects or drags across its question
   - then it shows whole, however long, and selects as text, ready to copy or have read aloud
-  - and a click anywhere on a closed ask or comment opens it, a drag over its words only selects them
+  - and a click anywhere on a closed ask or comment opens it, a click on the head of the open one folds it, its mark, its question or a comment's first words, and the view stays; a drag over the words only selects them, a double click folds nothing; the head shows it on hover, and an arrow says which way
+  - and with the focus in the list, by a press in it or by Tab, `↑` `↓` walk the rows and open none, `→` unfolds the one he is on and `←` folds it; in a line they are the line's, on the page they do nothing
   - and the first ask he opens after a reload opens once, by a press or a key, as every later one does
   - decision: a link never wraps a sentence (dima, 2026-10-02; x:guide-ui-ux)
 - ✅ a link opens beside vellum
@@ -177,8 +178,9 @@
 - ✅ an ask's life is visible
   - given an answered ask that was handed over
   - when a `wait` prints it to the designer, who then marks it applied
-  - then the ask says «read», by itself, then «applied in vN» with a link to its screen; in the list an ask that is not open shows its pick and its mark alone, then a bare «v2.1», and a screen reader hears the rest
-  - and until then «waits for you», in its mark alone, or «sent» from his tick on, with «not saved yet» while the server has not got it; while he picks another option or reopens nothing, it goes on saying what the designer has, «sent» or «read», till he ticks
+  - then the ask says «read», by itself, then «built», with «applied in vN» and a link to its screen once it is open
+  - and its mark alone says it, a look each for «waits for you», «sent», «read» and «built», with that name on hover and for a screen reader; one half picked and not ticked waits half full, a cleared one and one with no pin have marks of their own and say why in words
+  - and until then it reads «waits for you», or «sent» from his tick on, with «not saved yet» while the server has not got it; while he picks another option or reopens nothing, it goes on saying what the designer has, «sent» or «read», till he ticks
   - and «reopen» shows once the designer has read it: it takes the tick off and keeps the pick and the notes; one sent and not read is taken back by its tick
   - decision: the look tells the state, no line says «ready», «changed» or «not ticked» beside it (dima, 2026-12-26)
 - ✅ the open count
@@ -187,6 +189,7 @@
   - and it counts the comments that wait for him too; when none of either waits, then the count is gone
   - and a press on «decisions» or «comments», or `d` and `m`, opens the first that waits for him there; with nothing waiting the view stays where he looks; both keys bring back a panel put away and work from inside a live screen; on a drawing `m` opens the comments and `d` does nothing
   - and the counts on «decisions» and «comments» hold only what waits for him, and are gone at zero; a quiet dot on «comments» says that an agent resolved some since he looked
+  - and «2 wait for you» at the foot is a link to the next one after the open one, round and round, on both tabs
   - and a tab in the background follows within 15 s, or a minute once the browser slows it down; on the list of designs the tab carries no count
 - ✅ what is new since the last round
   - given a round that was announced before
@@ -208,7 +211,7 @@
   - given an open ask, or none
   - when dima makes the window smaller, down to 390 px, or larger
   - then the question and its spot are both in the window, and the line with its tick is whole; on a phone of 390 by 844 four choices stand above it, or three and a half once the list has its line for settled asks
-  - and an answered ask is one line: the question keeps at least half of it, at 390 px too, and a long answer beside it is the one cut, whole in its hint and read aloud whole; with nothing open the lamp sits on the first one that waits for him
+  - and an answered ask has its question on one line and his answer whole under it, his pick and each note, at 390 px too; the whole question, its id and its version are on hover; with nothing open the lamp sits on the first one that waits for him
   - and every key stands behind `?`, in groups with a title, a row a line and its keys in one column; a check holds it against the keys the page answers, and another changes each key in turn: the list and the button's own hint change with it; its key, its button, `esc` or a press anywhere else puts it away, on a drawing too; on the two lists of designs and blueprints it says what answers there, `?` and `esc`
 - ✅ the panel put away
   - given the panel beside the screens

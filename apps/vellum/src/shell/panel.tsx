@@ -69,6 +69,7 @@ export const Panel = (props: PanelProps) => {
       <RoundBar
         design = { props.design }
         isServerGone = { props.isServerGone }
+        nextPath = { props.nextPath }
         waiting = { props.shows === 'comments' ? comments : decisions }
       />
     </div>
@@ -121,6 +122,8 @@ interface PanelProps {
   children:     ReactNode;
   isServerGone: boolean;
   design:       DesignInForce;
+  /** the next that waits for him on this tab, after the open one */
+  nextPath:     string;
   onFold:       () => void;
   shows:        'asks' | 'comments';
   tabs:         { comments: TabLink; decisions: TabLink };

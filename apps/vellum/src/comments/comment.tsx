@@ -66,6 +66,7 @@ import {
 } from '@/nav';
 import { isPressed, pressSend, WAKE } from '@/outbox';
 import { AddedPictures, PictureCount } from '@/pictures';
+import { FOLDING, FoldMark, ROW } from '@/rows';
 import { ignoreRepeat, TickButton } from '@/tick';
 import { offerUndo } from '@/undo';
 import { LinkedWords, plainWords } from '@/words';
@@ -100,9 +101,13 @@ export const Comment = (props: CommentProps) => {
     // oxlint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-noninteractive-element-interactions
     <li
       ref = { rowRef }
+      data-row
       data-comment = { comment.number }
+      data-open = { isOpen || undefined }
+      tabIndex = { -1 }
       className = { cn(
-        'mx-2 flex flex-col rounded-2xl',
+        ROW,
+        'flex flex-col',
         isOpen
           ? 'tile arrive my-2'
           : 'cursor-pointer transition-colors hover:bg-card/60',
@@ -114,13 +119,23 @@ export const Comment = (props: CommentProps) => {
               handleRowClick(event, commentPath(design.name, comment.number))
       }>
       { /* the mark stands in the line, so what wraps goes under it */ }
+      { /* oxlint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-noninteractive-element-interactions */ }
       <p
         data-topic
         data-folded = { isOpen ? undefined : '' }
         className = { cn(
-          'mx-3.5 mt-3 text-[17px]/6 font-semibold tracking-[-0.01em] wrap-anywhere select-text',
-          isOpen ? 'whitespace-pre-wrap' : 'line-clamp-3 whitespace-pre-line',
-        ) }>
+          'text-[17px]/6 font-semibold tracking-[-0.01em] wrap-anywhere select-text',
+          isOpen
+            ? `rounded-t-2xl px-3.5 pt-3 whitespace-pre-wrap ${ FOLDING }`
+            : 'mx-3.5 mt-3 line-clamp-3 whitespace-pre-line',
+        ) }
+        onClick = {
+          isOpen
+            ? (event) =>
+                handleRowClick(event, commentsPath(design.name), IN_PLACE)
+            : undefined
+        }>
+        <FoldMark className = 'float-right mt-1 ml-2' isOpen = { isOpen } />
         <NumberMark
           comment = { comment }
           isLit = { isOpen || props.isNext }
@@ -130,11 +145,12 @@ export const Comment = (props: CommentProps) => {
       </p>
       { /* drawn last, and before the line he answers in for the Tab key */ }
       <a
+        data-row-link
         aria-current = { isOpen ? 'true' : undefined }
         draggable = { false }
         href = { commentPath(design.name, comment.number) }
         className = { cn(
-          'order-last flex items-center gap-2 rounded-b-2xl px-3.5 pt-1 pb-3 text-xs text-muted-foreground transition-colors outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset',
+          'order-last flex items-center gap-2 rounded-b-2xl px-3.5 pt-1 pb-3 text-xs text-muted-foreground transition-colors outline-none hover:text-foreground',
           isOpen && 'mt-1.5',
         ) }
         // a pointer click lets go of the focus, so the next Enter goes to the line

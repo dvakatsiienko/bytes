@@ -245,11 +245,19 @@ const cleared = await until(words, (text) =>
 );
 const kept = () => words().split('one more step').length - 1;
 const stood = kept();
+// they stand over the list, which lies where the open one is in sight
+const toTop = () => {
+  js(() => document.querySelector('[data-list]').scrollTo({ top: 0 }));
+
+  return rest(200);
+};
+await toTop();
 await pressButton('throw away');
 await until(kept, (many) => many === 0);
 const thrown = kept();
 await pressButton('undo');
 const put = await until(kept, (many) => many === 1);
+await toTop();
 await pressButton('make it a comment on its screen');
 const three = await until(view, (design) =>
   design.comments.some((one) => one.words[ 0 ].text.includes('one more step')),

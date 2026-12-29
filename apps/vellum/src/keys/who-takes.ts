@@ -71,6 +71,23 @@ const shownKeys: Taker = (press, { keys }) => {
     : undefined;
 };
 
+/** with the focus in the panel's list the arrow keys are its own, on a drawing too */
+const rows: Taker = (press, now) => {
+  const { hasAlt, hasCommand, hasShift, isInList, on } = press;
+  if (!(now.rows && isInList) || on === 'line' || now.drawing?.isHolding)
+    return undefined;
+  if (hasAlt || hasCommand || hasShift) return undefined;
+  const isUp = press.key === keysOf('walkRows')[ 0 ];
+  if (isKey(press, 'walkRows')) return [ 'rows', 'walk', isUp ? -1 : 1 ];
+  const folds = press.key === keysOf('foldRow')[ 0 ];
+
+  return isKey(press, 'foldRow')
+    ? press.isAgain
+      ? 'its own'
+      : [ 'rows', folds ? 'fold' : 'unfold' ]
+    : undefined;
+};
+
 /** letters are words there, and every other key is the line's too */
 const line: Taker = ({ on }) => (on === 'line' ? 'its own' : undefined);
 
@@ -379,6 +396,7 @@ const TAKERS: readonly Taker[] = [
   dialog,
   hint,
   shownKeys,
+  rows,
   arrowEnd,
   holding,
   shape,
@@ -409,6 +427,8 @@ export interface Press extends Pressed {
   hasSelection?: boolean;
   /** the key is held down */
   isAgain:       boolean;
+  /** the focus is in the list of the panel */
+  isInList?:     boolean;
   /** the drawing itself has the focus, or something in it */
   isInDrawing?:  boolean;
   /** a link's hint is open, with its whole address */
@@ -521,6 +541,15 @@ export interface KeyParts {
   pointer: {
     does: { end: () => void; toggle: () => void };
     is:   { isOn: boolean };
+  };
+  /** the list of the panel, a row a decision or a comment */
+  rows: {
+    does: {
+      fold:   () => void;
+      unfold: () => void;
+      walk:   (direction: -1 | 1) => void;
+    };
+    is: { isThere: true };
   };
   screens: {
     /** the one that runs in the lens */

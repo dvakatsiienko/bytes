@@ -295,7 +295,7 @@ picked.push(await until(isTicked, Boolean), foot());
 check(
   'another option on a read answer: the pressed option, a lit «tick» and «read», no other word, and nothing to wake for; the old one again, it is ticked as before',
   picked[ 0 ] === QUIET &&
-    / read /.test(picked[ 1 ]) &&
+    picked[ 1 ].startsWith('read ask-2 ') &&
     !/ready|changed|taken back|not ticked|you sent/.test(picked[ 1 ]) &&
     picked[ 2 ] &&
     picked[ 4 ] &&

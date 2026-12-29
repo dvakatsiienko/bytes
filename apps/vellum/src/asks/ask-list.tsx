@@ -1,9 +1,9 @@
 import { useRef } from 'react';
 import { cn } from 'cn';
-import { CheckIcon } from 'lucide-react';
+import { CheckCheckIcon, CheckIcon } from 'lucide-react';
 
 import type { AskView, DesignView } from '../../wire/index.ts';
-import { answeredIn, askPath } from '../../wire/index.ts';
+import { answeredIn, askPath, designPath } from '../../wire/index.ts';
 import { Ask } from '@/asks/ask';
 import { AskLink } from '@/asks/ask-link';
 import {
@@ -33,8 +33,10 @@ import { restOverLine } from '@/asks/over-the-line.ts';
 import type { SettledAsks } from '@/asks/settled.ts';
 import { useAskKeys } from '@/asks/use-ask-keys.ts';
 import { useSaveAnswer } from '@/asks/use-save-answer.ts';
-import { handleRowClick, useInSight } from '@/nav';
+import { useRowKeys } from '@/keys';
+import { handleRowClick, IN_PLACE, useInSight } from '@/nav';
 import { isPressed } from '@/outbox';
+import { FOLDING, FoldMark, ROW } from '@/rows';
 import { useLateWords } from '@/tick';
 import { offerUndo } from '@/undo';
 import { LinkedWords, plainWords } from '@/words';
@@ -56,6 +58,8 @@ export const AskList = (props: AskListProps) => {
     (ask, note) => lateWords({ ask, note }),
   );
   const unsaved = useUnsavedAsks(designName);
+  const foldPath = designPath(designName);
+  useRowKeys(foldPath);
   useAskKeys({ hasWords, designName, pick, settled, tick });
 
   // the whole questions make a long list: an ask opened by a key shows its tick too, and stays when others come over it
@@ -83,95 +87,110 @@ export const AskList = (props: AskListProps) => {
       said,
       design.screens.some(({ file }) => file === ask.screen),
     );
-    // done with: one line, his answer beside the question
+    // done with: the question on one line, his answer whole under it
     const isBrief =
-      !(isActive || ask.isMoved) && ask.state !== 'open' && saidOf(ask) !== '';
+      !(isActive || ask.isMoved) &&
+      ask.state !== 'open' &&
+      saidOf(ask).length > 0;
+    const name = ask.applied ? `${ ask.id }, ${ ask.applied.in }` : ask.id;
 
     return (
-      // by keyboard its link opens it
+      // by keyboard its link opens it, and the arrow keys
       // oxlint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-noninteractive-element-interactions
       <li
         key = { ask.id }
         ref = { isActive ? activeRef : undefined }
+        data-row
         data-ask = { ask.id }
         data-open = { isActive || undefined }
+        tabIndex = { -1 }
         className = { cn(
-          'mx-2 rounded-2xl',
+          ROW,
           isActive
             ? 'tile arrive my-2'
             : 'cursor-pointer transition-colors hover:bg-card/60',
-          isBrief && 'flex items-start gap-2 py-2 pr-3.5 text-sm/5',
         ) }
         onClick = {
           isActive
             ? undefined
             : (event) => handleRowClick(event, askPath(designName, ask.id))
         }>
-        <AskLink
-          ask = { ask.id }
-          design = { design.name }
-          isCurrent = { isActive }
+        { /* oxlint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions */ }
+        <div
           className = { cn(
-            'flex items-center gap-2 px-3.5 text-xs text-muted-foreground hover:text-foreground',
-            isBrief
-              ? '-my-2 h-9 shrink-0 rounded-2xl pr-0'
-              : 'rounded-t-2xl pt-3 pb-1',
-          ) }>
-          <StateMark ask = { ask } isActive = { isActive } isNext = { ask.id === next } />
-          <span className = 'font-medium tabular-nums'>{ ask.id }</span>
-          <span
+            'rounded-t-2xl',
+            isActive && FOLDING,
+            isBrief && 'flex items-center pr-3.5 text-sm/5',
+          ) }
+          onClick = {
+            isActive
+              ? (event) => handleRowClick(event, foldPath, IN_PLACE)
+              : undefined
+          }>
+          <AskLink
+            isRow
+            ask = { ask.id }
+            design = { designName }
+            isCurrent = { isActive }
             className = { cn(
-              !isBrief && 'ml-auto',
-              // the mark says these already; the open one has the lamp in its place
-              (word === WAITS ||
-                (!isActive && [ 'sent', 'read' ].includes(word))) &&
-                'sr-only',
+              'flex items-center gap-2 px-3.5 text-xs text-muted-foreground hover:text-foreground',
+              isBrief ? 'h-9 shrink-0 pr-2' : 'pt-3 pb-1',
             ) }>
-            { isBrief && ask.applied ? (
-              <>
-                <span className = 'sr-only'>applied in </span>
-                { ask.applied.in }
-              </>
-            ) : (
-              word
-            ) }
-          </span>
-          { isActive ? null : (
-            <UnsavedMark
-              hasError = { unsaved.asks.has(ask.id) }
-              hasWords = { isUnticked(ask, draft) }
-            />
-          ) }
-        </AskLink>
-        <p
-          data-question
-          title = { isBrief ? ask.question : undefined }
-          className = { cn(
-            'select-text',
-            isBrief
-              ? // at least half of the row is the question's, its own edge taken in
-                'min-w-[calc(50%+7px)] flex-1 truncate text-muted-foreground'
-              : 'px-3.5 pb-3 wrap-break-word whitespace-pre-line',
-            isActive &&
-              'text-[17px]/6 font-semibold tracking-[-0.01em] text-pretty',
-            !(isActive || isBrief) && 'pl-8.5 text-sm',
-          ) }>
-          { isBrief ? (
-            plainWords(ask.question)
-          ) : (
-            <LinkedWords>{ ask.question }</LinkedWords>
-          ) }
-        </p>
-        { isBrief ? (
-          <span
-            data-said
-            className = 'min-w-0 truncate text-right font-medium select-text'
-            title = { `${ word }: ${ saidOf(ask) }${ notedOf(ask) }` }>
-            { plainWords(saidOf(ask)) }
-            <span className = 'font-normal text-muted-foreground'>
-              { notedOf(ask) }
+            <StateMark ask = { ask } isActive = { isActive } isNext = { ask.id === next } />
+            <span
+              className = { cn('font-medium tabular-nums', isBrief && 'sr-only') }>
+              { isBrief ? name : ask.id }
             </span>
-          </span>
+            { word ? <span className = 'ml-auto'>{ word }</span> : null }
+            { isActive ? null : (
+              <UnsavedMark
+                hasError = { unsaved.asks.has(ask.id) }
+                hasWords = { isUnticked(ask, draft) }
+              />
+            ) }
+            { isBrief ? null : (
+              <FoldMark
+                className = { word ? undefined : 'ml-auto' }
+                isOpen = { isActive }
+              />
+            ) }
+          </AskLink>
+          <p
+            data-question
+            title = { isBrief ? `${ ask.question }\n${ name }` : undefined }
+            className = { cn(
+              'select-text',
+              isBrief
+                ? 'min-w-0 flex-1 truncate text-muted-foreground'
+                : 'px-3.5 pb-3 wrap-break-word whitespace-pre-line',
+              isActive &&
+                'text-[17px]/6 font-semibold tracking-[-0.01em] text-pretty',
+              !(isActive || isBrief) && 'pl-8.5 text-sm',
+            ) }>
+            { isBrief ? (
+              plainWords(ask.question)
+            ) : (
+              <LinkedWords>{ ask.question }</LinkedWords>
+            ) }
+          </p>
+          { isBrief ? <FoldMark className = 'ml-2' isOpen = { false } /> : null }
+        </div>
+        { isBrief ? (
+          <div
+            data-said
+            className = '-mt-1 flex flex-col gap-1 pr-3.5 pb-2.5 pl-8.5 text-sm wrap-anywhere whitespace-pre-wrap select-text'>
+            { saidOf(ask).map(({ id, text }, index) => {
+              return (
+                <p
+                  key = { id }
+                  className = {
+                    index === 0 ? 'font-medium' : 'text-muted-foreground'
+                  }>
+                  <LinkedWords>{ text }</LinkedWords>
+                </p>
+              );
+            }) }
+          </div>
         ) : null }
         { isActive ? (
           <Ask
@@ -238,19 +257,13 @@ const UnsavedMark = (props: { hasError: boolean; hasWords: boolean }) => {
   ) : null;
 };
 
-/** where the ask stands, as a shape: lit, waiting, half done, done, or out of reach */
+/** where the ask stands, as a shape with its name on hover; the open one has the line to its spot begin here */
 const StateMark = (props: {
   ask:      AskView;
   isActive: boolean;
   isNext:   boolean;
 }) => {
   const { ask, isActive } = props;
-  if ((isActive || props.isNext) && !isLocked(ask))
-    return (
-      <span aria-hidden className = 'grid size-3 shrink-0 place-items-center'>
-        <span className = 'lamp' data-lamp = { isActive || undefined } />
-      </span>
-    );
   if (isLocked(ask))
     return (
       <span
@@ -258,33 +271,38 @@ const StateMark = (props: {
         className = 'size-3 shrink-0 rounded-full border border-dashed border-current'
       />
     );
-  if (reachOf(ask) !== undefined)
-    return (
-      <span
-        aria-hidden
-        className = { cn(
-          '-mx-px grid size-3.5 shrink-0 place-items-center rounded-full',
-          reachOf(ask) === 'sent'
-            ? 'bg-primary text-done dark:bg-black/60'
-            : 'bg-done text-done-ink',
-        ) }>
-        <CheckIcon className = 'size-2.5' strokeWidth = { 4 } />
-      </span>
-    );
+  const reach = reachOf(ask);
 
   return (
-    <span aria-hidden className = 'grid size-3 shrink-0 place-items-center'>
+    <span
+      className = '-mx-[5px] -my-1 grid size-5.5 shrink-0 place-items-center'
+      data-mark = { reach }
+      title = { reach }>
+      <span className = 'sr-only'>{ reach }</span>
       <span
+        aria-hidden
+        data-lamp = { isActive || undefined }
         className = { cn(
-          'size-2.5 rounded-full border-[1.5px] border-foreground/70 text-foreground/70',
-          hasChoice(ask) &&
+          'grid place-items-center rounded-full',
+          reach === WAITS && (isActive || props.isNext)
+            ? 'lamp'
+            : cn(LOOK_OF[ reach ], isActive && 'lamp-round'),
+          reach === WAITS &&
+            hasChoice(ask) &&
             'bg-linear-to-t from-current from-50% to-transparent to-50%',
-        ) }
-      />
+        ) }>
+        { reach === 'sent' || reach === 'built' ? (
+          <CheckIcon className = 'size-2.5' strokeWidth = { 4 } />
+        ) : null }
+        { reach === 'read' ? (
+          <CheckCheckIcon className = 'size-3' strokeWidth = { 3 } />
+        ) : null }
+      </span>
     </span>
   );
 };
 
+/** what stands beside the mark: only what no mark says */
 const wordOf = (ask: AskView, said: readonly number[], hasScreen: boolean) => {
   if (ask.isMoved && said.length > 0)
     return `you answered in ${ said.map((number) => `#${ number }`).join(', ') }`;
@@ -293,14 +311,14 @@ const wordOf = (ask: AskView, said: readonly number[], hasScreen: boolean) => {
       ? 'its spot is gone, the designer marks it anew'
       : 'the designer took its screen away';
   if (ask.state === 'cleared') return 'cleared';
-  const reach = reachOf(ask);
 
-  return reach === 'built' ? `applied in ${ ask.applied?.in }` : (reach ?? WAITS);
+  // locked, it has no mark that says it
+  return ask.isMoved ? reachOf(ask) : undefined;
 };
 
 const WAITS = 'waits for you';
 
-/** how far the answer came that the designer has, also while he picks another; none when it has none */
+/** how far the answer came that the designer has, also while he picks another; with none it waits for him */
 const reachOf = ({ stand, told }: AskView) => {
   switch (stand === 'changed' ? told?.as : stand) {
     case 'ready':
@@ -311,22 +329,28 @@ const reachOf = ({ stand, told }: AskView) => {
     case 'applied':
       return 'built';
     default:
-      return undefined;
+      return WAITS;
   }
 };
 
-/** what he said, in as few words as it was: his pick, or his last note */
-const saidOf = ({ answer }: AskView) =>
-  answer?.picked ??
-  answer?.notes.at(-1)?.text ??
-  (answer?.youDecide ? 'you decide' : '');
+const LOOK_OF = {
+  built:     'size-3.5 bg-done text-done-ink',
+  read:      'size-3.5 bg-foreground text-background',
+  sent:      'size-3.5 border-[1.5px] border-current text-muted-foreground',
+  [ WAITS ]: 'size-2.5 border-[1.5px] border-foreground/70 text-foreground/70',
+} as const;
 
-/** that there are words beside the pick; the open ask shows them */
-const notedOf = ({ answer }: AskView) => {
-  const notes = answer?.notes.length ?? 0;
-  if (notes === 0 || !answer?.picked) return '';
+/** all he said: his pick first, then his notes */
+const saidOf = ({ answer }: AskView) => {
+  const notes = answer?.notes ?? [];
+  const pick =
+    answer?.picked ??
+    (answer?.youDecide && notes.length === 0 ? 'you decide' : undefined);
 
-  return notes === 1 ? ' + a note' : ` + ${ notes } notes`;
+  return [
+    ...(pick === undefined ? [] : [{ id: 'pick', text: pick }]),
+    ...notes.map(({ id, text }) => ({ id, text })),
+  ];
 };
 
 interface AskListProps {

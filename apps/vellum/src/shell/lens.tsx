@@ -173,6 +173,18 @@ const Design = (props: DesignProps) => {
       path:    nextAsk ? askPath(design.name, nextAsk) : designPath(design.name),
     },
   };
+  const nextPath = (() => {
+    if (shows === 'asks') {
+      const next = nextOpenAsk(design.asks, askId) ?? nextAsk;
+
+      return next ? askPath(design.name, next) : designPath(design.name);
+    }
+    const next = nextNeedsYou(design.comments, openComment) ?? nextComment;
+
+    return next === undefined
+      ? commentsPath(design.name)
+      : commentPath(design.name, next);
+  })();
   useKeys('tabs', {
     does: {
       openComments: () => {
@@ -289,6 +301,7 @@ const Design = (props: DesignProps) => {
             <Panel
               design = { design }
               isServerGone = { isServerGone }
+              nextPath = { nextPath }
               shows = { shows }
               tabs = { tabs }
               writingNow = { writingNow }

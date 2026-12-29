@@ -1,12 +1,11 @@
 import { Button } from '@ui/kit/components/button';
 import { cn } from 'cn';
-import { CheckIcon, UnplugIcon } from 'lucide-react';
+import { UnplugIcon } from 'lucide-react';
 
 import type { DesignView } from '../../wire/index.ts';
 import { Called } from '@/arrival';
-import { openCountOf } from '@/asks/ask-order.ts';
 import { sendToDesigner } from '@/asks/client.ts';
-import { KeyCaps } from '@/keys';
+import { dropFocus, handleLinkClick } from '@/nav';
 import type { DesignInForce } from '@/outbox';
 import { isStopped, unsavedOf, useOutbox, WAKE_DESIGNER } from '@/outbox';
 
@@ -33,10 +32,17 @@ export const RoundBar = (props: RoundBarProps) => {
       { props.isServerGone ? null : <Listening listens = { design.listens } /> }
       <output className = 'min-w-0 flex-1 tabular-nums'>
         { waiting > 0 ? (
-          <span data-waiting = { waiting }>
+          <a
+            className = '-mx-1.5 rounded-sm px-1.5 py-1 underline-offset-2 outline-none hover:text-foreground hover:underline focus-visible:ring-2 focus-visible:ring-ring'
+            data-waiting = { waiting }
+            href = { props.nextPath }
+            onClick = { (event) => {
+              handleLinkClick(event);
+              dropFocus(event);
+            } }>
             <span className = 'font-medium text-foreground'>{ waiting }</span>{ ' ' }
             { waiting === 1 ? 'waits' : 'wait' } for you
-          </span>
+          </a>
         ) : null }
         { design.stuck.length > 0 ? (
           <span className = 'block'>
@@ -123,41 +129,11 @@ const ServerGone = () => {
   );
 };
 
-/** the panel's default with no ask open: what is left, or that nothing is */
-export const RoundSummary = (props: { design: DesignView }) => {
-  const open = openCountOf(props.design.asks);
-  const locked = props.design.asks.filter(
-    ({ isMoved, state }) => isMoved && state === 'open',
-  ).length;
-  if (props.design.asks.length === 0)
-    return <p>no decisions in this round yet</p>;
-  if (open === 0)
-    return (
-      <p>
-        <CheckIcon aria-hidden className = 'mr-1.5 inline size-4' />
-        { locked > 0 ? 'yours are all answered' : 'every decision is made' }
-        { locked > 0
-          ? `, ${ locked } ${ locked === 1 ? 'waits' : 'wait' } for the designer`
-          : null }
-      </p>
-    );
-
-  return (
-    <p>
-      { open } open { open === 1 ? 'decision' : 'decisions' }: press{ ' ' }
-      <KeyCaps of = 'next' /> to start
-      { locked > 0 ? (
-        <span className = 'block text-sm font-normal text-muted-foreground'>
-          { locked } more { locked === 1 ? 'waits' : 'wait' } for the designer
-        </span>
-      ) : null }
-    </p>
-  );
-};
-
 interface RoundBarProps {
   isServerGone: boolean;
   design:       DesignInForce;
+  /** the way to the next that waits for him */
+  nextPath:     string;
   /** how many of the open tab wait for him */
   waiting:      number;
 }

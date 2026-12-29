@@ -6,7 +6,7 @@
 #                               on that same server; typed stops it and prints the pid of its own
 #   essentials <port> [/path…] · probe <port> <name> [/path] · loads <port> [/path…] · screens <port>
 #   stop <pid> <design>            ends that server and trashes the copy
-#   agents, asking, bar, comment-pictures, comments, edit, first-pick, full, line, links, locked, long, notes, pins, presses, server,
+#   agents, asking, bar, comment-pictures, comments, edit, first-pick, full, line, links, locked, long, notes, pins, presses, rows, server,
 #   settled, still, told, two-hands, undo, way, words, sitting [old app] [design]
 #                               on servers of their own
 #   blueprint, hand, head, theme   the drawings, and what is on every page, in throwaway repos
@@ -449,7 +449,6 @@ case "${1:-}" in
       session="${AGENT_BROWSER_SESSION}-essentials-$$-${n}"
       out=$(AGENT_BROWSER_SESSION="${session}" "${run}" "http://localhost:${port}${path}" --wait 'li a' \
         --allow 'covered=use T1 .* covered by|^… [0-9]+ more$' \
-        --allow 'tab=«lens»: jumps back up and left from' \
         --allow 'tab=button «use T1 .*: jumps back up.* from button «use T1' \
         --allow 'covered=^a «comment [0-9]+: .* covered by (?!a «comment |button[^ ]* «use )' \
         --allow 'axe=target-size' 2>&1) || status=1
@@ -727,7 +726,7 @@ case "${1:-}" in
     exit $((fails > 0))
     ;;
 
-  settled | asking | comments | comment-pictures | presses | pins | long | bar | links | way | line | undo | edit | full | words | locked | two-hands | told | agents | sitting | still | first-pick | notes)
+  settled | asking | comments | comment-pictures | presses | pins | long | bar | links | way | line | undo | edit | full | words | locked | two-hands | told | agents | sitting | still | first-pick | notes | rows)
     port=${2:?port}
     probe=$1
     more=("${@:3}")
@@ -744,7 +743,7 @@ case "${1:-}" in
       "$0" stop "${again:-${pid}}" "${design}" >/dev/null
       return "${code}"
     }
-    case "${probe}" in asking) parts=(design blueprint) ;; comments) parts=(talk screens) ;; comment-pictures) parts=(line lost late) ;; presses) parts=(gone hung) ;; way) parts=(asks comments) ;; locked) parts=(tells takes leaves rings) ;; sitting) parts=(sitting); [ -z "${3:-}" ] || parts+=(build) ;; two-hands) parts=(tick tabs lines others later) ;; told) parts=(heard away hands tabs back) ;; edit) parts=(given late) ;; full) parts=(room old) ;; *) parts=(all) ;; esac
+    case "${probe}" in asking) parts=(design blueprint) ;; comments) parts=(talk screens) ;; comment-pictures) parts=(line lost late) ;; presses) parts=(gone hung) ;; way) parts=(asks comments) ;; locked) parts=(tells takes leaves rings) ;; sitting) parts=(sitting); [ -z "${3:-}" ] || parts+=(build) ;; two-hands) parts=(tick tabs lines others later) ;; told) parts=(heard away hands tabs back) ;; edit) parts=(given late) ;; rows) parts=(wide phone) ;; full) parts=(room old) ;; *) parts=(all) ;; esac
     runs=()
     for index in "${!parts[@]}"; do part "${parts[${index}]}" $((port + index)) & runs+=($!); done
     for run in "${runs[@]}"; do wait "${run}" || fails=1; done

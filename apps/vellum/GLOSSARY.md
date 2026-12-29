@@ -105,7 +105,7 @@ Saved and not handed over yet, ticked or not; only the ticked ones go.
 _Avoid_: pending, queued
 
 **Ask states**:
-open (a pick with no tick, or an answer taken back, included): it waits for him → sent (ticked, called or not) → read (a `wait` or `replies --new` printed it) → applied (its screen changed); one that is read can be reopened, and keeps its pick. An ask whose round was cleared is «cleared»: neither open nor answered.
+open (a pick with no tick, or an answer taken back, included): it waits for him → sent (ticked, called or not) → read (a `wait` or `replies --new` printed it) → applied (its screen changed), which its mark calls «built»; one that is read can be reopened, and keeps its pick. An ask whose round was cleared is «cleared»: neither open nor answered.
 
 **Clearing**:
 Moving a finished round's file to the Trash, by `vellum clear` or by hand. `vellum clear` keeps a round while it holds a reply the designer was not given, an open ask with replies, an answer he touched again later and has not sent anew, or a line nobody can read; a file deleted by hand is gone with all in it.
@@ -116,8 +116,12 @@ The highlight vellum draws over a pinned element when a deep link opens it; draw
 _Avoid_: focus ring, outline
 
 **Lamp**:
-The one purple mark of the panel, a dot on an ask, its number on a comment: it is on what is open, or on the first thing that waits for dima, and on a design that waits. The ring and the line to it are its light.
+The one purple mark of the panel, a dot on an ask that waits, a ring round the mark of an open one that waits no more, its number on a comment: it is on what is open, or on the first thing that waits for dima, and on a design that waits. The ring and the line to it are its light.
 _Avoid_: dot, badge, highlight
+
+**Fold**:
+To close the open ask or comment of the list, by a click on its head or `←`: the row stays, and the view of the screens does not move. The panel is put away, never folded.
+_Avoid_: collapse, minimise
 
 **Hidden number**:
 Six random letters and digits on each element of a screen, in the screen's own file (`data-vellum`), written by `vellum round` and never shown. The element keeps it for life, so a comment finds it again.
