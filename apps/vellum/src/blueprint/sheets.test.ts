@@ -261,20 +261,38 @@ it.each([
   expect([ held?.in, held?.others?.[ 0 ]?.in ]).toEqual([ into, into ]);
 });
 
-it('one whose middle is still in the open level goes out of it with the one in his hand', () => {
-  const open = new Set([ 's5' ]);
-  const drawn = drawnWith(FILE, open);
-  const rect = drawn.rects.get('b11');
-  if (!rect) throw new Error('b11 is not drawn');
-  const held = heldIn(drawn, FILE, open, {
-    corner:  { x: rect.x - 60, y: rect.y },
-    drawing: 0,
-    id:      'b11',
-    mouse:   { x: 390, y: rect.y + 10 },
-    others:  [ 'b12' ],
-  });
-  const [ other ] = held?.others ?? [];
-  expect([ held?.in, other?.in ]).toEqual([ null, null ]);
-  // where he sees it as he lets go
-  expect(other?.at[ 0 ]).toBe((drawn.rects.get('b12')?.x ?? 0) - 60);
-});
+/** a plain section left of the level, one that lies under it, and the closed `s3` */
+const WITH_SECTIONS = new Map(FILE)
+  .set('s8', { ...box([ 300, 180 ]), size: [ 95, 200 ] } as BlueprintPart)
+  .set('s9', { ...box([ 1000, 180 ]), size: [ 260, 260 ] } as BlueprintPart);
+
+it.each([
+  [ 'over the desk', FILE, 'b12', [ null, null ]],
+  [ 'over a section', WITH_SECTIONS, 'b12', [ 's8', 's9' ]],
+  [
+    'over a section, the other one over the desk',
+    new Map(WITH_SECTIONS).set('s9', box([ 0, 900 ])),
+    'b12',
+    [ 's8', null ],
+  ],
+])(
+  'one still over the open level goes out with the one he drags %s',
+  (_, file, id, into) => {
+    const open = new Set([ 's5' ]);
+    const drawn = drawnWith(file, open);
+    const rect = drawn.rects.get('b11');
+    if (!rect) throw new Error('b11 is not drawn');
+    const held = heldIn(drawn, file, open, {
+      corner:  { x: rect.x - 60, y: rect.y },
+      drawing: 0,
+      id:      'b11',
+      mouse:   { x: 390, y: rect.y + 10 },
+      others:  [ id ],
+    });
+    const [ other ] = held?.others ?? [];
+    expect([ held?.in, other?.in ]).toEqual(into);
+    // where he sees it as he lets go
+    const around = drawn.rects.get(other?.in ?? '')?.x ?? 0;
+    expect(other?.at[ 0 ]).toBe((drawn.rects.get(id)?.x ?? 0) - 60 - around);
+  },
+);

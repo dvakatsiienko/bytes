@@ -142,6 +142,13 @@ const alongIn = (
   const lowest = sheetIn(drawn, first.in);
   const own = file.get(first.id);
   const isOut = isPlaced(own) && sheetIn(drawn, own.in) > lowest;
+  const under = new Map(
+    [ ...sections.rects ].filter(
+      ([ id ]) =>
+        drawn.sheetOf(id) <= lowest &&
+        (open.has(id) || !isLevel(drawn.parts.get(id))),
+    ),
+  );
   const all = others.flatMap((id) => {
     const [ part, rect ] = [ file.get(id), drawn.rects.get(id) ];
     if (!isPlaced(part) || !rect) return [];
@@ -155,9 +162,14 @@ const alongIn = (
       corner,
       lowest,
     );
-    // none stays behind in a level that closes over it
+    // none stays behind in a level that closes over it: it goes into what lies under that one there
     const into =
-      isOut && sheetIn(drawn, by) > lowest ? (first.in ?? undefined) : by;
+      isOut && sheetIn(drawn, by) > lowest
+        ? sectionAt({ ...sections, rects: under }, carried, {
+            x: corner.x + rect.w / 2,
+            y: corner.y + rect.h / 2,
+          })
+        : by;
     const around = into === undefined ? DESK : drawn.rects.get(into);
     if (!around) return [];
     const [ left, top ] = drawn.seen.offOf(id, into) ?? [ 0, 0 ];
