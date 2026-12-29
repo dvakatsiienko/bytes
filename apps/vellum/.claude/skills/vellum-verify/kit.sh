@@ -818,6 +818,7 @@ ends drawn
 ends keys
 ends kinds
 panel rows
+panel reads
 panel around
 panel grounds
 panel levels

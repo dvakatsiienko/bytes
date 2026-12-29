@@ -21,6 +21,7 @@ import { leaveLine } from '@/nav';
 
 /** a press of his mouse on a drawing: what it is on as it goes down, and what it means once it comes up */
 export const usePress = ({
+  askPanel,
   awake,
   closeLevel,
   deskRef,
@@ -264,6 +265,9 @@ export const usePress = ({
         !open.has(press.id)
       )
         openLevel(press.id);
+      // the first press is for reading what it says or holds
+      else if (press.id !== undefined && press.id === selected)
+        askPanel(press.id);
 
       return pick(press.id);
     }
@@ -276,6 +280,8 @@ export const usePress = ({
 type Levels = ReadonlySet<string>;
 
 interface Pressing {
+  /** he pressed the picked part once more */
+  askPanel:    (id: string) => void;
   /** the screen that runs */
   awake:       string | undefined;
   closeLevel:  (id: string) => Levels;

@@ -596,6 +596,7 @@
   - makes: one edit by dima a press, taken back by one `⌘Z`
   - given a part is picked: a box, a circle, a text, a section, a level or an arrow
   - then a small panel stands beside it, over nothing of it, no mark and no card, and over no arrow where there is free room near it, in a narrow window at the lower edge; where there is no such room, near a part that fills the window or in a low window with the card open, there is none until he zooms out or closes the card, and `.` says so
+  - and on a part with more to say, and on a level, the first press is for reading: the words, or what it holds, with no panel; a second press on it, or `.`, brings the panel, which goes with the pick; two quick presses open the line for words as on any part
   - and it holds only what fits the part: five colours, none, blue, green, yellow and red, each named to a screen reader alone; small, normal and large letters for all but an arrow; plain, card and pill for a box, each drawn as the page draws such a box and with no letters in it, a thin line between those and the letters, each group with its own name for a screen reader; its four kinds for an arrow; a design's screen has no panel
   - when he presses one, or by keys goes in with `.`, walks with the arrow keys, picks with `⏎` and is back with `esc`
   - then it shows at once, beside whatever an agent changed meanwhile, and as not saved until it is

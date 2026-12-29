@@ -10,6 +10,7 @@ import {
 import type { CSSProperties } from 'react';
 import type { ReactFlowInstance } from '@xyflow/react';
 import { Background, ConnectionMode, ReactFlow } from '@xyflow/react';
+import { flushSync } from 'react-dom';
 
 import { seenWith } from '../../layout/index.ts';
 import type { BlueprintSpot } from '../../wire/index.ts';
@@ -568,8 +569,16 @@ export const Drawing = (props: DrawingProps) => {
   const worn = (several.ids.length > 0 ? several.ids : [ selected ?? '' ]).filter(
     (id) => file.has(id) && kindOf(id) !== 'screen',
   );
-  const hasPanel =
+  const canWear =
     worn.length > 0 && (several.ids.length > 0 ? !isBusy : isAtHand);
+  /** the picked part whose panel he asked for, though there is something to read on it; it goes with the pick */
+  const [ askedOn, setAskedOn ] = useState<string>();
+  if (askedOn !== undefined && askedOn !== selected) setAskedOn(undefined);
+  const isToRead =
+    several.ids.length === 0 &&
+    isPlaced(chosen) &&
+    (Boolean(chosen.description) || isLevel(chosen));
+  const hasPanel = canWear && (!isToRead || askedOn === selected);
   const wear = (set: Wear) => {
     newRef.current = undefined;
     if (several.ids.length > 0) return several.wear(set);
@@ -772,6 +781,8 @@ export const Drawing = (props: DrawingProps) => {
       endCut:    copies.endCut,
       fit:       () => tell({ is: 'fits' }),
       goToPanel: () => {
+        // it has to stand there before it can take the focus
+        flushSync(() => setAskedOn(selected));
         const panel = deskRef.current?.querySelector('[data-panel]');
         // several of other colours have none that is pressed
         const now =
@@ -823,7 +834,7 @@ export const Drawing = (props: DrawingProps) => {
         talk?.openComment === undefined,
       ].every(Boolean),
       hasCut:    copies.cutNow.size > 0,
-      hasPanel,
+      hasPanel:  canWear,
       isAwake:   awake !== undefined,
       isHolding: held !== undefined || ends.held !== undefined,
       picked:
@@ -856,6 +867,7 @@ export const Drawing = (props: DrawingProps) => {
   });
 
   const { handleMouse, handlePress, handleRelease } = usePress({
+    askPanel:  setAskedOn,
     awake:     awake?.id,
     closeLevel,
     deskRef,
