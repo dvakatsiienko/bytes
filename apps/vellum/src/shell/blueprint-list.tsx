@@ -5,9 +5,11 @@ import { blueprintHome, isBlueprintHome } from '../../wire/index.ts';
 import { useBlueprints, useDeletedBlueprints } from '@/blueprint';
 import { UnsavedPresses, useOutbox } from '@/outbox';
 import { BlueprintCard } from '@/shell/blueprint-card';
-import { DeletedBlueprints } from '@/shell/deleted-blueprints';
+import { DeletedBlueprints, keyOf } from '@/shell/deleted-blueprints';
+import type { Archive } from '@/shell/deleted-blueprints';
 import { Head } from '@/shell/head';
 import { LeftBehind } from '@/shell/left-behind';
+import type { OnRenameOld } from '@/shell/name-clash';
 import { NewBlueprint } from '@/shell/new-blueprint';
 import { useReadError } from '@/shell/new-build';
 import { setTab } from '@/shell/tab.ts';
@@ -25,6 +27,10 @@ export const BlueprintList = (props: { missing?: string }) => {
   const [ focused, setFocused ] = useState<{ after: string } | { on: string }>();
   const focusOn = (name: string | undefined) =>
     setFocused(name === undefined ? undefined : { on: name });
+
+  const [ archive, setArchive ] = useState<Archive>({ isOpen: false });
+  const renameOld: OnRenameOld = (one, line) =>
+    setArchive({ isOpen: true, line, renaming: keyOf(one) });
 
   const all = blueprints.data ?? [];
   const focusedName =
@@ -50,6 +56,7 @@ export const BlueprintList = (props: { missing?: string }) => {
         isFocused = { focusedName === name }
         onFocus = { focusOn }
         onFocusNear = { (after) => setFocused({ after }) }
+        onRenameOld = { renameOld }
       />
     );
   });
@@ -88,11 +95,18 @@ export const BlueprintList = (props: { missing?: string }) => {
               isFocused = { focused !== undefined && focusedName === undefined }
               onBack = { focusOn }
               onFocused = { () => focusOn(undefined) }
+              onRenameOld = { renameOld }
             />
           ) : null }
           { blueprintListJSX }
         </ul>
-        <DeletedBlueprints deleted = { deleted } onBack = { focusOn } />
+        <DeletedBlueprints
+          archive = { archive }
+          blueprints = { all }
+          deleted = { deleted }
+          onArchive = { setArchive }
+          onBack = { focusOn }
+        />
         { /* ten seconds are short, so it stands in the window however long the list is */ }
         <div className = 'slab sticky bottom-6 z-10 w-full max-w-md self-center rounded-3xl pt-2 not-has-[li]:invisible'>
           <UndoLines />

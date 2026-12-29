@@ -55,7 +55,7 @@ export interface DrawingProps {
   /** what is said on it; a picture is free of it */
   talk?: {
     comments:    readonly CommentView[];
-    /** off, the canvas has the open one's alone */
+    /** off, the drawing has the open one's alone */
     hasNumbers:  boolean;
     openComment: number | undefined;
   };

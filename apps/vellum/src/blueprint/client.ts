@@ -316,6 +316,17 @@ export const giveBackDeleted = (name: string, undoes: string) => {
     post(blueprintApi(name, 'give-back'), { name: 'last', undoes }),
   );
 };
+/** a deleted one takes another name in the archive; no repo hears of it */
+export const renameDeleted = async (
+  name: string,
+  to: string,
+  undoes: string,
+) => {
+  await changing(() =>
+    post(blueprintApi(name, 'rename-deleted'), { to, undoes }),
+  );
+  moveOpenLevels(name, to);
+};
 /** the one whose card he sees */
 const asListed = (name: string) => {
   const storeId = queryClient

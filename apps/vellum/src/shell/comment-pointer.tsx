@@ -39,7 +39,7 @@ export const useCommentPointer = <Spot extends object>(canPoint = true) => {
   };
 };
 
-/** the numbers of the comments on the canvas, on till he turns them off with `n` or their button; it holds for every design and drawing in this browser */
+/** the numbers of the comments on the screens and drawings, on till he turns them off with `n` or their button; it holds for every design and drawing in this browser */
 export const useNumbers = (count: number) => {
   const isOn = numbers.useText('all') !== OFF;
   const canTurn = count > 0;

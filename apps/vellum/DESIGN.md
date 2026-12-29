@@ -344,7 +344,7 @@ motion is short and one-shot: a press 120ms, what opens rises 4px in 160ms, the 
 - the same tile and well; the picture is the drawing itself with its levels closed: its shapes in their colours, its arrows as thin lines, a bar where a shape has words, and no word. an empty drawing has an empty well, a broken one its name alone. under the name stands only a title.
 - **What he does to it:** a pencil and a bin at the top right, round keys of 32px, 44px for a finger. they show under the pointer and with the focus, always on a screen without hover. the pencil turns the name into a line of its own size, and nothing on the card moves; why it can't be stands under it in the red of a fault.
 - **Undo here:** a slab at the bottom of the window, in the middle, 24px from the edge, over a list that is longer; it is there for ten seconds.
-- **Deleted ones:** a plain line on the desk under the cards, 14px in the desk's ink, with «give back» as a small round key; two or more fold into their number with a chevron, and open to a column of names with the keys in one line. beside a name he types, the same key stands at the right of the red words.
+- **Deleted ones:** their number, a plain line on the desk under the cards, 14px in the desk's ink with a chevron. it opens to cards of the same size as the others, with the day in quiet words and two small round keys that always show, «give back» and «rename»; they do not lift, for they open nowhere. under a name he types, the red words have a line, and «give back» and «rename the old one» the next.
 
 ### Map
 - a small slab; screens as muted blocks, the framed one darker, the view bordered in ink. never purple.

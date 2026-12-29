@@ -397,7 +397,7 @@ try {
     })),
   });
   await open('/blueprint/mods');
-  const canvasNow = () =>
+  const marksNow = () =>
     js(() => ({
       numbers: document.querySelectorAll('[data-bubble]').length,
       tiles:   [ ...document.querySelectorAll('.react-flow__node') ].filter((one) =>
@@ -431,12 +431,12 @@ try {
     document.querySelector('[aria-label="close all that is open"]').click(),
   );
   await settled();
-  const shown = canvasNow();
+  const shown = marksNow();
   const over = marksOf();
   await inkey('n');
-  const none = canvasNow();
+  const none = marksNow();
   await open('/blueprint/mods');
-  const reloaded = canvasNow();
+  const reloaded = marksNow();
   check(
     'each comment has its number, many on one part over that part; `n` takes every trace of them away, the count on a closed level too, over a reload',
     shown.numbers > 20 &&
@@ -461,7 +461,7 @@ try {
   await inkey('Escape');
   await inkey('c');
   await inkey('Escape');
-  const anew = canvasNow();
+  const anew = marksNow();
   check(
     'with them off the one he opened from the list has its number, and `c` turns all on',
     own.join() === String(first.number) && anew.numbers === shown.numbers,

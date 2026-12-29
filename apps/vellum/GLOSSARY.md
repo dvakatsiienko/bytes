@@ -312,5 +312,9 @@ A blueprint as it was before git or a hand replaced it, one of the last twenty, 
 _Avoid_: backup, version (that is the file's format)
 
 **Deleted blueprint**:
-One dima deleted, with its last drawing and all that was said on it kept, and its name with them, until it is given back.
+One dima deleted, with its last drawing and all that was said on it kept, and its name with them, until it is given back or takes another name.
 _Avoid_: removed, archived
+
+**Archive**:
+All the deleted blueprints, under the list of the others. It is of blueprints alone.
+_Avoid_: trash, bin, history
