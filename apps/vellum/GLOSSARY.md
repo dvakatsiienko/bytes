@@ -37,11 +37,11 @@ One artboard of a design, a `.dc.html` file, rendered live from the studio files
 _Avoid_: board (its name before), frame, comp, the glass he looks at (that is the window)
 
 **Decision**:
-One question from the designer to dima, pinned to an element on a screen: a pick, a confirm, a compare or an open question, with a recommendation. He reads it as a «decision»; the code, the links and `decisions.json` say decision.
-_Avoid_: comment, question (as the record), ballot
+One question from the designer to dima, pinned to an element on a screen: a pick, a confirm, a compare or an open question, with a recommendation. One written before the word changed keeps its id, `ask-3`; it is found by its number, and everything shown says «decision-3».
+_Avoid_: ask (its name before), comment, question (as the record), ballot
 
 **Pin**:
-The element a decision points at, marked `id="ask-N"` in its screen; the id comes off when the decision is applied.
+The element a decision points at, marked `id="decision-N"` in its screen; the id comes off when the decision is applied.
 _Avoid_: anchor, marker
 
 **Round**:
@@ -137,11 +137,11 @@ _Avoid_: title, subject
 
 **Comment**:
 Words on one element of a screen, or on a part or an empty spot of a blueprint, by dima or an agent, with the answers under it. It has a number of its own in the design or the blueprint, `#5`, never given out again, and it outlives the round.
-_Avoid_: ask (that is the designer's question with options), note, thread
+_Avoid_: decision (that is the designer's question with options), note, thread
 
 **Comment that asks**:
 An agent's comment it opened as a question to dima, with its own pick or none. He ticks it, asks for a replay, or writes; the agent's next question stands under the same number.
-_Avoid_: ask (that is the designer's, with options), poll
+_Avoid_: decision (that is the designer's, with options), poll
 
 **Replay**:
 Dima's word that a comment that asks needs another round: the question comes back changed, with his words in mind.
@@ -209,7 +209,7 @@ _Avoid_: source, script, spec
 
 **A part's mark**:
 The sign behind an id as the command prints it, `b4~k3f9`: how that part stood at that moment, and with it what a delete would take along. Sent back with an edit it says what its writer had seen.
-_Avoid_: version (an answer's, `ask-1@2`), hash
+_Avoid_: version (an answer's, `decision-1@2`), hash
 
 **Not now**:
 The answer to an edit while nobody can write the drawing's file, or while dima has the part in his hand: nothing was done, and the same edit may be sent again. A refused one never lands.

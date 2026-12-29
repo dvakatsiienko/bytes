@@ -3,7 +3,7 @@ import { decisionNameOf } from '../wire/index.ts';
 import type { Marked } from '../wire/index.ts';
 import { post } from './client.ts';
 
-/** `<decision>… seen`, or `<decision>… applied <version>`; a decision is `ask-1`, or `ask-1@2` as `wait` prints it */
+/** `<decision>… seen`, or `<decision>… applied <version>`; a decision is `decision-1`, or `decision-1@2` as `wait` prints it */
 export const mark = async (designDir: string, args: string[]) => {
   const at = args.findIndex((arg) => arg === 'seen' || arg === 'applied');
   const as = args[ at ];

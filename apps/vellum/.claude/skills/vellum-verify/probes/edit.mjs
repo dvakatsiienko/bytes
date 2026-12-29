@@ -117,7 +117,7 @@ const given = () =>
     }),
   );
 const heard = async (id, version) =>
-  until(waiter.said, (now) => now.includes(`ask-${ id }@${ version }: `));
+  until(waiter.said, (now) => now.includes(`decision-${ id }@${ version }: `));
 const count = (text) => waiter.said().split(text).length - 1;
 
 ab('close');
@@ -172,7 +172,7 @@ if (part === 'given') {
   await heard(10, 1);
   check(
     'the designer reads «his own answer» and the note, and never that it may decide',
-    waiter.said().includes('ask-10@1: his own answer — ') &&
+    waiter.said().includes('decision-10@1: his own answer — ') &&
       waiter.said().includes('note: mine: keep both, and the strip') &&
       !waiter.said().includes('you decide'),
     waiter.said(),
@@ -271,7 +271,7 @@ if (part === 'given') {
     isOff &&
       held[ 0 ] === 'read' &&
       held[ 1 ] === null &&
-      /ask-10@3: «[^»]+» — .*\n\s+note taken away: «mine/u.test(
+      /decision-10@3: «[^»]+» — .*\n\s+note taken away: «mine/u.test(
         waiter.said(),
       ) &&
       line()[ 0 ] === '',
@@ -293,7 +293,7 @@ if (part === 'given') {
   check(
     '«you decide» with no note is told in those words',
     plain[ 0 ] === 'you decide' &&
-      waiter.said().includes('ask-11@1: you decide — '),
+      waiter.said().includes('decision-11@1: you decide — '),
     plain,
     waiter.said().slice(-300),
   );

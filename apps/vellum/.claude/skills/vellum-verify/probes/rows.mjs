@@ -130,7 +130,7 @@ check(
   `${ wide } a settled one shows its pick and both notes whole, its version on hover`,
   said.parts.join('|') === [ first.options[ 0 ], ...NOTES ].join('|') &&
     !said.isCut &&
-    said.hover.endsWith('ask-1, v7'),
+    said.hover.endsWith('decision-1, v7'),
   said,
 );
 

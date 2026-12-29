@@ -1,10 +1,11 @@
 /**
  * What still says a name from before the rename: `node blueprint-old-names.mjs <port>`.
  * The command by its old verb, an old link beside its new one, Back over an old
- * address, and a press sent by a page of the build before. All in its own temp
+ * address, and presses sent by a page of the build before; a design's list, its
+ * ids and the flag as they were when a decision was called an ask. All in its own temp
  * folder. Exit 1 on a miss. It goes with the old names, `wire/old-names.ts`.
  */
-import { writeFileSync } from 'node:fs';
+import { readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { openRoom } from './blueprint-room.mjs';
@@ -12,9 +13,11 @@ import { openRoom } from './blueprint-room.mjs';
 const { ab, check, close, js, rest, root, serve, tally, until, url, vellum } =
   await openRoom({
     designs: {
+      // a name of his own, and no old word
+      ask:  { 'Front.dc.html': [ 800, 600, '<!doctype html><h1>Ask</h1>' ] },
       shop: {
         'Front.dc.html': [ 1440, 900, '<!doctype html><h1 id="top">Front</h1>' ],
-        'Shelf.dc.html': [ 800, 600, '<!doctype html><h1>Shelf</h1>' ],
+        'Shelf.dc.html': [ 800, 600, '<!doctype html><h1 id="ask-1">Shelf</h1>' ],
       },
     },
   });
@@ -57,9 +60,12 @@ const opened = (path) => {
   return seen();
 };
 
+const shop = join(root, 'designs/shop');
+const list = join(shop, 'asks.json');
 try {
+  renameSync(join(shop, 'decisions.json'), list);
   writeFileSync(
-    join(root, 'designs/shop/asks.json'),
+    list,
     JSON.stringify({
       asks: [
         {
@@ -91,7 +97,7 @@ try {
       'shop/Front.dc.html',
     ),
   ];
-  const list = await command('blueprint', 'map');
+  const drawn = await command('blueprint', 'map');
   check(
     'the old verb runs, with the old kind and flag, and each time says the new words beside its answer',
     made.every(
@@ -100,11 +106,11 @@ try {
         err.includes('«canvas» is «blueprint» now') &&
         !out.includes('canvas'),
     ) &&
-      list.code === 0 &&
-      !list.err.includes('«') &&
-      list.out.includes('the till') &&
-      list.out.includes('shop/Front.dc.html'),
-    { list, made },
+      drawn.code === 0 &&
+      !drawn.err.includes('«') &&
+      drawn.out.includes('the till') &&
+      drawn.out.includes('shop/Front.dc.html'),
+    { drawn, made },
   );
   const [ , section, box ] = made.map(({ out }) => /^[a-z]\d+/u.exec(out)?.[ 0 ]);
 
@@ -134,7 +140,7 @@ try {
     [ '/canvas/map/comments', '/blueprint/map/comments' ],
     [ '/canvas/map/comment/1#here', '/blueprint/map/comment/1#here' ],
     [ '/shop/board/Shelf', '/shop/screen/Shelf' ],
-    [ '/shop/ask/1', '/shop/ask/1' ],
+    [ '/shop/ask/1', '/shop/decision/1' ],
   ]) {
     const byNew = await opened(now);
     const byOld = await opened(old);
@@ -148,6 +154,45 @@ try {
       { byNew, byOld },
     );
   }
+
+  const answered = await post('/api/jobs/shop/answer', {
+    id:       'ask-1',
+    isReady:  true,
+    key:      'answer-1',
+    note:     '',
+    pick:     0,
+    question: 'which head?',
+  });
+  const byFlag = await Promise.all(
+    [
+      [ '--ask', 'ask-1' ],
+      [ '--ask', '1' ],
+      [ '--decision', 'ask-1' ],
+      [ '--decision', 'decision-1' ],
+    ].map((flags) => command('replies', shop, ...flags)),
+  );
+  const [{ id }] = JSON.parse(readFileSync(list, 'utf8')).asks;
+  check(
+    'an answer sent under the old id lands, the old flag and either form find it, every line says decision-1 and the id on disk is as it was',
+    answered.status === 200 &&
+      byFlag.every(
+        ({ code, out }) =>
+          code === 0 &&
+          out.startsWith('decision-1, ') &&
+          out.includes('dark') &&
+          !out.includes('ask-'),
+      ) &&
+      id === 'ask-1',
+    { answer: await answered.text(), byFlag, id },
+  );
+
+  await command('blueprint', 'ask', 'new', 'frame');
+  const named = [ await opened('/ask'), await opened('/blueprint/ask') ];
+  check(
+    'a design and a drawing that are called «ask» keep their addresses',
+    named.map(({ path }) => path).join(' ') === '/ask /blueprint/ask',
+    named,
+  );
 
   await opened('/shop');
   js((path) => location.assign(path), `/canvas/map/${ box }`);

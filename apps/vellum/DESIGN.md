@@ -1,6 +1,6 @@
 ---
 name: vellum
-description: the designer's asks, pinned to live screens; one matte ceramic tool on a desk, one lamp for what waits
+description: the designer's decisions, pinned to live screens; one matte ceramic tool on a desk, one lamp for what waits
 colors:
   lens: "oklch(0.49 0.22 314)"
   lens-dark: "oklch(0.76 0.16 314)"
@@ -190,12 +190,12 @@ the desk belongs to the screens, so vellum draws as little as it can on it: a ti
 warm stone and warm ink; the two hues are signals, never decoration.
 
 ### Primary
-- **Lamp Purple** (`lens` / `lens-dark`): the lamp of the open ask, or of the next one when none is open; the line to its spot; the tick with something to take; «wake the designer» while a ticked answer is unread; a design that waits. a purple on the red side, since the screens may carry a blue one of their own. on a tile it holds 7.1:1 in light and 6.2:1 in dark.
+- **Lamp Purple** (`lens` / `lens-dark`): the lamp of the open decision, or of the next one when none is open; the line to its spot; the tick with something to take; «wake the designer» while a ticked answer is unread; a design that waits. a purple on the red side, since the screens may carry a blue one of their own. on a tile it holds 7.1:1 in light and 6.2:1 in dark.
 - **Lamp Ink** (`lens-ink` / `lens-ink-dark`): the words on a lit key.
 - **Ring Purple** (`ring-line`): the ring on the screen and the bubble of the open comment. one value in both themes.
 
 ### Secondary
-- **Done Lime** (`done` / `done-dark`): a small round mark with a check: on the key that is ticked, and on an ask that is built.
+- **Done Lime** (`done` / `done-dark`): a small round mark with a check: on the key that is ticked, and on a decision that is built.
 - **Done Ink** (`done-ink`): the check on it, 11.3:1.
 
 ### Neutral
@@ -209,11 +209,11 @@ warm stone and warm ink; the two hues are signals, never decoration.
 - **Destructive** (`destructive`): words about what is not saved or cannot be read. text only, never a fill.
 
 ### Named Rules
-**The One Lamp Rule.** purple means «waits for you» and is the only lamp: the dot of the open or next ask, the number's mark of the open or next comment, the hairline and the ring or the corners at its spot, the tick with something to take, «wake the designer» while a ticked answer is unread, a design that waits. three named exceptions are just vellum's own colour: the favicon, the caret and the text selection. nothing else is purple.
+**The One Lamp Rule.** purple means «waits for you» and is the only lamp: the dot of the open or next decision, the number's mark of the open or next comment, the hairline and the ring or the corners at its spot, the tick with something to take, «wake the designer» while a ticked answer is unread, a design that waits. three named exceptions are just vellum's own colour: the favicon, the caret and the text selection. nothing else is purple.
 
 **The No Orange Rule.** there is no orange anywhere, in no mark, state or icon.
 
-**The Small Lime Rule.** lime is small and rare: the check of a ticked key, and the mark of an ask that is built. it is a fill with dark ink on it, never text on a light ground.
+**The Small Lime Rule.** lime is small and rare: the check of a ticked key, and the mark of a decision that is built. it is a fill with dark ink on it, never text on a light ground.
 
 **The Never Mixed Rule.** purple and lime never meet in one mark. a thing waits or it is done.
 
@@ -224,11 +224,11 @@ warm stone and warm ink; the two hues are signals, never decoration.
 **Body Font:** Hanken Grotesk Variable (with system-ui)
 **Label/Mono Font:** kit mono, only for error text
 
-**Character:** one plain grotesk. of the asks, the open question is the one large thing in the panel; the rest is told apart by weight and muted ink.
+**Character:** one plain grotesk. of the decisions, the open question is the one large thing in the panel; the rest is told apart by weight and muted ink.
 
 ### Hierarchy
 - **Headline** (600, 20px): the headings of the full-page errors.
-- **Title** (600, 17px on 24px, -0.01em): the open question, the opening words of a folded comment, the summary with no ask open, a design's name.
+- **Title** (600, 17px on 24px, -0.01em): the open question, the opening words of a folded comment, the summary with no decision open, a design's name.
 - **Title Small** (600, 16px): the name of what is open, in the head; «comments» over a drawing's list, the title of the «about» card, and the heading of a part that stopped drawing.
 - **Body** (400, 14px): the other questions, the why, notes, the round's status, screen titles on the desk.
 - **Body Strong** (500, 14px): keys, tabs, his answer in an answered line.
@@ -238,7 +238,7 @@ warm stone and warm ink; the two hues are signals, never decoration.
 numbers that change are tabular. a note line is 16px in a narrow window, so a phone does not zoom into it.
 
 ### Named Rules
-**The One Large Question Rule.** of the asks only the open one is 17px semibold in the panel, and a closed one never competes with it. a comment is the other way round: its opening words are large while it is folded, and open all its words are one size.
+**The One Large Question Rule.** of the decisions only the open one is 17px semibold in the panel, and a closed one never competes with it. a comment is the other way round: its opening words are large while it is folded, and open all its words are one size.
 
 **The Muted Second Line Rule.** a second fact sits in muted ink at the same size or one smaller. it never gets its own colour.
 
@@ -246,14 +246,14 @@ numbers that change are tabular. a note line is 16px in a narrow window, so a ph
 
 the screens take the window; the head lies at the top left of every page, 12px off the edges. the panel's slab stands over the desk at the right, 384px wide and 12px off the edges. top to bottom it holds the two tabs in a well with the button that puts it away beside them, the scrolling list and the foot. the desk is one: the screens run on under the slab, and the view is framed beside it. the map floats 12px from the bottom-left corner, a design's comment key stands by the slab, and at the lower right when the desk beside the panel is under 1024px wide.
 
-in the slab, text starts at 22px. a tile is 8px in from the slab and 14px inside, so its text starts on the same line. options are 8px apart, the parts of an open ask 14px. what scrolls fades out over 14px at both ends of the list. the note line and its tick stick to the foot of the list, always whole, when the list is 240px or taller. in a shorter one they would cover the choices, so they scroll with the rest.
+in the slab, text starts at 22px. a tile is 8px in from the slab and 14px inside, so its text starts on the same line. options are 8px apart, the parts of an open decision 14px. what scrolls fades out over 14px at both ends of the list. the note line and its tick stick to the foot of the list, always whole, when the list is 240px or taller. in a shorter one they would cover the choices, so they scroll with the rest.
 
 under 768px the panel's slab becomes the lower 72% of the window, 56% in a drawing, full width, with only its top corners round. the map and the line to the spot go away; the ring stays.
 
 the designs page is a centred column up to 896px, with cards at least 250px wide and 16px apart. designs that wait come first.
 
 ### Named Rules
-**The One Line When Answered Rule.** an answered ask has its mark and its question on one line, cut short at the end, and under it his answer whole: the pick in ink, then his notes. its id and its version are on hover alone.
+**The One Line When Answered Rule.** an answered decision has its mark and its question on one line, cut short at the end, and under it his answer whole: the pick in ink, then his notes. its id and its version are on hover alone.
 
 **The One Line Foot Rule.** the foot is a dot for who listens, its name on hover, one link, «2 wait for you», and «wake the designer» while there is something to wake for. a call nobody heard has a line of its own under the link, and so have answers that can't go yet, «1 waits for its pin». with nothing pending all of it but the dot is away. a server that is gone is one line, «the local server does not answer».
 
@@ -265,7 +265,7 @@ every ceramic part and the desk carry the same fine grain, a 180px tile drawn at
 
 ### Shadow Vocabulary
 - **Slab** (`0 2px 4px rgb(var(--cast) / 0.1), 0 24px 48px -14px rgb(var(--cast) / var(--cast-slab))`): the panel, the map, notices on the desk, the new comment's line, the «about» card.
-- **Tile** (`0 1px 2px rgb(var(--cast) / 0.12), 0 10px 22px -10px rgb(var(--cast) / calc(var(--cast-slab) * 0.7))`): the open ask or comment, the current tab, a design card, the keys list.
+- **Tile** (`0 1px 2px rgb(var(--cast) / 0.12), 0 10px 22px -10px rgb(var(--cast) / calc(var(--cast-slab) * 0.7))`): the open decision or comment, the current tab, a design card, the keys list.
 - **Key** (`0 0 0 1px var(--edge-dark), 0 2px 4px -1px rgb(var(--cast) / var(--cast-key))`): low, about the height of a real key.
 - **Well** (`inset 0 1px 2px var(--sink)`, with a thin inner edge): a note line, the tabs' groove, a design's picture, a notice in the panel.
 - **Part** (`0 0 0 1px var(--edge-dark), 0 2px 0 1px rgb(var(--cast) / calc(var(--cast-key) * 0.4))`): a part of a drawing. it has no blur and no grain, because thousands may be in sight and a blur is drawn anew at every step of a zoom.
@@ -284,7 +284,7 @@ soft and generous, and tighter the smaller the part: slab and design card 22px, 
 
 the ring takes the corner of the element it marks plus its 5px gap. a comment's bubble is a round drop with one sharp corner, bottom left, and that tip stands on the element's corner. the comment cursor is the same drop with a longer tip, Ring Purple with a white and a dark edge.
 
-an ask's state is a shape before it is a colour: a lamp or an empty ring for one that waits, half-filled once something is picked, a check in a thin ring for sent, two checks on ink for read, a check on lime for built, a dashed ring for out of reach. the mark says its name on hover, and no word stands beside it.
+a decision's state is a shape before it is a colour: a lamp or an empty ring for one that waits, half-filled once something is picked, a check in a thin ring for sent, two checks on ink for read, a check on lime for built, a dashed ring for out of reach. the mark says its name on hover, and no word stands beside it.
 
 ## Components
 
@@ -323,7 +323,7 @@ motion is short and one-shot: a press 120ms, what opens rises 4px in 160ms, the 
 ### Tabs
 - two links in one well; the current one is a tile. a count of what waits is on primary; beside it, on «comments», the number of new answers in an outlined pill. with nothing waiting, the total stands in plain muted ink.
 
-### Ask
+### Decision
 - **Open:** a tile, its question large, then options, why, notes, and the note line with its tick.
 - **Not answered:** flat on the slab, its question whole. hover lifts the tone, not the row.
 - **Answered:** the question on one line, his answer whole under it. a press on the head, open or closed, folds and unfolds it, and the head darkens under the mouse to say so.

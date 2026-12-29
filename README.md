@@ -97,7 +97,7 @@ local only | [source](apps/atelier)
 
 local only | [source](apps/vellum)
 
-<details><summary>peek</summary><img src="assets/apps/vellum.webp" width="100%" alt="vellum: a speak screen zoomed in with its header ringed in orange, the ask beside it with three outcome buttons"></details>
+<details><summary>peek</summary><img src="assets/apps/vellum.webp" width="100%" alt="vellum: a speak screen zoomed in with its header ringed in orange, the decision beside it with three outcome buttons"></details>
 
 <br clear="all">
 

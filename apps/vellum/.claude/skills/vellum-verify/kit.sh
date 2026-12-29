@@ -216,7 +216,7 @@ case "${1:-}" in
     (cd "${app}" && node cli/vellum.ts mark "${design}" ask-2 applied v1.20 >/dev/null)
     sleep 1
     href=$(js applied)
-    [ "${covered}" = 0 ] && [[ "${refused}" == *'ask-2 not marked: dima changed it since'* ]] && [ "${seen}" = 1 ] && [ "${href}" = '/speak/screen/admin-1728' ] \
+    [ "${covered}" = 0 ] && [[ "${refused}" == *'decision-2 not marked: dima changed it since'* ]] && [ "${seen}" = 1 ] && [ "${href}" = '/speak/screen/admin-1728' ] \
       && pass "a decision's life is visible: a mark is refused over a note ticked since; once handed over, read, then applied in v1.20 → ${href}" \
       || fail "a decision's life is visible" "first mark «${refused}», read ${seen}, applied link «${href}»"
 
@@ -326,7 +326,7 @@ case "${1:-}" in
     wake
     while [ $(($(date +%s) - start)) -lt 5 ] && ! grep -q 'handed over' "${log}"; do sleep 0.2; done
     woke=$(($(date +%s) - start))
-    [ "${early}" = 0 ] && grep -q 'handed over (send to designer): 2 answers' "${log}" && grep -q 'ask-1@2: «keep the dark footer» — ' "${log}" && grep -q 'note: kit probe' "${log}" \
+    [ "${early}" = 0 ] && grep -q 'handed over (send to designer): 2 answers' "${log}" && grep -q 'decision-1@2: «keep the dark footer» — ' "${log}" && grep -q 'note: kit probe' "${log}" \
       && pass "a tick wakes nobody: nothing on the last one either, one block of 2 answers ${woke} s after his press" \
       || fail 'a tick wakes nobody' "early ${early}: $(tr '\n' ' ' < "${log}" | cut -c1-240)"
 
@@ -337,7 +337,7 @@ case "${1:-}" in
     (cd "${app}" && exec timeout 60 node cli/vellum.ts wait "${design}" >> "${log}.new" 2>&1) &
     waiter=$!
     sleep 2
-    left=$(grep 'given before, not applied or answered yet: ask-1@2, ask-2@3 — ' "${log}.new")
+    left=$(grep 'given before, not applied or answered yet: decision-1@2, decision-2@3 — ' "${log}.new")
     [ -n "${left}" ] && ! grep -q 'handed over' "${log}.new" && (cd "${app}" && eval "node cli/vellum.ts ${left##*bun run vellum }") 2>/dev/null | grep -q 'kit probe' \
       && pass 'a wait of a new session: one line names what was given and not applied, and its call prints it' \
       || fail 'a wait of a new session' "$(tr '\n' ' ' < "${log}.new" | cut -c1-400)"
@@ -351,7 +351,7 @@ case "${1:-}" in
     line=$(grep -oE 'mark .* applied VERSION' "${log}" | tail -1)
     many=$(cd "${app}" && eval "node cli/vellum.ts ${line/ applied VERSION/ ask-9 applied v1.20}" 2>&1)
     states=$(api '[.decisions[0,1].state] | tojson')
-    [ "${read}" = '["read","read"]' ] && [ "${states}" = '["applied","applied"]' ] && [[ "${many}" == *'ask-1@2, ask-2@3 applied in v1.20'*'ask-9 not marked: there is no such decision'* ]] \
+    [ "${read}" = '["read","read"]' ] && [ "${states}" = '["applied","applied"]' ] && [[ "${many}" == *'decision-1@2, decision-2@3 applied in v1.20'*'decision-9 not marked: there is no such decision'* ]] \
       && pass 'printed is read, with no command; the line wait printed marks both applied by version, an unknown id is named' \
       || fail 'marks in one call' "«${line}», read ${read} → ${states}, «${many}»"
 
@@ -364,11 +364,11 @@ case "${1:-}" in
     agent-browser wait '[data-wake]' >/dev/null
     wake
     sent=$(date +%s)
-    while [ $(($(date +%s) - sent)) -lt 5 ] && ! grep -q 'ask-1@3: taken back' "${log}"; do sleep 0.2; done
+    while [ $(($(date +%s) - sent)) -lt 5 ] && ! grep -q 'decision-1@3: taken back' "${log}"; do sleep 0.2; done
     post answer '{"id":"ask-1","pick":null,"note":"after the handover"}'
     sleep 2
     after="$(grep -c 'handed over' "${log}") $(wakes)"
-    [ "${waited}" = '1 0' ] && grep -q 'handed over (send to designer): 0 answers, 1 still open' "${log}" && grep -q 'ask-1@3: taken back' "${log}" && ! grep -q 'note: after the handover' "${log}" && [ "${after}" = '2 0' ] \
+    [ "${waited}" = '1 0' ] && grep -q 'handed over (send to designer): 0 answers, 1 still open' "${log}" && grep -q 'decision-1@3: taken back' "${log}" && ! grep -q 'note: after the handover' "${log}" && [ "${after}" = '2 0' ] \
       && pass 'an answer taken back: the button is there for it and tells it as one block, then is gone; a note with no tick brings no button and is told nowhere' \
       || fail 'an answer taken back' "before ${waited}, after ${after}, log $(tr '\n' ' ' < "${log}" | cut -c1-200)"
 
@@ -394,8 +394,8 @@ case "${1:-}" in
     versions=$(cd "${app}" && node cli/vellum.ts replies "${design}" --decision ask-1)
     found=$(cd "${app}" && node cli/vellum.ts replies "${design}" --search 'FIRST note')
     [ "$(grep -cE '^  [0-9]{4}-[0-9]{2}-[0-9]{2} [0-9]{2}:[0-9]{2}  ' <<< "${versions}")" = 6 ] && grep -q reopened <<< "${versions}" \
-      && [ "$(grep -c '^decision-' <<< "${found}")" = 1 ] && [[ "${found}" == ask-2* ]] \
-      && pass 'vellum replies: ask-1 with its 6 lines and times, the reopen among them; --search finds a note of ask-2' \
+      && [ "$(grep -c '^decision-' <<< "${found}")" = 1 ] && [[ "${found}" == decision-2* ]] \
+      && pass 'vellum replies: decision-1 with its 6 lines and times, the reopen among them; --search finds a note of decision-2' \
       || fail 'vellum replies' "$(tr '\n' ' ' <<< "${versions}" | cut -c1-240) · found $(head -1 <<< "${found}")"
 
     # 🧭 finished rounds are cleared — rounds 1 to 3; round 2's handover is one no wait printed
@@ -425,7 +425,7 @@ case "${1:-}" in
     late=$(cd "${app}" && timeout 4 node cli/vellum.ts wait "${design}" 2>/dev/null)
     gone=$(cd "${app}" && node cli/vellum.ts replies "${design}" --decision ask-2)
     [ "${now} ${all}" = '1 4' ] && [ "${files}" = 'round-2.jsonl round-3.jsonl ' ] && [[ "${kept}" == *'round 2 stays: '* ]] \
-      && [[ "${late}" == *'said in round two'*'said in round three'* ]] && [[ "${gone}" == 'ask-2, round 1, cleared'* ]] && [ "$(api '[.decisions[] | select(.state == "open" and (.isMoved | not))] | length')" = 0 ] \
+      && [[ "${late}" == *'said in round two'*'said in round three'* ]] && [[ "${gone}" == 'decision-2, round 1, cleared'* ]] && [ "$(api '[.decisions[] | select(.state == "open" and (.isMoved | not))] | length')" = 0 ] \
       && pass 'finished rounds: replies shows round 3 alone, clear bins round 1 and keeps round 2 by name, the next wait prints both, no old decision opens again' \
       || fail 'finished rounds' "shown ${now} of ${all}, files ${files}, clear «${kept}», ask-2 «${gone}», wait «$(tr '\n' ' ' <<< "${late}" | cut -c1-200)»"
 
@@ -686,7 +686,7 @@ case "${1:-}" in
     go '/speak/decision/6'; press 1; six=$(bar)
     go '/speak/decision/4'; press 2; hold 1.4
     [ "${late}" = "${again} 0" ] && [ "$(sends)" = 1 ] && [ "$(said 6)" = '["open","left",false]' ] && sleep 0.5 \
-      && grep -q 'handed over (send to designer): 3 answers' "${log}" && grep -q 'ask-2@1: you decide — ' "${log}" && grep -q 'ask-4@1: «no» — ' "${log}" \
+      && grep -q 'handed over (send to designer): 3 answers' "${log}" && grep -q 'decision-2@1: you decide — ' "${log}" && grep -q 'decision-4@1: «no» — ' "${log}" \
       && pass '5c a hold: let go late it does nothing; held to its end it ticks and wakes for that decision and the two ticked before, «you decide» in those words; the open ones stay' \
       || fail '5c a hold' "late ${late}, sent $(sends), ask-6 $(said 6), $(tr '\n' ' ' < "${log}" | cut -c1-240)"
 
@@ -926,7 +926,7 @@ PARTS
       before=$(ls -A "${root}/cv"; shasum "${root}/cv/decisions.json")
       read=$(vellum replies "${root}/cv" 2>/dev/null)
       vellum round "${root}/cv" >/dev/null 2>&1; code=$?
-      [[ "${read}" == *'ask-1, round 1'* ]] && [ "${code}" != 0 ] && [ -z "$(listener)" ] && [ "${before}" = "$(ls -A "${root}/cv"; shasum "${root}/cv/decisions.json")" ] \
+      [[ "${read}" == *'decision-1, round 1'* ]] && [ "${code}" != 0 ] && [ -z "$(listener)" ] && [ "${before}" = "$(ls -A "${root}/cv"; shasum "${root}/cv/decisions.json")" ] \
         && pass 'no designs folder: replies reads a design, round is refused, and nothing is written or started' \
         || fail 'no designs folder' "exit ${code}, listener «$(listener)», «${read}», now $(ls -A "${root}/cv" | tr '\n' ' ')"
       trash "${root}/cv/replies"

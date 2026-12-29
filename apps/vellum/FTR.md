@@ -320,7 +320,7 @@
   - and one an agent resolved stays until he opened it and left it, or pressed «mark all read»; the resolved ones show again on demand
   - and one with a word of his says where that is, in a word or two: sent, or on a drawing not read yet; the designer has it; read by clio; clio is on it; waiting for clio; and not saved yet, while the server has not got it. On one that asks «ticked» or «replay» stands before it, or «not ticked» with words of his alone
   - and a comment begins with its topic, the words that opened it, in the largest letters of the list, three lines of them, while it is folded; its number stands in its mark, drawn as on the screen, and on a blueprint it is the same
-  - and one chip says where it is, a link to it: its screen, last in the row, and once it is open in the head beside its number; the element, «reset button in footer», or «your answer to ask-2» for words he wrote on a decision, is on its hover and read aloud. On a drawing the chip names the part. «moved» or «gone», and where his word is, stand beside it; a name too long loses its middle in the window, and is copied and read aloud whole
+  - and one chip says where it is, a link to it: its screen, last in the row, and once it is open in the head beside its number; the element, «reset button in footer», or «your answer to decision-2» for words he wrote on a decision, is on its hover and read aloud. On a drawing the chip names the part. «moved» or «gone», and where his word is, stand beside it; a name too long loses its middle in the window, and is copied and read aloud whole
   - decision: the number in the mark and the mark in the first line, so nothing stands empty under it; no line of help under the answer, under the last open one neither; tick and replay side by side under the line, one look (dima, 2026-12-23)
   - and an open one is a chat: all entries in one size, the words that opened it too, each in a bubble of its own, his at the right, an agent's at the left, a name once where the speaker changes, the whole time on a bubble's hover; what an agent would take, the pictures, «ticked it» and «not saved yet» stand in the bubble they belong to
   - decision: the topic first and the element last, since the element's line hid the question (dima, 2026-12-23); the element left the row for one chip (dima, W71)
@@ -812,9 +812,9 @@
   - and with something not saved, the block that names it says it instead, so it is said in one place
 - ✅ the designer marks many answers in one call
   - given ten answers handed over
-  - when it runs the `mark` line the block ends on, or `vellum mark <design> ask-1@2 ask-2@1 applied v1.20`
+  - when it runs the `mark` line the block ends on, or `vellum mark <design> decision-1@2 decision-2@1 applied v1.20`
   - then all ten are marked; an id that is not there, or a decision dima changed since that version, is named, and the others are marked still
-  - decision: `ask-1@2` is the second version the designer was given, so an answer handed over twice is never marked for words it did not read (clio, 2026-12-22)
+  - decision: `decision-1@2` is the second version the designer was given, so an answer handed over twice is never marked for words it did not read (clio, 2026-12-22)
 - ✅ comments go with the handover
   - given comments he wrote, answered, resolved, reopened or took back since the last handover
   - when he wakes the designer
@@ -855,12 +855,23 @@
   - then that round stays, by name, the other finished one is gone, its decisions read «cleared» and count nowhere, a round whose decision is still open and holds his replies stays too, as does one with a line that cannot be read, and one with an answer he touched again in a later round and has not sent anew, and the next `wait` still prints what was not given
   - a known limit, where words can go: a round's file that dima deletes by hand is gone with all in it, a reply no `wait` printed too: its decisions read «cleared»
   - decision: a file per round, so clearing is as easy as deleting a file; no button on the page (dima, 2026-12-22)
-- ⬜ a design in the later names reads as one in today's
-  - given a design whose list is `decisions.json` with the key `decisions`, whose log says `decision` and whose pins are `decision-<n>`, or any mix of these with today's
-  - then the page, `round`, `wait`, `replies` and `mark` read it alike, by the number: `ask-3` and `decision-3` are one, and `mark` and `replies` take `3` too, or `replies --decision`; `/speak/decision/3` leads to `/speak/decision/3`
-  - and nothing is renamed by it: a round is stamped into the file that is there, under its own key, and new lines are in today's words
+- ⬜ a design in the names before reads as one in today's
+  - given a design whose list is `asks.json` with the key `asks`, whose log says `ask` and whose ids and pins are `ask-<n>`, or any mix of these with today's
+  - then the page, `round`, `wait`, `replies` and `mark` read it alike, by the number: `ask-3` and `decision-3` are one, and `mark` and `replies` take `3` too, or `replies --ask`; `/speak/ask/3` leads to `/speak/decision/3`, and every row and printed line says `decision-3`, whichever the file has
+  - and nothing is renamed by it: a round is stamped into the file that is there, under its own key, no id changes, and new lines are in today's words
   - and with both files in one design `decisions.json` counts, the page, `round` and `wait` name the other, and `round` announces nothing; one number in both forms, in the list or on a screen, is refused by `round`, and one file with a list under each name by all of them
   - decision: reading comes a build before writing, so the way back from the new names needs no command (clio, 2026-12-29)
+- ⬜ `files:rename` gives a design's list its name of today
+  - makes: `decisions.json` in each design that had an `asks.json`, and a copy of what it was beside the other copies
+  - given vellum's server is stopped
+  - when an agent runs `bun run files:rename`
+  - then the one key at its top is turned with it and all else is byte for byte as before; run again it says nothing is left, and one that was killed is ended by the next run
+  - and a design with both files is named and nothing is moved; `--back` leaves a `decisions.json` and says so
+- ⬜ words that wait in the browser live through a change of the build, on and back
+  - given half-typed notes and replies, an answer and a comment not sent, made on the build before or on the one after
+  - when his page is of the other build, or a tab of each is open
+  - then each line and each press is there word for word, his own «ask» and «decision» in them too, and lands once, on its decision; one he took back stays gone
+  - a known limit: a tab of a build before 29 Dec shows the words of a new line and can't tell its decision, so a comment made of it there is refused, and the words stay
 - ✅ `decisions.json` stays the designer's
   - given a save of his in the very moment that `vellum round` or `vellum clear` writes there
   - then his save stands, with the rounds put into it, and a field vellum knows nothing of is still there

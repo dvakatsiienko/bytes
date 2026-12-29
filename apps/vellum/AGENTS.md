@@ -59,7 +59,7 @@ and its own folders, never `server/` or `cli/`, and inside `src/` only downwards
   📌 to the other repo it moves by two `mv`, its store first, with vellum's server stopped; the name must be free in both places there, for `mv` onto a folder that is there puts the one into the other; `<repo>` in the store may have to be made first:
   `mv ~/.local/share/vellum/blueprints/<repo>/<name> ~/.local/share/vellum/blueprints/<other>/<name>`, then
   `mv <repo>/vellum/<name>.blueprint.json <other>/vellum/<name>.blueprint.json`
-- `wire/old-names.ts` — the one place that knows the names before the rename (28 Dec 2026): of a field, a file, a folder, an address and the command. It reads the names of the rename to come too, `decision` for `ask`, and writes none of them (`isSwapped`). A decision is found by its number, never by `===` on its id: `wire/decision-id.ts`. Whatever is stored is read through it under either name, so a new read of stored text goes through `inOurNames`; `firstThere` finds a file under either name. `server/rename-files.ts` is `bun run files:rename`, with vellum's server stopped: every drawing with its edits and pictures under the new names, `--back` for the build before. `server/old-names/` holds files of that build, frozen: never edit one
+- `wire/old-names.ts` — the one place that knows the names before the renames (28 and 30 Dec 2026): of a field, a file, a folder, an address and the command. An id is no name and is never turned: `ask-28` stays `ask-28` in his files, a new one is born `decision-60`. So a decision is found by its number, never by `===` on its id, and a text says `decisionNameOf`: `wire/decision-id.ts`. Whatever is stored is read through it under either name, so a new read of stored text goes through `inOurNames`; `firstThere` finds a file under either name. `server/rename-files.ts` is `bun run files:rename`, with vellum's server stopped: every drawing with its edits and pictures under the new names, and a design's `asks.json` as `decisions.json`; `--back` gives the drawings their names for the build before that and leaves the lists. `server/old-names/` holds files of that build, frozen: never edit one
 - `server/awake/` — a design's screen that runs on a blueprint, locked in (ADR-0006). `find-screen.ts`: which screen a part means, or why none, and it writes nothing in the design; `awake.ts`: the key of each wake, the files it opens, and what every answer under it says the screen may do. `http/awake-api.ts` sends them. `pictures.ts`: a picture of each screen in view, light and dark apart, in the blueprint's own store, `screens/`, and beside them `<screen>.gone`, whose own time is since when that screen is missed; a page tells every few seconds what is in view, and a new one is taken when a file that screen asked for was saved and all of them were still for 5 s. The lock needs three things more: the page lets its frames show vellum's own address alone and stands in no frame itself, each frame round such a screen has `sandbox="allow-scripts"`, and `guards.ts` answers `/api`, and `/screens` with no seal, to vellum's page alone. The lens's screens have the same lock.
 - `server/inside.ts` — the one rule for links: a design's file, or a screen it names, goes through `inDesigns` right before each open, a file among the screen copies through `inCopies`. A new read or write of a design does the same.
 - `server/lines/` — a file of lines on disk: added in one write, read back with a broken line named. `store/in-turn.ts`: every write of a design, one after another.
@@ -111,9 +111,9 @@ and its own folders, never `server/` or `cli/`, and inside `src/` only downwards
 ## The designer's loop
 
 1. write `decisions.json` in the design: `round`, `screens` (the take's project folder, relative to the
-   design, never outside the designs folder), and the decisions — `id` (`ask-N`), `screen`, `kind`, `question`, `options`, `recommend`, `why`.
+   design, never outside the designs folder), and the decisions — `id` (`decision-N`), `screen`, `kind`, `question`, `options`, `recommend`, `why`.
    A web link in a question, its `why` or a comment is written `[one word](https://…)`: he sees the word and it opens in a new tab; a bare address, `localhost:5181/x` too, shows its page's name, «x». In an option it is short text and no link.
-   Mark each pin in its screen's markup as `id="ask-N"` — that a spot is gone is read from the file's
+   Mark each pin in its screen's markup as `id="decision-N"` — that a spot is gone is read from the file's
    text, so a pin the runtime adds later reads as moved.
 2. `bun run vellum round <design>` — checks the file, stamps the round, prints one line with one link. Write that line to dima in your
    chat, once. It goes out with your comments alone too, and a second call for the same round tells of your comments no link told of yet; with none it exits 1. It writes a hidden number, `data-vellum`, into every
@@ -124,10 +124,10 @@ and its own folders, never `server/` or `cli/`, and inside `src/` only downwards
    next start; two waits at once both print, and a new one says again what a forgotten one took.
    A `wait` that starts says in one line what was given before and is not applied or answered yet, and the calls that print it; one line more names what he ticked or said with no call.
 4. once the screen changed, mark what you applied, many decisions in one call, with the line the block ends on:
-   `bun run vellum mark <design> ask-1@2 ask-4@1 applied v1.20`. What `wait` printed counts as read by itself. `ask-1@2` is the second
-   version of ask-1 you were given; a bare `ask-1` means the last one. A decision dima ticked anew since is named and not
+   `bun run vellum mark <design> decision-1@2 decision-4@1 applied v1.20`. What `wait` printed counts as read by itself. `decision-1@2` is the second
+   version of decision-1 you were given; a bare `decision-1` means the last one. A decision dima ticked anew since is named and not
    marked: read the new answer, and leave its pin on the screen. Take a pin id off once its decision is applied.
-   «stuck» in a block, or from `vellum round`: he answered that decision and its pin or its screen is gone, so put `id="ask-N"` back on the element.
+   «stuck» in a block, or from `vellum round`: he answered that decision and its pin or its screen is gone, so put `id="decision-N"` back on the element.
    «ask-3, answered in a comment since its pin was gone» in a block: that comment is his answer. Act on it, put the pin back, and resolve the comment.
    «taken back» means: do not build that answer, the decision is open again. What he picks anew and does not tick is told nowhere.
    A long one comes as «part 1 of 6»: read them all before you start. A `\` at a line's end means the next line goes on with it, four spaces further in. If a part is missing, or the last one says «too long for here», run its last line.

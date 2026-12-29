@@ -83,8 +83,8 @@ curl -s -X POST localhost:$P/api/designs/speak/answer -H 'content-type: applicat
 curl -s -X POST localhost:$P/api/designs/speak/send -H 'content-type: application/json' -d '{}'
 export VELLUM_URL=http://localhost:$P   # the command talks to your server and starts none
 bun run vellum round "$S/speak"
-bun run vellum mark "$S/speak" ask-2 applied v1.20
-bun run vellum replies "$S/speak" --decision ask-2
+bun run vellum mark "$S/speak" decision-2 applied v1.20
+bun run vellum replies "$S/speak" --decision decision-2
 curl -s localhost:$P/api/designs/speak | jq -c '[.decisions[] | {id, state}]'
 ```
 
@@ -93,7 +93,7 @@ curl -s localhost:$P/api/designs/speak | jq -c '[.decisions[] | {id, state}]'
 - `vellum wait <design>` prints one block a call of his and never exits — nothing for a tick.
   test it under a timeout: `(timeout 8 node cli/vellum.ts wait "$S/speak"; true) &`, then tick
   some decisions and press «wake the designer» (or `curl -s -X POST localhost:$P/api/designs/speak/send -H 'content-type: application/json' -d '{}'`)
-  — it prints `round 1 handed over (send to designer): 3 answers` and one `  ask-N: …` line each.
+  — it prints `round 1 handed over (send to designer): 3 answers` and one `  decision-N: …` line each.
 - a comment by hand: open a screen (`/speak/screen/Main`), dispatch the key `c`, then `agent-browser mouse move|down|up` on an
   element and `keyboard type` the words; Enter saves it. an agent's side, on the same server:
   `bun run vellum comments "$S/speak" claim --as clio`, then `answer --as clio` with `#1 resolve done` lines on its input.

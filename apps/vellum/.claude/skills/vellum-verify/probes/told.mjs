@@ -443,7 +443,8 @@ const parts = {
     };
 
     for (const stand of [ 'read', 'applied' ]) {
-      if (stand === 'applied') cli('mark', design, 'ask-1@1', 'applied', 'v2');
+      if (stand === 'applied')
+        cli('mark', design, 'decision-1@1', 'applied', 'v2');
       await until(decision, (one) => one.stand === stand);
       ab('tab', his);
       await go('/decision/1', '[data-open] [data-tick]');

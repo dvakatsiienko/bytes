@@ -9,8 +9,14 @@ const LIST = 'server/old-words-kept.txt';
 const notRead =
   /^(?:server\/old-names\/|wire\/old-names|server\/old-words|\.claude\/skills\/vellum-verify\/probes\/blueprint-old-names)/u;
 
+const OLD = [
+  /canvas|job|(?<!key|clip)board|loupe/giu,
+  // «ask» is read as a word of its own in a name: `readAsks`, `asks.json`, `/ask/`, «an ask». «asked», «asking» and «asker» are no name of a
+  // decision, and an id, `ask-28`, is right for good
+  /(?<![A-Za-z])ask(?!-(?:\d|[$<N]|n\b))s?(?![a-z])|(?<![A-Z])Asks?(?![a-z])|(?<![A-Za-z])ASKS?(?![A-Z])/gu,
+];
 const wordsIn = (line: string) =>
-  [ ...line.matchAll(/canvas|job|(?<!key|clip)board|loupe/giu) ].map((hit) => ({
+  OLD.flatMap((words) => [ ...line.matchAll(words) ]).map((hit) => ({
     from: hit.index,
     to:   hit.index + hit[ 0 ].length,
     word: hit[ 0 ],
@@ -107,7 +113,7 @@ const filesOfApp = () => {
   return files;
 };
 
-it('says blueprint, design, screen and lens: an old word stands only where the list keeps it', () => {
+it('says blueprint, design, screen, lens and decision: an old word stands only where the list keeps it', () => {
   const files = filesOfApp();
   expect(files.size).toBeGreaterThan(200);
   expect(
@@ -141,6 +147,25 @@ it('sees an old word in a comment, a name and a string, and beside a kept one', 
     read('// it lies on the canvas, so the canvas is saved\nview.toCanvas(at)'),
   ).toHaveLength(1);
   expect(read('', 'src/board-list.ts')).toHaveLength(1);
+
+  for (const planted of [
+    '// opens an ask',
+    'the asks of this round',
+    'const open = readAsks(design);',
+    "join(design, 'asks.json')",
+    '/speak/ask/2',
+    '<li data-ask={id}>',
+    'askPath(design, id)',
+    'ASK_PREFIX',
+    'type AskView',
+  ])
+    expect(read(planted, 'src/b.ts'), planted).toHaveLength(1);
+  expect(
+    read(
+      '// asked by a task, the asker of ask-28 is asking <ask-N>',
+      'src/b.ts',
+    ),
+  ).toEqual([]);
   // another file's place keeps nothing here
   expect(read('// on the canvas, so', 'src/b.ts')).toHaveLength(1);
   expect(readWords(new Map([[ 'src/a.ts', 'toCanvas' ]]), list).gone).toEqual([

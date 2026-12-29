@@ -101,11 +101,13 @@ check(
     waiter
       .said()
       .includes(
-        "stuck, dima's answer cannot be handed over: ask-1 (no pin on ",
+        "stuck, dima's answer cannot be handed over: decision-1 (no pin on ",
       ) &&
-    waiter.said().includes('ask-2@1') &&
-    !waiter.said().includes('ask-1@1') &&
-    announced.includes("stuck, dima's answer cannot be handed over: ask-1"),
+    waiter.said().includes('decision-2@1') &&
+    !waiter.said().includes('decision-1@1') &&
+    announced.includes(
+      "stuck, dima's answer cannot be handed over: decision-1",
+    ),
   waits.slice(-300),
   waiter.said(),
   announced,
@@ -113,10 +115,10 @@ check(
 edit(main, (html) => html.replace('id="was-1"', 'id="ask-1"'));
 await rest(600);
 await pressButton(WAKE);
-await until(waiter.said, (text) => text.includes('ask-1@1'));
+await until(waiter.said, (text) => text.includes('decision-1@1'));
 check(
   'the pin back: the button hands it over',
-  waiter.said().includes('ask-1@1'),
+  waiter.said().includes('decision-1@1'),
   waiter.said(),
 );
 
@@ -217,10 +219,10 @@ check(
   tied.includes('you answered in #3') &&
     row.includes('you answered in #3') &&
     early === undefined &&
-    /ask-8, answered in a comment since its pin was gone — how wide\?\n#3 on [^\n]+\n.*as wide as 2 rows/s.test(
+    /decision-8, answered in a comment since its pin was gone — how wide\?\n#3 on [^\n]+\n.*as wide as 2 rows/s.test(
       waiter.said(),
     ) &&
-    /ask-8 \(no pin on [^)]+, he answered in #3\)/.test(waiter.said()),
+    /decision-8 \(no pin on [^)]+, he answered in #3\)/.test(waiter.said()),
   tied.slice(0, 400),
   row,
   waiter.said().slice(-900),

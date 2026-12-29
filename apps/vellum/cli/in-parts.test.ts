@@ -6,8 +6,8 @@ const again =
   'all of it again: bun run vellum replies design --handover 1a2b3c4d';
 
 it('prints a short one as it is, in one part and with no call after it', () => {
-  expect(inParts([ 'round 1', '  ask-1@1: «x»' ], again)).toEqual([
-    'round 1\n  ask-1@1: «x»',
+  expect(inParts([ 'round 1', '  decision-1@1: «x»' ], again)).toEqual([
+    'round 1\n  decision-1@1: «x»',
   ]);
 });
 
@@ -28,7 +28,7 @@ it('cuts a long one between two items, folds a long line, and loses no letter', 
   const items = Array.from(
     { length: 25 },
     (_, index) =>
-      `  ask-${ index }@1: «x»\n    note: ${ 'some words of his '.repeat(index) }end ${ index }`,
+      `  decision-${ index }@1: «x»\n    note: ${ 'some words of his '.repeat(index) }end ${ index }`,
   );
   // an odd start, so a cut by count would halve an emoji
   const solid = `x${ '😀'.repeat(650) }`;
@@ -47,7 +47,7 @@ it('cuts a long one between two items, folds a long line, and loses no letter', 
     expect(
       parts.some(
         (part) =>
-          part.includes(`ask-${ index }@1`) &&
+          part.includes(`decision-${ index }@1`) &&
           part.split('\n').some((line) => line.endsWith(`end ${ index }`)),
       ),
     ).toBe(true);

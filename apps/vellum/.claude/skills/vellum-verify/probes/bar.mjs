@@ -322,7 +322,7 @@ picked.push(await until(isTicked, Boolean), foot());
 check(
   'another option on a read answer: the pressed option, a lit «tick» and «read», no other word, and nothing to wake for; the old one again, it is ticked as before',
   picked[ 0 ] === QUIET &&
-    picked[ 1 ].startsWith('read ask-2 ') &&
+    picked[ 1 ].startsWith('read decision-2 ') &&
     !/ready|changed|taken back|not ticked|you sent/.test(picked[ 1 ]) &&
     picked[ 2 ] &&
     picked[ 4 ] &&
@@ -360,7 +360,7 @@ check(
     missed[ 1 ] === `${ WAKE }|unlit|` &&
     UNHEARD.test(missed[ 2 ]) &&
     missed[ 3 ] === QUIET &&
-    firstSaid.includes('ask-2') &&
+    firstSaid.includes('decision-2') &&
     firstSaid.includes('taken back') &&
     !said.includes('handed over'),
   missed,
@@ -465,7 +465,7 @@ await rest(2000);
 waiter.kill('SIGKILL');
 check(
   'ticked and said with no call: a `wait` that starts names both, with the two calls; called with nobody there, both calls spend it and the next `wait` prints nothing of it',
-  loud.includes(`nobody read it: ask-1, #${ last } — `) &&
+  loud.includes(`nobody read it: decision-1, #${ last } — `) &&
     loud.includes('--new; ') &&
     loud.includes(`--as designer ${ last }`) &&
     !loud.includes('handed over') &&

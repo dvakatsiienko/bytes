@@ -13,7 +13,11 @@ import {
 } from '../server/store/index.ts';
 import type { Log } from '../server/store/index.ts';
 import type { DesignView, HandedOver } from '../wire/index.ts';
-import { isAnswerToOther, waitsForSend } from '../wire/index.ts';
+import {
+  decisionNameOf,
+  isAnswerToOther,
+  waitsForSend,
+} from '../wire/index.ts';
 import { designPath, follow, post, readFromServer } from './client.ts';
 import { describeHandedOver, designCall } from './comment-words.ts';
 import { hands, isRunning } from './hands.ts';
@@ -150,7 +154,7 @@ const unreadBefore = async (
       log,
       await movedOnDisk(designDir, decisions, log),
     ),
-  ).map(({ decision }) => decision);
+  ).map(({ decision }) => decisionNameOf(decision));
   // by number, for the list alone leaves out one he settled
   const said = comments.flatMap((comment) =>
     waitsForSend(comment) ? [ comment.number ] : [],

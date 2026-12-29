@@ -748,7 +748,10 @@ if (!isBlueprint) {
   const file = join(design, 'decisions.json');
   writeFileSync(
     file,
-    JSON.stringify({ ...JSON.parse(readFileSync(file, 'utf8')), asks: [] }),
+    JSON.stringify({
+      ...JSON.parse(readFileSync(file, 'utf8')),
+      decisions: [],
+    }),
   );
   const waits = ask('Shall I start?', '--ask');
   ab('open', `${ url }/`);

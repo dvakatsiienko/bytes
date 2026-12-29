@@ -442,7 +442,7 @@ const hung = async () => {
       round().at(-1).decision === 'ask-2' &&
       round().at(-1).ready &&
       said.includes('only on wide screens') &&
-      said.includes("ask-1's options changed: pick again") &&
+      said.includes("decision-1's options changed: pick again") &&
       said.includes('clio said more since') &&
       said.includes('done, thanks') &&
       wordsOf(after.comments[ 0 ]) === 'one|which?|one question first' &&

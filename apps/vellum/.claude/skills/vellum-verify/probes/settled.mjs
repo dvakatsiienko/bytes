@@ -232,7 +232,7 @@ for (const [ width, high ] of [
       row.answer.join('|').includes(LONG) &&
       row.mark === 'sent' &&
       row.whole.startsWith('which of the two layouts') &&
-      row.whole.endsWith('ask-1'),
+      row.whole.endsWith('decision-1'),
     row,
   );
 }

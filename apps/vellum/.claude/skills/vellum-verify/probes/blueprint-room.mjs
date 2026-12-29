@@ -45,7 +45,7 @@ export const openRoom = async ({
     mkdirSync(join(dir, 'replies'));
     writeFileSync(
       join(dir, 'decisions.json'),
-      JSON.stringify({ asks: [], screens: 'takes', round: 1 }),
+      JSON.stringify({ decisions: [], screens: 'takes', round: 1 }),
     );
     writeFileSync(
       join(dir, 'takes/canvas.json'),
