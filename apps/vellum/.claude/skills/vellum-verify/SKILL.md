@@ -43,8 +43,8 @@ Done when every line the change touched prints `✅`, and the report quotes the 
 
 Each prints one `✅` or `🐞` line and exits 1 on any 🐞. Each `red:` line is the planted defect that
 turned it red once — swap that line, run the check, put the line back. `$K red-anchors` tells which of them are gone from the code. A change to a check is
-proven the same way. `broken` and `parallel` write to the design, so `walk` runs first; a walk after
-them needs a fresh `start`.
+proven the same way. `broken` and `parallel` write to the design: each of them, and a walk after
+them, needs a fresh `start`.
 
 - `$K typed <port> <design> <pid>` — **typed words**: a half-typed line through a reload, another ask, a press on
   the desk, Enter, a dead server the tick outlives, and a reused ask id, and an open page through a restart. It stops the server `<pid>` and starts its own, whose
@@ -54,12 +54,12 @@ them needs a fresh `start`.
   tick with words half typed in a second tab, an answer taken back, a long question whole at two widths. It adds three
   asks to the design, so it wants a fresh `start`.
   - red: `src/tick/use-hold.ts` `if (performance.now() - pressedAt < TAP_MS) on.tap()` → `on.tap()` → `🐞 5c a hold`;
-    `src/asks/use-save-answer.ts` `!isLocked(other) && hasWords(other)` → `false` → `🐞 5d the last tick`
+    `server/store/design-writes.ts` `if (ready && input.isReady && input.sendNow)` → `if (ready && input.isReady)` → `🐞 5d the last tick`
 - `$K comments` — **comments both ways**, about 40 s: twenty by hand on four screens, a batch claimed and
   answered, «needs you» and «resolved, new», the handover with picks and comments in one block, words changed and taken
   back, forty on one screen, an element that goes and comes back, an answer typed to a dead server, words cut off with their page. It starts and stops
   two servers of its own, and drives the real command.
-  - red: `src/comments/comment-panel.tsx` `if (left?.isNew)` → `if (!left)` → `🐞 10c opened by its link`; `isInLine || ` taken out → `🐞 an agent resolves`;
+  - red: `src/comments/comment-panel.tsx` `if (left?.isNew && !hasScreenKeys())` → `if (!left)` → `🐞 10c opened by its link`; `isInLine || ` taken out → `🐞 an agent resolves`;
     `src/screen/bubble.tsx` `openInPlace(event);` → `handleLinkClick(event);` → `🐞 10f forty on one screen`
 - `$K asking` — **a comment that asks him**, on a design and on a drawing side by side, about 45 s: tick, replay, a hold, words
   with no tick, a next round with words half typed for the one before, keys alone, a key while a screen has the focus, a dead server with a second tab, a tick on the round before
@@ -90,24 +90,27 @@ them needs a fresh `start`.
     `took: [ idOf(there) ]` → `took: []` → `🐞 ticked, they come back in no tab`
 - `$K locked` — **a screen can't act as vellum**, about 40 s: its own script tries to read and to write in the lens, in the list of designs and in a tab, tells false
   keys and places, leads its frame away, and four screens stand over a restart. A check looks into a screen with `inScreen` (`probes/drive.mjs`), never from the page.
+  - red: `src/comments/comment-panel.tsx` `left?.isNew && !hasScreenKeys()` → `left?.isNew` → `🐞 a live screen that steps through`
 - `$K two-hands` — **his words between two hands**, about 50 s: a double press on the last tick, a second tab on
-  his half sentence, a cut line of his answers, «send all» after it is all sent, another agent's question, a refused tick with an answer behind it
+  his half sentence, a cut line of his answers, a tick and the button with the server away, another agent's question, a refused tick with an answer behind it
   - red: `src/asks/use-save-answer.ts` `if (!isResting(tickOf(ask))) save(ask, { isReady: false })` with no `if` → `🐞 a double click on the last tick`; `src/comments/client.ts` `isTypedHere(name) && saveLine(name, kind)`
     → `saveLine(name, kind)` → `🐞 a second tab that leaves by j`; `wire/comments.ts` `&& !isForAsker(comment)` taken out → `🐞 his answer to another agent`
-- `$K told` — **what the page says of a tick and a send, against the server**, about 40 s: another agent's look, a sent pick brought back,
-  a tick that landed as the server died, a tick put back with the server away, a resolve behind a refused tick, a late paste, a send the server hangs on, a hold over a press that lands, another pick under a held tick, a pin that is gone, two tabs
-  - red: `src/tick/tick-button.tsx` `key = { props.holding }` taken out → `🐞 another pick while the tick is held`; `wire/ask-state.ts` `isSettled({ pick, ready: true, youDecide }, said.notes, told)` → `false` → both `🐞 another option on an answer`; `src/asks/round-status.tsx` `props.design.isSending) && !canSend` → `false) && !canSend` → both `🐞 a send on its way`; the first eight on `fab682d7`. The kit serves the tree the shell stands in, so an old build is tried from its own folder
+- `$K told` — **what the page says of a tick and a call, against the server**, about 40 s: another agent's look, a sent pick brought back,
+  a tick that landed as the server died, a tick put back with the server away, a resolve behind a refused tick, a late paste, a call the server hangs on, a hold over a press that lands, another pick under a held tick, a pin that is gone, two tabs
+  - red: `src/tick/tick-button.tsx` `key = { props.holding }` taken out → `🐞 another pick while the tick is held`; `wire/ask-state.ts` `isSettled({ pick, ready: true, youDecide }, said.notes, told)` → `false` → both `🐞 another option on an answer`; `src/asks/round-status.tsx` `{ isSending || !call ? (` → `{ !call ? (` → the second `🐞 a call on its way`; the first eight on `fab682d7`. The kit serves the tree the shell stands in, so an old build is tried from its own folder
 - `$K sitting [old app] [design]` — **«your words must never get lost»**, about a minute: one long sitting with two tabs, a second server,
   two restarts, a late picture and an agent that asks twice, every word he typed looked for at its end, in the log or in sight. `old app`, the `apps/vellum` of the build that is live,
   adds what that build left in the browser, opened by this one. `design`: over a copy of it, dima's own cv design as well. Run with both before a build goes live
   - red: `src/outbox/outbox.ts` `localStorage.setItem( PREFIX + press.place, inOldNames(JSON.stringify(press)), );` taken out → all five; `src/pictures/kept.ts` `takeInHand(name, file);` → `inHand.set(name, file);` → `🐞 a word and a send wait out a dead server, and a large picture`
 - `$K edit` — **a note he gave, changed**, about 30 s: before and after the designer read it, half changed over a reload, rubbed out,
-  «keep the old words», a note alone and «you decide», a long one, words pasted just after the tick and too late
-  - red: `src/tick/late-words.ts` `if (performance.now() - ticked.at > LATE_MS) return;` taken out → `🐞 after five seconds a paste`; `src/asks/ask-order.ts` `isOwnAnswer` → `false` → `🐞 a note with no option, ticked`
+  «keep the old words», «delete» and its undo, where the two buttons stand, a note alone and «you decide», a long one, words pasted just after the tick and too late
+  - red: `src/tick/late-words.ts` `if (performance.now() - ticked.at > LATE_MS) return;` taken out → `🐞 after five seconds a paste`; `src/asks/ask-order.ts` `isOwnAnswer` → `false` → `🐞 a note with no option, ticked`; `src/asks/use-save-answer.ts` `if (!note || isResting(notesOf(ask))) return;` → `if (!note) return;` → `🐞 «delete» takes one note away`
 - `$K notes` — **nothing under the line where he types**, about 20 s: asks with two notes, four choices and a long why, opened one after the other at two widths, and a note he adds; every button in sight is hit at its middle
   - red: `src/asks/ask-list.tsx` `restOverLine,` taken out → `🐞 at 390 px the two notes`; `src/asks/over-the-line.ts` `if (!note && isAtEnd && topOf(ask) < topOf(list))` → `if (false)` → `🐞 at 390 px no choice`
-- `$K settled` — **settled asks step aside**, about 35 s: a send, a reload, the walking keys, the switch by its key, the mouse and Space, a second tab, another design, a new round, all settled, and a long question and answer on one row at three widths
-  - red: `src/asks/away.ts` `const isAnew = before.isShown || isNewRound;` → `const isAnew = true;` → `🐞 two sent in one press`; `src/asks/use-ask-keys.ts` `shownAsks(asks, settled.hidden, active?.id)` → `asks` → `🐞 the walking keys`; `src/asks/ask-list.tsx` `'min-w-[calc(50%+7px)] flex-1 truncate text-muted-foreground'` → `'min-w-0 truncate text-muted-foreground'` → `🐞 at 1440 px a settled question`
+- `$K rows` — **a row of the panel's list**, about 40 s: the four marks by name, a settled one whole, a click on a head, a drag over it, the arrow keys, «3 wait for you», the same on the comments, at two widths; a digit and Enter after `→`
+  - red: `src/nav/history.ts` `navigate(path, IN_PLACE);` → `navigate(path);` → `🐞 at 1440 px a click on the head`; `src/nav/history.ts` `if (foldedAt !== undefined) leadOn(foldedAt, true);` taken out → `🐞 at 1440 px a double click`; `src/keys/use-row-keys.ts` `onceDrawn(() => row.focus({ preventScroll: true }));` taken out → `🐞 at 1440 px unfolded by →`; `src/asks/ask-list.tsx` `...notes.map(({ id, text }) => ({ id, text })),` taken out → `🐞 at 1440 px a settled one shows`
+- `$K settled` — **settled asks step aside**, about 35 s: a send, a reload, the walking keys, the switch by its key, the mouse and Space, a second tab, another design, a new round, all settled, and a settled one in full at three widths
+  - red: `src/asks/away.ts` `const isAnew = before.isShown || isNewRound;` → `const isAnew = true;` → `🐞 two sent in one press`; `src/asks/use-ask-keys.ts` `shownAsks(asks, settled.hidden, active?.id)` → `asks` → `🐞 the walking keys`
 - `$K undo` — **what he throws away comes back**, and the list under his hand, about 40 s: a click and a drag on a
   closed row, the panel put away and back, `r`, a comment taken back, a press thrown away, an offer that ends
   - red: `src/nav/history.ts` `getSelection()?.isCollapsed !== false` → `true` → `🐞 a drag over a closed question`;
@@ -117,9 +120,9 @@ them needs a fresh `start`.
   - red: `cli/vellum.ts` `process.exitCode =` → `process.exit(…)` → `🐞 a long list with a wrong number`; `cli/blueprint-comments.ts` `fresh.slice(0, 1).map` → `fresh.map` → `🐞 two long sends on a drawing`; the four orders of the core are planted in `cli/wait-core.test.ts`
 - `$K long` — **a long handover**, about 10 s, no browser: 40 answers in one send, 30 long comments in another, no part that a
   Monitor cuts, and the last line and the mark line run as printed
-- `$K bar` — **who listens**, and where his words are, about 20 s: a `wait` that starts and is killed, one comment from «not sent» to
-  «clio is on it», an answer that waits for clio, three comments after the round, a dead server
-  - red: `server/http/designs.ts` `design.waits.add(res)` taken out → `🐞 who listens`; `wire/comment-state.ts` `askerOf` giving `undefined` → `🐞 his answer to clio`
+- `$K bar` — **who listens**, and where his words are, about 20 s: a `wait` that starts and is killed, one comment from «sent» to
+  «clio is on it», an answer that waits for clio, the button that wakes: after two ticks, after comments alone, after a reopen, with nobody there, and another pick on a read answer; a dead server
+  - red: `server/http/designs.ts` `design.waits.add(res)` taken out → `🐞 who listens`; `wire/comment-state.ts` `askerOf` giving `undefined` → `🐞 his answer to clio`; `src/asks/round-status.tsx` `hasAnswer && 'key-lit'` → `false && 'key-lit'` → `🐞 all ticked`
 - `$K blueprint` — **a drawing an agent makes**, part by part side by side, about a minute: the command with a server killed under twenty
   edits, a parts file drawn, tidied, taken back and shot, what agents say on it, dima's comments by real presses on the page, how wide words are, the page at two widths and
   themes, what git does under an open page, the store killed at five points, a hostile design's screen that must reach nothing, the screens' pictures and when a new one is due, a screen that is woken (`awake`) screens that are gone (`gone`), what still says a name from before the rename: the command, a link, Back, an open page (`old-names`), levels opened, closed and dug (`levels`), the card that says what a part is about (`about`), and who has a key where two parts of the page want it, his line, his view and the focus (`keys`). All in throwaway repos, its own servers on ports of its hundred. 2,000 parts in a real
@@ -127,7 +130,7 @@ them needs a fresh `start`.
   - red: `server/awake/pictures.ts` `if (isGone(screen)) return false;` taken out → `🐞 its last picture stays`; `src/theme.css` `.awake` `overflow: clip` → `hidden` → `🐞 a screen that scrolls`;
     `server/blueprint/unseen.ts` `if (was && isSameIn(field, was, now)) continue;` → `if (was) continue;` → `🐞 an id with its mark`;
     `src/keys/who-takes.ts` `if (press.isAgain || !comments?.open) return undefined;` → `return undefined;` → `🐞 Enter on a comment of a closed level`;
-    `src/nav/keys.ts` `if (detail > 0) currentTarget.blur();` taken out → `🐞 after «zoom in» by mouse`;
+    `src/nav/keys.ts` `else currentTarget.blur();` taken out → `🐞 after «zoom in» by mouse`;
     `src/nav/history.ts` `window.addEventListener('popstate', renamePath);` taken out → `🐞 Back onto an old address`
 - `$K head` — **the one head**, under a minute: all four pages at five widths with a long name, the panel put away or back, the way back to a drawing, the comment pointer and the list of keys; an element that lies under it, in three narrow windows too; the other mode and Back; `?` on the two lists; `d` and `m`; the key on a button against the button (`probes/head.mjs`).
   - red: `src/shell/head.tsx` `? '@5xl:max-w-[calc(100%-34.5rem)]'` → `? ''` → `🐞 the head stands in one corner`; `src/surface/surface.tsx` `header[data-over]` → `header[data-none]` → `🐞 an element that lies under the head`;
@@ -182,11 +185,10 @@ them needs a fresh `start`.
 
 - **essentials**: `x:drive-browser` → `$K essentials <port> /speak /speak/ask/2 /speak/ask/3 /speak/comments` — the essentials
   at 1280 and 390 on the overview, an ask, a moved target and the comments, with vellum's allows:
+  - an allow for a row's link, «no visible focus ring»: the whole row has the line round it, and `$K rows` holds it
   - `--allow 'covered=use T1 .* covered by|^… [0-9]+ more$'` — the surface is a canvas: a screen that
     runs past the surface edge sits under the panel, and its cover's centre is the panel (at 390 the
     list overflows into a «… N more» line, the same case)
-  - `--allow 'tab=«lens»: jumps back up and left from'` — the screens come first, so the walk wraps
-    once from the last screen cover to the panel's wordmark
   - `--allow 'tab=button «use T1 …'` — the screens' covers stand in the canvas file's order, not left to right
   - on a blueprint, by `run.sh` itself with `--wait .react-flow__node`: at 390 «wake it» comes after the bar at the bottom, `--allow 'tab=«wake it»: jumps back'`, and the drawing, as large as the page, comes after the buttons over it, `--allow 'tab=section .* a drawing»: jumps back'`; each tool of the bar is a stop of its own, as the spec asks (8.5-7), for the arrow keys are the drawing's: `--allow 'tab=button.* «select» and [0-9]+ more'`; and from a picked part `tab` walks on to its arrow and that one's two ends inside of the drawing: `--allow 'tab=section .* a drawing»: repeats at stops'`
   - `--allow 'covered=^a «comment …'` — a bubble past the surface edge sits under the panel, as its screen does; under

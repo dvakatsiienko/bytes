@@ -26,8 +26,8 @@ import {
 import { agentNames } from '@/comments/spoken.ts';
 import { ANY_AGENT, isSent, waitsFor } from '@/comments/standing.ts';
 import { Refusals } from '@/comments/word-line';
-import { KeyCaps, useKeys } from '@/keys';
-import { handleLinkClick, navigate } from '@/nav';
+import { KeyCaps, useKeys, useRowKeys } from '@/keys';
+import { handleLinkClick, hasScreenKeys, navigate } from '@/nav';
 import { isPressed } from '@/outbox';
 import { AddedPictures } from '@/pictures';
 import { useJustPressed, useLateWords } from '@/tick';
@@ -35,7 +35,7 @@ import { offerUndo } from '@/undo';
 import { LinkedWords } from '@/words';
 
 /**
- * The design's comments, one open at a time: first what he said and did not send, then what waits for his word, then
+ * The design's comments, one open at a time: first what waits for his word, then
  * what an agent resolved since he looked, then what waits for an agent.
  */
 export const CommentPanel = (props: CommentPanelProps) => {
@@ -67,7 +67,6 @@ export const CommentPanel = (props: CommentPanelProps) => {
     isTyping ? placed : undefined,
   );
   const order = [
-    ...groups.unsent,
     ...groups.needsYou,
     ...groups.resolvedNew,
     ...groups.waiting,
@@ -82,7 +81,7 @@ export const CommentPanel = (props: CommentPanelProps) => {
   const leftRef = useRef(openComment);
   const lookedAt = useEffectEvent((number: number | undefined) => {
     const left = design.comments.find((comment) => comment.number === number);
-    if (left?.isNew)
+    if (left?.isNew && !hasScreenKeys())
       write.write(`look at #${ left.number }`, [ lookedOf(left) ], true);
   });
   useEffect(() => {
@@ -182,6 +181,7 @@ export const CommentPanel = (props: CommentPanelProps) => {
     if (next) navigate(commentPath(design.name, next.number));
   };
   const asks = open?.asks !== undefined && open.state === 'open';
+  useRowKeys(commentsPath(design.name));
   useKeys('comments', {
     does: {
       replay: () => {
@@ -297,7 +297,6 @@ export const CommentPanel = (props: CommentPanelProps) => {
 };
 
 const GROUPS = [
-  { id: 'unsent', title: 'not sent yet' },
   { id: 'needsYou', title: 'needs you' },
   { id: 'resolvedNew', title: 'resolved, new' },
   { id: 'waiting', title: 'with an agent' },

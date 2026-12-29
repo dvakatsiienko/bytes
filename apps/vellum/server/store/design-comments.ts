@@ -156,6 +156,15 @@ export const linkDesignComments = (designDir: string) =>
 export const countUnsentComments = async (designDir: string) =>
   unsentOf((await readLog(commentsPath(designDir))).comments).length;
 
+/** that handover brought comments, or news of them */
+export const hasComments = async (designDir: string, handover: string) =>
+  (await readLog(commentsPath(designDir))).messages.some(
+    (line) =>
+      line.kind === 'sent' &&
+      line.handover === handover &&
+      line.comments.length + line.done.length > 0,
+  );
+
 /** the comments as the page shows them; one dima took back is not there any more */
 export const commentViews = async (
   designDir: string,

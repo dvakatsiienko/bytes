@@ -16,16 +16,21 @@ import type { AnswerInput } from '../../wire/index.ts';
 import {
   claimPush,
   clearRounds,
+  heldOf,
   leftOf,
   markAsks,
   markDelivered,
+  markRepliesRead,
+  movedOnDisk,
   readAsks,
   readDesign,
   readDesignLog,
   reopenAsk,
   sendToDesigner,
   threadsOfAsks,
+  unreadOf,
   writeAnswer,
+  writeDesignComments,
 } from './index.ts';
 import { appendLog } from './log-file.ts';
 import { handoversFor } from './log.ts';
@@ -114,7 +119,7 @@ describe('a handover', () => {
     expect((await printed())[ 0 ]).toContain('ask-1@1: «x»');
   });
 
-  it('tells the designer an answer was taken back, words after it included', async () => {
+  it('tells the designer an answer was taken back, and nothing of the words after it', async () => {
     await writeAnswer(design, {
       id:      'ask-1',
       isReady: true,
@@ -123,11 +128,13 @@ describe('a handover', () => {
     });
     await sendToDesigner(design);
     await reopenAsk(design, { id: 'ask-1' });
-    await writeAnswer(design, { id: 'ask-1', note: 'not this', pick: null });
-    const theyHave = async () => (await firstAsk())?.answer?.sentPick;
-    expect(await theyHave()).toBe(0);
+    const theyHave = async () => (await firstAsk())?.heard;
+    expect(await theyHave()).toMatchObject({ pick: 'x', ready: true });
     await sendToDesigner(design);
-    expect(await theyHave()).toBeUndefined();
+    expect(await theyHave()).toMatchObject({ ready: false });
+    await writeAnswer(design, { id: 'ask-1', note: 'not this', pick: null });
+    await sendToDesigner(design);
+    expect(await printed()).toHaveLength(2);
     expect((await printed())[ 1 ]).toContain(
       'ask-1@2: taken back, open again — x or y?',
     );
@@ -158,12 +165,12 @@ describe('a handover', () => {
       note:    'left and edited',
       over:    left.map(({ id }) => id),
       pick:    null,
+      sendNow: true,
     });
     const [ , second, third ] = await printed();
-    expect(second).toContain('ask-1@2: taken back, open again');
-    expect(second).not.toContain('note:');
+    expect(second).not.toContain('ask-1');
     expect(third).toContain(
-      'ask-1@3: «x» — x or y?\n    note: left and edited',
+      'ask-1@2: «x» — x or y?\n    note: left and edited',
     );
     expect(third?.split('note:')).toHaveLength(2);
   });
@@ -195,6 +202,7 @@ describe('a handover', () => {
       isReady: true,
       note:    '',
       pick:    0,
+      sendNow: true,
     });
     pin('ask-1', 'ask-2');
     expect((await readDesign(design)).unsent).toEqual([ 'ask-1' ]);
@@ -227,6 +235,7 @@ describe('a handover', () => {
       isReady: true,
       note:    'new',
       pick:    0,
+      sendNow: true,
     });
     // the wait saw the older round's part alone and marked it
     const [ part ] = (await readDesignLog(design)).handovers;
@@ -300,7 +309,7 @@ describe('a handover', () => {
       const log = await readDesignLog(design);
 
       return log.threads
-        .map((thread) => describeThread(log, thread))
+        .map((thread) => describeThread(log, heldOf(log, thread)))
         .join('\n');
     };
     expect(await replies()).toContain('a note, not ticked + note: wider');
@@ -328,11 +337,13 @@ describe('a handover', () => {
       isReady: true,
       note:    '',
       pick:    0,
+      sendNow: true,
     });
-    await printed();
     const log = await readDesignLog(design);
     const second = log.threads.find((thread) => thread.ask === 'ask-2');
-    expect(second && describeThread(log, second)).not.toContain('not ticked');
+    expect(second && describeThread(log, heldOf(log, second))).not.toContain(
+      'not ticked',
+    );
 
     await reopenAsk(design, { id: 'ask-1' });
     await writeAnswer(design, { id: 'ask-1', note: 'smaller', pick: null });
@@ -341,7 +352,7 @@ describe('a handover', () => {
     await sendToDesigner(design);
     const block = (await printed()).at(-1);
     expect(block).toContain(
-      'ask-1@2: taken back, now a note, not ticked — x or y?\n    note: smaller',
+      'ask-1@2: taken back, now «x», not ticked — x or y?\n    note: smaller',
     );
   });
 
@@ -355,7 +366,9 @@ describe('a handover', () => {
     const replies = async () => {
       const log = await readDesignLog(design);
 
-      return log.threads.map((one) => describeThread(log, one)).join('\n');
+      return log.threads
+        .map((one) => describeThread(log, heldOf(log, one)))
+        .join('\n');
     };
     await say(0);
     await say(0, { note: 'wider' });
@@ -382,6 +395,9 @@ describe('a handover', () => {
     await say('halfway');
     await say('told anew');
     await sendToDesigner(design);
+
+    for (const { id } of (await readDesignLog(design)).handovers)
+      await markDelivered(design, id, 1);
     await say('', 1);
     await sendToDesigner(design);
     const [ , ...changes ] = await printed();
@@ -425,8 +441,7 @@ describe('a handover', () => {
     expect(all).not.toContain('never said');
     expect(all.split('\n').filter((line) => line.includes('ask-1@'))).toEqual([
       expect.stringContaining('ask-1@1: his own answer'),
-      expect.stringContaining('ask-1@2: taken back, open again'),
-      expect.stringContaining('ask-1@3: his own answer'),
+      expect.stringContaining('ask-1@2: his own answer'),
     ]);
     expect(all).toContain('note, changed, before it was «told»: new');
   });
@@ -556,6 +571,7 @@ describe('a mark', () => {
       isReady: true,
       note:    '',
       pick:    0,
+      sendNow: true,
     });
     // a second version of it: the first one is old now
     await writeAnswer(design, {
@@ -641,9 +657,10 @@ describe('a reused ask id', () => {
       isReady: true,
       note:    'new',
       pick:    1,
+      sendNow: true,
     });
     expect(await printed()).toEqual([
-      'round 2 handed over (all answered): 2 answers\n  ask-1@1: «x» — x or y?\n    note: old\n  ask-1@2: «y» — a new question?\n    note: new',
+      'round 2 handed over (send to designer): 2 answers\n  ask-1@1: «x» — x or y?\n    note: old\n  ask-1@2: «y» — a new question?\n    note: new',
     ]);
   });
 });
@@ -669,6 +686,7 @@ describe('what is left for the designer', () => {
       isReady: true,
       note:    '',
       pick:    0,
+      sendNow: true,
     });
     const [ handover ] = (await readDesignLog(design)).handovers;
     expect([ await left(), (await firstAsk())?.state ]).toEqual([[], 'answered' ]);
@@ -682,6 +700,285 @@ describe('what is left for the designer', () => {
     await markAsks(design, { as: 'applied', asks: [ 'ask-1' ], version: 'v2' });
     await reopenAsk(design, { id: 'ask-2' });
     expect(await left()).toEqual([]);
+  });
+});
+
+describe('what nobody read yet', () => {
+  const tick = async (id: string, pick: number | null = 0, more = {}) =>
+    writeAnswer(design, { id, isReady: true, note: '', pick, ...more });
+  const stands = async () =>
+    (await readDesign(design)).asks.map(({ stand }) => stand);
+  /** as `replies --new` does it: what it prints, by ask, then marked */
+  const readNew = async (
+    whilePrinting?: () => Promise<unknown>,
+    told: string[] = [],
+    only?: string,
+  ) => {
+    const log = await readDesignLog(design);
+    const asks = await readAsks(design);
+    const moved = await movedOnDisk(design, asks, log);
+    const news = [
+      ...unreadOf(log, threadsOfAsks(asks, log, moved)).values(),
+    ].filter(({ ask }) => only === undefined || ask === only);
+    told.push(...news.map((thread) => describeThread(log, thread)));
+    await whilePrinting?.();
+    await markRepliesRead(design, {
+      pid:     1,
+      replies: news.flatMap(({ replies }) => replies.at(-1)?.id ?? []),
+    });
+
+    return news.map((thread) => thread.ask);
+  };
+  /** what a `wait` that starts now prints */
+  const waitPrints = async () => {
+    const log = await readDesignLog(design);
+    const { fresh, shared } = handoversFor(
+      log,
+      { before: undefined, printed: new Set() },
+      () => true,
+    );
+
+    return [ ...fresh, ...shared ].flatMap((one) =>
+      describeHandover(log, [ one ], 'design'),
+    );
+  };
+
+  it('tells of a deleted note only what the designer had read of it', async () => {
+    const give = (key: string, note: string, over?: string) =>
+      writeAnswer(design, {
+        id:      'ask-1',
+        isReady: true,
+        key,
+        note,
+        over:    over === undefined ? undefined : [ over ],
+        pick:    null,
+      });
+    const read = async () => {
+      const told: string[] = [];
+      await readNew(undefined, told);
+
+      return told.join('\n');
+    };
+    const notes = async () =>
+      (await firstAsk())?.answer?.notes.map(({ id, text }) => [ id, text ]);
+    await writeAnswer(design, {
+      id:      'ask-1',
+      isReady: true,
+      note:    '',
+      pick:    0,
+    });
+    // never read and deleted, then undone: once, in its old place
+    await give('n1', 'first');
+    await give('n2', 'second');
+    await give('d1', '', 'n1');
+    expect(await notes()).toEqual([[ 'n2', 'second' ]]);
+    await give('u1', 'first', 'd1');
+    expect(await notes()).toEqual([
+      [ 'n1', 'first' ],
+      [ 'n2', 'second' ],
+    ]);
+    expect((await read()).match(/first/gu)).toHaveLength(1);
+    // read, deleted and undone
+    await give('d2', '', 'n1');
+    await give('u2', 'first', 'd2');
+    expect(await read()).toBe('');
+    // never read and deleted
+    await give('n3', 'third');
+    await give('d3', '', 'n3');
+    expect(await read()).toBe('');
+    // read and deleted
+    await give('d4', '', 'n1');
+    expect((await read()).match(/his note taken away/gu)).toHaveLength(1);
+    expect(await read()).toBe('');
+    // the last word it had on this, deleted and brought back after it read that
+    await give('u4', 'first', 'd4');
+    expect(await read()).not.toContain('changed');
+    // called with nobody there, and deleted before anybody read it
+    await give('n5', 'fifth');
+    await sendToDesigner(design);
+    await give('d5', '', 'n5');
+    expect((await readDesign(design)).unsent).toEqual([]);
+    expect([ ...(await waitPrints()), await read() ].join()).not.toContain(
+      'fifth',
+    );
+    // the same, where that note was all he said, and he looks at an option since
+    await writeAnswer(design, {
+      id:      'ask-2',
+      isReady: true,
+      key:     'n6',
+      note:    'sixth',
+      pick:    null,
+    });
+    await sendToDesigner(design);
+    await writeAnswer(design, { id: 'ask-2', note: '', pick: 1 });
+    await writeAnswer(design, {
+      id:      'ask-2',
+      isReady: false,
+      note:    '',
+      over:    [ 'n6' ],
+      pick:    null,
+    });
+    expect((await waitPrints()).join()).toMatch(
+      /he took its words back since$/u,
+    );
+    expect(await read()).toBe('');
+  });
+
+  it('is what he ticked, while he picks another and ticks it not', async () => {
+    await tick('ask-1');
+    await writeAnswer(design, { id: 'ask-1', note: '', pick: 1 });
+    const told: string[] = [];
+    await readNew(undefined, told);
+    expect([ told.join(), await stands() ]).toEqual([
+      expect.stringMatching(/«x»$/u),
+      [ 'changed', 'with him' ],
+    ]);
+    await tick('ask-1');
+    await reopenAsk(design, { id: 'ask-1' });
+    await writeAnswer(design, { id: 'ask-1', note: '', pick: 1 });
+    // the tick he took off is told, whatever he looks at next
+    expect(await readNew()).toEqual([ 'ask-1' ]);
+    expect(await readNew()).toEqual([]);
+    // the same once a wake took it and no `wait` came, with another pick since, and that one untold
+    await tick('ask-1');
+    await readNew();
+    await reopenAsk(design, { id: 'ask-1' });
+    await sendToDesigner(design);
+    await writeAnswer(design, { id: 'ask-1', note: '', pick: 0 });
+    const taken: string[] = [];
+    expect(await readNew(undefined, taken)).toEqual([ 'ask-1' ]);
+    expect(taken.join()).toMatch(/^ask-1[^\n]*\n[^\n]*reopened\n/u);
+    expect([ await readNew(), await waitPrints() ]).toEqual([[], []]);
+  });
+
+  it('is printed once: with no pin not before it has one, and dropped by its round with all he said', async () => {
+    await tick('ask-1');
+    const at = join(design, 'screens/a.dc.html');
+    const html = readFileSync(at, 'utf8');
+    writeFileSync(at, '<p>no pin</p>');
+    expect(await readNew()).toEqual([]);
+    writeFileSync(at, html);
+    expect(await readNew()).toEqual([ 'ask-1' ]);
+
+    await writeAnswer(design, { id: 'ask-1', note: '', pick: 1 });
+    pin('ask-3');
+    writeAsks(2, [ ask('ask-3', 'something new?') ]);
+    const told: string[] = [];
+    await readNew(undefined, told);
+    expect(told.join()).toContain('«y», not ticked');
+    expect(await readNew()).toEqual([]);
+  });
+
+  it('is read an ask at a time, and marked by its bare name', async () => {
+    await tick('ask-1');
+    await tick('ask-2', 0, { sendNow: true });
+    await readNew(undefined, [], 'ask-1');
+    expect(await stands()).toEqual([ 'read', 'sent' ]);
+    const mark = { as: 'applied' as const, version: 'v2' };
+    expect(await markAsks(design, { ...mark, asks: [ 'ask-1' ] })).toEqual({
+      marked:  [ 'ask-1' ],
+      refused: [],
+    });
+    expect(await readNew()).toEqual([ 'ask-2' ]);
+    expect(await waitPrints()).toEqual([]);
+  });
+
+  it('goes with no wake when a tick comes a second time', async () => {
+    await tick('ask-1', 0, { key: 'k1' });
+    await readNew();
+    await tick('ask-2');
+    await tick('ask-1', 0, { key: 'k1' });
+    expect(await waitPrints()).toEqual([]);
+    // one that wakes and was read before its wake went out still wakes
+    await tick('ask-1', 0, { key: 'k1', sendNow: true });
+    expect((await waitPrints()).join()).toContain('ask-2@1');
+  });
+
+  it('is read once, and wakes no wait', async () => {
+    await tick('ask-1');
+    await tick('ask-2');
+    expect(await readNew()).toEqual([ 'ask-1', 'ask-2' ]);
+    expect([ await readNew(), await stands(), await waitPrints() ]).toEqual([
+      [],
+      [ 'read', 'read' ],
+      [],
+    ]);
+
+    await tick('ask-1', 1, { sendNow: true });
+    expect((await waitPrints()).join('\n')).toMatch(/ask-1@2: «y»/u);
+    expect((await waitPrints()).join('\n')).not.toContain('ask-2');
+  });
+
+  it('stays new when he touches it while it is printed', async () => {
+    await tick('ask-1');
+    await tick('ask-2');
+    await readNew(() => tick('ask-1', 1));
+    expect(await stands()).toEqual([ 'ready', 'read' ]);
+    expect(await readNew()).toEqual([ 'ask-1' ]);
+  });
+
+  it('spends a wake nobody heard, but for one that brings a comment', async () => {
+    await tick('ask-1', 0, { sendNow: true });
+    expect(await readNew()).toEqual([ 'ask-1' ]);
+    expect(await waitPrints()).toEqual([]);
+
+    await writeDesignComments(design, 'dima', [
+      {
+        address: {
+          alike:   1,
+          around:  '',
+          beside:  { tag: '', words: '' },
+          isAlone: true,
+          kind:    'text',
+          label:   '',
+          name:    'text «pinned»',
+          number:  '',
+          path:    { id: 'ask-1', name: '', tags: 'p', words: '' },
+          place:   1,
+          rival:   0,
+          shared:  1,
+          steps:   'p',
+          text:    'pinned',
+          twins:   1,
+        },
+        id:     'c1',
+        kind:   'open',
+        screen: 'a.dc.html',
+        text:   'smaller',
+      },
+    ]);
+    await tick('ask-2', 0, { sendNow: true });
+    expect(await readNew()).toEqual([ 'ask-2' ]);
+    expect(await stands()).toEqual([ 'read', 'read' ]);
+    expect((await waitPrints()).join('\n')).toContain('ask-2@1');
+  });
+
+  it('is nothing while he has only changed what the designer has', async () => {
+    await tick('ask-1');
+    await readNew();
+    await writeAnswer(design, { id: 'ask-1', note: '', pick: 1 });
+    const log = await readDesignLog(design);
+    const [ thread ] = log.threads;
+    expect([
+      await readNew(),
+      thread &&
+        describeThread(log, heldOf(log, thread)).replaceAll(
+          /\d\d.{14}/gu,
+          'then',
+        ),
+    ]).toEqual([[], 'ask-1, round 1, read — x or y?\n  then  «x»' ]);
+    await markAsks(design, { as: 'applied', asks: [ 'ask-1' ], version: 'v2' });
+    expect((await firstAsk())?.applied).toEqual({ in: 'v2' });
+  });
+
+  it('is an answer he took back', async () => {
+    await tick('ask-1');
+    await readNew();
+    await reopenAsk(design, { id: 'ask-1' });
+    expect([ await readNew(), await stands() ]).toEqual([
+      [ 'ask-1' ],
+      [ 'with him', 'with him' ],
+    ]);
   });
 });
 
@@ -706,7 +1003,7 @@ describe('the log', () => {
     await writeAnswer(design, tick);
     expect((await firstAsk())?.answer?.picked).toBe('y');
 
-    const last = { ...tick, id: 'ask-2', key: 'k4' };
+    const last = { ...tick, id: 'ask-2', key: 'k4', sendNow: true };
     await writeAnswer(design, { ...tick, key: 'k3' });
     await writeAnswer(design, last);
     const path = join(design, 'replies/round-1.jsonl');
@@ -835,6 +1132,7 @@ describe('clearing', () => {
       isReady: true,
       note:    '',
       pick:    0,
+      sendNow: true,
     });
     const file = JSON.parse(readFileSync(join(design, 'asks.json'), 'utf8'));
     pin('ask-1', 'ask-2', 'ask-3');
@@ -906,6 +1204,7 @@ describe('clearing', () => {
       isReady: true,
       note:    '',
       pick:    1,
+      sendNow: true,
     });
     await markDelivered(design, first?.id ?? '', process.pid);
     expect((await clear()).cleared).toEqual([ 1 ]);

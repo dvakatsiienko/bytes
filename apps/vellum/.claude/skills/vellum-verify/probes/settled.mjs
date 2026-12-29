@@ -29,8 +29,7 @@ const seen = () =>
     const one = document.querySelector('[data-ask][data-open]');
 
     return {
-      bar:
-        [ ...document.querySelectorAll('aside output') ].at(-1)?.innerText ?? '',
+      bar:   document.querySelector('[data-waiting]')?.innerText ?? '',
       count: line ? Number(line.dataset.settled) : 0,
       ids:   [ ...document.querySelectorAll('[data-ask]') ]
         .map(({ dataset }) => dataset.ask)
@@ -98,7 +97,7 @@ check(
 await answer('ask-1');
 await answer('ask-2');
 await write('send', { key: crypto.randomUUID() });
-const sent = await once(({ bar }) => bar.includes('still open'));
+const sent = await once(({ bar }) => bar.includes('waits for you'));
 await rest(400);
 const still = await seen();
 check(
@@ -116,8 +115,8 @@ check(
   hidden.ids === 'ask-3' &&
     hidden.count === 2 &&
     !hidden.isOn &&
-    hidden.bar.endsWith('1 still open') &&
-    still.bar.endsWith('1 still open') &&
+    hidden.bar === '1 waits for you' &&
+    still.bar === '1 waits for you' &&
     hidden.tab === still.tab &&
     hidden.title === still.title,
   hidden,
@@ -205,32 +204,35 @@ for (const [ width, high ] of [
   await go('/ask/3');
   const row = await js(() => {
     const li = document.querySelector('[data-ask="ask-1"]');
-    const [ question, answer ] = [ '[data-question]', '[data-said]' ].map((one) =>
+    const [ question, said ] = [ '[data-question]', '[data-said]' ].map((one) =>
       li.querySelector(one),
     );
-    const { height, right, width } = li.getBoundingClientRect();
+    const answer = [ ...said.children ].map((one) => one.textContent);
 
     return {
-      answer:   answer.textContent,
-      half:     question.getBoundingClientRect().width / width,
-      high:     height,
-      isCut:    answer.scrollWidth > answer.clientWidth,
-      isInside: answer.getBoundingClientRect().right <= right,
-      seen:     answer.clientWidth,
-      title:    answer.title,
-      whole:    question.title,
+      answer,
+      isLine: question.getBoundingClientRect().height < 24,
+      isInside:
+        said.getBoundingClientRect().right <= li.getBoundingClientRect().right,
+      isUnder:
+        said.getBoundingClientRect().top >=
+        question.getBoundingClientRect().bottom - 4,
+      isWhole: said.scrollHeight <= said.clientHeight + 1,
+      mark:    li.querySelector('[data-mark]').title,
+      text:    li.innerText,
+      whole:   question.title,
     };
   });
   check(
-    `at ${ width } px a settled question keeps half of its row, and its long answer is the one cut, whole in its title`,
-    row.half >= 0.5 &&
-      row.isCut &&
+    `at ${ width } px a settled one has its question on one line and his answer whole under it`,
+    row.isLine &&
       row.isInside &&
-      row.high < 45 &&
-      row.seen > 20 &&
-      row.answer.startsWith(LONG) &&
-      row.title.includes(LONG) &&
-      row.whole.startsWith('which of the two layouts'),
+      row.isUnder &&
+      row.isWhole &&
+      row.answer.join('|').includes(LONG) &&
+      row.mark === 'sent' &&
+      row.whole.startsWith('which of the two layouts') &&
+      row.whole.endsWith('ask-1'),
     row,
   );
 }
@@ -373,10 +375,11 @@ await go('');
 const done = await seen();
 const words = await js(() => document.querySelector('aside').innerText);
 check(
-  'with every ask settled the panel says so, the switch beside it',
+  'with every ask settled the panel says how many, and nothing else about them',
   done.ids === '' &&
     done.count === 3 &&
-    words.includes('every decision is made'),
+    words.includes('3 settled') &&
+    !/every|answered|made|open/u.test(words),
   done,
   words,
 );

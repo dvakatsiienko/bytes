@@ -410,9 +410,9 @@ it('hands his words on comments to the designer once, with no answer beside them
   await markDelivered(design, first.id, 1);
   expect((await readDesignLog(design)).delivered.has(first.id)).toBe(true);
 
-  // an agent reading them on its own sends nothing
+  // another agent's look tells the designer nothing
   await writeDesignComments(design, 'dima', [ opening('blue') ]);
-  await designCommentsToAgents(design).read('designer');
+  await designCommentsToAgents(design).read('clio');
   expect((await readDesign(design)).unsentComments).toBe(1);
   // an agent's question hears it, his answer to that is new again
   await designCommentsToAgents(design).claim('clio');
@@ -423,6 +423,12 @@ it('hands his words on comments to the designer once, with no answer beside them
   const second = await sent();
   expect(second.comments).toMatchObject([{ number: 5 }]);
   expect(second.resolved).toEqual([]);
+
+  // its own look does: no call has them to bring after that
+  await writeDesignComments(design, 'dima', [ opening('green') ]);
+  expect((await readDesign(design)).unsentComments).toBe(1);
+  await designCommentsToAgents(design).read('designer');
+  expect((await readDesign(design)).unsentComments).toBe(0);
 });
 
 it('tells words he added after a handover with the next one, once', async () => {
@@ -507,7 +513,7 @@ it('opens a note as a comment on the element that still has the pin of its ask, 
   expect(await writeDesignComments(design, 'dima', notes)).toEqual(landed);
 });
 
-it('finishes a handover that was cut short when its press comes again, a send and a last tick alike', async () => {
+it('finishes a handover that was cut short when its press comes again, a wake and a tick with one alike', async () => {
   const path = join(design, 'replies/comments.jsonl');
   const cut = () => {
     const lines = readFileSync(path, 'utf8').trimEnd().split('\n');
@@ -538,7 +544,14 @@ it('finishes a handover that was cut short when its press comes again, a send an
     }),
   );
   await writeDesignComments(design, 'dima', [ opening('two') ]);
-  const tick = { id: 'ask-1', isReady: true, key: 'tick-1', note: '', pick: 0 };
+  const tick = {
+    id:      'ask-1',
+    isReady: true,
+    key:     'tick-1',
+    note:    '',
+    pick:    0,
+    sendNow: true,
+  };
   await writeAnswer(design, tick);
   cut();
   await writeAnswer(design, tick);

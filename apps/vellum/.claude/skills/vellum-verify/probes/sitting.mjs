@@ -398,7 +398,7 @@ const parts = {
     type(his(away, 'said'));
     enter();
     await rest(400);
-    await pressButton('send …');
+    await pressButton('wake the designer');
     const waited = waits();
     await start();
     await until(waits, (count) => count === 0);
@@ -425,9 +425,7 @@ const parts = {
         new KeyboardEvent('keydown', { bubbles: true, key: 'Enter' }),
       );
       setTimeout(() => {
-        [ ...document.querySelectorAll('aside button') ]
-          .find((one) => one.innerText.trim().startsWith('send '))
-          ?.click();
+        document.querySelector('[data-wake]')?.click();
       }, 60);
     }, PNG.toString('base64'));
     const late = await until(

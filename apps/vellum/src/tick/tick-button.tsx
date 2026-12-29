@@ -1,31 +1,28 @@
 import { Button } from '@ui/kit/components/button';
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from '@ui/kit/components/tooltip';
 import { cn } from 'cn';
 import { CheckIcon } from 'lucide-react';
 
-import { KeyCaps } from '@/keys';
+import { Caps, KeyCaps } from '@/keys';
 import { ignoreRepeat } from '@/tick/ignore-repeat.ts';
 import { useHold } from '@/tick/use-hold.ts';
 
-/** the tick beside the line of a question: a tap makes its answer ready or takes that back, a hold sends it now */
+/** the tick beside the line of a question: a tap ticks its answer or takes that back, a hold ticks and wakes */
 export const TickButton = (props: TickButtonProps) => {
-  const { isSent, isTicked } = props;
+  const { isTicked } = props;
   const press = () => (isTicked ? props.onUntick() : props.onTick(false));
   const { fillRef, handlePointerDown } = useHold({
-    // the agent has it already
+    // one in a call already has nothing to wake for
     hold: () => {
-      if (!isSent) props.onTick(true);
+      if (!props.isHandedOver) props.onTick(true);
     },
     tap: press,
   });
-  const label = (() => {
-    if (isTicked && props.isRead) return 'ticked';
-    if (isSent) return 'sent';
-    if (isTicked) return 'ready';
-
-    return props.sends ?? props.says ?? 'tick';
-  })();
-
-  return (
+  const buttonJSX = (
     <Button
       data-tick
       aria-describedby = { props.hintId }
@@ -36,14 +33,8 @@ export const TickButton = (props: TickButtonProps) => {
       className = { cn(
         'key relative h-11 min-w-22 overflow-hidden rounded-xl',
         props.className,
-        // it is lit only when a tap already sends
-        props.sends && 'key-lit',
+        props.isLit && 'key-lit',
       ) }
-      title = {
-        isTicked
-          ? 'press to take it back'
-          : 'tick it, or hold to send it at once'
-      }
       // the pointer's own press is told apart above; a key's click has no detail
       onClick = { (event) => {
         if (event.detail === 0) press();
@@ -65,30 +56,50 @@ export const TickButton = (props: TickButtonProps) => {
           !props.canTick && 'opacity-40',
         ) }
       />
-      { label }
-      { isSent || isTicked || props.sends ? null : <KeyCaps of = 'tick' /> }
+      tick
+      { isTicked ? null : <KeyCaps of = 'tick' /> }
     </Button>
+  );
+
+  return (
+    <Tooltip>
+      <TooltipTrigger delay = { 300 } render = { buttonJSX } />
+      <TooltipContent
+        data-ways
+        className = 'grid grid-cols-[auto_auto] gap-x-3 gap-y-1'
+        // over the line he would type in it is in the way
+        side = 'bottom'>
+        <span className = 'flex gap-1'>
+          <KeyCaps of = 'tick' />
+        </span>
+        tick
+        <span className = 'flex gap-1'>
+          <KeyCaps of = 'send' />
+        </span>
+        tick and wake
+        <span className = 'flex gap-1'>
+          <Caps caps = { [ 'hold' ] } />
+        </span>
+        tick and wake
+      </TooltipContent>
+    </Tooltip>
   );
 };
 
 export interface TickButtonProps {
   /** there is something to say yes to */
-  canTick:    boolean;
-  className?: string;
-  /** no send takes it: an agent reads it as it stands there */
-  isRead?:    boolean;
+  canTick:      boolean;
+  className?:   string;
   /** the line that says why the tick is off */
-  hintId:     string;
+  hintId:       string;
   /** what a hold is about: once it changes, the hold ends */
-  holding:    string;
-  /** ticked, and an agent has it */
-  isSent:     boolean;
+  holding:      string;
+  /** ticked, and in a call or read */
+  isHandedOver: boolean;
+  /** something is said here that only a tick sends */
+  isLit?:       boolean;
   /** words in the line are not in the answer yet, so then it is not: the next press ticks them too */
-  isTicked:   boolean;
-  onTick:     (sendNow: boolean) => void;
-  onUntick:   () => void;
-  /** what the tick means, where nothing beside it says so */
-  says?:      string | undefined;
-  /** what a tap sends already, in the button's own words */
-  sends?:     string | undefined;
+  isTicked:     boolean;
+  onTick:       (sendNow: boolean) => void;
+  onUntick:     () => void;
 }

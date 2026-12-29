@@ -73,6 +73,38 @@ it('sends no step back behind a refused edit, and goes on with the next edit', a
   stop();
 });
 
+it('holds no tick of another ask behind a refused one, only what wakes', async () => {
+  vi.stubGlobal('fetch', async (_path: string, { body }: RequestInit) =>
+    String(body).includes('"id":"ask-1"')
+      ? Response.json(
+          { error: 'ask-1 asks something else now' },
+          { status: 400 },
+        )
+      : Response.json(SAVED),
+  );
+  const outbox = createOutbox(undefined, locks);
+  const tick = (id: string, more = {}) =>
+    ({
+      body:   { id, isReady: true, note: '', pick: null, ...more },
+      call:   'answer',
+      id:     `tick ${ id }`,
+      design: 'speak',
+      says:   `tick ${ id }`,
+    }) as unknown as NewPress;
+
+  for (const one of [
+    tick('ask-1'),
+    tick('ask-2'),
+    tick('ask-3', { sendNow: true }),
+  ])
+    outbox.add(one);
+  const stop = outbox.start();
+  await vi.waitFor(() => expect(outbox.read().presses).toHaveLength(2));
+  const [ refused, wake ] = outbox.read().presses;
+  expect(wake).toMatchObject({ behind: refused?.place, id: 'tick ask-3' });
+  stop();
+});
+
 it('throws an edit away with the steps back behind it, before it is refused too, and has them all again', async () => {
   const outbox = createOutbox(undefined, locks);
 

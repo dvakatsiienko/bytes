@@ -10,11 +10,9 @@ import {
   commentPath,
   commentsPath,
   designPath,
-  waitsForSend,
 } from '../../wire/index.ts';
 import {
   AskPanel,
-  looseCommentsOf,
   nextOpenAsk,
   openCountOf,
   useDesign,
@@ -160,12 +158,7 @@ const Design = (props: DesignProps) => {
   const { isFolded, toggle, unfold } = useFold(place);
   const nextAsk = nextOpenAsk(design.asks);
   // one he answered just now waits for him no more, also before the server heard
-  const nextComment =
-    nextNeedsYou(design.comments) ??
-    // nothing else will send these, so they wait for his press
-    (looseCommentsOf(design) > 0
-      ? design.comments.find(waitsForSend)?.number
-      : undefined);
+  const nextComment = nextNeedsYou(design.comments);
   // each opens the first that waits for him there; with none the view stays where he looks
   const tabs = {
     comments: {
@@ -180,6 +173,18 @@ const Design = (props: DesignProps) => {
       path:    nextAsk ? askPath(design.name, nextAsk) : designPath(design.name),
     },
   };
+  const nextPath = (() => {
+    if (shows === 'asks') {
+      const next = nextOpenAsk(design.asks, askId) ?? nextAsk;
+
+      return next ? askPath(design.name, next) : designPath(design.name);
+    }
+    const next = nextNeedsYou(design.comments, openComment) ?? nextComment;
+
+    return next === undefined
+      ? commentsPath(design.name)
+      : commentPath(design.name, next);
+  })();
   useKeys('tabs', {
     does: {
       openComments: () => {
@@ -296,6 +301,7 @@ const Design = (props: DesignProps) => {
             <Panel
               design = { design }
               isServerGone = { isServerGone }
+              nextPath = { nextPath }
               shows = { shows }
               tabs = { tabs }
               writingNow = { writingNow }
@@ -331,6 +337,4 @@ interface DesignProps {
 
 /** all in a design that waits for him */
 const waitingOf = (design: DesignView) =>
-  openCountOf(design.asks) +
-  needsYou(design.comments) +
-  looseCommentsOf(design);
+  openCountOf(design.asks) + needsYou(design.comments);

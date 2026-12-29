@@ -2,12 +2,7 @@ import { useEffect, useState } from 'react';
 
 import type { DesignView } from '../../wire/index.ts';
 import { designPath } from '../../wire/index.ts';
-import {
-  looseCommentsOf,
-  openCountOf,
-  useDesignGlances,
-  useDesigns,
-} from '@/asks';
+import { openCountOf, useDesignGlances, useDesigns } from '@/asks';
 import { timeOf } from '@/clock';
 import { needsYou } from '@/comments';
 import { handleLinkClick } from '@/nav';
@@ -205,7 +200,7 @@ const sheetsOf = ({ asks, screens, comments }: DesignView) => {
 /** what waits for him in a design, in words; nothing when nothing does */
 const waitsOf = (view: DesignView) => {
   const asks = openCountOf(view.asks);
-  const comments = needsYou(view.comments) + looseCommentsOf(view);
+  const comments = needsYou(view.comments);
 
   return [
     asks > 0 ? `${ asks } ${ asks === 1 ? 'decision' : 'decisions' }` : '',

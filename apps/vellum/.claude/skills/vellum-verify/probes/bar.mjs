@@ -1,4 +1,4 @@
-// bar.mjs all <port> <design> <pid> <session> — who listens, where each comment stands, what is not sent and a dead server, one
+// bar.mjs all <port> <design> <pid> <session> — who listens, where each comment stands, the one button that wakes and a dead server, one
 // `✅` or `🐞` line a check. It stops <pid> and starts a server of its own, whose pid it prints.
 import { spawn, spawnSync } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
@@ -8,7 +8,6 @@ import { app, drive, fromKit } from './drive.mjs';
 const { design, pid, port, session } = fromKit('all');
 const {
   ab,
-  button,
   check,
   js,
   key,
@@ -66,6 +65,21 @@ const at = async (path) => {
   await rest(300);
 };
 const words = () => panel().replaceAll(/\s+/g, ' ');
+/** the foot: is the button there and lit, and what stands in its place */
+const foot = () =>
+  js(() => {
+    const wakes = [ ...document.querySelectorAll('[data-wake]') ];
+
+    return [
+      wakes.map((one) => one.innerText.trim()).join(),
+      wakes.some((one) => one.matches('.key-lit')) ? 'lit' : 'unlit',
+      document.querySelector('[data-called]')?.innerText ?? '',
+    ].join('|');
+  });
+const WAKE = 'wake the designer';
+const CALLED = /^\|unlit\|called \d\d:\d\d$/;
+const UNHEARD = /^\|unlit\|called \d\d:\d\d, waits for the designer$/;
+const QUIET = '|unlit|';
 const { screen } = (await view()).asks[ 0 ];
 const comment = (text) => ({
   screen,
@@ -102,13 +116,9 @@ const stands = [ await until(() => standing(1), Boolean) ];
 wait();
 await heard('yes');
 waiter.kill('SIGSTOP');
-await pressButton('send 1 comment');
-stands.push(
-  await until(
-    () => standing(1),
-    (word) => word === 'sent, not read yet',
-  ),
-);
+const calls = [ foot() ];
+await pressButton(WAKE);
+calls.push(await until(foot, (now) => now.includes('called')));
 waiter.kill('SIGCONT');
 stands.push(
   await until(
@@ -116,9 +126,7 @@ stands.push(
     (word) => word === 'the designer has it',
   ),
 );
-const arrived = await until(words, (text) =>
-  text.includes('the designer has it since'),
-);
+calls.push(await until(foot, (now) => now === QUIET));
 vellum('', 'comments', design, 'claim', '--as', 'clio');
 stands.push(
   await until(
@@ -127,10 +135,15 @@ stands.push(
   ),
 );
 check(
-  'a comment says where it stands: not sent; sent, not read yet; the designer has it; clio is on it',
-  stands.join('|') ===
-    'not sent|sent, not read yet|the designer has it|clio is on it',
+  'a comment says where it stands: sent; the designer has it; clio is on it',
+  stands.join('|') === 'sent|the designer has it|clio is on it',
   stands,
+);
+
+check(
+  'a comment of his: the button is there and not lit; pressed, «called 13:20» stands in its place till the designer has it, then nothing',
+  calls[ 0 ] === `${ WAKE }|unlit|` && CALLED.test(calls[ 1 ]) && calls[ 2 ] === QUIET,
+  calls,
 );
 
 // clio answers it, asks something of her own, and he answers that
@@ -158,7 +171,7 @@ type('the round one');
 key('Escape');
 await until(() => standing(3), Boolean);
 said = '';
-await pressButton('send 1 comment');
+await pressButton(WAKE);
 await until(
   () => said,
   (text) => text.includes('and one for the designer'),
@@ -171,7 +184,7 @@ const read = await until(
   (word) => word === 'the designer has it',
 );
 check(
-  'his answer to clio waits for clio, and no send takes it; the designer is told what clio answered; her own list has it first',
+  'his answer to clio waits for clio, and no call takes it; the designer is told what clio answered; her own list has it first',
   waits === 'waiting for clio' &&
     !said.includes('the round one') &&
     said.includes('answered by clio, and waiting for dima now: #1') &&
@@ -183,58 +196,53 @@ check(
   read,
 );
 
-// the round goes, then he leaves three more
+// two ticks, then three comments
 await write('answer', { id: 'ask-1', isReady: true, note: '', pick: 0 });
-await write('send', { key: randomUUID() });
 await at('');
-const partly = await until(words, (text) =>
-  /the designer has it since [\d:]+, 1 still open/.test(text),
-);
-check(
-  'the bar says that a send arrived: the comments under the comments, some of the answers while an ask is still open',
-  arrived.includes('the designer has it since') &&
-    /the designer has it since [\d:]+, 1 still open/.test(partly),
-  arrived.slice(-160),
-  partly.slice(-160),
-);
+const ticked = [
+  await until(foot, (now) => now.startsWith(WAKE)),
+  words().includes('1 waits for you'),
+];
+said = '';
 await write('answer', {
   id:      'ask-2',
   isReady: true,
   note:    'as it was',
   pick:    0,
 });
-const before = await until(
-  () => js(() => document.title),
-  (title) => title.startsWith('(1)'),
-);
-await say('dima', comment('a'), comment('b'), comment('c'));
+await rest(2500);
+const slept = said;
+await until(words, (text) => !text.includes('waits for you'));
+await pressButton(WAKE);
 await until(
-  () => button('send 3 comments'),
-  (found) => found !== null,
+  () => said,
+  (text) => text.includes('note: as it was'),
 );
-const isSolid = js(
-  () =>
-    getComputedStyle(
-      [ ...document.querySelectorAll('aside button') ].find(
-        (one) => one.innerText === 'send 3 comments',
-      ),
-    ).backgroundColor,
-);
-const loud = js(() => document.title);
-await pressButton('send 3 comments');
-await until(
-  () => js(() => document.title),
-  (title) => title === before,
-);
+ticked.push(await until(foot, (now) => now === QUIET));
 check(
-  'three comments after the round: the tab counts them, the button is solid and says «send 3 comments», and once sent all is quiet',
-  Number(/\d+/.exec(loud)?.[ 0 ]) === Number(/\d+/.exec(before)?.[ 0 ] ?? 0) + 3 &&
-    !/rgba\(0, 0, 0, 0\)|rgb\(255, 255, 255\)/.test(isSolid) &&
-    js(() => document.title) === before,
+  'all ticked: no `wait` prints a thing and the button is lit; pressed, one block brings both answers, and the button is gone',
+  ticked[ 0 ] === `${ WAKE }|lit|` &&
+    ticked[ 1 ] &&
+    slept === '' &&
+    said.includes('2 answers') &&
+    ticked[ 2 ] === QUIET,
+  ticked,
+  slept,
+  said.slice(0, 300),
+);
+const before = js(() => document.title);
+await say('dima', comment('a'), comment('b'), comment('c'));
+const loose = await until(foot, (now) => now.startsWith(WAKE));
+const after = js(() => document.title);
+await pressButton(WAKE);
+const quiet = await until(foot, (now) => now === QUIET);
+check(
+  'three comments and no answer: the button is there and not lit, the tab counts none of them, and once they are read it is gone',
+  loose === `${ WAKE }|unlit|` && before === after && quiet === QUIET,
+  loose,
   before,
-  loud,
-  isSolid,
-  js(() => document.title),
+  after,
+  quiet,
 );
 
 // nobody listens: what is sent is kept, and one line says so
@@ -242,94 +250,129 @@ waiter.kill('SIGKILL');
 await heard('no');
 await at('/ask/2');
 await pressButton('reopen');
-await until(words, (text) => text.includes('1 taken back, not sent'));
-const senders = js(() =>
-  [ ...document.querySelectorAll('aside button') ]
-    .map((one) => one.innerText)
-    .filter((text) => text.startsWith('send')),
-);
-const marked = js(() =>
-  [ ...document.querySelectorAll('aside [data-open] ol button') ]
-    .filter((one) => one.innerText.includes('you sent this'))
-    .map((one) => one.innerText.replaceAll(/\s+/g, ' ')),
-);
+const reopened = [
+  await until(foot, (now) => now.startsWith(WAKE)),
+  js(() =>
+    [ ...document.querySelectorAll('aside [data-open] ol button') ].map(
+      (one) => one.ariaPressed,
+    ),
+  ).indexOf('true'),
+  words().includes('1 waits for you'),
+];
 check(
-  'a reopened answer: one button sends, it says what goes, and the pick the designer has is marked',
-  senders.join() === 'send «taken back»' &&
-    marked.length === 1 &&
-    marked[ 0 ].startsWith('1 '),
-  senders,
-  marked,
+  'a reopened answer: its pick stays, it waits for him again, and the button is there to tell it',
+  reopened[ 0 ] === `${ WAKE }|unlit|` && reopened[ 1 ] === 0 && reopened[ 2 ],
+  reopened,
 );
 // another pick on an answer the designer has, and off it again
-const bar = () =>
-  js(() => {
-    const found = [ ...document.querySelectorAll('aside button') ].at(-1);
-
-    return [ found.disabled, found.innerText.trim(), found.title ];
-  });
-const pickSecond = async () => {
+const pickAt = async (index) => {
   await rest(700);
-  js(() => document.querySelectorAll('aside [data-open] ol button')[ 1 ].click());
+  js(
+    (at) =>
+      document
+        .querySelectorAll('aside [data-open] ol button')
+        [ Number(at) ].click(),
+    String(index),
+  );
 };
-await pickSecond();
-const picked = [
-  await until(words, (text) => text.includes('changed, not ticked')),
-  bar(),
-  js(() => document.querySelector('aside [data-open] form p')?.innerText ?? ''),
+const isTicked = () =>
+  js(() => document.querySelector('[data-tick]').ariaPressed) === 'true';
+const openAsk = () =>
+  js(() =>
+    document
+      .querySelector('aside [data-open]')
+      .innerText.replaceAll(/\s+/g, ' '),
+  );
+await pickAt(1);
+const stillBack = [
+  await until(foot, (now) => now.startsWith(WAKE)),
+  isTicked(),
 ];
-// with a comment to send beside it, the button goes, and its title names what goes with it
-const [{ comment: beside }] = await say('dima', comment('and this one'));
-await until(bar, ([ isOff ]) => !isOff);
-picked.push(bar());
-await say('dima', { comment: beside, id: randomUUID(), kind: 'remove' });
-await pickSecond();
-await until(words, (text) => text.includes('1 taken back, not sent'));
+await pickAt(0);
 check(
-  'another option on a sent answer: nothing says «taken back», the button waits for the tick and says so, and so does the line under it; off again, it is taken back',
-  picked[ 0 ].includes('1 changed, not ticked') &&
-    !picked[ 0 ].includes('taken back') &&
-    picked[ 1 ].join() ===
-      'true,tick it to send,the designer still has your old answer: the new one goes with its tick' &&
-    picked[ 2 ].startsWith('changed: ') &&
-    picked[ 3 ][ 2 ].startsWith('an answer you changed goes as «taken back»') &&
-    bar()[ 1 ] === 'send «taken back»',
+  'reopened, and another option pressed: what he took back is still there to tell; the old one again, it stands as before',
+  stillBack[ 0 ] === `${ WAKE }|unlit|` &&
+    !stillBack[ 1 ] &&
+    (await until(isTicked, Boolean)) &&
+    foot() === QUIET,
+  stillBack,
+  foot(),
+);
+await pickAt(1);
+const picked = [
+  await until(foot, (now) => now === QUIET),
+  openAsk(),
+  js(() => document.querySelector('[data-tick]').matches('.key-lit')),
+  vellum('', 'replies', design, '--ask', 'ask-2').split('\n')[ 0 ],
+];
+await pickAt(0);
+picked.push(await until(isTicked, Boolean), foot());
+check(
+  'another option on a read answer: the pressed option, a lit «tick» and «read», no other word, and nothing to wake for; the old one again, it is ticked as before',
+  picked[ 0 ] === QUIET &&
+    picked[ 1 ].startsWith('read ask-2 ') &&
+    !/ready|changed|taken back|not ticked|you sent/.test(picked[ 1 ]) &&
+    picked[ 2 ] &&
+    picked[ 4 ] &&
+    picked[ 5 ] === QUIET,
   picked,
-  bar(),
 );
-await pressButton('send «taken back»');
-const kept = await until(words, (text) => text.includes('saved.'));
+await rest(700);
+await pressButton('reopen');
+await until(foot, (now) => now.startsWith(WAKE));
+await pressButton(WAKE);
+const missed = [ await until(foot, (now) => UNHEARD.test(now)) ];
 await say('dima', comment('one more'));
-await at('/comments');
-const more = await until(words, (text) => text.includes('not sent yet'));
-const heads = js(() =>
-  [ ...document.querySelectorAll('aside h2') ].map((one) =>
-    one.innerText.replace(/\s*\d+$/, ''),
-  ),
-);
+missed.push(await until(foot, (now) => now.startsWith(WAKE)));
+await pressButton(WAKE);
+missed.push(await until(foot, (now) => UNHEARD.test(now)));
+const firstSaid = await (async () => {
+  said = '';
+  wait();
+  await until(
+    () => said,
+    (text) => text.includes('one more'),
+  );
+  waiter.kill('SIGKILL');
+
+  return said;
+})();
+missed.push(await until(foot, (now) => now === QUIET));
+said = '';
+wait();
+await rest(2000);
+waiter.kill('SIGKILL');
 check(
-  'sent with nobody there: «saved. the designer gets it when they are back», and no «nobody listens» beside it, also once more waits',
-  kept.includes('saved. the designer gets it when they are back') &&
-    !kept.includes('nobody listens') &&
-    more.includes('what you sent before is saved, the rest is not sent yet') &&
-    !more.includes('nobody listens'),
-  kept.slice(-200),
-  more.slice(-200),
+  'called with nobody there: «called 13:20, waits for the designer» in its place, the button again once he says more; the next `wait` has both calls, the one after it none',
+  UNHEARD.test(missed[ 0 ]) &&
+    missed[ 1 ] === `${ WAKE }|unlit|` &&
+    UNHEARD.test(missed[ 2 ]) &&
+    missed[ 3 ] === QUIET &&
+    firstSaid.includes('ask-2') &&
+    firstSaid.includes('taken back') &&
+    !said.includes('handed over'),
+  missed,
+  firstSaid.slice(0, 400),
+  said.slice(0, 200),
 );
+
+// the designer comes by itself, with no `wait`: the call is spent, and so is its line
+await write('answer', { id: 'ask-2', isReady: true, note: '', pick: 1 });
+await until(foot, (now) => now.startsWith(WAKE));
+await pressButton(WAKE);
+const alone = [ await until(foot, (now) => UNHEARD.test(now)) ];
+vellum('', 'replies', design, '--new');
+alone.push(await until(foot, (now) => now === QUIET));
+said = '';
+wait();
+await rest(2000);
+waiter.kill('SIGKILL');
 check(
-  'a comment nobody sent stands first, under «not sent yet»',
-  heads[ 0 ] === 'not sent yet' && heads.length > 1,
-  heads,
+  'called with nobody there, then read by `replies --new`: «waits for the designer» goes, and the next `wait` prints nothing of it',
+  UNHEARD.test(alone[ 0 ]) && alone[ 1 ] === QUIET && !said.includes('handed over'),
+  alone,
+  said.slice(0, 200),
 );
-await pressButton('send 1 comment');
-await until(
-  () =>
-    js(() =>
-      Object.keys(localStorage).some((one) => one.startsWith('unsent-press/')),
-    ),
-  (waits) => !waits,
-);
-await until(words, (text) => text.includes('saved.'));
 
 // the server dies
 process.kill(server, 'SIGTERM');

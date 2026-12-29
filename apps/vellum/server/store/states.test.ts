@@ -34,53 +34,89 @@ const ASKS = [
   [ 'pick', 'with him' ],
   [ 'pick, tick', 'ready' ],
   [ 'pick, tick, untick', 'with him' ],
-  [ 'pick, tick, note', 'with him' ],
+  [ 'pick, tick, note', 'changed' ],
+  [ 'pick, tick, other', 'changed' ],
+  [ 'pick, tick, other, tick', 'ready' ],
+  [ 'pick, tick, other, untick', 'changed' ],
+  [ 'pick, tick, other, none', 'with him' ],
+  [ 'pick, tick, other, send', 'changed' ],
+  [ 'pick, tick, other, send, pick', 'sent' ],
+  [ 'pick, tick, other, send, print, pick', 'read' ],
+  [ 'pick, tick, send, other, tick, pick', 'changed' ],
   [ 'pick, tick, send', 'sent' ],
   [ 'pick, tick now', 'sent' ],
   [ 'pick, tick now, untick', 'taken back' ],
-  [ 'the rest is answered, pick, tick', 'sent' ],
-  [ 'the rest is answered, pick, tick, untick', 'taken back' ],
-  [ 'the rest is answered, pick, tick, send, other', 'taken back' ],
+  [ 'the rest is answered, pick, tick', 'ready' ],
+  [ 'the rest is answered, pick, tick, untick', 'with him' ],
   [ 'pick, tick, send, print', 'read' ],
   [ 'pick, tick, send, print, apply', 'applied' ],
   [ 'pick, tick, send, untick', 'taken back' ],
   [ 'pick, tick, send, untick, tick', 'sent' ],
   [ 'pick, tick, send, print, untick, tick', 'read' ],
   [ 'pick, tick, send, print, apply, untick, tick', 'applied' ],
-  [ 'pick, tick, send, other', 'taken back' ],
+  [ 'pick, tick, send, other', 'changed' ],
   [ 'pick, tick, send, other, tick', 'ready' ],
   [ 'pick, tick, send, other, pick, tick', 'sent' ],
   [ 'pick, tick, send, other, pick', 'sent' ],
   [ 'pick, tick, send, print, other, pick', 'read' ],
   [ 'pick, tick, send, print, apply, other, pick', 'applied' ],
   [ 'pick, tick, send, print, other, pick, apply', 'applied' ],
-  [ 'pick, tick, send, other, pick, other', 'taken back' ],
-  [ 'pick, tick, send, other, send, pick', 'with him' ],
+  [ 'pick, tick, send, other, pick, other', 'changed' ],
+  [ 'pick, tick, send, print, other, send, pick', 'read' ],
   [ 'pick, tick, send, untick, other, pick', 'sent' ],
   [ 'pick, tick, send, untick, pick', 'sent' ],
-  [ 'pick, tick, send, other, untick', 'taken back' ],
+  [ 'pick, tick, send, other, untick', 'changed' ],
   [ 'pick, tick, send, reopen, pick', 'sent' ],
-  [ 'pick, tick, send, note, other, pick', 'taken back' ],
-  [ 'pick, tick, other, pick', 'with him' ],
+  [ 'pick, tick, send, note, other, pick', 'changed' ],
+  [ 'pick, tick, other, pick', 'ready' ],
   [ 'note, tick, send, other, none', 'sent' ],
-  [ 'note, tick, send, edit, other, none', 'taken back' ],
+  [ 'note, tick, send, edit, other, none', 'ready' ],
   [ 'note, tick, send, other, you decide', 'sent' ],
   [ 'note, tick, send, untick, you decide', 'sent' ],
   [ 'note, tick, send, other, you decide, untick', 'taken back' ],
-  [ 'note, tick, send, edit, other, you decide', 'taken back' ],
+  [ 'note, tick, send, edit, other, you decide', 'ready' ],
   [ 'you decide, tick, send, other, you decide', 'sent' ],
-  [ 'you decide, tick, send, note, you decide', 'taken back' ],
-  [ 'pick, tick, send, note', 'taken back' ],
+  [ 'you decide, tick, send, note, you decide', 'changed' ],
+  [ 'pick, tick, send, note', 'changed' ],
   [ 'pick, tick, send, note, tick', 'ready' ],
   [ 'pick, tick, send, reopen', 'taken back' ],
-  [ 'pick, tick, send, reopen, pick, tick', 'sent' ],
+  [ 'pick, tick, send, print, reopen, other', 'taken back' ],
+  [ 'pick, tick, send, print, reopen, note', 'taken back' ],
+  [ 'pick, tick, send, print, reopen, other, pick', 'read' ],
+  [ 'pick, tick, send, print, reopen, other, tick', 'ready' ],
+  [ 'pick, tick, send, print, reopen, other, send', 'with him' ],
+  [ 'pick, tick, send, print, reopen, tick', 'read' ],
+  [ 'pick, tick, send, print, reopen, send, tick', 'ready' ],
+  [ 'pick, tick, send, none', 'taken back' ],
   [ 'pick, tick, send, untick, send', 'with him' ],
   [ 'pick, tick, send, untick, send, tick', 'ready' ],
   [ 'note, tick, send, edit', 'ready' ],
+  [ 'pick, note, tick, delete', 'ready' ],
+  [ 'pick, note, tick, send, delete', 'sent' ],
+  [ 'pick, note, tick, send, delete, print', 'read' ],
+  [ 'pick, note, tick, send, print, delete', 'ready' ],
+  [ 'pick, note, tick, send, print, delete, send', 'sent' ],
+  [ 'pick, tick, send, print, note, tick, untick, delete', 'changed' ],
+  [ 'pick, tick, send, print, note, tick, other, delete', 'changed' ],
+  [ 'pick, tick, send, print, reopen, note, tick, other, delete', 'changed' ],
+  [ 'pick, note, tick, none, other, delete', 'changed' ],
+  [ 'pick, note, tick, none, other, delete, send, pick', 'sent' ],
+  [ 'note, tick, other, delete', 'with him' ],
+  [ 'note, tick, delete, pick, undo', 'with him' ],
+  [ 'note, tick, delete, undo', 'ready' ],
+  [ 'note, tick, send, delete', 'with him' ],
+  [ 'note, tick, send, delete, print, undo', 'ready' ],
+  [ 'pick, note, tick, delete, send, print, undo', 'ready' ],
+  [ 'note, tick, send, other, delete', 'with him' ],
+  [ 'note, tick, send, untick, delete', 'with him' ],
+  [ 'note, tick, send, other, tick, pick, delete', 'changed' ],
+  [ 'note, tick, send, print, other, delete', 'changed' ],
+  [ 'pick, note, tick, delete, other, undo, send, delete, pick', 'sent' ],
   [ 'note, tick, send, edit, back', 'sent' ],
   [ 'note, tick, send, edit, send', 'sent' ],
   [ 'note, tick, edit, edit more', 'ready' ],
-  [ 'pick, tick, send, note, tick, untick, send', 'with him' ],
+  [ 'pick, tick, send, note, tick, untick, send', 'changed' ],
+  [ 'pick, tick, send, print, reopen, other, tick, untick', 'taken back' ],
   [ 'pick, tick, the rest loses its pin, tick', 'ready' ],
   [ 'pick, tick, no pin', 'locked' ],
   [ 'pick, tick, no file', 'locked' ],
@@ -120,6 +156,14 @@ const COMMENTS = [
   [ 'clio asks, he ticks, crow reads, he takes off', 'with him, 0' ],
   [ 'clio asks, he ticks, clio reads, he takes off', 'taken back, 0' ],
   [ 'clio asks, he ticks, clio reads, he takes off, clio reads', 'with him, 0' ],
+  [
+    'clio asks, he ticks, clio reads, he takes off, designer reads',
+    'taken back, 0',
+  ],
+  [
+    'designer asks, clio asks anew, he ticks, designer reads, he takes off',
+    'taken back, 1',
+  ],
   [
     'designer asks, he ticks, send, he ticks with words, he takes off, he ticks',
     'ready, 1',
@@ -169,7 +213,11 @@ const askSays = ({ asks: [ ask ], unsent }: Design) => {
   if (ask?.isMoved) return 'locked';
   const goes = ask !== undefined && unsent.includes(ask.id);
   // the count and the state are told apart in the view, and have to agree
-  expect(goes).toBe(ask?.stand === 'ready' || ask?.stand === 'taken back');
+  expect(goes).toBe(
+    ask?.stand === 'ready' ||
+      ask?.stand === 'taken back' ||
+      (ask?.stand === 'changed' && ask.told?.as === 'ready'),
+  );
 
   return ask?.stand;
 };
@@ -301,10 +349,15 @@ it('leaves a question whose screen has no file out of the round and out of a sen
   await play(at, 'no file');
   await sendToDesigner(at.dir);
   expect((await readDesignLog(at.dir)).handovers).toEqual([]);
-  // the last one that can be answered closes the round without it
-  await writeAnswer(at.dir, { id: 'ask-2', isReady: true, note: '', pick: 0 });
+  await writeAnswer(at.dir, {
+    id:      'ask-2',
+    isReady: true,
+    note:    '',
+    pick:    0,
+    sendNow: true,
+  });
   expect((await readDesignLog(at.dir)).handovers).toMatchObject([
-    { by: 'all answered', replies: [ expect.any(String) ] },
+    { replies: [ expect.any(String) ] },
   ]);
   expect(await readDesign(at.dir)).toMatchObject({
     stuck:  [ 'ask-1' ],
@@ -383,7 +436,7 @@ const land = async (dir: string, { body, call }: Press) => {
 };
 
 const isHis = (step: string) =>
-  /^(back|edit|none|note|other|pick|reopen|tick|untick|you decide|he (?!opens))/u.test(
+  /^(back|delete|edit|none|note|other|pick|reopen|tick|undo|untick|you decide|he (?!opens))/u.test(
     step,
   );
 
@@ -402,6 +455,22 @@ const play = async (at: At, step: string, waiting?: Press[]) => {
     } as Press);
 
     return waiting !== undefined;
+  };
+  /** the ask as he sees it when he presses */
+  const onPage = async () => {
+    const seen = {
+      ...(await readDesign(dir)),
+      asked:       1,
+      screenFiles: '',
+      name:        'design',
+    };
+    const [ ask ] = designInForce(seen, {
+      gone:    [],
+      presses: waiting ?? [],
+    }).asks;
+    if (!ask) throw new Error('no ask');
+
+    return ask;
   };
   const answer = async (said: object) => {
     const body = {
@@ -440,6 +509,26 @@ const play = async (at: At, step: string, waiting?: Press[]) => {
     asks:        () => write(by, { ...open, asks: {} }),
     'asks anew': () => write(by, { asks: {}, kind: 'reply', text: 'And now?' }),
     back:        () => change('thin'),
+    // as the page presses them: an open ask keeps its tick off
+    delete:      async () => {
+      const { answer: said, state } = await onPage();
+      const hasMore =
+        said?.picked !== null || said.youDecide || said.notes.length > 1;
+      at.deleted = { key: id, wasTicked: state !== 'open' };
+      await answer({ isReady: state !== 'open' && hasMore, over: [ at.note ] });
+    },
+    undo: async () => {
+      const { answer: said, state } = await onPage();
+      const isEmpty =
+        said?.picked === null && !said.youDecide && said.notes.length === 0;
+      const { key, wasTicked } = at.deleted ?? { key: '', wasTicked: false };
+      at.note = id;
+      await answer({
+        isReady: wasTicked && (state !== 'open' || isEmpty),
+        note:    'thin',
+        over:    [ key ],
+      });
+    },
     edit:        () => change('thick'),
     'edit more': () => change('thicker'),
     'no file':   () => unlinkSync(join(dir, 'screens/a.dc.html')),
@@ -533,9 +622,11 @@ type Design = Pick<
 >;
 
 interface At {
-  dir:  string;
+  /** the note he took away last, for its undo */
+  deleted?: { key: string; wasTicked: boolean };
+  dir:      string;
   /** the note he said last */
-  note: string;
+  note:     string;
   /** how many words of agents he has seen */
-  saw:  number;
+  saw:      number;
 }

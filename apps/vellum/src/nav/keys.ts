@@ -25,12 +25,15 @@ export const leaveLine = () => {
     document.activeElement.blur();
 };
 
-/** a button pressed by mouse gives the focus back: the next key is for what he looks at, and presses it no second time */
+/** a button pressed by mouse gives the focus back, to its row where it stands in one: the next key is for what he looks at, and presses it no second time */
 export const dropFocus = ({
   currentTarget,
   detail,
 }: MouseEvent<HTMLElement>) => {
-  if (detail > 0) currentTarget.blur();
+  if (detail === 0) return;
+  const row = currentTarget.closest<HTMLElement>('[data-row]');
+  if (row) row.focus({ preventScroll: true });
+  else currentTarget.blur();
 };
 
 /** nobody has read what opened by itself this soon after it did */

@@ -83,6 +83,7 @@ const callOf = (some) =>
   'false';
 
 await tick(39);
+await write('send', { key: randomUUID() });
 const answers = await printed();
 const said = unfolded(answers.join(''));
 const wanted = names.map((_, index) => `end of note ${ index }\n`);

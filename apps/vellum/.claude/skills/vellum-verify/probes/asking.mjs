@@ -130,7 +130,7 @@ const command = (name) =>
   }, name);
 const inLine = () =>
   js(() => document.querySelector('[data-line*="/reply/"]').focus());
-const SEND = isBlueprint ? 'wake an agent' : 'send …';
+const SEND = isBlueprint ? 'wake an agent' : 'wake the designer';
 const handedOver = async () =>
   (await (await fetch(api)).json()).unsent === 0 ||
   (await (await fetch(api)).json()).unsentComments === 0;
@@ -165,7 +165,8 @@ await open(first);
 const back = row(first);
 check(
   'his tick and his words are there after a reload',
-  back.tick?.startsWith(isBlueprint ? 'ticked' : 'ready') &&
+  back.isTicked &&
+    back.standing.startsWith('ticked') &&
     back.line === '' &&
     (await of(first)).words.filter(({ by }) => by === 'dima').length === 1,
   back,
@@ -231,48 +232,21 @@ check(
   (await of(second)).words.length === 1,
   await of(second),
 );
-const bareTick = row(second).tick;
 inLine();
 type('hm, a little');
-const wordedTick = row(second).tick;
-check(
-  'with nothing proposed the tick reads «yes», and «tick» once he wrote words',
-  bareTick === 'yes' && wordedTick === 'tick',
-  bareTick,
-  wordedTick,
-);
 js(() => document.activeElement.blur());
 await rest(700);
 const wasLeft = row(second).standing;
-// the bar under both lists of a design, and under the one of a drawing
+// the bar of a drawing names it, a design leaves it to the row
 const barNow = () =>
   js(() => document.querySelector('output:not([data-notices])').innerText);
-const goTo = async (path) => {
-  js((to) => {
-    history.pushState(null, '', to);
-    dispatchEvent(new PopStateEvent('popstate'));
-  }, path);
-  await rest(300);
-};
-const barsNow = async () => {
-  const bars = [ barNow() ];
-  if (isBlueprint) return bars;
-  const path = js(() => location.pathname);
-  await goTo(`/${ home }`);
-  bars.push(barNow());
-  await goTo(path);
-
-  return bars;
-};
-const barsLeft = await barsNow();
+const barLeft = barNow();
 check(
-  'the bar names the comment whose words he left with no tick, under the asks too',
-  barsLeft.length === (isBlueprint ? 1 : 2) &&
-    barsLeft.every((bar) =>
-      bar.includes(`not ticked: your words on #${ second }`),
-    ) &&
-    button('sent') === null,
-  barsLeft,
+  'the row says that his words have no tick; the bar of a drawing names the comment, the one of a design says nothing of it',
+  wasLeft === 'words, not ticked' &&
+    barLeft.includes(`not ticked: your words on #${ second }`) === isBlueprint,
+  wasLeft,
+  barLeft,
 );
 ab('reload');
 await rest(1500);
@@ -297,7 +271,7 @@ const held = await stands(second, 'ticked');
 await until(handedOver, Boolean);
 const barAfter = barNow();
 check(
-  'a hold ticks and sends at once, and the bar says nothing of words left',
+  'a hold ticks and wakes at once, and the bar says nothing of words left',
   held.asks.is === 'ticked' &&
     (await handedOver()) &&
     !barAfter.includes('not ticked'),
@@ -635,7 +609,7 @@ check(
   'a tick pressed on the round before is refused in words, and not pressed again on the new one',
   late.asks.is === 'open' &&
     told.includes('said more since') &&
-    told.includes('send what was ready') &&
+    told.includes(SEND) &&
     !/press (it|them) again/u.test(told) &&
     !late.isUnsent,
   late,

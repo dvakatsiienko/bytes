@@ -4,7 +4,7 @@
  * `asks.json` names, holding `canvas.json` and the `.dc.html` screens.
  */
 export { BrokenFileError, InputError } from '../errors.ts';
-export { clearedAsks, threadsOfAsks } from './ask-state.ts';
+export { clearedAsks, movedOnDisk, threadsOfAsks } from './ask-state.ts';
 export { readAsks } from './asks-file.ts';
 export {
   askAgain,
@@ -25,6 +25,7 @@ export {
   clearRounds,
   markAsks,
   markDelivered,
+  markRepliesRead,
   reopenAsk,
   sendToDesigner,
   writeAnswer,
@@ -33,9 +34,10 @@ export { repliesDir } from './log-file.ts';
 export {
   handoversFor,
   isEdit,
+  heldOf,
   leftOf,
   notesIn,
-  unprintedOf,
+  unreadOf,
   standingOf,
   stateOf,
   versionsOf,

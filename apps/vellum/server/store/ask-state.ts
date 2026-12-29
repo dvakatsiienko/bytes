@@ -74,22 +74,6 @@ export const threadsOfAsks = (
   };
 };
 
-/** every live ask is answered; a moved or a cleared one neither holds the round back nor joins it */
-export const isRoundAnswered = (
-  asks: Asks,
-  log: DesignLog,
-  moved: ReadonlySet<string>,
-) => {
-  const live = asks.asks.filter(
-    (ask) => !moved.has(ask.id) && askStateOf(ask, asks, log) !== 'cleared',
-  );
-
-  return (
-    live.length > 0 &&
-    live.every((ask) => askStateOf(ask, asks, log) !== 'open')
-  );
-};
-
 /**
  * The same from the files on disk, for the write paths. A screen being saved has
  * no file for a moment, and `readScreen` waits that out.

@@ -297,6 +297,19 @@ const change = (
       break;
     case 'read':
       comment.before = undefined;
+      // on a design the designer has it by its own look too, so a call has nothing to add
+      if (
+        comment.spot === undefined &&
+        line.author === DESIGNER &&
+        !line.stale
+      ) {
+        comment.unmarked = undefined;
+        comment.isMarkTold = isMarked(comment);
+        comment.unheardBy = unheardBy(comment).filter(
+          (one) => one !== DESIGNER,
+        );
+        comment.isUnsent = comment.unheardBy.length > 0;
+      }
       if (isTold(comment, line.author)) {
         comment.unmarked = undefined;
         if (!line.stale) {

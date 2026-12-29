@@ -115,7 +115,7 @@ export const useWriteComment = (design: string) => {
       ]);
   };
 
-  /** his answer to one that asks: words typed already go with it, and a hold hands it over at once */
+  /** his answer to one that asks: words typed already go with it, and a hold wakes for it too */
   const mark = (comment: CommentView, is: Mark, sendNow = false) => {
     const { number } = comment;
     const name = replyLine(design, comment);
@@ -143,7 +143,7 @@ export const useWriteComment = (design: string) => {
         says: markSaid(is, { to: { comment: number } }),
       });
     }
-    if (sendNow) pressSend(design, 'send what was ready', true);
+    if (sendNow) pressSend(design);
   };
 
   const takeBack = (comment: CommentView) => {

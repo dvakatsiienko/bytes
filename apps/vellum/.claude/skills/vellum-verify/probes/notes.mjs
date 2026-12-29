@@ -56,7 +56,13 @@ writeFileSync(
 const stands = () =>
   js(() => {
     const list = document.querySelector('.ask-list');
-    const room = list.getBoundingClientRect();
+    const { bottom, top } = list.getBoundingClientRect();
+    // what has scrolled under the line of the settled ones is out of sight
+    const settled = list
+      .querySelector('[data-settled]')
+      ?.getBoundingClientRect().bottom;
+    const room = { bottom, top: Math.max(top, settled ?? top) };
+    const line = list.querySelector('.note-bar');
     const buttons = [ ...list.querySelectorAll('button:enabled') ].map((one) => {
       const box = one.getBoundingClientRect();
       const y = box.y + box.height / 2;
@@ -65,9 +71,14 @@ const stands = () =>
         isFree: one.contains(
           document.elementFromPoint(box.x + box.width / 2, y),
         ),
-        isInRoom: box.height > 0 && y > room.top && y < room.bottom,
-        isWhole:  box.top >= room.top && box.bottom <= room.bottom,
-        name:     one.ariaLabel ?? one.innerText.replaceAll('\n', ' '),
+        // one that lies wholly under the line is out of sight like all below it; half under, it is cut
+        isInRoom:
+          box.height > 0 &&
+          y > room.top &&
+          y < room.bottom &&
+          (line.contains(one) || box.top < line.getBoundingClientRect().top),
+        isWhole: box.top >= room.top && box.bottom <= room.bottom,
+        name:    one.ariaLabel ?? one.innerText.replaceAll('\n', ' '),
       };
     });
     const question = list

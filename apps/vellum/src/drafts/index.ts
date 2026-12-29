@@ -264,7 +264,7 @@ export const createDrafts = <Draft extends Words>(storeKey: string) => {
     },
     set:    change as (name: string, draft: Draft) => void,
     /** the save landed: the words leave the line, unless he typed more meanwhile */
-    settle: (name: string, saved: Draft) => {
+    settle: (name: string, saved: Pick<Draft, 'key'>) => {
       load();
       // another tab's newer words may stand before it by now
       if (withKey(textsOf(name), saved.key)) change(name, undefined, saved.key);

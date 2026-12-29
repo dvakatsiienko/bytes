@@ -89,16 +89,52 @@ export const isInPlace = () =>
   (history.state as Partial<typeof IN_PLACE> | null)?.isInPlace === true;
 export const IN_PLACE = { isInPlace: true };
 
-/** a closed row opens wherever it is clicked; its words are still his to select, and what is pressed in it keeps its own press */
-export const handleRowClick = (event: MouseEvent, path: string) => {
+/** a click folds what is open there, and the view stays; a double click folds nothing, so its second click brings it back, wherever the list has moved by then */
+const fold = (path: string) => {
+  foldedAt = location.pathname;
+  navigate(path, IN_PLACE);
+};
+let foldedAt: string | undefined;
+window.addEventListener(
+  'click',
+  ({ detail }) => {
+    if (detail < 2) foldedAt = undefined;
+  },
+  true,
+);
+window.addEventListener('dblclick', () => {
+  if (foldedAt !== undefined) leadOn(foldedAt, true);
+  foldedAt = undefined;
+});
+
+/** the link that is a row's head: it opens the row, or folds the open one */
+export const handleHeadClick = (
+  event: MouseEvent<HTMLAnchorElement>,
+  isFold: boolean,
+) => {
+  if (!isPlain(event)) return;
+  event.preventDefault();
+  if (event.detail > 1) return;
+  const { pathname } = event.currentTarget;
+  if (isFold) fold(pathname);
+  else navigate(pathname);
+};
+
+/** a closed row opens wherever it is clicked, an open one folds by its head; its words are still his to select, and what is pressed in it keeps its own press */
+export const handleRowClick = (
+  event: MouseEvent,
+  path: string,
+  isFold = false,
+) => {
   if (
     isPlain(event) &&
+    event.detail < 2 &&
     // the hint of a link in it lies over the page
     event.currentTarget.contains(event.target as Node) &&
     !(event.target as Element).closest('a, button, textarea') &&
     getSelection()?.isCollapsed !== false
   )
-    navigate(path);
+    (isFold ? fold : navigate)(path);
 };
 
 /** with no key held and the main button: the browser keeps the others, a tab of its own with ⌘ */

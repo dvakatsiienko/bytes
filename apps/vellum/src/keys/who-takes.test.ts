@@ -574,6 +574,8 @@ const NAMES: Record<string, string> = {
   tab:    'Tab',
   '⌫':    'Backspace',
   '⏎':    'Enter',
+  '←→':   'ArrowLeft',
+  '↑↓':   'ArrowUp',
 };
 /** as the list writes it, `⌥ ⇧ arrows`, and as a press is said here, `⌥⇧ArrowUp` */
 const listed = (page: KeyPage) =>
@@ -584,11 +586,26 @@ const listed = (page: KeyPage) =>
     .map((press) =>
       press
         .split(' ')
-        .map((cap) => NAMES[ cap ] ?? cap)
+        .map((cap) => (/^[↑←]/u.test(cap) ? cap : (NAMES[ cap ] ?? cap)))
         .join(''),
     );
+/** the focus is in the panel's list */
+const inList = (key: string, now: Now) =>
+  says(
+    { ...pressOf(key), isInDrawing: false, isInList: true },
+    {
+      ...now,
+      rows: { isThere: true },
+    },
+  );
+/** what the arrow keys do there, as the list writes it */
+const OF_ROWS = [ '←→', '↑↓' ];
 const EVERY_KEY = [
-  ...Object.values(NAMES),
+  'ArrowUp',
+  'Backspace',
+  'Enter',
+  'Escape',
+  'Tab',
   'Delete',
   // each sign of a keyboard; a capital is its letter with ⇧
   ...Array.from({ length: 94 }, (_, at) => String.fromCodePoint(33 + at)),
@@ -623,19 +640,22 @@ describe('what «?» says, against the keys the page answers', () => {
   it('on a drawing', () => {
     const states = Object.values(STATES).map(([ now ]) => now);
     expect(inOrder([ ...listed('blueprint'), ...UNLISTED ])).toEqual(
-      inOrder(answered([ ...states, BY_TAB ])),
+      inOrder([ ...answered([ ...states, BY_TAB ]), ...OF_ROWS ]),
     );
   });
 
   it('on the comments of a design', () => {
     expect(inOrder([ ...listed('comments'), '?' ])).toEqual(
-      inOrder(answered(LENS)),
+      inOrder([ ...answered(LENS), ...OF_ROWS ]),
     );
   });
 
   it('on the asks of a design', () => {
     expect(inOrder([ ...listed('asks'), '?' ])).toEqual(
-      inOrder(answered([ ASKS, { ...ASKS, pointer: { isOn: true } }])),
+      inOrder([
+        ...answered([ ASKS, { ...ASKS, pointer: { isOn: true } }]),
+        ...OF_ROWS,
+      ]),
     );
   });
 
@@ -734,6 +754,33 @@ describe('who has which key beside the asks', () => {
   });
 });
 
+describe('the arrow keys in the list of the panel', () => {
+  const four = [ 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight' ];
+  const walk = [
+    'rows.walk(-1)',
+    'rows.walk(1)',
+    'rows.fold()',
+    'rows.unfold()',
+  ];
+
+  it('walk and fold, beside a drawing too', () => {
+    for (const now of [ ASKS, ...LENS, BY_TAB, onEnd('from') ])
+      expect(four.map((key) => inList(key, now))).toEqual(walk);
+  });
+
+  it('are the line’s in a line, the browser’s with a sign, and nobody’s outside of it', () => {
+    const now = { ...ASKS, rows: { isThere: true } } as const;
+    const isInList = true;
+    expect(
+      four.flatMap((key) => [
+        says({ ...pressOf(key, { on: 'line' }), isInList }, now),
+        says({ ...pressOf(`⌘${ key }`), isInList }, now),
+        says(pressOf(key), now),
+      ]),
+    ).toEqual(Array.from({ length: 12 }, () => '·'));
+  });
+});
+
 describe('a key is changed in its row alone', () => {
   const states = [
     ...Object.values(STATES),
@@ -749,7 +796,9 @@ describe('a key is changed in its row alone', () => {
         .map((cap) => (cap === '1–9' ? '1' : (NAMES[ cap ] ?? cap)))
         .join('');
 
-      return says({ ...pressOf(press, { on }), isInDrawing: true }, now);
+      return act === 'walkRows' || act === 'foldRow'
+        ? inList(press, now)
+        : says({ ...pressOf(press, { on }), isInDrawing: true }, now);
     });
 
   it.each(
@@ -773,7 +822,7 @@ describe('a key is changed in its row alone', () => {
     Object.assign(row, { press: next });
     try {
       // an arrow and a digit say which, and `§` can't: there the old key is what stops
-      const isOne = !/arrows|1–9/u.test(was);
+      const isOne = !/arrows|1–9|→|↓/u.test(was);
       const after = all(act, isOne ? undefined : caps.at(-1));
       const isLine = act === 'save' || act === 'newLine';
       expect(

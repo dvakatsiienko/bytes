@@ -110,7 +110,11 @@ const leftBefore = async (
   if (asks.length + numbers.length === 0) return [];
   const design = shellWord(designDir);
   const calls = [
-    ...(asks.length > 0 ? [ `bun run vellum replies ${ design } --new` ] : []),
+    ...(asks.length > 0
+      ? [
+          `bun run vellum replies ${ design } ${ asks.map((name) => `--ask ${ name.split('@')[ 0 ] }`).join(' ') }`,
+        ]
+      : []),
     ...(numbers.length > 0
       ? [ `bun run vellum comments ${ design } --as designer ${ numbers.join(' ') }` ]
       : []),

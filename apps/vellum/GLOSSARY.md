@@ -49,7 +49,7 @@ The set of asks the designer writes at once; dima gets one link per round, in th
 _Avoid_: batch, phase
 
 **Handover**:
-The moment a round's answers go back to the designer, all at once: by itself when the last open ask is ticked, or early when dima sends. It takes every ready ask and leaves the others open; an ask its round dropped goes as it stands, since nobody can tick it any more. It names the replies it takes, so what was sent never depends on time. The comments with a word of dima's not sent yet go with it; they never go by themselves, but his press can send them alone.
+What dima's press gives the designer, all at once, and wakes it with: never a tick by itself. It takes every ask ticked or taken back since the one before and leaves the others; an ask its round dropped goes as it stands, since nobody can tick it any more. It names the replies it takes, so what was sent never depends on time. The comments with a word of dima's that the designer has not read go with it, or alone.
 _Avoid_: submit, push
 
 **Reply**:
@@ -69,7 +69,7 @@ Dima's word that an ask is answered: it makes the ask **ready**. A pick or a not
 _Avoid_: submit, confirm, approve
 
 **Taken back**:
-An answer the designer has and dima unticked, changed or reopened. It waits like a ready ask, and the designer is told once; ticked again unchanged, or his old pick brought back, it stands as it was and nothing is told. A comment is taken back when dima removes it before any agent answered; an agent that read it is told.
+An answer the designer has and dima unticked or reopened. It waits like a ready ask, and the designer is told once; ticked again unchanged it stands as it was and nothing is told. One with another pick or new words is **changed**: the designer keeps the one he ticked last, or gets it at its next look, and hears of nothing else until dima ticks the new one. Picked anew after a reopen it stays taken back. A comment is taken back when dima removes it before any agent answered; an agent that read it is told.
 _Avoid_: revoked, cancelled
 
 **Settled**:
@@ -98,14 +98,14 @@ _Avoid_: action, event, mutation
 
 **Not saved yet**:
 A press the server does not have: held up because nobody answers, or refused because the design changed since. It is kept in the browser, for all tabs, until it lands or he throws it away.
-_Avoid_: pending, offline, not sent (that is a comment the designer was not given)
+_Avoid_: pending, offline, not sent
 
 **Staged**:
 Saved and not handed over yet, ticked or not; only the ticked ones go.
 _Avoid_: pending, queued
 
 **Ask states**:
-open (a pick with no tick, or an answer taken back, included) → answered (ticked: not sent, then sent) → the designer has it (a `wait` printed it) → applied (its screen changed); any ask can be reopened. An ask whose round was cleared is «cleared»: neither open nor answered.
+open (a pick with no tick, or an answer taken back, included): it waits for him → sent (ticked, called or not) → read (a `wait` or `replies --new` printed it) → applied (its screen changed), which its mark calls «built»; one that is read can be reopened, and keeps its pick. An ask whose round was cleared is «cleared»: neither open nor answered.
 
 **Clearing**:
 Moving a finished round's file to the Trash, by `vellum clear` or by hand. `vellum clear` keeps a round while it holds a reply the designer was not given, an open ask with replies, an answer he touched again later and has not sent anew, or a line nobody can read; a file deleted by hand is gone with all in it.
@@ -116,15 +116,19 @@ The highlight vellum draws over a pinned element when a deep link opens it; draw
 _Avoid_: focus ring, outline
 
 **Lamp**:
-The one purple mark of the panel, a dot on an ask, its number on a comment: it is on what is open, or on the first thing that waits for dima, and on a design that waits. The ring and the line to it are its light.
+The one purple mark of the panel, a dot on an ask that waits, a ring round the mark of an open one that waits no more, its number on a comment: it is on what is open, or on the first thing that waits for dima, and on a design that waits. The ring and the line to it are its light.
 _Avoid_: dot, badge, highlight
+
+**Fold**:
+To close the open ask or comment of the list, by a click on its head or `←`: the row stays, and the view of the screens does not move. The panel is put away, never folded.
+_Avoid_: collapse, minimise
 
 **Hidden number**:
 Six random letters and digits on each element of a screen, in the screen's own file (`data-vellum`), written by `vellum round` and never shown. The element keeps it for life, so a comment finds it again.
 _Avoid_: id, stamp, key
 
 **Spot gone**:
-The state of an ask whose pin is gone from its screen's current revision. The ask is locked until the designer pins it again: it takes no answer and is left out of every count and handover. An answer ticked before that is **stuck**: it goes with the next send after the pin is back, and the designer is told by name. An ask whose screen left the canvas is locked the same way, «screen gone».
+The state of an ask whose pin is gone from its screen's current revision. The ask is locked until the designer pins it again: it takes no answer and is left out of every count and handover. An answer ticked before that is **stuck**: it goes with the next call after the pin is back, and the designer is told by name. An ask whose screen left the canvas is locked the same way, «screen gone».
 _Avoid_: target moved, broken, stale (alone)
 
 **Topic**:
@@ -156,23 +160,23 @@ An agent's word that it is on a comment, so no other agent answers it. It ends w
 _Avoid_: lock, assign
 
 **Told**:
-Somebody who has to hear an answer has it: the designer by a send, the agent that asked in a comment by a look. What was told is news once he takes it back; what was not leaves no trace.
+Somebody who has to hear an answer has it: the designer by a call or a look of its own, the agent that asked in a comment by a look. What was told is news once he takes it back; what was not leaves no trace.
 _Avoid_: seen, notified
 
-**Not sent**:
-A comment with a word or an act of dima's that no handover carried and no agent answered or resolved since. The button counts them. On a blueprint nothing waits for a send, so there it is «new».
+**New to the designer**:
+A comment with a word or an act of dima's that no call carried, the designer has not read and no agent answered or resolved since: «wake the designer» is there for it. On a blueprint it is «new», to any agent.
 _Avoid_: unread, pending
 
 **Standing**:
-Where dima's last word on a comment is, in a word or two on its row: not sent; sent, not read yet, or on a drawing not read yet; the designer has it; read by clio; clio is on it; waiting for clio. On one that asks «ticked» or «replay» stands before it, or «not ticked». Nothing stands there once it is his turn.
+Where dima's last word on a comment is, in a word or two on its row: sent, or on a drawing not read yet; the designer has it; read by clio; clio is on it; waiting for clio. On one that asks «ticked» or «replay» stands before it, or «not ticked». Nothing stands there once it is his turn.
 _Avoid_: state, status
 
 **Listening**:
-A `wait` of the design or the blueprint runs right now, so a handover reaches its agent within seconds; on a blueprint dima makes one with «wake an agent». With none the page says «nobody listens now», or «saved» once it is sent, and the next `wait` gets it at its start.
+A `wait` of the design or the blueprint runs right now, so a handover reaches its agent within seconds; on a blueprint dima makes one with «wake an agent». With none the page says «called 13:20, waits for the designer» once he called, on a blueprint «called 13:20, waits for an agent», and the next `wait` gets it at its start.
 _Avoid_: online, connected
 
 **Needs you**:
-The comments whose turn is dima's, in the list right after what he has not sent, and counted on its tab.
+The comments whose turn is dima's, first in the list, and counted on its tab.
 _Avoid_: inbox, waiting (alone)
 
 **Resolved, new**:

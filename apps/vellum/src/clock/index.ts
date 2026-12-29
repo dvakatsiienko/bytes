@@ -8,6 +8,10 @@ export const clockOf = (at: string) =>
     minute:    '2-digit',
   });
 
+/** the whole of it, for a hover */
+export const wholeTimeOf = (at: string) =>
+  `${ new Date(at).toLocaleDateString('en-GB', { dateStyle: 'full' }) }, ${ clockOf(at) }`;
+
 /** its day, for what stays so for long */
 export const dayOf = (at: number) =>
   new Date(at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });

@@ -10,7 +10,6 @@ import { drive, fromKit } from './drive.mjs';
 const { design, part, pid, port, session } = fromKit('gone', 'hung');
 const {
   ab,
-  button,
   check,
   js,
   key,
@@ -271,14 +270,9 @@ const gone = async () => {
   await rest(100);
   // a tick leads on to the next ask
   await at('/ask/1');
-  await pressButton('send …');
+  await pressButton('wake the designer');
   // the list of what is not saved comes and goes above it, so not by its place
-  await until(() => button('reopen'), Boolean);
-  js(() =>
-    [ ...document.querySelectorAll('[data-open] button') ]
-      .find(({ innerText }) => innerText.trim() === 'reopen')
-      .click(),
-  );
+  js(() => document.querySelector('[data-open] [data-tick]').click());
   await at('/comment/2');
   ab('focus', '[data-line]');
   type('heard once');
@@ -293,8 +287,8 @@ const gone = async () => {
     .slice(written)
     .map(({ kind }) => kind);
   check(
-    'a tick, a send, a reopen and a resolve whose reply was lost: each goes twice and is taken once, and the send takes nothing said after it',
-    kinds.join() === 'answer,sent,reopen' &&
+    'a tick, a call, the tick off and a resolve whose reply was lost: each goes twice and is taken once, and the call takes nothing said after it',
+    kinds.join() === 'answer,sent,answer' &&
       words.filter((kind) => kind === 'resolve').length === 1 &&
       words.at(-1) === 'resolve',
     kinds,
@@ -439,10 +433,12 @@ const hung = async () => {
   await at('/ask/1');
   const wordsOf = ({ words }) => words.map(({ text }) => text).join('|');
   check(
-    'his options turned round and clio asked meanwhile: the pick, its tick and the tick behind it stand on the page and nothing is ticked; the resolve says why, the designs page counts them; his words on another comment go all the same',
-    stopped === 4 &&
-      home.includes('4 not saved yet') &&
-      round().length === lines &&
+    'his options turned round and clio asked meanwhile: the pick and its tick stand on the page, and the tick on the next ask goes; the resolve says why, the designs page counts them; his words on another comment go all the same',
+    stopped === 3 &&
+      home.includes('3 not saved yet') &&
+      round().length === lines + 1 &&
+      round().at(-1).ask === 'ask-2' &&
+      round().at(-1).ready &&
       said.includes('only on wide screens') &&
       said.includes("ask-1's options changed: pick again") &&
       said.includes('clio said more since') &&
@@ -489,8 +485,10 @@ const hung = async () => {
   await pressButton('tick');
   await rest(150);
   await at('/ask/2');
+  await rest(500);
+  key('2');
   key('Enter');
-  await until(unsaved, (many) => many === 2);
+  await until(unsaved, (many) => many === 3);
   asks.asks[ 0 ].options.reverse();
   writeFileSync(path, JSON.stringify(asks));
   const had = round().length;
@@ -503,9 +501,9 @@ const hung = async () => {
     'a press that waits can be thrown away; «save the words alone» saves the words and still ticks the other ask',
     none === 0 &&
       picks('ask-3').length === 0 &&
-      last.length === 2 &&
-      last[ 0 ].note === 'only my words' &&
-      !last[ 0 ].ready &&
+      last.length === 3 &&
+      last.at(-1).note === 'only my words' &&
+      !last.at(-1).ready &&
       last[ 1 ].ask === 'ask-2' &&
       last[ 1 ].ready,
     none,

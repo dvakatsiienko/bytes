@@ -313,6 +313,11 @@
   box-shadow: 0 0 0 3px color-mix(in srgb, var(--lens) 20%, transparent);
 }
 
+/* round the mark of an open one that waits no more: the line to its spot begins here too */
+.lamp-round {
+  box-shadow: 0 0 0 2px var(--lens);
+}
+
 /* a drawing: its parts stand on the desk as plain tiles, a section is a shallow tray cut in it.
    thousands may be in sight, so none has a grain, and its shadow has no blur: a blur is drawn anew at every step of a zoom */
 .drawing .react-flow {

@@ -8,7 +8,7 @@
     [ ...button.childNodes ]
       .filter(({ nodeName }) => nodeName !== 'KBD')
       .map(({ textContent }) => textContent)
-      .join(''),
+      .join('') + (button.ariaPressed === 'true' ? ' pressed' : ''),
     button.disabled ? 'off' : 'on',
     hint.textContent,
   ].join(', ');

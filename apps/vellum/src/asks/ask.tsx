@@ -5,13 +5,12 @@ import { CheckIcon, MapPinOffIcon } from 'lucide-react';
 
 import type { ScreenView } from '../../wire/index.ts';
 import { commentPath, screenPath } from '../../wire/index.ts';
-import { HAS_IT, NOT_READ } from '@/arrival';
 import { AskLink } from '@/asks/ask-link';
-import { isLocked, isOwnAnswer, isSent } from '@/asks/ask-order.ts';
+import { isLocked, isOwnAnswer, isRead } from '@/asks/ask-order.ts';
 import { reopenAsk } from '@/asks/client.ts';
 import { draftKey, useDrafts } from '@/asks/drafts.ts';
 import { NoteLine } from '@/asks/note-line';
-import { clockOf } from '@/clock';
+import { clockOf, wholeTimeOf } from '@/clock';
 import { hintOf, keysOf } from '@/keys';
 import { handleLinkClick } from '@/nav';
 import { ignoreRepeat } from '@/tick';
@@ -23,9 +22,6 @@ export const Ask = (props: AskProps) => {
   const picked = props.ask.answer?.pick ?? null;
   const lostPick = picked === null ? props.ask.answer?.picked : null;
 
-  // while he changes it, the one he sent last is marked
-  const sentPick = isSent(props.ask) ? undefined : props.ask.answer?.sentPick;
-
   const optionListJSX = props.ask.options.map((option, index) => {
     return (
       <Choice
@@ -34,7 +30,6 @@ export const Ask = (props: AskProps) => {
         isDisabled = { isLocked(props.ask) }
         isPicked = { picked === index }
         isRecommended = { index === props.ask.recommend }
-        isSent = { sentPick === index }
         onPick = { () => props.onPick(index) }>
         { option }
       </Choice>
@@ -42,31 +37,42 @@ export const Ask = (props: AskProps) => {
   });
 
   const noteListJSX = props.notes.map((note) => {
+    const canChange = !(
+      isLocked(props.ask) ||
+      props.edited ||
+      note.isSent === undefined
+    );
+
     return (
-      <li key = { note.id } className = 'text-sm whitespace-pre-wrap'>
-        <time
-          className = 'mr-2 text-xs text-muted-foreground tabular-nums'
-          dateTime = { note.at }>
-          { clockOf(note.at) }
-        </time>
-        <span className = 'wrap-anywhere select-text'>
+      <li key = { note.id } className = 'text-sm'>
+        <div className = '-mr-2 flex min-h-7 items-center text-xs text-muted-foreground'>
+          <time
+            className = 'mr-auto tabular-nums'
+            dateTime = { note.at }
+            title = { wholeTimeOf(note.at) }>
+            { clockOf(note.at) }
+          </time>
+          { props.unsavedNotes.has(note.id) ? (
+            <span className = 'mr-2 text-destructive'>not saved yet</span>
+          ) : null }
+          { canChange ? (
+            <>
+              <NoteButton
+                name = 'edit'
+                note = { note.text }
+                onPress = { () => props.onEdit(note.id) }
+              />
+              <NoteButton
+                name = 'delete'
+                note = { note.text }
+                onPress = { () => props.onDelete(note.id) }
+              />
+            </>
+          ) : null }
+        </div>
+        <p className = 'wrap-anywhere whitespace-pre-wrap select-text'>
           <LinkedWords>{ note.text }</LinkedWords>
-        </span>
-        { props.unsavedNotes.has(note.id) ? (
-          <span className = 'ml-2 text-xs text-destructive'>not saved yet</span>
-        ) : null }
-        { isLocked(props.ask) ||
-        props.edited ||
-        note.isSent === undefined ? null : (
-          <Button
-            aria-label = { `edit your note: ${ note.text.slice(0, 60) }` }
-            className = '-my-1 ml-1 h-7 scroll-mb-40 px-2 text-xs text-muted-foreground'
-            size = 'sm'
-            variant = 'ghost'
-            onClick = { () => props.onEdit(note.id) }>
-            edit
-          </Button>
-        ) }
+        </p>
       </li>
     );
   });
@@ -78,15 +84,9 @@ export const Ask = (props: AskProps) => {
       case 'cleared':
         return <span>its round is over and its replies are cleared</span>;
       case 'answered':
-        if (props.isUnsaved) return <span>ready, not saved yet</span>;
-
-        return props.ask.stand === 'ready' ? (
-          <span>ready: it goes with the next send</span>
-        ) : (
-          <span>{ NOT_READ }</span>
-        );
+        return props.isUnsaved ? <span>not saved yet</span> : null;
       case 'read':
-        return <span>{ HAS_IT }</span>;
+        return null;
       case 'applied':
         return (
           <span>
@@ -107,6 +107,9 @@ export const Ask = (props: AskProps) => {
         return props.ask.state satisfies never;
     }
   })();
+
+  // one the designer has not read is taken back by its tick
+  const canReopen = isRead(props.ask) && !isLocked(props.ask);
 
   return (
     // a link the Tab key reaches comes to rest over the note's bar, not under it
@@ -141,7 +144,6 @@ export const Ask = (props: AskProps) => {
         <Choice
           digit = { hintOf('youDecide') }
           isDisabled = { isLocked(props.ask) }
-          isSent = { sentPick === 'you decide' }
           isPicked = {
             props.ask.answer?.youDecide === true || isOwnAnswer(props.ask)
           }
@@ -166,7 +168,6 @@ export const Ask = (props: AskProps) => {
         beside = { beside }
         edited = { props.edited }
         hasScreen = { props.screen !== undefined }
-        isLast = { props.isLast }
         isUnticked = { props.isUnticked }
         line = { props.line }
         notes = { props.notes }
@@ -176,10 +177,10 @@ export const Ask = (props: AskProps) => {
         onType = { props.onType }
         onUntick = { props.onUntick }
       />
-      { statusJSX && !props.ask.isMoved ? (
+      { (statusJSX || canReopen) && !props.ask.isMoved ? (
         <div className = 'flex items-center gap-2 text-sm text-muted-foreground'>
           { statusJSX }
-          { isLocked(props.ask) || !isSent(props.ask) ? null : (
+          { canReopen ? (
             <Button
               className = 'ml-auto'
               size = 'sm'
@@ -187,7 +188,7 @@ export const Ask = (props: AskProps) => {
               onClick = { () => reopenAsk(props.design, props.ask) }>
               reopen
             </Button>
-          ) }
+          ) : null }
         </div>
       ) : null }
     </div>
@@ -203,6 +204,8 @@ interface AskProps extends Omit<
   screen:       ScreenView | undefined;
   /** the design's name, the first segment of every link */
   design:       string;
+  /** a note he gave is taken away */
+  onDelete:     (note: string) => void;
   /** a note he gave goes back into the line, to be changed */
   onEdit:       (note: string) => void;
   onPick:       (choice: number | 'you decide') => void;
@@ -211,6 +214,23 @@ interface AskProps extends Omit<
   /** the ids of what the server does not have */
   unsavedNotes: ReadonlySet<string>;
 }
+
+const NoteButton = (props: {
+  name:    string;
+  note:    string;
+  onPress: () => void;
+}) => {
+  return (
+    <Button
+      aria-label = { `${ props.name } your note: ${ props.note.slice(0, 60) }` }
+      className = 'h-7 scroll-mb-40 px-2 text-xs'
+      size = 'sm'
+      variant = 'ghost'
+      onClick = { props.onPress }>
+      { props.name }
+    </Button>
+  );
+};
 
 /** he wrote it as a comment while the ask had no pin: the way to those words */
 const AnsweredIn = (props: { design: string; numbers: readonly number[] }) => {
@@ -260,9 +280,9 @@ const Choice = (props: ChoiceProps) => {
           }>
           { plainWords(props.children) }
         </span>
-        { props.isSent || props.isRecommended ? (
+        { props.isRecommended ? (
           <span className = 'shrink-0 text-xs text-muted-foreground'>
-            { props.isSent ? 'you sent this' : 'recommended' }
+            recommended
           </span>
         ) : null }
       </Button>
@@ -276,7 +296,5 @@ interface ChoiceProps {
   isDisabled:     boolean;
   isPicked:       boolean;
   isRecommended?: boolean;
-  /** the designer has this one, and he is changing it */
-  isSent:         boolean;
   onPick:         () => void;
 }

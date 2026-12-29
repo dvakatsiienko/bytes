@@ -117,7 +117,7 @@ const layAll = <View extends Laid & { name: string }>(
   };
 };
 
-/** press by press, as the server will do them: a send, or the tick that closes the round, takes all that is ready by then */
+/** press by press, as the server will do them: a wake takes all that is ticked by then */
 const lay = <View extends Laid>(
   view: View,
   presses: readonly Press[],
@@ -143,7 +143,7 @@ const lay = <View extends Laid>(
       opened: now.opened + opened,
       view:   withAnswerOf({ ...before, comments }, press),
     };
-    if (isSend(before, now.view, press))
+    if (isSend(now.view, press))
       now = { isSent: true, opened: 0, view: withSend(now.view, press.at) };
   }
 
@@ -196,37 +196,17 @@ const isToldIn =
     }
   };
 
-/** the same rule as the server's `handOverIfLast` */
-const isSend = (before: Laid, after: Laid, press: Press) => {
+/** the same rule as the server's: a tick alone wakes nobody */
+const isSend = (after: Laid, press: Press) => {
   if (press.call === 'send') return true;
-  if (press.call !== 'answer' || !after.asks) return false;
-  const { id, isReady, isRoundKept, sendNow } = press.body;
-  // a pick that brings back what the designer has is no tick
-  if (!isReady) return false;
-  const [ was, is ] = [ before, after ].map(({ asks }) =>
-    asks?.find((ask) => ask.id === id),
-  );
-  if (!is || is.state === 'open' || is.isMoved) return false;
-  if (was?.state !== 'open' && isAsBefore(is.answer, was?.answer) && !sendNow)
-    return false;
-  const live = after.asks.filter(
-    ({ isMoved, state }) => !isMoved && state !== 'cleared',
-  );
-  if (isRoundKept || live.some(({ state }) => state === 'open'))
-    return sendNow === true;
+  if (press.call !== 'answer') return false;
+  const { id, isReady, sendNow } = press.body;
+  const ask = after.asks?.find((one) => one.id === id);
 
-  return (
-    (after.unsentFromBefore ?? 0) > 0 ||
-    live.some(({ stand }) => goesWithSend(stand))
+  return Boolean(
+    isReady && sendNow && ask && ask.state !== 'open' && !ask.isMoved,
   );
 };
-
-/** a tick on what is ticked already: the server writes no line of it, and hands nothing over */
-const isAsBefore = (now: AskView[ 'answer' ], before: AskView[ 'answer' ]) =>
-  now?.picked === before?.picked &&
-  now?.youDecide === before?.youDecide &&
-  now?.notes.map(({ id }) => id).join() ===
-    before?.notes.map(({ id }) => id).join();
 
 const withSend = <View extends Laid>(view: View, at: string): View => ({
   ...view,
@@ -258,7 +238,7 @@ const withAnswerOf = <View extends Laid>(view: View, press: Press): View => {
     ...view,
     asks,
     unsent: asks.flatMap((ask) =>
-      !ask.isMoved && goesWithSend(ask.stand) ? [ ask.id ] : [],
+      !ask.isMoved && goesWithSend(ask) ? [ ask.id ] : [],
     ),
   };
 };

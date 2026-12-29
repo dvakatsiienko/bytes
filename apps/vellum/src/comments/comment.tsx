@@ -48,7 +48,6 @@ import {
 } from '@/comments/spoken.ts';
 import {
   isSent,
-  NOT_SENT,
   standingOf,
   standingWith,
   UNREAD,
@@ -67,6 +66,7 @@ import {
 } from '@/nav';
 import { isPressed, pressSend, WAKE } from '@/outbox';
 import { AddedPictures, PictureCount } from '@/pictures';
+import { FOLDING, FoldMark, ROW } from '@/rows';
 import { ignoreRepeat, TickButton } from '@/tick';
 import { offerUndo } from '@/undo';
 import { LinkedWords, plainWords } from '@/words';
@@ -101,9 +101,13 @@ export const Comment = (props: CommentProps) => {
     // oxlint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-noninteractive-element-interactions
     <li
       ref = { rowRef }
+      data-row
       data-comment = { comment.number }
+      data-open = { isOpen || undefined }
+      tabIndex = { -1 }
       className = { cn(
-        'mx-2 flex flex-col rounded-2xl',
+        ROW,
+        'flex flex-col',
         isOpen
           ? 'tile arrive my-2'
           : 'cursor-pointer transition-colors hover:bg-card/60',
@@ -115,13 +119,22 @@ export const Comment = (props: CommentProps) => {
               handleRowClick(event, commentPath(design.name, comment.number))
       }>
       { /* the mark stands in the line, so what wraps goes under it */ }
+      { /* oxlint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-noninteractive-element-interactions */ }
       <p
         data-topic
         data-folded = { isOpen ? undefined : '' }
         className = { cn(
-          'mx-3.5 mt-3 text-[17px]/6 font-semibold tracking-[-0.01em] wrap-anywhere select-text',
-          isOpen ? 'whitespace-pre-wrap' : 'line-clamp-3 whitespace-pre-line',
-        ) }>
+          'text-[17px]/6 font-semibold tracking-[-0.01em] wrap-anywhere select-text',
+          isOpen
+            ? `rounded-t-2xl px-3.5 pt-3 whitespace-pre-wrap ${ FOLDING }`
+            : 'mx-3.5 mt-3 line-clamp-3 whitespace-pre-line',
+        ) }
+        onClick = {
+          isOpen
+            ? (event) => handleRowClick(event, commentsPath(design.name), true)
+            : undefined
+        }>
+        <FoldMark className = 'float-right mt-1 ml-2' isOpen = { isOpen } />
         <NumberMark
           comment = { comment }
           isLit = { isOpen || props.isNext }
@@ -131,11 +144,12 @@ export const Comment = (props: CommentProps) => {
       </p>
       { /* drawn last, and before the line he answers in for the Tab key */ }
       <a
+        data-row-link
         aria-current = { isOpen ? 'true' : undefined }
         draggable = { false }
         href = { commentPath(design.name, comment.number) }
         className = { cn(
-          'order-last flex items-center gap-2 rounded-b-2xl px-3.5 pt-1 pb-3 text-xs text-muted-foreground transition-colors outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset',
+          'order-last flex items-center gap-2 rounded-b-2xl px-3.5 pt-1 pb-3 text-xs text-muted-foreground transition-colors outline-none hover:text-foreground',
           isOpen && 'mt-1.5',
         ) }
         // a pointer click lets go of the focus, so the next Enter goes to the line
@@ -577,11 +591,10 @@ const Answer = (
               className = 'h-9 min-w-20 rounded-r-md px-3'
               hintId = { hintId }
               holding = { JSON.stringify([ number, asks.is, saw ]) }
-              isRead = { isOnDrawing }
-              isSent = { asks.is === 'ticked' && isLineEmpty && isSent(comment) }
               isTicked = { asks.is === 'ticked' && isLineEmpty }
-              // the agent proposed nothing, and he wrote nothing: then a tick is a plain yes
-              says = { asks.pick === undefined && isLineEmpty ? 'yes' : undefined }
+              isHandedOver = {
+                asks.is === 'ticked' && isLineEmpty && isSent(comment)
+              }
               onTick = { (sendNow) => answer('tick', sendNow) }
               onUntick = { () => answer('off') }
             />
@@ -617,7 +630,7 @@ const Answer = (
             className = 'key h-9 rounded-xl px-3'
             disabled = { !comment.isUnsent }
             variant = 'ghost'
-            onClick = { () => pressSend(design, WAKE) }
+            onClick = { () => pressSend(design) }
             onMouseDown = { keepFocus }>
             { WAKE }
           </Button>
@@ -784,9 +797,7 @@ const askingHintOf = (
   if (comment.spot && standing === UNREAD)
     return `${ is === 'ticked' ? 'ticked' : 'asked for another round' }, not read yet`;
 
-  return standing === undefined || standing === NOT_SENT
-    ? 'ready: it goes with the next send'
-    : standing;
+  return standing;
 };
 
 const MARKED = {

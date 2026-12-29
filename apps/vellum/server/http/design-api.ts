@@ -11,6 +11,7 @@ import {
   markBody,
   readCommentsBody,
   reopenBody,
+  repliesReadBody,
   sendBody,
 } from '../../wire/index.ts';
 import {
@@ -20,6 +21,7 @@ import {
   InputError,
   markAsks,
   markDelivered,
+  markRepliesRead,
   readDesignAfterWrites,
   readHandedOver,
   reopenAsk,
@@ -58,8 +60,8 @@ export const routeDesign = async (
       return send(res, 200, { ok: true });
     }
     case 'POST send': {
-      const { isOfHold, key } = asked(sendBody, await readBody(req));
-      await sendToDesigner(design.dir, key, isOfHold);
+      const { key } = asked(sendBody, await readBody(req));
+      await sendToDesigner(design.dir, key);
 
       return send(res, 200, { ok: true });
     }
@@ -76,6 +78,12 @@ export const routeDesign = async (
       const body = deliveredBody.safeParse(await readBody(req));
       if (!body.success) throw new InputError('a delivery is {sent, pid}');
       await markDelivered(design.dir, body.data.sent, body.data.pid);
+
+      return send(res, 200, { ok: true });
+    }
+    case 'POST replies/read': {
+      const body = asked(repliesReadBody, await readBody(req));
+      await markRepliesRead(design.dir, body);
 
       return send(res, 200, { ok: true });
     }

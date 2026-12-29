@@ -17,16 +17,16 @@ const usage = `vellum <verb> <design dir> — the agents' side of vellum
   round <design>                   check asks.json, announce the round, print one line with one link: write it
                                    to dima in your chat. it goes out with comments alone too; a second call for
                                    the same round tells of your comments no link told of yet, or exits 1
-  wait <design>                    one block per handover — the last open ask ticked, or dima's
-                                   «send all» or a held tick — until stopped; run it under Monitor, the session
-                                   wakes once per round, never per answer; a handover made while no
-                                   wait ran is printed first
+  wait <design>                    one block each time dima wakes you, with all he ticked since the last one,
+                                   until stopped; run it under Monitor. a tick alone wakes nobody: at a pause of
+                                   yours read those by replies --new. a wake made while no wait ran is
+                                   printed first
   replies <design> [filters]       what dima answered in this round, one short block an ask, every version,
                                    newest first; a filter looks through every round:
                                      --all           the whole history
-                                     --new           given to the designer, and not applied yet
+                                     --new           what nobody read yet, and marks it read
                                      --round <n>     said in that round
-                                     --ask <ask-id>  one ask
+                                     --ask <ask-id>  one ask, or several, each with its --ask
                                      --search <text> in the questions, picks and notes
                                      --handover <id> one handover as wait printed it, its comments too;
                                                      the last line of a long print is this call
@@ -34,7 +34,8 @@ const usage = `vellum <verb> <design dir> — the agents' side of vellum
                                    or not printed by a wait, an ask still open, or a line that cannot be
                                    read is kept and named, exit 1
   mark <design> <ask>… seen        the designer read these answers, any number in one call; <ask> is ask-1,
-                                   or ask-1@2 as wait prints it: the version you were given
+                                   or ask-1@2 as wait prints it: the version you were given. wait and
+                                   replies --new do it by themselves
   mark <design> <ask>… applied <v> they landed in screen version <v> (e.g. v1.20); an ask that cannot be
                                    marked is named, the others are marked, exit 1
 

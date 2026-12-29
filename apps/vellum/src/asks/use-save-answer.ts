@@ -1,12 +1,6 @@
 import type { AnswerInput, AskView, DesignView } from '../../wire/index.ts';
 import { askPath } from '../../wire/index.ts';
-import {
-  hasChoice,
-  isLastOpen,
-  isLocked,
-  isOwnAnswer,
-  nextOpenAsk,
-} from '@/asks/ask-order.ts';
+import { hasChoice, isOwnAnswer, nextOpenAsk } from '@/asks/ask-order.ts';
 import { useReadAsks } from '@/asks/client.ts';
 import type { Draft } from '@/asks/drafts.ts';
 import {
@@ -21,8 +15,9 @@ import {
   settleDraft,
 } from '@/asks/drafts.ts';
 import { navigate } from '@/nav';
-import { addPress, isPressed, noteAsComment } from '@/outbox';
+import { addPress, isPressed, noteAsComment, WAKE_DESIGNER } from '@/outbox';
 import { useJustPressed } from '@/tick';
+import { offerUndo } from '@/undo';
 
 /** every way an ask is saved: a pick, a tick, and for one with no pin a comment. The words of the line go with the tick alone */
 export const useSaveAnswer = (
@@ -32,25 +27,28 @@ export const useSaveAnswer = (
   const designName = design.name;
   const readAsks = useReadAsks(designName);
 
-  const save = (ask: AskView, change: Change, draft?: Draft) => {
+  const save = (
+    ask: AskView,
+    change: Change,
+    words?: Pick<Draft, 'key' | 'over' | 'text'>,
+  ) => {
     // locked, it takes no answer
     if (ask.isMoved) return;
-    const { isReady, isRoundKept, pick = null, sendNow } = change;
+    const { isReady, pick = null, sendNow } = change;
     const option = typeof pick === 'number' ? ask.options[ pick ] : undefined;
     if (typeof pick === 'number' && option === undefined) return;
-    const id = draft?.key ?? crypto.randomUUID();
-    const note = draft?.text.trim() ? draft.text : '';
+    const id = words?.key ?? crypto.randomUUID();
+    const note = words?.text.trim() ? words.text : '';
     addPress(
       {
         screen: ask.screen,
         body:   {
           id:         ask.id,
           isReady,
-          isRoundKept,
           key:        id,
           note,
           option,
-          over:       draft?.over && [ ...draft.over ],
+          over:       words?.over && [ ...words.over ],
           pick,
           question:   ask.question,
           sawApplied: ask.applied?.in ?? '',
@@ -59,10 +57,10 @@ export const useSaveAnswer = (
         call:   'answer',
         id,
         design: designName,
-        says:   saidOf(ask, change, option),
+        says:   change.says ?? saidOf(ask, change, option),
         text:   note || undefined,
       },
-      draft && (() => settleDraft(draftKey(designName, ask), draft)),
+      words && (() => settleDraft(draftKey(designName, ask), words)),
     );
   };
 
@@ -101,8 +99,6 @@ export const useSaveAnswer = (
   const hasWords = (ask: AskView) =>
     isUnticked(ask, draftOf(draftKey(designName, ask)));
 
-  const isLast = (ask: AskView) => isLastOpen(design.asks, ask, hasWords);
-
   /** the ask with every press before this one in it; asked anew under the same id, it is another ask */
   const standing = (ask: AskView) =>
     readAsks().find(
@@ -125,10 +121,9 @@ export const useSaveAnswer = (
     else save(ask, { pick: choiceOf(now) === choice ? 'none' : choice });
   };
 
-  /** what stands is ready; with nothing said yet, the recommendation is. Then the next one that waits for him opens */
+  /** what stands is sent; with nothing said yet, the recommendation is. Then the next one that waits for him opens */
   const tick = (pressed: AskView, sendNow: boolean) => {
     const ask = standing(pressed);
-    const asks = readAsks();
     const name = draftKey(designName, ask);
     const edited = editedIn(ask, draftOf(name));
     // opened to change and left as it was: there is nothing new in it
@@ -152,12 +147,6 @@ export const useSaveAnswer = (
       ask,
       {
         isReady: true,
-        // the server knows nothing of words typed under another one
-        isRoundKept:
-          asks.some(
-            (other) =>
-              other.id !== ask.id && !isLocked(other) && hasWords(other),
-          ) || undefined,
         pick:    isSaid ? choiceOf(ask) : ask.recommend,
         sendNow: sendNow || undefined,
       },
@@ -176,11 +165,50 @@ export const useSaveAnswer = (
     if (!isResting(tickOf(ask))) save(ask, { isReady: false });
   };
 
-  return { comment, hasWords, isLast, pick, tick, untick };
+  /** what «edit», an empty line and a tick do, in one press; an answer that was this note alone is open again */
+  const deleteNote = (pressed: AskView, noteId: string) => {
+    const ask = standing(pressed);
+    const notes = notesOnFile(ask);
+    const note = notes.find(({ id }) => id === noteId);
+    // the next note comes up under a second click
+    if (!note || isResting(notesOf(ask))) return;
+    rest(notesOf(ask));
+    const wasTicked = ask.state !== 'open';
+    const key = crypto.randomUUID();
+    save(
+      ask,
+      {
+        isReady: wasTicked && (hasChoice(ask) || notes.length > 1),
+        says:    `delete your note on ${ ask.id }`,
+      },
+      { key, over: [ noteId ], text: '' },
+    );
+    offerUndo(`your note on ${ ask.id } is deleted`, () => {
+      const now = standing(ask);
+      const isEmpty = !hasChoice(now) && notesOnFile(now).length === 0;
+      save(
+        ask,
+        {
+          // what he said meanwhile and did not tick stays so
+          isReady: wasTicked && (now.state !== 'open' || isEmpty),
+          says:    `bring back your note on ${ ask.id }`,
+        },
+        { key: crypto.randomUUID(), over: [ key ], text: note.text },
+      );
+    });
+  };
+
+  return { comment, deleteNote, hasWords, pick, tick, untick };
 };
+
+/** without the ones the server refused */
+const notesOnFile = (ask: AskView) =>
+  (ask.answer?.notes ?? []).filter(({ isSent }) => isSent !== undefined);
 
 /** its tick alone, for what rests a moment */
 const tickOf = ({ id }: AskView) => `${ id }/tick`;
+
+const notesOf = ({ id }: AskView) => `${ id }/notes`;
 
 /** the choice as the page shows it, so a tick means what he sees; null keeps one that is no option any more */
 const choiceOf = (ask: AskView) =>
@@ -193,7 +221,7 @@ const saidOf = (
   option: string | undefined,
 ) => {
   const what = option === undefined ? id : `«${ option }» on ${ id }`;
-  if (sendNow) return `send ${ what } now`;
+  if (sendNow) return `tick ${ what } and ${ WAKE_DESIGNER }`;
   if (isReady !== undefined) return `${ isReady ? 'tick' : 'untick' } ${ what }`;
   if (pick === 'none') return `take the pick off ${ id }`;
   if (pick === 'you decide') return `«you decide» on ${ id }`;
@@ -202,8 +230,9 @@ const saidOf = (
 };
 
 interface Change {
-  isReady?:     boolean;
-  isRoundKept?: boolean | undefined;
-  pick?:        AnswerInput[ 'pick' ] | undefined;
-  sendNow?:     boolean | undefined;
+  isReady?: boolean;
+  pick?:    AnswerInput[ 'pick' ] | undefined;
+  /** the press in words, where they are not what the rest of it says */
+  says?:    string;
+  sendNow?: boolean | undefined;
 }

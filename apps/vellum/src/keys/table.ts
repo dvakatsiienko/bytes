@@ -2,8 +2,9 @@ import { letterOf } from '@/nav/keys.ts';
 
 /**
  * Every key of vellum, a row an act. A key is changed here and nowhere else: who takes it, what `?` lists and what a button
- * says all read this. A press is written as the list shows it: ⇧, ⌘ and ⌥ first, a space between. `on` says on which
- * pages it is listed, under which title and in which words, in this order; a row with none is answered and not listed.
+ * says all read this. ⇧ click, ⌥ drag and ⇧ drag are only listed: the gesture itself reads its ⇧ or ⌥. A press is written as
+ * the list shows it: ⇧, ⌘ and ⌥ first, a space between. `on` says on which pages it is listed, under which title and in which
+ * words, in this order; a row with none is answered and not listed.
  */
 export const TABLE = [
   {
@@ -146,9 +147,9 @@ export const TABLE = [
   {
     act: 'send',
     on:  {
-      asks:      [ 'answer', 'send now, or hold the tick' ],
-      blueprint: [ 'comments', 'tick and send now' ],
-      comments:  [ 'answer', 'send now, or hold the tick' ],
+      asks:      [ 'answer', 'tick and wake, or hold the tick' ],
+      blueprint: [ 'comments', 'tick and wake' ],
+      comments:  [ 'answer', 'tick and wake, or hold the tick' ],
     },
     press: '⌘ ⏎',
   },
@@ -189,6 +190,24 @@ export const TABLE = [
     },
     outOfScreen: true,
     press:       'k',
+  },
+  {
+    act: 'walkRows',
+    on:  {
+      asks:      [ 'look around', 'up and down the list' ],
+      blueprint: [ 'comments', 'up and down, in the list' ],
+      comments:  [ 'look around', 'up and down the list' ],
+    },
+    press: '↑↓',
+  },
+  {
+    act: 'foldRow',
+    on:  {
+      asks:      [ 'look around', 'fold, unfold, in the list' ],
+      blueprint: [ 'comments', 'fold, unfold, in the list' ],
+      comments:  [ 'look around', 'fold, unfold, in the list' ],
+    },
+    press: '←→',
   },
   {
     act:         'settled',
@@ -369,6 +388,8 @@ const KEYS_OF: Record<string, readonly string[]> = {
   '⏎':    [ 'Enter' ],
   arrows: [ 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'ArrowUp' ],
   esc:    [ 'Escape' ],
+  '←→':   [ 'ArrowLeft', 'ArrowRight' ],
+  '↑↓':   [ 'ArrowUp', 'ArrowDown' ],
   tab:    [ 'Tab' ],
 };
 

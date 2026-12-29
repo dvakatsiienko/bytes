@@ -84,6 +84,9 @@ const pressOf = (event: KeyboardEvent): Press => ({
   isInDrawing:
     event.target instanceof Element &&
     event.target.closest('[data-drawing]') !== null,
+  isInList:
+    event.target instanceof Element &&
+    event.target.closest('[data-list]') !== null,
   isUnderHint: document.querySelector('[data-slot=tooltip-content]') !== null,
   key:         letterOf(event),
   on:          placeOf(event.target),

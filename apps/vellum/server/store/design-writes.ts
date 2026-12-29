@@ -10,12 +10,11 @@ import type {
   NumberedScreens,
   ReopenInput,
 } from '../../wire/index.ts';
-import { afterPress } from '../../wire/index.ts';
+import { afterPress, backTo } from '../../wire/index.ts';
 import { InputError } from '../errors.ts';
 import { noteLastRound, numberDesign } from '../numbers/index.ts';
 import {
   askStateOf,
-  isRoundAnswered,
   isRoundGone,
   movedOnDisk,
   threadsOfAsks,
@@ -24,6 +23,7 @@ import { readAsks, stampAsks, stampRounds } from './asks-file.ts';
 import type { Ask, Asks } from './asks-file.ts';
 import {
   countUnsentComments,
+  hasComments,
   linkDesignComments,
   sendDesignComments,
 } from './design-comments.ts';
@@ -32,16 +32,15 @@ import type { DesignLog } from './design-log.ts';
 import { inTurn } from './in-turn.ts';
 import { appendLog, roundPath } from './log-file.ts';
 import {
+  foldThread,
+  goingOf,
   isLatest,
-  isTakenBackByNote,
   notesIn,
   readReplyOf,
   stagedOf,
   standingOf,
   stateOf,
-  takenFrom,
   threadOf,
-  toldOf,
   versionsOf,
   waitingThreads,
   wordsIn,
@@ -65,17 +64,20 @@ const writeAnswerNow = async (designDir: string, input: AnswerInput) => {
   const madeWith =
     heard &&
     before.handovers.find(({ replies }) => replies.includes(heard.reply.id));
-  if (madeWith) return finishHandOver(designDir, asks, before, madeWith);
+  if (madeWith && !input.sendNow) return;
+  // read before its own wake went out, that wake is still to come
+  if (madeWith && !madeWith.isRead)
+    return finishHandOver(designDir, asks, before, madeWith);
   // a press sent again after a lost reply must not undo a newer one; cut short before its handover, it goes on from there
   if (heard && (isReworded || heard.thread.replies.at(-1) !== heard.reply))
     return;
   // it landed: whatever changed in the design since refuses nothing
   if (heard) {
-    if (standingOf(heard.thread.replies).ready)
-      await handOverIfLast(
+    if (input.sendNow && standingOf(heard.thread.replies).ready)
+      await handOver(
         designDir,
         asks,
-        input,
+        before,
         await movedOnDisk(designDir, asks, before),
       );
 
@@ -114,15 +116,32 @@ const writeAnswerNow = async (designDir: string, input: AnswerInput) => {
       return (reply?.kind === 'answer' && reply.sameAs) || id;
     }),
   );
-  const over = notes.filter((id) => changes.has(id));
+  // an undo names the deletion it takes back
+  const undone = (thread?.replies ?? []).flatMap((reply) =>
+    reply.kind === 'answer' &&
+    changes.has(reply.id) &&
+    note !== '' &&
+    reply.note === '' &&
+    reply.sameAs === undefined &&
+    // read, it is a deletion the designer knows of: these words are new to it
+    !before.sentReplies.has(reply.id)
+      ? [ reply.id ]
+      : [],
+  );
+  const over = [ ...notes.filter((id) => changes.has(id)), ...undone ];
+  // taken away, only one it has read is news to the designer
+  const isTold = (reply: string) =>
+    (note === '' ? before.readReplies : before.sentReplies).has(reply);
   // one nobody was told of may have changed one the designer has: this line names that too, for the file between can go
   const told = [
     ...new Set(
       over.flatMap((id) => {
-        if (before.sentReplies.has(id)) return [ id ];
+        if (isTold(id)) return [ id ];
         const reply = thread?.replies.find((one) => one.id === id);
 
-        return (reply?.kind === 'answer' && reply.over) || [];
+        return reply?.kind === 'answer'
+          ? (reply.over ?? []).filter(isTold)
+          : [];
       }),
     ),
   ];
@@ -143,9 +162,9 @@ const writeAnswerNow = async (designDir: string, input: AnswerInput) => {
         ...(note === '' ? [] : [{ id, text: note }]),
       ],
     },
-    thread && toldOf(before, thread),
+    thread && backTo(foldThread(before, thread)),
   );
-  const hasNotes = note !== '' || notes.length > over.length;
+  const hasNotes = note !== '' || notes.some((one) => !over.includes(one));
   if (ready && choice.pick === null && !choice.youDecide && !hasNotes)
     throw new InputError(
       `${ input.id } has nothing to tick: no pick and no note`,
@@ -175,25 +194,11 @@ const writeAnswerNow = async (designDir: string, input: AnswerInput) => {
         ...(choice.youDecide ? { youDecide: true } : {}),
       },
     ]);
-  } else if (!input.sendNow) return;
-  if (ready) await handOverIfLast(designDir, asks, input, moved);
-};
-
-/** the tick that closes the last open ask hands the round over; the others wait for it, or for a send */
-const handOverIfLast = async (
-  designDir: string,
-  asks: Asks,
-  input: AnswerInput,
-  /** read before the tick was written: a `canvas.json` half saved in between must not cost the handover */
-  moved: ReadonlySet<string>,
-) => {
-  // a pick that brings back what the designer has ticks nothing: what waits beside it stays his to send
-  if (!input.isReady) return;
-  const after = await readDesignLog(designDir);
-  if (!input.isRoundKept && isRoundAnswered(asks, after, moved))
-    await handOver(designDir, asks, after, moved, 'all answered');
-  else if (input.sendNow)
-    await handOver(designDir, asks, after, moved, 'send to designer');
+  }
+  // the tick alone wakes nobody: it lies there for whoever reads. `moved` is from before it was written:
+  // a `canvas.json` half saved in between must not cost the handover
+  if (ready && input.isReady && input.sendNow)
+    await handOver(designDir, asks, await readDesignLog(designDir), moved);
 };
 
 /** the line a press left when it was heard before */
@@ -230,27 +235,39 @@ const optionOf = (ask: Ask, input: AnswerInput) => {
   return option;
 };
 
+/** a wake: all the designer has not been given yet goes in one handover, which `wait` prints */
 const handOver = async (
   designDir: string,
   asks: Asks,
-  before: DesignLog,
+  log: DesignLog,
   moved: ReadonlySet<string>,
-  by: 'all answered' | 'send to designer',
   /** the press's own id, or that of a handover that was cut short */
   handover?: string,
 ) => {
-  const log = await withTakenBack(designDir, asks, before, moved);
-  const all = threadsOfAsks(asks, log, moved);
-  const threads = waitingThreads(log, all);
-  const replies = threads.flatMap((thread) => takenFrom(log, thread, all));
-  if (replies.length === 0) {
-    // comments never go by themselves, only with the answers or by his press
-    if (by === 'all answered' && handover === undefined) return false;
-    if ((await countUnsentComments(designDir)) === 0) return false;
-  }
-  const versions = numbersOf(log, threads);
+  const of = threadsOfAsks(asks, log, moved);
+  const threads = waitingThreads(log, of).map((thread) =>
+    goingOf(log, of, thread),
+  );
+  const replies = threads.flatMap((thread) => stagedOf(log, thread));
+  if (replies.length === 0 && (await countUnsentComments(designDir)) === 0)
+    return;
   const name = handover ?? randomUUID();
+  await appendSent(designDir, asks, log, threads, { handover: name });
 
+  // after the round's line: cut short between the two, the comments stay unsent and can go again
+  await sendDesignComments(designDir, name);
+};
+
+/** the `sent` line of these answers, and a `delivered` one right behind it when they are read already */
+const appendSent = async (
+  designDir: string,
+  asks: Asks,
+  log: DesignLog,
+  threads: readonly Thread[],
+  { handover, readBy }: { handover: string; readBy?: number },
+) => {
+  const replies = threads.flatMap((thread) => stagedOf(log, thread));
+  const versions = numbersOf(log, threads);
   // a file holds what became of its own replies, so an older round can be cleared alone
   // with comments alone it is a line of this round, so a `wait` hears of it all the same
   const parts =
@@ -258,68 +275,113 @@ const handOver = async (
       ? Map.groupBy(replies, (reply) => reply.round)
       : new Map([[ asks.round, [] as typeof replies ]]);
 
-  for (const [ round, own ] of parts)
+  for (const [ round, own ] of parts) {
+    const sent = {
+      ...lineOf('dima', asks.round),
+      by:       'send to designer' as const,
+      handover,
+      ...(readBy !== undefined && { isRead: true }),
+      kind:     'sent' as const,
+      replies:  own.map((reply) => reply.id),
+      versions: Object.fromEntries(
+        own.flatMap(({ id }) => {
+          const version = versions.get(id);
+
+          return version === undefined ? [] : [[ id, version ]];
+        }),
+      ),
+    };
     await appendLog(designDir, round, [
-      {
-        ...lineOf('dima', asks.round),
-        by,
-        handover: name,
-        kind:     'sent',
-        replies:  own.map((reply) => reply.id),
-        versions: Object.fromEntries(
-          own.flatMap(({ id }) => {
-            const version = versions.get(id);
-
-            return version === undefined ? [] : [[ id, version ]];
-          }),
-        ),
-      },
+      sent,
+      ...(readBy === undefined
+        ? []
+        : [ deliveredLine(sent.id, readBy, asks.round) ]),
     ]);
-
-  // after the round's line: cut short between the two, the comments stay unsent and can go again
-  await sendDesignComments(designDir, name);
-
-  return true;
+  }
 };
 
-/** the log, with a line of its own for each answer a note alone took back */
-const withTakenBack = async (
+const deliveredLine = (sent: string, pid: number, round: number) => ({
+  ...lineOf('designer', round),
+  kind: 'delivered' as const,
+  pid,
+  sent,
+});
+
+/**
+ * `replies --new` printed these asks, each by its last reply; one he touched meanwhile is new again. What no wake took is
+ * handed over and read in one step, and a wake with nothing left to say is spent.
+ */
+export const markRepliesRead = (
   designDir: string,
-  asks: Asks,
-  log: DesignLog,
-  moved: ReadonlySet<string>,
-) => {
-  const all = threadsOfAsks(asks, log, moved);
-  const lines = waitingThreads(log, all).flatMap((thread) => {
-    const last = thread.replies.at(-1);
+  { pid, replies }: { pid: number; replies: readonly string[] },
+) =>
+  inTurn(async () => {
+    const asks = await readAsks(designDir);
+    const log = await readDesignLog(designDir);
+    const moved = await movedOnDisk(designDir, asks, log);
+    const of = threadsOfAsks(asks, log, moved);
+    const read = new Set(
+      log.threads.filter((thread) =>
+        replies.includes(goingOf(log, of, thread).replies.at(-1)?.id ?? ''),
+      ),
+    );
+    const news = waitingThreads(log, of)
+      .filter((thread) => read.has(thread))
+      .map((thread) => goingOf(log, of, thread));
 
-    return last?.kind === 'answer' && isTakenBackByNote(log, thread, all)
-      ? [
-          {
-            ...last,
-            ...lineOf('dima', asks.round),
-            note: '',
-            over: undefined,
-            told: undefined,
-          },
-        ]
-      : [];
+    // before the ticks: the marks of a thread only ever go on
+    for (const handover of log.handovers) {
+      if (log.delivered.has(handover.id) || handover.replies.length === 0)
+        continue;
+      const taken = log.threads.flatMap((thread) => {
+        const reply = thread.replies.findLast(({ id }) =>
+          handover.replies.includes(id),
+        );
+
+        return reply && !log.readReplies.has(reply.id)
+          ? [{ reply, thread }]
+          : [];
+      });
+      const now = taken.filter(({ thread }) => read.has(thread));
+      if (now.length === 0) continue;
+      const round = roundOf(log, handover);
+      // it brings an answer or a comment that is not read: the next `wait` still prints it
+      const lines =
+        now.length < taken.length ||
+        (await hasComments(designDir, handover.handover))
+          ? now.map(({ reply, thread: { ask, question } }) => ({
+              ...lineOf('designer', asks.round),
+              ask,
+              kind:  'seen' as const,
+              question,
+              reply: reply.id,
+            }))
+          : [ deliveredLine(handover.id, pid, asks.round) ];
+      await appendLog(designDir, round, lines);
+    }
+
+    if (news.length > 0)
+      await appendSent(designDir, asks, log, news, {
+        handover: randomUUID(),
+        readBy:   pid,
+      });
   });
-  if (lines.length === 0) return log;
-  await appendLog(designDir, asks.round, lines);
 
-  return readDesignLog(designDir);
-};
+/** the file its line stands in: that of its replies, or, with comments alone, of the round it was made in */
+const roundOf = (log: DesignLog, handover: DesignLog[ 'handovers' ][ number ]) =>
+  log.threads
+    .flatMap((thread) => thread.replies)
+    .find(({ id }) => id === handover.replies[ 0 ])?.round ?? handover.round;
 
 /** its press came again: whatever a server that died in the middle left behind goes now, under the same name */
 const finishHandOver = async (
   designDir: string,
   asks: Asks,
   log: DesignLog,
-  { by, handover }: DesignLog[ 'handovers' ][ number ],
+  { handover }: DesignLog[ 'handovers' ][ number ],
 ) => {
   const moved = await movedOnDisk(designDir, asks, log);
-  await handOver(designDir, asks, log, moved, by, handover);
+  await handOver(designDir, asks, log, moved, handover);
 };
 
 /** the next version of each ask in a handover, by its last reply; an id used again has two threads, so two numbers */
@@ -339,37 +401,18 @@ const numbersOf = (log: DesignLog, threads: readonly Thread[]) => {
   return numbers;
 };
 
-/** dima's «send all»: hands over every ticked ask since the last handover; the rest stay open */
-export const sendToDesigner = (
-  designDir: string,
-  key?: string,
-  isOfHold = false,
-) =>
+/** dima wakes the designer; with nothing new there is nothing to wake it for */
+export const sendToDesigner = (designDir: string, key?: string) =>
   inTurn(async () => {
     const asks = await readAsks(designDir);
     const log = await readDesignLog(designDir);
     const heard = log.handovers.find(({ handover }) => handover === key);
     if (heard) return finishHandOver(designDir, asks, log, heard);
     const moved = await movedOnDisk(designDir, asks, log);
-    if (await handOver(designDir, asks, log, moved, 'send to designer', key))
-      return;
-    const isUnticked = asks.asks.some((ask) => {
-      const thread = threadOf(log, ask, asks.round);
-
-      return (
-        !moved.has(ask.id) &&
-        thread !== undefined &&
-        stagedOf(log, thread).length > 0
-      );
-    });
-    // with nothing left that can go, the tick before it took it all; what waits for its pin the page names itself
-    if (isUnticked && !isOfHold)
-      throw new InputError(
-        'your answers are saved and none is ticked: reload the page if it shows no tick',
-      );
+    await handOver(designDir, asks, log, moved, key);
   });
 
-/** reopening drops the pick, so the ask is open again and the designer's read / applied no longer match; its notes stay */
+/** reopening takes the tick off, as `standingOf` reads it: the pick and the notes stay, and ticked again unchanged it stands as before */
 export const reopenAsk = (designDir: string, input: ReopenInput) =>
   inTurn(async () => {
     const { id, key } = input;
@@ -433,7 +476,7 @@ const markNow = async (designDir: string, mark: Mark): Promise<Marked> => {
     if (!isLatest(log, thread, reply.id)) {
       refused.push({
         ask: name,
-        why: 'dima changed it since, so read the next handover first',
+        why: 'dima changed it since: read it by `replies --new`',
       });
       continue;
     }
@@ -473,18 +516,10 @@ const deliveredNow = async (
   const handover = log.handovers.find(({ id }) => id === sent);
   // its round was cleared by hand meanwhile
   if (!handover) return;
-  const [ first ] = handover.replies;
-  const reply = log.threads
-    .flatMap((thread) => thread.replies)
-    .find(({ id }) => id === first);
-  // the line goes beside its handover: in the file of its replies, or, with comments alone, of the round it was made in
-  await appendLog(designDir, reply?.round ?? handover.round, [
-    {
-      ...lineOf('designer', round),
-      kind,
-      pid,
-      sent,
-    },
+  await appendLog(designDir, roundOf(log, handover), [
+    kind === 'delivered'
+      ? deliveredLine(sent, pid, round)
+      : { ...lineOf('designer', round), kind, pid, sent },
   ]);
 };
 

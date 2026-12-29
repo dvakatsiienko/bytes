@@ -310,7 +310,7 @@ describe('notes', () => {
     expect(after.map(({ text }) => text)).toEqual([ 'whole' ]);
   });
 
-  it('stay his when the answer they were under is taken back and that is sent', async () => {
+  it('stay his when the answer they were under loses its tick, and the designer keeps the one before', async () => {
     await writeAnswer(design, {
       id:      'ask-1',
       isReady: true,
@@ -334,7 +334,7 @@ describe('notes', () => {
     const [ ask ] = (await readDesign(design)).asks;
     expect([ ask?.state, ask?.stand, ask?.answer?.notes ]).toMatchObject([
       'open',
-      'with him',
+      'changed',
       [{ isSent: false, text: 'or' }],
     ]);
   });
@@ -344,75 +344,24 @@ describe('handovers', () => {
   const sentBy = async () =>
     (await readDesign(design)).sent.map((handover) => handover.by);
 
-  it('wait while an ask is still open', async () => {
-    await writeAnswer(design, {
-      id:      'ask-1',
-      isReady: true,
-      note:    '',
-      pick:    0,
-    });
+  it('are made by no tick, not even the last one', async () => {
+    for (const id of [ 'ask-1', 'ask-2' ])
+      await writeAnswer(design, { id, isReady: true, note: 'go', pick: null });
+
     expect(await sentBy()).toEqual([]);
   });
 
-  it('come once, when two tabs tick the last open ask', async () => {
-    await writeAnswer(design, {
-      id:      'ask-1',
-      isReady: true,
-      note:    '',
-      pick:    0,
-    });
+  it('come once, when two tabs tick and wake at once', async () => {
     await writeAnswer(design, { id: 'ask-2', note: 'go', pick: null });
-    const tick = { id: 'ask-2', isReady: true, note: '', pick: null };
-    await Promise.all([ writeAnswer(design, tick), writeAnswer(design, tick) ]);
-    expect(await sentBy()).toEqual([ 'all answered' ]);
-  });
-
-  it('leave a change after the last one alone until it is ticked', async () => {
-    await writeAnswer(design, {
-      id:      'ask-1',
-      isReady: true,
-      note:    '',
-      pick:    0,
-    });
-    await writeAnswer(design, {
+    const tick = {
       id:      'ask-2',
       isReady: true,
-      note:    'go',
-      pick:    null,
-    });
-    await writeAnswer(design, {
-      id:   'ask-1',
-      note: 'one more thing',
-      pick: null,
-    });
-    expect([ await sentBy(), await stateOf('ask-1') ]).toEqual([
-      [ 'all answered' ],
-      'open',
-    ]);
-  });
-
-  it('wait while words he typed under another ask are not ticked', async () => {
-    await writeAnswer(design, {
-      id:      'ask-1',
-      isReady: true,
       note:    '',
-      pick:    0,
-    });
-    await writeAnswer(design, {
-      id:          'ask-2',
-      isReady:     true,
-      isRoundKept: true,
-      note:        'go',
-      pick:        null,
-    });
-    expect(await sentBy()).toEqual([]);
-    await writeAnswer(design, {
-      id:      'ask-1',
-      isReady: true,
-      note:    'the rest',
       pick:    null,
-    });
-    expect(await sentBy()).toEqual([ 'all answered' ]);
+      sendNow: true,
+    };
+    await Promise.all([ writeAnswer(design, tick), writeAnswer(design, tick) ]);
+    expect(await sentBy()).toEqual([ 'send to designer' ]);
   });
 
   it('come early on «send to designer»', async () => {
@@ -426,12 +375,9 @@ describe('handovers', () => {
     expect(await sentBy()).toEqual([ 'send to designer' ]);
   });
 
-  it('take «send to designer» with nothing new as done, and refuse it over answers with no tick', async () => {
-    await sendToDesigner(design);
-    expect(await sentBy()).toEqual([]);
+  it('are none when nothing new is ticked', async () => {
     await writeAnswer(design, { id: 'ask-1', note: '', pick: 0 });
-    await expect(sendToDesigner(design)).rejects.toThrow('none is ticked');
-    await sendToDesigner(design, 'hold', true);
+    await sendToDesigner(design);
     expect(await sentBy()).toEqual([]);
   });
 });
@@ -441,24 +387,6 @@ describe('a moved ask', () => {
     await expect(
       writeAnswer(design, { id: 'ask-3', isReady: true, note: '', pick: 0 }),
     ).rejects.toThrow('locked');
-  });
-
-  it('holds no round back: every live ask answered hands over', async () => {
-    await writeAnswer(design, {
-      id:      'ask-1',
-      isReady: true,
-      note:    '',
-      pick:    0,
-    });
-    await writeAnswer(design, {
-      id:      'ask-2',
-      isReady: true,
-      note:    'go',
-      pick:    null,
-    });
-    expect(
-      (await readDesign(design)).sent.map((handover) => handover.by),
-    ).toEqual([ 'all answered' ]);
   });
 
   it('keeps an answer it had on file, out of the next send', async () => {

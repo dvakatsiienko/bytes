@@ -88,6 +88,9 @@ const ask = async (id) =>
   (await view()).asks.find((one) => one.id === `ask-${ id }`);
 const notes = async (id) =>
   ((await ask(id)).answer?.notes ?? []).map(({ text }) => text);
+const isPressed = () =>
+  js(() => document.querySelector('[data-open] [data-tick]').ariaPressed) ===
+  'true';
 /** the option that is lit, by its key's place */
 const lit = () =>
   js(() =>
@@ -165,7 +168,7 @@ if (part === 'given') {
       JSON.stringify([ 'mine: keep both, and the strip' ]),
     await notes(10),
   );
-  await pressButton('send …');
+  await pressButton('wake the designer');
   await heard(10, 1);
   check(
     'the designer reads «his own answer» and the note, and never that it may decide',
@@ -185,20 +188,18 @@ if (part === 'given') {
   const opened = line();
   add('. no, only the strip');
   await rest(300);
-  const half = [ (await ask(10)).state, await notes(10), words() ];
+  const half = [ (await ask(10)).state, await notes(10), words(), isPressed() ];
   ab('reload');
   await until(() => line()[ 0 ], Boolean);
   await rest(600);
   const back = line()[ 0 ];
   check(
-    '«edit» puts it in the line, the cursor at its end; half changed after it was read: the given note stands, the page says so, and a reload keeps the change',
+    '«edit» puts it in the line, the cursor at its end; half changed after it was read: the given note stands, the tick is his to press, and a reload keeps the change',
     opened.join('|') === 'mine: keep both, and the strip|true|true' &&
       half[ 0 ] === 'read' &&
       half[ 1 ].length === 1 &&
-      half[ 2 ].includes(
-        'changed, not sent: what you sent before still counts',
-      ) &&
-      half[ 2 ].includes('not ticked: your words on ask-10') &&
+      !/not sent|not ticked|changed/u.test(half[ 2 ]) &&
+      !half[ 3 ] &&
       back === 'mine: keep both, and the strip. no, only the strip',
     opened,
     half,
@@ -222,7 +223,7 @@ if (part === 'given') {
   key('Enter');
   await rest(500);
   await at(10);
-  await pressButton('send …');
+  await pressButton('wake the designer');
   await heard(10, 2);
   await rest(600);
   const file = readFileSync(join(design, 'replies/round-1.jsonl'), 'utf8');
@@ -261,7 +262,7 @@ if (part === 'given') {
   key('Enter');
   await rest(500);
   await at(10);
-  await pressButton('send …');
+  await pressButton('wake the designer');
   await heard(10, 3);
   check(
     'all rubbed out: Enter takes no recommendation; with an option picked the designer reads that the note is taken away',
@@ -285,7 +286,7 @@ if (part === 'given') {
   await rest(500);
   await at(11);
   const plain = lit();
-  await pressButton('send …');
+  await pressButton('wake the designer');
   await heard(11, 1);
   check(
     '«you decide» with no note is told in those words',
@@ -300,7 +301,7 @@ if (part === 'given') {
   key('Enter');
   await rest(500);
   await at(13);
-  await pressButton('send …');
+  await pressButton('wake the designer');
   await heard(13, 1);
   await at(13);
   add('two');
@@ -407,6 +408,86 @@ if (part === 'given') {
     box,
     byKeys,
   );
+
+  await at(14);
+  key('1');
+  await rest(300);
+
+  for (const text of [ 'short', 'six lines of it. '.repeat(18).trim() ]) {
+    add(text);
+    key('Enter');
+    await rest(700);
+    await at(14);
+  }
+  const rows = js(() =>
+    [
+      ...document.querySelectorAll('aside [data-open] ol[aria-label=notes] li'),
+    ].map((one) => ({
+      ends: [ ...one.querySelectorAll('button') ].map((button) => [
+        button.textContent,
+        Math.round(button.getBoundingClientRect().right),
+      ]),
+      isOver:
+        one.querySelector('button').getBoundingClientRect().bottom <=
+        one.querySelector('p').getBoundingClientRect().top + 1,
+      whole: one.querySelector('time').title,
+    })),
+  );
+  check(
+    '«edit» and «delete» stand at one spot over a note of a word and over a long one, the full date on the time',
+    rows.length === 2 &&
+      rows[ 0 ].ends.map(([ name ]) => name).join() === 'edit,delete' &&
+      JSON.stringify(rows[ 0 ].ends) === JSON.stringify(rows[ 1 ].ends) &&
+      rows.every(({ isOver }) => isOver) &&
+      /^\w+day,? \d+ \w+ \d{4}, \d\d:\d\d$/u.test(rows[ 0 ].whole),
+    rows,
+  );
+  await pressButton('wake the designer');
+  await heard(14, 1);
+  await until(
+    async () => (await ask(14)).state,
+    (state) => state === 'read',
+  );
+  await rest(300);
+  js(() => {
+    const first = () =>
+      document.querySelector(
+        'aside [data-open] [aria-label^="delete your note"]',
+      );
+    first().click();
+    // the next note comes up under a second click
+    setTimeout(() => first()?.click(), 100);
+  });
+  await rest(800);
+  const without = [ given().length, (await ask(14)).stand, lit().length ];
+  await pressButton('undo');
+  await rest(500);
+  const withIt = [ given()[ 0 ], given().length, (await ask(14)).stand ];
+  check(
+    '«delete» takes one note away, a double click no second one, the pick stays ticked; «undo» brings it back in its place and leaves nothing to tell',
+    without.join() === '1,ready,1' && withIt.join() === 'short,2,read',
+    without,
+    withIt,
+  );
+
+  await at(15);
+  add('all I say');
+  key('Enter');
+  await rest(700);
+  await at(15);
+  await pressButton('delete');
+  await rest(500);
+  const emptied = [ (await ask(15)).state, given().length, line()[ 0 ] ];
+  await pressButton('undo');
+  await rest(500);
+  check(
+    'an answer that was one note alone is open again without it, and ticked again with it',
+    emptied.join() === 'open,0,' &&
+      (await ask(15)).state === 'answered' &&
+      given().join() === 'all I say',
+    emptied,
+    await ask(15),
+  );
   tally('edit given');
 }
 
@@ -437,12 +518,7 @@ check(
     ]) && (await ask(10)).state === 'answered',
   landed,
 );
-check(
-  'they are shown as not ticked',
-  words().includes('changed, not ticked: your old words stand') &&
-    words().includes('not ticked: your words on ask-10'),
-  words(),
-);
+check('the tick under them is his to press again', !isPressed(), words());
 key('Enter');
 await rest(500);
 check(

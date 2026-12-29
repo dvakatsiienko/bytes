@@ -54,6 +54,10 @@ export const describeHandover = (
       : 'taken back, open again';
     const standing = !ready && isTakenBack ? taken : words;
 
+    const notes = replies.flatMap((reply) => describeNote(log, thread, reply));
+    // it was a note alone, and he took it away before anybody read it
+    if (ready && !choice && notes.length === 0) return [];
+
     const lastId = thread.replies[ last ]?.id;
     const version = versionsOf(log, thread.ask).find(
       ({ reply }) => reply.id === lastId,
@@ -63,14 +67,16 @@ export const describeHandover = (
     return {
       name,
       ready,
-      text: [
-        `  ${ name }: ${ standing } — ${ questionOf(thread) }`,
-        ...replies.flatMap((reply) => describeNote(log, thread, reply)),
-      ].join('\n'),
+      text: [ `  ${ name }: ${ standing } — ${ questionOf(thread) }`, ...notes ].join(
+        '\n',
+      ),
     };
   });
   const head = `round ${ parts[ 0 ]?.round } handed over (${ parts[ 0 ]?.by })`;
-  if (answers.length === 0) return [ `${ head }: comments alone` ];
+  if (answers.length === 0)
+    return [
+      `${ head }: ${ given.size > 0 ? 'he took its words back since' : 'comments alone' }`,
+    ];
   const count = answers.filter(({ ready }) => ready).length;
   const open = answers.length - count;
 
@@ -176,13 +182,13 @@ export const shellWord = (text: string) =>
 /** the threads a question to the log picks out; every given filter must hold */
 export const findThreads = (log: Log, filter: RepliesFilter) =>
   log.threads.filter((thread) => {
-    if (filter.ask !== undefined && thread.ask !== filter.ask) return false;
+    if (filter.ask && !filter.ask.includes(thread.ask)) return false;
     if (
       filter.round !== undefined &&
       !thread.replies.some((reply) => reply.round === filter.round)
     )
       return false;
-    if (filter.left && !filter.left.has(thread)) return false;
+    if (filter.unread && !filter.unread.has(thread)) return false;
     if (filter.search === undefined) return true;
     const words = filter.search.toLowerCase();
 
@@ -213,7 +219,7 @@ export const describeThread = (log: Log, thread: Thread) => {
       .toReversed()
       .map(
         ({ hasNotes, isTicked, reply }) =>
-          `  ${ clockOf(reply.at) }  ${ describeReply(reply, hasNotes, isTicked) }${ log.sentReplies.has(reply.id) ? '' : ' (not sent yet)' }`,
+          `  ${ clockOf(reply.at) }  ${ describeReply(reply, hasNotes, isTicked) }`,
       ),
   ].join('\n');
 };
@@ -293,11 +299,11 @@ export const clockOf = (at: string) => {
 };
 
 export interface RepliesFilter {
-  ask:    string | undefined;
-  /** only these: what the designer was given and has not built */
-  left?:  ReadonlySet<Thread> | undefined;
-  round:  number | undefined;
-  search: string | undefined;
+  ask:     readonly string[] | undefined;
+  round:   number | undefined;
+  search:  string | undefined;
+  /** only these: what nobody was given yet */
+  unread?: ReadonlySet<Thread> | undefined;
 }
 
 export const warnBroken = (places: readonly string[]) => {

@@ -79,7 +79,6 @@ const CallBar = (
           at = { arrival.at }
           isMissed = { props.listens === 'no' }
           readAt = { arrival.is === 'read' ? arrival.at : undefined }
-          to = 'agent'
         />
       );
     if (props.listens === 'unknown') return null;
@@ -129,7 +128,7 @@ const CallBar = (
         disabled = { props.unsent === 0 && !props.unsentDrawn }
         title = { hint }
         variant = 'ghost'
-        onClick = { () => pressSend(name, WAKE) }>
+        onClick = { () => pressSend(name) }>
         { WAKE }
       </Button>
       <span className = 'sr-only' id = { hintId }>

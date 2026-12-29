@@ -2,14 +2,15 @@ import { parseArgs } from 'node:util';
 
 import {
   clearedAsks,
+  heldOf,
   InputError,
-  leftOf,
+  movedOnDisk,
   readAsks,
   readDesignLog,
   threadsOfAsks,
-  unprintedOf,
+  unreadOf,
 } from '../server/store/index.ts';
-import type { Log } from '../server/store/index.ts';
+import type { Log, Thread } from '../server/store/index.ts';
 import type { HandedOver } from '../wire/index.ts';
 import { post } from './client.ts';
 import { describeHandedOver, designCall } from './comment-words.ts';
@@ -26,7 +27,7 @@ export const replies = async (designDir: string, filters: string[]) => {
     args:    filters,
     options: {
       all:      { type: 'boolean' },
-      ask:      { type: 'string' },
+      ask:      { multiple: true, type: 'string' },
       handover: { multiple: true, type: 'string' },
       new:      { type: 'boolean' },
       round:    { type: 'string' },
@@ -40,23 +41,31 @@ export const replies = async (designDir: string, filters: string[]) => {
   warnBroken(log.broken);
   if (values.handover) return printAgain(designDir, log, values.handover);
   const asks = await readAsks(designDir);
-  const today = threadsOfAsks(asks, log, new Set());
   const hasFilter = Object.keys(values).length > 0;
+  // a locked one is his to tick again: it is told with its new pin
+  const news =
+    values.new &&
+    unreadOf(
+      log,
+      threadsOfAsks(asks, log, await movedOnDisk(designDir, asks, log)),
+    );
+  const toldOf = (thread: Thread) =>
+    (news && news.get(thread)) || heldOf(log, thread);
   const threads = findThreads(log, {
-    ask:  values.ask,
-    left: values.new
-      ? new Set([
-          ...leftOf(log, today).map(({ thread }) => thread),
-          ...unprintedOf(log, today),
-        ])
-      : undefined,
+    ask:    values.ask,
     round:  hasFilter ? round : asks.round,
     search: values.search,
+    unread: news ? new Set(news.keys()) : undefined,
   });
-  const gone = clearedAsks(asks, log).find((ask) => ask.id === values.ask);
-  if (gone)
-    console.log(`${ gone.id }, round ${ gone.round }, cleared — ${ gone.question }`);
-  else if (threads.length === 0)
+  const gone = clearedAsks(asks, log).filter(({ id }) =>
+    values.ask?.includes(id),
+  );
+
+  for (const ask of gone)
+    console.log(`${ ask.id }, round ${ ask.round }, cleared — ${ ask.question }`);
+
+  if (threads.length === 0 && gone.length > 0) return;
+  if (threads.length === 0)
     console.log(
       hasFilter
         ? 'no replies match'
@@ -64,8 +73,16 @@ export const replies = async (designDir: string, filters: string[]) => {
     );
   else
     console.log(
-      threads.map((thread) => describeThread(log, thread)).join('\n\n'),
+      threads.map((thread) => describeThread(log, toldOf(thread))).join('\n\n'),
     );
+  // printed is read: whoever asks for what is new was given it
+  if (values.new && threads.length > 0)
+    await post(designDir, 'replies/read', {
+      pid:     process.pid,
+      replies: threads.flatMap(
+        (thread) => toldOf(thread).replies.at(-1)?.id ?? [],
+      ),
+    });
 };
 
 /** a handover as `wait` printed it, its comments too; it uses up nothing and marks nothing */

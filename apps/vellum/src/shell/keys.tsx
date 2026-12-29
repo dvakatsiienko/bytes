@@ -56,7 +56,7 @@ export const Keys = (props: { shows: KeyPage }) => {
         <div
           data-keys
           className = { cn(
-            'tile arrive absolute top-14 left-0 z-10 max-h-[calc(100dvh-5.5rem)] w-84 max-w-[calc(100vw-1.5rem)] overflow-y-auto rounded-2xl px-5 py-4 text-sm',
+            'tile arrive absolute top-14 left-0 z-10 max-h-[calc(100dvh-5.5rem)] w-84 max-w-[calc(100vw-1.5rem)] overflow-y-auto rounded-2xl px-5 py-4 text-sm [@media(max-height:760px)]:py-3',
             props.shows === 'blueprint' && '@3xl:w-172 @5xl:w-248',
           ) }>
           <div
