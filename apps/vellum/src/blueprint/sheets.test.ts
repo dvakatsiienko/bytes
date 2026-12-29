@@ -100,8 +100,8 @@ it('what an open level covers takes nothing at that spot', () => {
 });
 
 it('an arrow he draws in an open level runs straight over what the level covers', () => {
-  // the closed level `s3` lies under it between these two
-  const way = wayBetween(drawnWith(FILE, new Set([ 's5' ])), {
+  const file = new Map(FILE).set('b5', box([ 800, 260 ]));
+  const way = wayBetween(drawnWith(file, new Set([ 's5' ])), {
     from: 'b11',
     to:   'b12',
   });
