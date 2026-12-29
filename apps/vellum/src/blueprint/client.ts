@@ -243,7 +243,8 @@ const blueprintsOptions = queryOptions({
   queryFn:     async () => {
     const all = await api<BlueprintEntry[]>('/api/blueprints');
 
-    for (const one of all) setAside(one);
+    // of two that share a name neither is known to be the other's later one
+    for (const one of all) if (!one.why) setAside(one);
 
     return all;
   },

@@ -27,6 +27,7 @@ import type {
 } from '../../wire/index.ts';
 import { findScreen, pathOf } from '../awake/index.ts';
 import type { openAwake, openPictures } from '../awake/index.ts';
+import { isAnother } from '../blueprint/index.ts';
 import type { openBlueprints } from '../blueprint/index.ts';
 import { GoneError } from '../errors.ts';
 import { InputError } from '../store/index.ts';
@@ -60,16 +61,16 @@ export const routeBlueprint = async (
   const isAsked = (what: string, method = 'POST') =>
     req.method === method && rest.join('/') === what;
   // the one place for every write: it was pressed on an earlier drawing of that name
-  const meant = req.headers[ STORE_ID ];
+  const meant = req.headers[ STORE_ID ]?.toString();
   if (meant !== undefined) {
     const there = await blueprints.find(name);
     if (!('why' in there) && there.storeId() !== meant)
-      throw new GoneError(`there is another ${ name } by now`);
+      throw new GoneError(isAnother(name));
   }
   /** both are heard on the pages and by every `wait`, of the old name and of the new one */
   if (isAsked('rename')) {
     const { to, undoes } = asked(renameBody, await readBody(req));
-    const done = await blueprints.rename(name, to, undoes);
+    const done = await blueprints.rename(name, to, undoes, meant);
     if ('why' in done) throw new InputError(done.why);
     news.tell(name);
     news.tell(to);
@@ -77,7 +78,7 @@ export const routeBlueprint = async (
     return send(res, 200, done);
   }
   if (isAsked('delete')) {
-    const done = await blueprints.delete(name);
+    const done = await blueprints.delete(name, meant);
     if ('why' in done) throw new InputError(done.why);
     news.tell(name);
 

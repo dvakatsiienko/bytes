@@ -1173,6 +1173,7 @@ it('gives back the very drawing he deleted, whatever git had under its name sinc
     set:  { text: 'his last words' },
   });
   const his = readFileSync(fileOf('oak'));
+  const { storeId } = (await call(blueprintApi('oak'))).said;
   const { undoes } = (await remove('oak')).said;
   const undo = () =>
     call(blueprintApi('oak', 'give-back'), { name: 'last', undoes });
@@ -1183,6 +1184,14 @@ it('gives back the very drawing he deleted, whatever git had under its name sinc
   await call(blueprintApi('oak'));
   expect((await undo()).status).toBe(404);
   expect(readFileSync(fileOf('oak'), 'utf8')).toBe(older);
+  // and what was pressed on his lands on no other
+  const late = () =>
+    call(
+      blueprintApi('oak', 'edit'),
+      { by: 'dima', does: 'delete', id: 'oak-late', part: 'b2' },
+      { 'vellum-store-id': storeId },
+    );
+  expect((await late()).status).toBe(410);
 
   // the branch goes again, and his is still the one that is deleted
   unlinkSync(fileOf('oak'));
@@ -1191,6 +1200,7 @@ it('gives back the very drawing he deleted, whatever git had under its name sinc
   );
   expect((await undo()).status).toBe(200);
   expect(readFileSync(fileOf('oak')).equals(his)).toBe(true);
+  expect((await late()).status).toBe(200);
 
   // deleted anew: the undo of the first time is over, with git's file there too
   await remove('oak');
@@ -1264,18 +1274,12 @@ it('refuses what was pressed on an earlier drawing of the name, and knows the dr
     by: 'dima',
     id: 'first-new',
   });
-  const pressed = async (name: string, what: string, body: object) => {
-    const { status } = await fetch(origin + blueprintApi(name, what), {
-      body:    JSON.stringify(body),
-      headers: {
-        'content-type':    'application/json',
+  const pressed = async (name: string, what: string, body: object) =>
+    (
+      await call(blueprintApi(name, what), body, {
         'vellum-store-id': storeId,
-      },
-      method: 'POST',
-    });
-
-    return status;
-  };
+      })
+    ).status;
   const gone = { by: 'dima', does: 'delete', id: 'first-late', part: 'b1' };
   const comment = {
     by:     'dima',

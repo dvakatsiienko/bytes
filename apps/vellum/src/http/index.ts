@@ -35,10 +35,14 @@ export const post = async <T = unknown>(
 };
 
 /** a file as it is, by its own type */
-export const put = async (path: string, body: Blob) => {
+export const put = async (
+  path: string,
+  body: Blob,
+  headers?: Record<string, string>,
+) => {
   const response = await reach(path, {
     body,
-    headers: { 'content-type': body.type },
+    headers: { 'content-type': body.type, ...headers },
     method:  'PUT',
   });
   // it has the design and can't keep this one, a full disk perhaps: what waits behind it must not wait for that

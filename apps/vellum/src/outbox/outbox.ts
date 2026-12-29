@@ -292,7 +292,7 @@ export const createOutbox = (
       );
       if (others.length === 0) return;
 
-      for (const press of others)
+      for (const { behind: _behind, ...press } of others)
         keep({
           ...press,
           design:  homeBefore(home),
@@ -472,7 +472,8 @@ const sendPictures = async (press: Press) => {
   for (const name of picturesOf(press)) {
     try {
       const picture = await readPicture(name);
-      if (picture) await put(addedPicture(press.design, name), picture);
+      if (picture)
+        await put(addedPicture(press.design, name), picture, meantFor(press));
       // the tab that has the other one needs no more of this page
       if (isOnlyHere(name)) letFall(name);
     } catch (error) {
@@ -517,18 +518,19 @@ export const picturesOf = (press: Press) =>
       )
     : [];
 
+/** the server refuses it once another drawing has the name */
+const meantFor = ({ storeId }: Press): Record<string, string> =>
+  storeId === undefined ? {} : { [ STORE_ID ]: storeId };
+
 /** tells what of it was refused, and why; throws only when nobody answered */
 const sendPress = async (press: Press): Promise<Refusal | undefined> => {
   try {
     const missing = await sendPictures(press);
     if (missing)
       return { press: { ...press, lost: missing.lost }, why: missing.why };
-    const { storeId } = press;
-    const answer = await post(
-      homeApi(press.design, press.call),
-      press.body,
-      storeId === undefined ? undefined : { headers: { [ STORE_ID ]: storeId } },
-    );
+    const answer = await post(homeApi(press.design, press.call), press.body, {
+      headers: meantFor(press),
+    });
     if (press.call === 'edit') {
       const landed = answer as Landed;
       // a death came between, and the same edit sent again is told once the file can be read
