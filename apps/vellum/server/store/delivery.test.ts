@@ -983,6 +983,29 @@ describe('what nobody read yet', () => {
     expect(await waitPrints()).toEqual([]);
   });
 
+  it.each([
+    [ 'read before', true, false ],
+    [ 'never read, so no list shows it', false, true ],
+  ])(
+    'keeps a call with a comment he settled with words, %s',
+    async (_, isRead, isKept) => {
+      const list = async () => {
+        await designCommentsToAgents(design).read('designer');
+        await spendCalls(design);
+      };
+      await comment();
+      if (isRead) await list();
+      await writeDesignComments(design, 'dima', [
+        { comment: 1, id: 'c2', kind: 'resolve', text: 'leave it blue' },
+      ]);
+      await tick('ask-1', 0, { sendNow: true });
+      await readNew();
+      expect((await waitPrints()).join('\n')).toContain('ask-1@1');
+      await list();
+      expect((await waitPrints()).length > 0).toBe(isKept);
+    },
+  );
+
   it('is nothing while he has only changed what the designer has', async () => {
     await tick('ask-1');
     await readNew();

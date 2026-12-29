@@ -142,19 +142,18 @@ const unreadBefore = async (
     log,
     threadsOfAsks(asks, log, await movedOnDisk(designDir, asks, log)),
   ).map(({ ask }) => ask);
+  // by number, for the list alone leaves out one he settled
   const said = comments.flatMap((comment) =>
-    waitsForSend(comment) && !told.has(comment.number)
-      ? [ `#${ comment.number }` ]
-      : [],
+    waitsForSend(comment) && !told.has(comment.number) ? [ comment.number ] : [],
   );
   if (ticked.length + said.length === 0) return [];
   const design = shellWord(designDir);
 
   return [
-    `he ticked or said this with no call, and nobody read it: ${ [ ...ticked, ...said ].join(', ') } — ${ [
+    `he ticked or said this with no call, and nobody read it: ${ [ ...ticked, ...said.map((number) => `#${ number }`) ].join(', ') } — ${ [
       ...(ticked.length > 0 ? [ `bun run vellum replies ${ design } --new` ] : []),
       ...(said.length > 0
-        ? [ `bun run vellum comments ${ design } --as designer` ]
+        ? [ `bun run vellum comments ${ design } --as designer ${ said.join(' ') }` ]
         : []),
     ].join('; ') }`,
   ];

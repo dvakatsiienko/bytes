@@ -74,6 +74,9 @@ const STRUCK = [
   "not drawn'",
   'which is not there',
   'none waits for you',
+  'one listens now',
+  'the next agent who comes',
+  'new, any agent can read',
 ];
 
 /** what stands in the place of the longer ones, word for word */

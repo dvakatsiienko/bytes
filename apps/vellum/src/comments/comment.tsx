@@ -225,8 +225,8 @@ export const Comment = (props: CommentProps) => {
               data-said-then
               className = 'text-sm wrap-break-word text-muted-foreground'>
               { saySaidThen(
-                plainWords(comment.saidThen),
-                plainWords(comment.saysNow ?? ''),
+                comment.saidThen,
+                comment.saysNow ?? '',
                 !comment.spot,
                 160,
               ) }

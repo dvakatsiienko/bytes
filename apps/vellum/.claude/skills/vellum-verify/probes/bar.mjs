@@ -467,7 +467,7 @@ check(
   'ticked and said with no call: a `wait` that starts names both, with the two calls; called with nobody there, both calls spend it and the next `wait` prints nothing of it',
   loud.includes(`nobody read it: ask-1, #${ last } — `) &&
     loud.includes('--new; ') &&
-    loud.includes('--as designer') &&
+    loud.includes(`--as designer ${ last }`) &&
     !loud.includes('handed over') &&
     UNHEARD.test(half) &&
     spent === QUIET &&

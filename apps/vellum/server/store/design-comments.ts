@@ -156,7 +156,13 @@ export const linkDesignComments = (designDir: string) =>
 export const countUnsentComments = async (designDir: string) =>
   unsentOf((await readLog(commentsPath(designDir))).comments).length;
 
-/** that handover brought a comment the designer has not read; one that is settled or gone holds up nothing */
+/** his last word on it is one the designer has not read; one he took back before that, or an agent resolved, asks for nothing */
+const isUnread = ({ behind, readers, state, words }: Comment) =>
+  behind.includes(DESIGNER) ||
+  (!readers.includes(DESIGNER) &&
+    (state === 'open' || (state === 'resolved' && words.at(-1)?.by === DIMA)));
+
+/** that handover brought a comment the designer has not read */
 export const hasUnreadComments = async (
   designDir: string,
   handover: string,
@@ -170,11 +176,7 @@ export const hasUnreadComments = async (
       line.comments.some((number) => {
         const comment = comments.get(number);
 
-        return (
-          comment?.state === 'open' &&
-          (!comment.readers.includes(DESIGNER) ||
-            comment.behind.includes(DESIGNER))
-        );
+        return comment !== undefined && isUnread(comment);
       }),
   );
 };
