@@ -131,8 +131,7 @@ export const Comment = (props: CommentProps) => {
         ) }
         onClick = {
           isOpen
-            ? (event) =>
-                handleRowClick(event, commentsPath(design.name), IN_PLACE)
+            ? (event) => handleRowClick(event, commentsPath(design.name), true)
             : undefined
         }>
         <FoldMark className = 'float-right mt-1 ml-2' isOpen = { isOpen } />

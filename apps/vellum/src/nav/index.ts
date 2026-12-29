@@ -8,6 +8,7 @@ export {
 } from './answer-guard.ts';
 export { drawingBefore, forgetDrawing, rememberDrawing } from './came-from.ts';
 export {
+  handleHeadClick,
   handleLinkClick,
   handleRowClick,
   IN_PLACE,

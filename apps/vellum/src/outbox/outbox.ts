@@ -550,11 +550,11 @@ export const goesWith = (presses: readonly Press[], press: Press) => [
   ...(isStopped(press) ? [] : stepsBehind(press, waitingAfter(press, presses))),
 ];
 
-/** about the same ask or comment, or a press that may hand the round over: a send, and any tick; plain words lean on nothing, and on an edit of a drawing its own steps back alone */
+/** about the same ask or comment, or a press that wakes: a send, and a tick that does; plain words lean on nothing, and on an edit of a drawing its own steps back alone */
 const leansOn = (later: Press, before: Press) =>
   before.call !== 'edit' &&
   (later.call === 'send' ||
-    (later.call === 'answer' && later.body.isReady === true) ||
+    (later.call === 'answer' && later.body.sendNow === true) ||
     (!isOnlyWords(later) && isSameSubject(later, before)));
 
 /** both are about one ask or one comment */

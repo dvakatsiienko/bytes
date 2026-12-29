@@ -9,15 +9,9 @@ export const useRowKeys = (foldPath: string) => {
   useKeys('rows', {
     does: {
       fold: () => {
-        const { all, row } = rowNow();
-        if (!row || row.dataset.open === undefined) return;
-        const at = all.indexOf(row);
-        const beside = [ row, all[ at + 1 ], all[ at - 1 ] ];
+        if (rowNow().row?.dataset.open === undefined) return;
+        focusFolded();
         navigate(foldPath, IN_PLACE);
-        // folded, a settled one may leave the list
-        onceDrawn(() =>
-          linkOf(beside.find((one) => one?.isConnected))?.focus(),
-        );
       },
       unfold: () => {
         const { row } = rowNow();
@@ -34,6 +28,14 @@ export const useRowKeys = (foldPath: string) => {
     },
     is: { isThere: true },
   });
+};
+
+/** before the row folds by a key: its link has the focus then, or its neighbour's, for a settled one may leave the list */
+export const focusFolded = () => {
+  const { all, row } = rowNow();
+  const at = row ? all.indexOf(row) : -1;
+  const beside = [ row, all[ at + 1 ], all[ at - 1 ] ];
+  onceDrawn(() => linkOf(beside.find((one) => one?.isConnected))?.focus());
 };
 
 /** the row whose link or button has the focus, or else the one that is open */

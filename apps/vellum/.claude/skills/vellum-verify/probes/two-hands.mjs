@@ -534,7 +534,7 @@ const parts = {
 
   // what he did later stays on top, and words of a tab that is gone stay in sight
   async later() {
-    const answerTwo = async (pick, note) => {
+    const answerTwo = async (pick, note, wakes = false) => {
       await move('/ask/2');
       await rest(900);
       key(pick);
@@ -542,7 +542,9 @@ const parts = {
       js(() => document.querySelector('[data-open] textarea').focus());
       type(note);
       await rest(200);
-      ab('click', TICK);
+      // one that wakes stands behind whatever was refused before it
+      if (wakes) ab('press', 'Meta+Enter');
+      else ab('click', TICK);
       await rest(600);
     };
     const last = () =>
@@ -563,7 +565,7 @@ const parts = {
       await rest(500);
       key('Enter');
       await rest(600);
-      await answerTwo('1', `old ${ index }`);
+      await answerTwo('1', `old ${ index }`, true);
       const now = JSON.stringify({
         at:      new Date().toISOString(),
         author:  'designer',

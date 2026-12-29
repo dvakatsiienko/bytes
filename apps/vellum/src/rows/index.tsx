@@ -1,9 +1,9 @@
 import { cn } from 'cn';
 import { ChevronDownIcon } from 'lucide-react';
 
-/** a row of the panel's list, for the arrow keys: while its link has the focus the whole row shows it */
+/** a row of the panel's list, for the arrow keys: while its link has the focus the whole row shows it, by an outline, for an open row's shadow is its own */
 export const ROW =
-  'group/row mx-2 rounded-2xl outline-none focus-visible:ring-2 focus-visible:ring-ring has-[>[data-row-link]:focus-visible]:ring-2 has-[>[data-row-link]:focus-visible]:ring-ring has-[>div>[data-row-link]:focus-visible]:ring-2 has-[>div>[data-row-link]:focus-visible]:ring-ring';
+  'group/row mx-2 rounded-2xl outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-ring has-[[data-row-link]:focus-visible]:outline-2 has-[[data-row-link]:focus-visible]:outline-solid has-[[data-row-link]:focus-visible]:-outline-offset-2 has-[[data-row-link]:focus-visible]:outline-ring';
 
 /** the head of an open row: a click on it folds the row */
 export const FOLDING =

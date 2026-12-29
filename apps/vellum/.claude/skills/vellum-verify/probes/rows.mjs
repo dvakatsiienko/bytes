@@ -158,6 +158,21 @@ check(
 
 press(middle('[data-ask="ask-14"] [data-question]'));
 await rest(900);
+const [ , before ] = [ ab('mouse', 'move', '5', '5'), seen() ];
+const twice = [];
+
+for (const spot of [ 'question', 'mark' ]) {
+  ab('dblclick', `[data-ask="ask-14"] [data-${ spot }]`);
+  await rest(700);
+  twice.push(seen());
+}
+check(
+  `${ wide } a double click on the open head, on a word or its mark, folds nothing and leaves the view`,
+  twice.every(({ open, view }) => open === 'ask-14' && view === before.view),
+  before,
+  twice,
+);
+js(() => getSelection().removeAllRanges());
 const box = js(() => {
   const { left, top, width } = document
     .querySelector('[data-open] [data-question]')
@@ -258,7 +273,25 @@ check(
 ab('open', `${ page }/ask/13`);
 ab('wait', '[data-ring]');
 await rest(900);
-ab('focus', '[data-ask="ask-14"] [data-row-link]');
+/** the line round the row whose link has the focus by a key */
+const lined = (id) => {
+  ab('focus', `[data-ask="${ id }"] [data-row-link]`);
+  ab('press', 'Shift');
+
+  return js((one) => {
+    const { outlineStyle, outlineWidth } = getComputedStyle(
+      document.querySelector(`[data-ask="${ one }"]`),
+    );
+
+    return `${ outlineStyle } ${ outlineWidth }`;
+  }, id);
+};
+const lines = [ lined('ask-13'), lined('ask-14') ];
+check(
+  `${ wide } the row whose link has the focus by a key has a line round it, open or folded`,
+  lines.join() === 'solid 2px,solid 2px',
+  lines,
+);
 await arrow('ArrowRight');
 js(() => {
   for (const key of [ '2', 'Enter' ])

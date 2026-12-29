@@ -1,5 +1,4 @@
 import {
-  heldOf,
   isEdit,
   notesIn,
   standingOf,
@@ -198,8 +197,7 @@ export const findThreads = (log: Log, filter: RepliesFilter) =>
   });
 
 /** one ask as a short block: where it stands, then every version, newest first */
-export const describeThread = (log: Log, said: Thread) => {
-  const thread = heldOf(log, said);
+export const describeThread = (log: Log, thread: Thread) => {
   const state = stateOf(log, thread);
   const standing =
     state === 'applied' ? `applied in ${ thread.applied?.in }` : state;

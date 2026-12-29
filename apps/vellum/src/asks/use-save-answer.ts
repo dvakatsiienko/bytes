@@ -168,7 +168,7 @@ export const useSaveAnswer = (
   /** what «edit», an empty line and a tick do, in one press; an answer that was this note alone is open again */
   const deleteNote = (pressed: AskView, noteId: string) => {
     const ask = standing(pressed);
-    const notes = ask.answer?.notes ?? [];
+    const notes = notesOnFile(ask);
     const note = notes.find(({ id }) => id === noteId);
     // the next note comes up under a second click
     if (!note || isResting(notesOf(ask))) return;
@@ -185,7 +185,7 @@ export const useSaveAnswer = (
     );
     offerUndo(`your note on ${ ask.id } is deleted`, () => {
       const now = standing(ask);
-      const isEmpty = !hasChoice(now) && (now.answer?.notes ?? []).length === 0;
+      const isEmpty = !hasChoice(now) && notesOnFile(now).length === 0;
       save(
         ask,
         {
@@ -200,6 +200,10 @@ export const useSaveAnswer = (
 
   return { comment, deleteNote, hasWords, pick, tick, untick };
 };
+
+/** without the ones the server refused */
+const notesOnFile = (ask: AskView) =>
+  (ask.answer?.notes ?? []).filter(({ isSent }) => isSent !== undefined);
 
 /** its tick alone, for what rests a moment */
 const tickOf = ({ id }: AskView) => `${ id }/tick`;

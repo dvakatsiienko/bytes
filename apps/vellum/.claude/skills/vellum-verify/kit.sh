@@ -184,8 +184,8 @@ case "${1:-}" in
 
     # 🧭 an ask's question is text — plain, selectable, outside every link
     question=$(js question)
-    [ "${question}" = 'plain, 2 jump links' ] \
-      && pass 'the question is text: plain and selectable; the header and the screen line are the 2 jumps' \
+    [ "${question}" = 'plain, 1 jump links' ] \
+      && pass 'the question is text: plain and selectable; a click on the head folds, the screen line is the one jump' \
       || fail 'the question is text' "${question}"
 
     # 🧭 notes — words he left in the line are in no file; two notes an older build saved with no tick stand in the line again
@@ -451,6 +451,7 @@ case "${1:-}" in
         --allow 'covered=use T1 .* covered by|^… [0-9]+ more$' \
         --allow 'tab=button «use T1 .*: jumps back up.* from button «use T1' \
         --allow 'covered=^a «comment [0-9]+: .* covered by (?!a «comment |button[^ ]* «use )' \
+        --allow 'tab=a «(waits for you|sent|read|built|ask-[0-9]+|#?[0-9]+).*: no visible focus ring' \
         --allow 'axe=target-size' 2>&1) || status=1
       AGENT_BROWSER_SESSION="${session}" agent-browser close >/dev/null 2>&1
       # the summary line, plus what a red view names

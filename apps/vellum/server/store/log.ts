@@ -1,9 +1,10 @@
 import { z } from 'zod';
 
-import type { AskState, Standing, Told } from '../../wire/index.ts';
+import type { AskState, Held, Standing, Told } from '../../wire/index.ts';
 import {
-  askStandOf,
   goesWithSend,
+  heldAfter,
+  heldFrom,
   isNews,
   isSameQuestion,
   NOTHING_SAID,
@@ -176,12 +177,44 @@ export const foldLog = (messages: readonly Message[]): Log => {
 
   return {
     delivered,
+    readReplies: readIn(messages, threads),
     // the files come round by round, and a late part can sit in an older round's file
-    handovers: handovers.toSorted((a, b) => (a.at < b.at ? -1 : 1)),
+    handovers:   handovers.toSorted((a, b) => (a.at < b.at ? -1 : 1)),
     printing,
     sentReplies,
     threads,
   };
+};
+
+/** each reply the designer has read by then: a print begun counts, for the words may be out */
+const readIn = (
+  messages: readonly Message[],
+  threads: readonly { replies: readonly Reply[] }[],
+) => {
+  const printed = new Set(
+    messages.flatMap((message) =>
+      message.kind === 'delivered' || message.kind === 'printing'
+        ? [ message.sent ]
+        : [],
+    ),
+  );
+  const read = new Set(
+    messages.flatMap((message) => {
+      if (message.kind === 'sent')
+        return printed.has(message.id) ? message.replies : [];
+
+      return message.kind === 'seen' ? [ message.reply ] : [];
+    }),
+  );
+
+  // a later one read, he read the ones before it
+  return new Set(
+    threads.flatMap(({ replies }) =>
+      replies
+        .slice(0, replies.findLastIndex(({ id }) => read.has(id)) + 1)
+        .map(({ id }) => id),
+    ),
+  );
 };
 
 /**
@@ -195,17 +228,23 @@ const withoutNotes = (
   if (!replies.some((reply) => reply.kind === 'answer' && reply.over))
     return [ ...replies ];
 
-  // another server can hand a note over while this one writes its change, and then the line does not say so
-  const isSentBefore = (id: string, reply: Reply) =>
-    replies.some((one) => one.id === id && one.round === reply.round) &&
-    messages
-      .slice(
-        0,
-        messages.findIndex((message) => message.id === reply.id),
-      )
-      .some(
-        (message) => message.kind === 'sent' && message.replies.includes(id),
-      );
+  // another server can hand a note over while this one writes its change, and then the line does not say so.
+  // of one he takes away the designer is told only when it has read it
+  const isToldBefore = (id: string, reply: Reply & { kind: 'answer' }) => {
+    if (reply.told?.includes(id)) return true;
+    if (!replies.some((one) => one.id === id && one.round === reply.round))
+      return false;
+    const before = messages.slice(
+      0,
+      messages.findIndex((message) => message.id === reply.id),
+    );
+
+    return reply.note === ''
+      ? readIn(before, [{ replies }]).has(id)
+      : before.some(
+          (message) => message.kind === 'sent' && message.replies.includes(id),
+        );
+  };
   const unsaid = new Set<string>();
   /** a deletion → the unheard note it took away: undone, that one stands again, in its place and with its time */
   const deleted = new Map<string, string>();
@@ -214,17 +253,15 @@ const withoutNotes = (
   for (const reply of replies) {
     if (reply.kind !== 'answer') continue;
     // the words between were never heard: these change the ones before them
-    const over = [
-      ...new Set(
-        (reply.over ?? []).flatMap((id) => {
-          if (reply.told?.includes(id) || isSentBefore(id, reply)) return [ id ];
-          unsaid.add(id);
-          if (reply.note === '') deleted.set(reply.id, id);
+    const toldUnder = (id: string): readonly string[] => {
+      if (isToldBefore(id, reply)) return [ id ];
+      unsaid.add(id);
 
-          return changed.get(id)?.over ?? [];
-        }),
-      ),
-    ];
+      return (changed.get(id)?.over ?? []).flatMap(toldUnder);
+    };
+    const over = [ ...new Set((reply.over ?? []).flatMap(toldUnder)) ];
+    const gone = reply.over?.findLast((id) => unsaid.has(id));
+    if (reply.note === '' && gone !== undefined) deleted.set(reply.id, gone);
     const back = (reply.over ?? [])
       .map((id) => deleted.get(id))
       .find((id) => id !== undefined && changed.get(id)?.note === reply.note);
@@ -296,29 +333,33 @@ export const leftOf = (log: Log, { current }: Pick<ThreadsOfAsks, 'current'>) =>
       : [];
   });
 
-/** ticked or taken back, and nobody was given it yet, whether he woke the designer or not */
+/** ticked or taken back, and nobody was given it yet, whether he woke the designer or not: each thread, with as much of it as is told */
 export const unreadOf = (log: Log, asks: ThreadsOfAsks) => {
   const waiting = new Set(waitingThreads(log, asks));
 
-  return log.threads.filter(
-    (thread) =>
-      waiting.has(thread) ||
-      (asks.current.has(thread) &&
-        stateOf(log, heldOf(log, thread)) === 'answered'),
+  return new Map(
+    log.threads.flatMap((thread) => {
+      const going = goingOf(log, asks, thread);
+
+      return waiting.has(thread) ||
+        (asks.current.has(thread) && standOf(log, going) === 'sent')
+        ? [ [ thread, going ] as const ]
+        : [];
+    }),
   );
 };
 
-/** the ask as the designer has it: what he says over an answer it has, and does not tick, is not for it yet */
-export const heldOf = (log: Log, thread: Thread): Thread => {
-  if (standOf(log, thread) !== 'changed') return thread;
-  const last = thread.replies.findLastIndex(({ id }) =>
-    log.sentReplies.has(id),
-  );
+/** what goes to the designer of it; one its round dropped goes with all that was said, for he can't tick it any more */
+export const goingOf = (log: Log, { current }: ThreadsOfAsks, thread: Thread) =>
+  current.has(thread) ? heldOf(log, thread) : thread;
 
-  // the answer it changes went with its round's file
-  return last === -1
-    ? thread
-    : { ...thread, replies: thread.replies.slice(0, last + 1) };
+/** the ask as the designer has it, or gets it: what he says over that and does not tick is not for it yet */
+export const heldOf = (log: Log, thread: Thread): Thread => {
+  const { at, stand } = foldThread(log, thread);
+
+  return (stand === 'changed' || stand === 'taken back') && at !== -1
+    ? { ...thread, replies: thread.replies.slice(0, at + 1) }
+    : thread;
 };
 
 /** the open ask's thread, or undefined when nothing was said about this question */
@@ -349,14 +390,17 @@ export const standingOf = (replies: readonly Reply[]): Standing => {
 };
 
 /** where the last handover left the ask, as the designer knows it, and how far that came; undefined when none told of it */
-export const toldOf = (log: Log, thread: Thread): Told | undefined => {
+const heardOf = (log: Log, thread: Thread): Told | undefined => {
   const sent = thread.replies.filter(({ id }) => log.sentReplies.has(id));
   const last = thread.replies.findLastIndex((reply) => sent.includes(reply));
   if (last !== -1)
     return {
       ...standingOf(thread.replies.slice(0, last + 1)),
       as:    cameTo(thread, last),
-      notes: wordsIn(sent),
+      notes: wordsIn(sent).map((note) => ({
+        ...note,
+        isRead: log.readReplies.has(note.id),
+      })),
     };
 
   // it takes back an answer whose round is gone
@@ -378,13 +422,47 @@ const reaches = (thread: Thread, id: string | undefined, last: number) =>
 export const wordsIn = (replies: readonly Reply[]) =>
   notesIn(replies).map(({ id, note }) => ({ id, text: note }));
 
-/** the one place that says where an answer stands: the view, the counts and the sends all ask here */
-export const standOf = (log: Log, thread: Thread) =>
-  askStandOf(
-    standingOf(thread.replies),
-    wordsIn(thread.replies),
-    toldOf(log, thread),
+/** the one place that says where an answer stands: the view, the counts and the sends all ask here. `at`: the last reply that is for the designer */
+export const foldThread = (log: Log, thread: Thread): Held & { at: number } => {
+  const { replies } = thread;
+  const last = replies.findLastIndex(({ id }) => log.sentReplies.has(id));
+  let at = last;
+  let held = heldFrom(heardOf(log, thread));
+
+  for (let index = last + 1; index < replies.length; index += 1) {
+    const until = replies.slice(0, index + 1);
+    const next = heldAfter(
+      held,
+      standingOf(until),
+      wordsIn(until),
+      isUntick(replies, index),
+    );
+    if (next.stand !== 'changed' && next !== held) at = index;
+    else if (next.told === next.heard) at = last;
+    held = next;
+  }
+
+  return { ...held, at };
+};
+
+/** the tick taken off and nothing else; words that are gone from a line leave its `over` there */
+const isUntick = (replies: readonly Reply[], index: number) => {
+  const reply = replies[ index ];
+  if (reply?.kind !== 'answer') return true;
+  const before = standingOf(replies.slice(0, index));
+
+  return (
+    before.ready &&
+    !reply.ready &&
+    reply.note === '' &&
+    reply.over === undefined &&
+    reply.pick === before.pick &&
+    (reply.youDecide === true) === before.youDecide
   );
+};
+
+export const standOf = (log: Log, thread: Thread) =>
+  foldThread(log, thread).stand;
 
 /**
  * The replies no handover took yet. What ends where the designer knows it is
@@ -394,7 +472,7 @@ export const standOf = (log: Log, thread: Thread) =>
 export const stagedOf = (log: Log, thread: Thread) => {
   const { replies } = thread;
 
-  return isNews(standingOf(replies), wordsIn(replies), toldOf(log, thread))
+  return isNews(standingOf(replies), wordsIn(replies), heardOf(log, thread))
     ? replies.filter((reply) => !log.sentReplies.has(reply.id))
     : [];
 };
@@ -410,7 +488,7 @@ export const waitingThreads = (log: Log, { current, locked }: ThreadsOfAsks) =>
     (thread) =>
       !locked.has(thread) &&
       (current.has(thread)
-        ? goesWithSend(standOf(log, thread))
+        ? goesWithSend(foldThread(log, thread))
         : stagedOf(log, thread).length > 0),
   );
 
@@ -423,7 +501,7 @@ export const isLatest = (log: Log, thread: Thread, id: string | undefined) => {
   return (
     last !== -1 &&
     reaches(thread, id, last) &&
-    !goesWithSend(standOf(log, thread))
+    !goesWithSend(foldThread(log, thread))
   );
 };
 
@@ -473,7 +551,7 @@ export const readReplyOf = (log: Log, ask: string, wasCleared: boolean) => {
   return log.threads
     .filter((thread) => thread.ask === ask)
     .flatMap((thread) => thread.replies)
-    .findLast((reply) => read.has(reply.id));
+    .findLast((reply) => read.has(reply.id) || log.readReplies.has(reply.id));
 };
 
 /**
@@ -549,6 +627,8 @@ export interface Log {
   /** by the `sent` line a `wait` began to print */
   printing:    ReadonlyMap<string, readonly Delivery[]>;
   handovers:   readonly Handover[];
+  /** the ones a `wait` or `replies --new` printed, or began to */
+  readReplies: ReadonlySet<string>;
   sentReplies: ReadonlySet<string>;
   threads:     readonly Thread[];
 }

@@ -13,16 +13,27 @@ export interface Standing {
   youDecide: boolean;
 }
 
-/** what the designer knows of an answer, and how far that came */
+/** what the designer was given of an answer, and how far that came; «ready»: it lies there for whoever looks, and no handover took it yet */
 export interface Told extends Standing {
-  as:    'applied' | 'read' | 'sent';
-  notes: readonly Note[];
+  as:            'applied' | 'read' | 'ready' | 'sent';
+  notes:         readonly Note[];
+  /** ticked after he took back the answer the designer has, and that was not told either */
+  wasTakenBack?: boolean;
+}
+
+/** where an answer stands, with what the designer has */
+export interface Held {
+  /** what a handover took, the last of it */
+  heard?: Told | undefined;
+  stand:  AskStand;
+  /** what the designer reads at its next look: the last tick, or the last tick taken off */
+  told?:  Told | undefined;
 }
 
 /**
  * «ready»: ticked, and in no handover yet; «taken back»: the tick is off an answer the designer has. Both go with the
- * next wake. «changed»: it has one and he says another since, which goes nowhere before its tick. The next three are how
- * far the last handover came.
+ * next wake. «changed»: he ticked one and says another since, which goes nowhere before its tick; the ticked one goes.
+ * The next three are how far the last handover came.
  */
 export type AskStand =
   | 'applied'
@@ -34,8 +45,10 @@ export type AskStand =
   | 'with him';
 
 interface Note {
-  id:   string;
-  text: string;
+  id:      string;
+  /** the designer has not read it, so nobody has to tell that he took it away */
+  isRead?: boolean;
+  text:    string;
 }
 
 export const NOTHING_SAID: Standing = {
@@ -62,7 +75,7 @@ const isSameNotes = (now: readonly Note[], told: readonly Note[]) => {
     left.splice(at, 1);
   }
 
-  return left.length === 0;
+  return left.every(({ isRead }) => isRead === false);
 };
 
 /** something the designer has not heard, ticked or not; what ends where it was is nothing new */
@@ -76,36 +89,64 @@ export const isNews = (
     isSameNotes(notes, told?.notes ?? [])
   );
 
-export const askStandOf = (
+/** one more word of his: what it makes of where the answer stood. The server lays its log's lines so, and the page a press on its way */
+export const heldAfter = (
+  before: Held,
   now: Standing,
   notes: readonly Note[],
-  told: Told | undefined,
-): AskStand => {
-  if (!now.ready) {
-    if (!told?.ready) return 'with him';
-    const isNothing = now.pick === null && !now.youDecide && notes.length === 0;
+  isTakenBack: boolean,
+): Held => {
+  const { heard, stand, told } = before;
+  const wasTakenBack = stand === 'taken back' || told?.wasTakenBack === true;
+  if (now.ready)
+    return heard && !isNews(now, notes, heard)
+      ? { heard, stand: heard.as, told: heard }
+      : {
+          heard,
+          stand: 'ready',
+          told:  { ...now, as: 'ready', notes, wasTakenBack },
+        };
+  if (isTakenBack || !isSomething(now, notes)) {
+    if (!heard?.ready) return { heard, stand: 'with him' };
 
-    return isNothing || !isNews({ ...now, ready: true }, notes, told)
-      ? 'taken back'
-      : 'changed';
+    // the tick nobody was told of is gone, and the designer keeps the answer before it
+    return stand === 'ready' && !wasTakenBack && isSomething(now, notes)
+      ? { heard, stand: 'changed', told: heard }
+      : { heard, stand: 'taken back', told: { ...now, as: 'ready', notes } };
   }
 
-  return told && !isNews(now, notes, told) ? told.as : 'ready';
+  // with the tick off, what he says next waits for a tick of its own
+  return stand === 'taken back' || stand === 'with him'
+    ? before
+    : { ...before, stand: 'changed' };
 };
+
+/** before he says anything new: as the last handover left it */
+export const heldFrom = (heard: Told | undefined): Held =>
+  heard?.ready
+    ? { heard, stand: heard.as, told: heard }
+    : { heard, stand: 'with him' };
+
+const isSomething = (
+  { pick, youDecide }: Pick<Standing, 'pick' | 'youDecide'>,
+  notes: readonly Note[],
+) => pick !== null || youDecide || notes.length > 0;
+
+/** the answer his pick can bring back: with the tick off, still the one the designer has */
+export const backTo = ({ heard, told }: Held) => (told?.ready ? told : heard);
 
 /** the very answer the designer has; an answer whose round is gone left nothing to come back to */
 const isSettled = (
   now: Standing,
   notes: readonly Note[],
   told: Told | undefined,
-) =>
-  told !== undefined &&
-  (told.pick !== null || told.youDecide || told.notes.length > 0) &&
-  !isNews(now, notes, told);
+) => told !== undefined && isSomething(now, notes) && !isNews(now, notes, told);
 
 /** what a wake takes along; one whose screen lost its pin waits for that */
-export const goesWithSend = (stand: AskStand) =>
-  stand === 'ready' || stand === 'taken back';
+export const goesWithSend = ({ stand, told }: Held) =>
+  stand === 'ready' ||
+  stand === 'taken back' ||
+  (stand === 'changed' && told?.as === 'ready');
 
 /** what a press makes of the answer: any change takes the tick off, unless the press is a tick itself or brings back what the designer has */
 export const afterPress = (
@@ -175,12 +216,17 @@ export const withAnswer = (
   const notes =
     press === 'reopen'
       ? before.notes
-      : notesAfter(before, press, ask.told?.notes ?? []);
+      : notesAfter(before, press, ask.heard?.notes ?? []);
   // the server took none that it refused
   const inForce = notes.filter(({ isSent }) => isSent !== undefined);
-  const now =
+  const { isChanged, ...now } =
     press === 'reopen'
-      ? { pick: before.picked, ready: false, youDecide: before.youDecide }
+      ? {
+          isChanged: false,
+          pick:      before.picked,
+          ready:     false,
+          youDecide: before.youDecide,
+        }
       : afterPress(
           {
             pick:      before.picked,
@@ -194,9 +240,14 @@ export const withAnswer = (
             isReady:  press.body.isReady,
             notes:    inForce,
           },
-          ask.told,
+          backTo(ask),
         );
-  const stand = askStandOf(now, inForce, ask.told);
+  const held = heldAfter(
+    ask,
+    now,
+    inForce,
+    press === 'reopen' || (ask.state !== 'open' && !isChanged),
+  );
   const index = now.pick === null ? -1 : ask.options.indexOf(now.pick);
 
   return {
@@ -208,46 +259,45 @@ export const withAnswer = (
       picked:    now.pick,
       youDecide: now.youDecide,
     },
+    heard:   held.heard,
     isMoved: isMovedAsk({
       hasFile,
       hasPin:     !ask.isMoved,
-      stand,
+      stand:      held.stand,
       wasApplied: ask.applied !== undefined,
     }),
-    stand,
-    state: stateOfStand(stand),
+    stand: held.stand,
+    state: stateOfStand(held.stand),
+    told:  held.told,
   };
 };
 
-/** the ask once a send took what stands; one with nothing to tell stays as it is */
+/** the ask once a send took what stands; one with nothing to tell stays as it is, and so does what he says over a tick */
 export const withAskSent = (ask: AskView): AskView => {
-  if (!(ask.answer && goesWithSend(ask.stand))) return ask;
-  const { answer } = ask;
-  const isReady = ask.stand === 'ready';
-  const notes = answer.notes.map((note) =>
-    note.isSent === undefined ? note : { ...note, isSent: true },
-  );
-  const said = {
-    pick:      answer.picked,
-    ready:     isReady,
-    youDecide: answer.youDecide,
-  };
-  const told: Told = {
-    ...said,
+  if (!(ask.answer && ask.told && goesWithSend(ask))) return ask;
+  const took = new Set(ask.told.notes.map(({ id }) => id));
+  const heard: Told = {
+    ...ask.told,
     as:    'sent',
-    notes: notes.filter(({ isSent }) => isSent === true),
+    notes: ask.told.notes.map((note) => ({ isRead: false, ...note })),
   };
-  const stand = askStandOf(said, told.notes, told);
+  const held =
+    ask.stand === 'changed'
+      ? { ...ask, heard, told: heard }
+      : { told: undefined, ...heldFrom(heard) };
 
   return {
     ...ask,
     answer: {
-      ...answer,
-      notes,
+      ...ask.answer,
+      notes: ask.answer.notes.map((note) =>
+        took.has(note.id) ? { ...note, isSent: true } : note,
+      ),
     },
-    stand,
-    state: stateOfStand(stand),
-    told,
+    heard,
+    stand: held.stand,
+    state: stateOfStand(held.stand),
+    told:  held.told,
   };
 };
 

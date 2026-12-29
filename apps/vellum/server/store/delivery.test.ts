@@ -16,10 +16,12 @@ import type { AnswerInput } from '../../wire/index.ts';
 import {
   claimPush,
   clearRounds,
+  heldOf,
   leftOf,
   markAsks,
   markDelivered,
   markRepliesRead,
+  movedOnDisk,
   readAsks,
   readDesign,
   readDesignLog,
@@ -126,7 +128,7 @@ describe('a handover', () => {
     });
     await sendToDesigner(design);
     await reopenAsk(design, { id: 'ask-1' });
-    const theyHave = async () => (await firstAsk())?.told;
+    const theyHave = async () => (await firstAsk())?.heard;
     expect(await theyHave()).toMatchObject({ pick: 'x', ready: true });
     await sendToDesigner(design);
     expect(await theyHave()).toMatchObject({ ready: false });
@@ -307,7 +309,7 @@ describe('a handover', () => {
       const log = await readDesignLog(design);
 
       return log.threads
-        .map((thread) => describeThread(log, thread))
+        .map((thread) => describeThread(log, heldOf(log, thread)))
         .join('\n');
     };
     expect(await replies()).toContain('a note, not ticked + note: wider');
@@ -339,7 +341,9 @@ describe('a handover', () => {
     });
     const log = await readDesignLog(design);
     const second = log.threads.find((thread) => thread.ask === 'ask-2');
-    expect(second && describeThread(log, second)).not.toContain('not ticked');
+    expect(second && describeThread(log, heldOf(log, second))).not.toContain(
+      'not ticked',
+    );
 
     await reopenAsk(design, { id: 'ask-1' });
     await writeAnswer(design, { id: 'ask-1', note: 'smaller', pick: null });
@@ -362,7 +366,9 @@ describe('a handover', () => {
     const replies = async () => {
       const log = await readDesignLog(design);
 
-      return log.threads.map((one) => describeThread(log, one)).join('\n');
+      return log.threads
+        .map((one) => describeThread(log, heldOf(log, one)))
+        .join('\n');
     };
     await say(0);
     await say(0, { note: 'wider' });
@@ -389,6 +395,9 @@ describe('a handover', () => {
     await say('halfway');
     await say('told anew');
     await sendToDesigner(design);
+
+    for (const { id } of (await readDesignLog(design)).handovers)
+      await markDelivered(design, id, 1);
     await say('', 1);
     await sendToDesigner(design);
     const [ , ...changes ] = await printed();
@@ -703,10 +712,14 @@ describe('what nobody read yet', () => {
   const readNew = async (
     whilePrinting?: () => Promise<unknown>,
     told: string[] = [],
+    only?: string,
   ) => {
     const log = await readDesignLog(design);
     const asks = await readAsks(design);
-    const news = unreadOf(log, threadsOfAsks(asks, log, new Set()));
+    const moved = await movedOnDisk(design, asks, log);
+    const news = [
+      ...unreadOf(log, threadsOfAsks(asks, log, moved)).values(),
+    ].filter(({ ask }) => only === undefined || ask === only);
     told.push(...news.map((thread) => describeThread(log, thread)));
     await whilePrinting?.();
     await markRepliesRead(design, {
@@ -780,6 +793,74 @@ describe('what nobody read yet', () => {
     // the last word it had on this, deleted and brought back after it read that
     await give('u4', 'first', 'd4');
     expect(await read()).not.toContain('changed');
+    // called with nobody there, and deleted before anybody read it
+    await give('n5', 'fifth');
+    await sendToDesigner(design);
+    await give('d5', '', 'n5');
+    expect((await readDesign(design)).unsent).toEqual([]);
+    expect([ ...(await waitPrints()), await read() ].join()).not.toContain(
+      'fifth',
+    );
+  });
+
+  it('is what he ticked, while he picks another and ticks it not', async () => {
+    await tick('ask-1');
+    await writeAnswer(design, { id: 'ask-1', note: '', pick: 1 });
+    const told: string[] = [];
+    await readNew(undefined, told);
+    expect([ told.join(), await stands() ]).toEqual([
+      expect.stringMatching(/«x»$/u),
+      [ 'changed', 'with him' ],
+    ]);
+    await tick('ask-1');
+    await reopenAsk(design, { id: 'ask-1' });
+    await writeAnswer(design, { id: 'ask-1', note: '', pick: 1 });
+    // the tick he took off is told, whatever he looks at next
+    expect(await readNew()).toEqual([ 'ask-1' ]);
+    expect(await readNew()).toEqual([]);
+  });
+
+  it('is printed once: with no pin not before it has one, and dropped by its round with all he said', async () => {
+    await tick('ask-1');
+    const at = join(design, 'screens/a.dc.html');
+    const html = readFileSync(at, 'utf8');
+    writeFileSync(at, '<p>no pin</p>');
+    expect(await readNew()).toEqual([]);
+    writeFileSync(at, html);
+    expect(await readNew()).toEqual([ 'ask-1' ]);
+
+    await writeAnswer(design, { id: 'ask-1', note: '', pick: 1 });
+    pin('ask-3');
+    writeAsks(2, [ ask('ask-3', 'something new?') ]);
+    const told: string[] = [];
+    await readNew(undefined, told);
+    expect(told.join()).toContain('«y», not ticked');
+    expect(await readNew()).toEqual([]);
+  });
+
+  it('is read an ask at a time, and marked by its bare name', async () => {
+    await tick('ask-1');
+    await tick('ask-2', 0, { sendNow: true });
+    await readNew(undefined, [], 'ask-1');
+    expect(await stands()).toEqual([ 'read', 'sent' ]);
+    const mark = { as: 'applied' as const, version: 'v2' };
+    expect(await markAsks(design, { ...mark, asks: [ 'ask-1' ] })).toEqual({
+      marked:  [ 'ask-1' ],
+      refused: [],
+    });
+    expect(await readNew()).toEqual([ 'ask-2' ]);
+    expect(await waitPrints()).toEqual([]);
+  });
+
+  it('goes with no wake when a tick comes a second time', async () => {
+    await tick('ask-1', 0, { key: 'k1' });
+    await readNew();
+    await tick('ask-2');
+    await tick('ask-1', 0, { key: 'k1' });
+    expect(await waitPrints()).toEqual([]);
+    // one that wakes and was read before its wake went out still wakes
+    await tick('ask-1', 0, { key: 'k1', sendNow: true });
+    expect((await waitPrints()).join()).toContain('ask-2@1');
   });
 
   it('is read once, and wakes no wait', async () => {
@@ -849,7 +930,11 @@ describe('what nobody read yet', () => {
     const [ thread ] = log.threads;
     expect([
       await readNew(),
-      thread && describeThread(log, thread).replaceAll(/\d\d.{14}/gu, 'then'),
+      thread &&
+        describeThread(log, heldOf(log, thread)).replaceAll(
+          /\d\d.{14}/gu,
+          'then',
+        ),
     ]).toEqual([[], 'ask-1, round 1, read — x or y?\n  then  «x»' ]);
     await markAsks(design, { as: 'applied', asks: [ 'ask-1' ], version: 'v2' });
     expect((await firstAsk())?.applied).toEqual({ in: 'v2' });

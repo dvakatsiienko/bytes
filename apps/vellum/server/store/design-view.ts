@@ -13,11 +13,10 @@ import { readDesignLog } from './design-log.ts';
 import { inTurn } from './in-turn.ts';
 import { repliesDir } from './log-file.ts';
 import {
+  foldThread,
   notesIn,
   standingOf,
-  standOf,
   threadOf,
-  toldOf,
   waitingThreads,
 } from './log.ts';
 import type { Log, Thread } from './log.ts';
@@ -77,16 +76,18 @@ export const readDesign = async (
   );
   const askViews = asks.asks.map((ask): AskView => {
     const thread = threadOf(log, ask, asks.round);
+    const held = thread && foldThread(log, thread);
 
     return {
       ...ask,
       answer:  thread && answerOf(log, thread, ask),
       applied: thread?.applied && { in: thread.applied.in },
+      heard:   held?.heard,
       isMoved: moved.has(ask.id),
       said:    thread?.replies.map(({ id }) => id),
-      stand:   thread ? standOf(log, thread) : 'with him',
+      stand:   held?.stand ?? 'with him',
       state:   askStateOf(ask, asks, log),
-      told:    thread && toldOf(log, thread),
+      told:    held?.told,
     };
   });
   const threads = threadsOfAsks(asks, log, moved);

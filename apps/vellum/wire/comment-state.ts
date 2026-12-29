@@ -303,9 +303,12 @@ const change = (
         line.author === DESIGNER &&
         !line.stale
       ) {
+        comment.unmarked = undefined;
         comment.isMarkTold = isMarked(comment);
-        comment.unheardBy = [];
-        comment.isUnsent = false;
+        comment.unheardBy = unheardBy(comment).filter(
+          (one) => one !== DESIGNER,
+        );
+        comment.isUnsent = comment.unheardBy.length > 0;
       }
       if (isTold(comment, line.author)) {
         comment.unmarked = undefined;

@@ -10,7 +10,7 @@ import {
   threadsOfAsks,
   unreadOf,
 } from '../server/store/index.ts';
-import type { Log } from '../server/store/index.ts';
+import type { Log, Thread } from '../server/store/index.ts';
 import type { HandedOver } from '../wire/index.ts';
 import { post } from './client.ts';
 import { describeHandedOver, designCall } from './comment-words.ts';
@@ -42,19 +42,20 @@ export const replies = async (designDir: string, filters: string[]) => {
   if (values.handover) return printAgain(designDir, log, values.handover);
   const asks = await readAsks(designDir);
   const hasFilter = Object.keys(values).length > 0;
+  // a locked one is his to tick again: it is told with its new pin
+  const news =
+    values.new &&
+    unreadOf(
+      log,
+      threadsOfAsks(asks, log, await movedOnDisk(designDir, asks, log)),
+    );
+  const toldOf = (thread: Thread) =>
+    (news && news.get(thread)) || heldOf(log, thread);
   const threads = findThreads(log, {
     ask:    values.ask,
     round:  hasFilter ? round : asks.round,
     search: values.search,
-    unread: values.new
-      ? new Set(
-          // a locked one is his to tick again: it is told with its new pin
-          unreadOf(
-            log,
-            threadsOfAsks(asks, log, await movedOnDisk(designDir, asks, log)),
-          ),
-        )
-      : undefined,
+    unread: news ? new Set(news.keys()) : undefined,
   });
   const gone = clearedAsks(asks, log).filter(({ id }) =>
     values.ask?.includes(id),
@@ -72,14 +73,14 @@ export const replies = async (designDir: string, filters: string[]) => {
     );
   else
     console.log(
-      threads.map((thread) => describeThread(log, thread)).join('\n\n'),
+      threads.map((thread) => describeThread(log, toldOf(thread))).join('\n\n'),
     );
   // printed is read: whoever asks for what is new was given it
   if (values.new && threads.length > 0)
     await post(designDir, 'replies/read', {
       pid:     process.pid,
       replies: threads.flatMap(
-        (thread) => heldOf(log, thread).replies.at(-1)?.id ?? [],
+        (thread) => toldOf(thread).replies.at(-1)?.id ?? [],
       ),
     });
 };

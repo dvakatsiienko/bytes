@@ -34,7 +34,15 @@ const ASKS = [
   [ 'pick', 'with him' ],
   [ 'pick, tick', 'ready' ],
   [ 'pick, tick, untick', 'with him' ],
-  [ 'pick, tick, note', 'with him' ],
+  [ 'pick, tick, note', 'changed' ],
+  [ 'pick, tick, other', 'changed' ],
+  [ 'pick, tick, other, tick', 'ready' ],
+  [ 'pick, tick, other, untick', 'changed' ],
+  [ 'pick, tick, other, none', 'with him' ],
+  [ 'pick, tick, other, send', 'changed' ],
+  [ 'pick, tick, other, send, pick', 'sent' ],
+  [ 'pick, tick, other, send, print, pick', 'read' ],
+  [ 'pick, tick, send, other, tick, pick', 'changed' ],
   [ 'pick, tick, send', 'sent' ],
   [ 'pick, tick now', 'sent' ],
   [ 'pick, tick now, untick', 'taken back' ],
@@ -60,28 +68,39 @@ const ASKS = [
   [ 'pick, tick, send, other, untick', 'changed' ],
   [ 'pick, tick, send, reopen, pick', 'sent' ],
   [ 'pick, tick, send, note, other, pick', 'changed' ],
-  [ 'pick, tick, other, pick', 'with him' ],
+  [ 'pick, tick, other, pick', 'ready' ],
   [ 'note, tick, send, other, none', 'sent' ],
-  [ 'note, tick, send, edit, other, none', 'changed' ],
+  [ 'note, tick, send, edit, other, none', 'ready' ],
   [ 'note, tick, send, other, you decide', 'sent' ],
   [ 'note, tick, send, untick, you decide', 'sent' ],
   [ 'note, tick, send, other, you decide, untick', 'taken back' ],
-  [ 'note, tick, send, edit, other, you decide', 'changed' ],
+  [ 'note, tick, send, edit, other, you decide', 'ready' ],
   [ 'you decide, tick, send, other, you decide', 'sent' ],
   [ 'you decide, tick, send, note, you decide', 'changed' ],
   [ 'pick, tick, send, note', 'changed' ],
   [ 'pick, tick, send, note, tick', 'ready' ],
   [ 'pick, tick, send, reopen', 'taken back' ],
+  [ 'pick, tick, send, print, reopen, other', 'taken back' ],
+  [ 'pick, tick, send, print, reopen, note', 'taken back' ],
+  [ 'pick, tick, send, print, reopen, other, pick', 'read' ],
+  [ 'pick, tick, send, print, reopen, other, tick', 'ready' ],
+  [ 'pick, tick, send, print, reopen, other, send', 'with him' ],
   [ 'pick, tick, send, print, reopen, tick', 'read' ],
   [ 'pick, tick, send, print, reopen, send, tick', 'ready' ],
   [ 'pick, tick, send, none', 'taken back' ],
   [ 'pick, tick, send, untick, send', 'with him' ],
   [ 'pick, tick, send, untick, send, tick', 'ready' ],
   [ 'note, tick, send, edit', 'ready' ],
+  [ 'pick, note, tick, delete', 'ready' ],
+  [ 'pick, note, tick, send, delete', 'sent' ],
+  [ 'pick, note, tick, send, delete, print', 'read' ],
+  [ 'pick, note, tick, send, print, delete', 'ready' ],
+  [ 'pick, note, tick, send, print, delete, send', 'sent' ],
   [ 'note, tick, send, edit, back', 'sent' ],
   [ 'note, tick, send, edit, send', 'sent' ],
   [ 'note, tick, edit, edit more', 'ready' ],
   [ 'pick, tick, send, note, tick, untick, send', 'changed' ],
+  [ 'pick, tick, send, print, reopen, other, tick, untick', 'taken back' ],
   [ 'pick, tick, the rest loses its pin, tick', 'ready' ],
   [ 'pick, tick, no pin', 'locked' ],
   [ 'pick, tick, no file', 'locked' ],
@@ -121,6 +140,14 @@ const COMMENTS = [
   [ 'clio asks, he ticks, crow reads, he takes off', 'with him, 0' ],
   [ 'clio asks, he ticks, clio reads, he takes off', 'taken back, 0' ],
   [ 'clio asks, he ticks, clio reads, he takes off, clio reads', 'with him, 0' ],
+  [
+    'clio asks, he ticks, clio reads, he takes off, designer reads',
+    'taken back, 0',
+  ],
+  [
+    'designer asks, clio asks anew, he ticks, designer reads, he takes off',
+    'taken back, 1',
+  ],
   [
     'designer asks, he ticks, send, he ticks with words, he takes off, he ticks',
     'ready, 1',
@@ -170,7 +197,11 @@ const askSays = ({ asks: [ ask ], unsent }: Design) => {
   if (ask?.isMoved) return 'locked';
   const goes = ask !== undefined && unsent.includes(ask.id);
   // the count and the state are told apart in the view, and have to agree
-  expect(goes).toBe(ask?.stand === 'ready' || ask?.stand === 'taken back');
+  expect(goes).toBe(
+    ask?.stand === 'ready' ||
+      ask?.stand === 'taken back' ||
+      (ask?.stand === 'changed' && ask.told?.as === 'ready'),
+  );
 
   return ask?.stand;
 };
@@ -389,7 +420,7 @@ const land = async (dir: string, { body, call }: Press) => {
 };
 
 const isHis = (step: string) =>
-  /^(back|edit|none|note|other|pick|reopen|tick|untick|you decide|he (?!opens))/u.test(
+  /^(back|delete|edit|none|note|other|pick|reopen|tick|untick|you decide|he (?!opens))/u.test(
     step,
   );
 
@@ -446,6 +477,7 @@ const play = async (at: At, step: string, waiting?: Press[]) => {
     asks:        () => write(by, { ...open, asks: {} }),
     'asks anew': () => write(by, { asks: {}, kind: 'reply', text: 'And now?' }),
     back:        () => change('thin'),
+    delete:      () => answer({ isReady: true, over: [ at.note ] }),
     edit:        () => change('thick'),
     'edit more': () => change('thicker'),
     'no file':   () => unlinkSync(join(dir, 'screens/a.dc.html')),

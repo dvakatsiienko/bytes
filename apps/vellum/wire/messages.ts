@@ -121,6 +121,8 @@ export interface AskView {
   /** the screen version the answer landed in */
   applied:    { in: string } | undefined;
   screen:     string;
+  /** what a handover told the designer, the last of it */
+  heard?:     Told | undefined;
   id:         string;
   isMoved:    boolean;
   kind:       'pick' | 'confirm' | 'compare' | 'open';
@@ -135,7 +137,7 @@ export interface AskView {
   /** the same against what the designer was told */
   stand:      AskStand;
   state:      AskState;
-  /** what the designer was told of it, none when it was told nothing */
+  /** what the designer reads of it at its next look */
   told?:      Told | undefined;
   why?:       string | undefined;
 }

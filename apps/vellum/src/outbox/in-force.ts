@@ -238,7 +238,7 @@ const withAnswerOf = <View extends Laid>(view: View, press: Press): View => {
     ...view,
     asks,
     unsent: asks.flatMap((ask) =>
-      !ask.isMoved && goesWithSend(ask.stand) ? [ ask.id ] : [],
+      !ask.isMoved && goesWithSend(ask) ? [ ask.id ] : [],
     ),
   };
 };

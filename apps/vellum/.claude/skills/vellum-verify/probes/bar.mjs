@@ -284,6 +284,21 @@ const openAsk = () =>
       .innerText.replaceAll(/\s+/g, ' '),
   );
 await pickAt(1);
+const stillBack = [
+  await until(foot, (now) => now.startsWith(WAKE)),
+  isTicked(),
+];
+await pickAt(0);
+check(
+  'reopened, and another option pressed: what he took back is still there to tell; the old one again, it stands as before',
+  stillBack[ 0 ] === `${ WAKE }|unlit|` &&
+    !stillBack[ 1 ] &&
+    (await until(isTicked, Boolean)) &&
+    foot() === QUIET,
+  stillBack,
+  foot(),
+);
+await pickAt(1);
 const picked = [
   await until(foot, (now) => now === QUIET),
   openAsk(),

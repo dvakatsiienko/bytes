@@ -24,8 +24,10 @@ export {
 } from './old-names.ts';
 export {
   afterPress,
-  askStandOf,
+  backTo,
   goesWithSend,
+  heldAfter,
+  heldFrom,
   isMovedAsk,
   isNews,
   NOTHING_SAID,
@@ -33,7 +35,7 @@ export {
   withAnswer,
   withAskSent,
 } from './ask-state.ts';
-export type { Standing, Told } from './ask-state.ts';
+export type { Held, Standing, Told } from './ask-state.ts';
 export { commentLine, DESIGNER, DIMA } from './comment-lines.ts';
 export type { CommentLine } from './comment-lines.ts';
 export {

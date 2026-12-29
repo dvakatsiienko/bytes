@@ -40,7 +40,7 @@
   - and the ask is locked until the designer pins it again: no pick, no note, no reopen; it is left out of the open count, the bar and every wake, and an answer it already had stays on file, unsent
   - and so is one whose screen has no file: it goes with no call, and the bar says what waits for its pin, under the asks, and under the comments too once the design has one
   - and the designer is told: the next handover, a `wait` that starts and `vellum round` name the answer as stuck, and what to put back; it goes with dima's next call after that
-  - and with every other ask answered the panel says «yours are all answered, 1 waits for the designer»; the ask has a line for his words at once, which `⏎` saves as a comment on it
+  - and with every other ask answered the bar says «1 waits for its pin»; the ask has a line for his words at once, which `⏎` saves as a comment on it
   - and what he writes there is a comment that belongs to the ask: the ask says «you answered in #3» with the way there, and the designer reads it under the ask, with its question; the ask stays open until it is pinned and ticked
   - given an ask whose screen left the canvas, or lost its file
   - then that ask alone says «its screen is gone»; the page, the other screens and the other asks stand
@@ -120,7 +120,7 @@
   - makes: a line in the round's file for every note he ticks, with its time; nothing is overwritten
   - given an ask with option 2 picked
   - when dima types a note and goes elsewhere: another ask, Back, the list of designs, the screens, a pick, «wake the designer», a reload
-  - then the words stand in that ask's line as he left them, no file has them, and the list and the bar say «not ticked» with the ask's name
+  - then the words stand in that ask's line as he left them, no file has them, and the folded ask says «words, not ticked»
   - and the tick or Enter takes them, with the pick; a second note goes under the first, each with its time
   - and words saved with no tick, by an older build or by a tick he took back, stand in the line again, his to change; what he makes of them takes their place, and words the designer has read already stay on file
   - and no send takes a note with no tick, whichever press makes it; words left in the line under an answer the designer has change nothing, and saved there by an older build they wait for his tick, the old answer with the designer until then
@@ -131,7 +131,7 @@
   - and «edit» and «delete» stand at one spot, at the right end of its time's line, however long the note; the time says the full date on hover
   - and «delete» takes it away in one press, with an undo; the pick stays ticked, and an answer that was this note alone is open again
   - and an ask that opens, or gets a note, comes to rest with its last note above the line where he types; one with no note shows its question, and no choice is cut by the line, at 390 px too
-  - and the designer reads the change once, «note, changed, before it was «…»», or «note taken away: «…»», and only of a note it was given: one deleted before, or deleted and brought back, tells it nothing; the file keeps every word he gave it
+  - and the designer reads the change once, «note, changed, before it was «…»», or «note taken away: «…»», and only of a note it has read: one deleted before that, called with nobody there too, or one deleted and brought back, tells it nothing; the file keeps every word he gave it
   - and words pasted within five seconds after his tick, with no line in focus, go to the note he just ticked, not ticked yet, and that ask opens again: dictated words can come late
   - and a long note keeps its shape: the line is as wide as the panel, grows to about nine lines and scrolls from there, the tick under it and the question in sight
   - decision: he wants a way to edit the notes he sent (dima, 2026-12-23)
@@ -144,7 +144,7 @@
   - then the page says «4 of yours not saved» and names each with its time; the list of designs says it too
   - and once the server is back they go by themselves, in the order he pressed over all tabs, each taken once; with the page closed they go when any page of vellum opens
   - given one that no longer fits: the options changed, the answer was applied, an agent said more, the question is gone
-  - then it stands on the page with the reason, and so does each later press that leans on it, the tick and the send included, until he presses them again, saves the words alone (what he did on other asks goes too, the send does not), makes them a comment when their question is gone, or throws them away; plain words are never held back
+  - then it stands on the page with the reason, and so does each later press that leans on it, a call among them but no plain tick of another ask, until he presses them again, saves the words alone (what he did on other asks goes too, the send does not), makes them a comment when their question is gone, or throws them away; plain words are never held back
   - and a refused tick on a comment can be thrown away alone: what stood behind it goes on, but for a «send», which the button names, and for an answer he gave again since: that one asks him first
   - and while the server is away the page counts by the server's own rules: a tick taken off and put back unchanged is nothing to send, one taken off behind a call that waits is, the bar calls nothing «called» that only waits, «calling» while the server hangs, and a press that waits behind a refused one stops nothing else he does there
   - and once another tab has sent what waited, his next press is no red line

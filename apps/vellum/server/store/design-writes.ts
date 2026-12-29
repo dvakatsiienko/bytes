@@ -10,7 +10,7 @@ import type {
   NumberedScreens,
   ReopenInput,
 } from '../../wire/index.ts';
-import { afterPress } from '../../wire/index.ts';
+import { afterPress, backTo } from '../../wire/index.ts';
 import { InputError } from '../errors.ts';
 import { noteLastRound, numberDesign } from '../numbers/index.ts';
 import {
@@ -32,7 +32,8 @@ import type { DesignLog } from './design-log.ts';
 import { inTurn } from './in-turn.ts';
 import { appendLog, roundPath } from './log-file.ts';
 import {
-  heldOf,
+  foldThread,
+  goingOf,
   isLatest,
   notesIn,
   readReplyOf,
@@ -40,7 +41,6 @@ import {
   standingOf,
   stateOf,
   threadOf,
-  toldOf,
   versionsOf,
   waitingThreads,
   wordsIn,
@@ -64,7 +64,10 @@ const writeAnswerNow = async (designDir: string, input: AnswerInput) => {
   const madeWith =
     heard &&
     before.handovers.find(({ replies }) => replies.includes(heard.reply.id));
-  if (madeWith) return finishHandOver(designDir, asks, before, madeWith);
+  if (madeWith && !input.sendNow) return;
+  // read before its own wake went out, that wake is still to come
+  if (madeWith && !madeWith.isRead)
+    return finishHandOver(designDir, asks, before, madeWith);
   // a press sent again after a lost reply must not undo a newer one; cut short before its handover, it goes on from there
   if (heard && (isReworded || heard.thread.replies.at(-1) !== heard.reply))
     return;
@@ -126,14 +129,19 @@ const writeAnswerNow = async (designDir: string, input: AnswerInput) => {
       : [],
   );
   const over = [ ...notes.filter((id) => changes.has(id)), ...undone ];
+  // taken away, only one it has read is news to the designer
+  const isTold = (reply: string) =>
+    (note === '' ? before.readReplies : before.sentReplies).has(reply);
   // one nobody was told of may have changed one the designer has: this line names that too, for the file between can go
   const told = [
     ...new Set(
       over.flatMap((id) => {
-        if (before.sentReplies.has(id)) return [ id ];
+        if (isTold(id)) return [ id ];
         const reply = thread?.replies.find((one) => one.id === id);
 
-        return (reply?.kind === 'answer' && reply.over) || [];
+        return reply?.kind === 'answer'
+          ? (reply.over ?? []).filter(isTold)
+          : [];
       }),
     ),
   ];
@@ -154,7 +162,7 @@ const writeAnswerNow = async (designDir: string, input: AnswerInput) => {
         ...(note === '' ? [] : [{ id, text: note }]),
       ],
     },
-    thread && toldOf(before, thread),
+    thread && backTo(foldThread(before, thread)),
   );
   const hasNotes = note !== '' || notes.some((one) => !over.includes(one));
   if (ready && choice.pick === null && !choice.youDecide && !hasNotes)
@@ -236,7 +244,10 @@ const handOver = async (
   /** the press's own id, or that of a handover that was cut short */
   handover?: string,
 ) => {
-  const threads = waitingThreads(log, threadsOfAsks(asks, log, moved));
+  const of = threadsOfAsks(asks, log, moved);
+  const threads = waitingThreads(log, of).map((thread) =>
+    goingOf(log, of, thread),
+  );
   const replies = threads.flatMap((thread) => stagedOf(log, thread));
   if (replies.length === 0 && (await countUnsentComments(designDir)) === 0)
     return;
@@ -308,44 +319,44 @@ export const markRepliesRead = (
     const asks = await readAsks(designDir);
     const log = await readDesignLog(designDir);
     const moved = await movedOnDisk(designDir, asks, log);
+    const of = threadsOfAsks(asks, log, moved);
     const read = new Set(
       log.threads.filter((thread) =>
-        replies.includes(heldOf(log, thread).replies.at(-1)?.id ?? ''),
+        replies.includes(goingOf(log, of, thread).replies.at(-1)?.id ?? ''),
       ),
     );
-    const news = waitingThreads(log, threadsOfAsks(asks, log, moved)).filter(
-      (thread) => read.has(thread),
-    );
+    const news = waitingThreads(log, of)
+      .filter((thread) => read.has(thread))
+      .map((thread) => goingOf(log, of, thread));
 
     // before the ticks: the marks of a thread only ever go on
     for (const handover of log.handovers) {
       if (log.delivered.has(handover.id) || handover.replies.length === 0)
         continue;
-      const taken = log.threads.filter((thread) =>
-        thread.replies.some(({ id }) => handover.replies.includes(id)),
-      );
-      if (!taken.every((thread) => read.has(thread))) continue;
-      const round = roundOf(log, handover);
-      // it brings comments too, and those are not read: the next `wait` still prints it
-      const lines = (await hasComments(designDir, handover.handover))
-        ? taken.flatMap(({ ask, question, replies: all }) => {
-            const reply = all.findLast(({ id }) =>
-              handover.replies.includes(id),
-            );
+      const taken = log.threads.flatMap((thread) => {
+        const reply = thread.replies.findLast(({ id }) =>
+          handover.replies.includes(id),
+        );
 
-            return reply
-              ? [
-                  {
-                    ...lineOf('designer', asks.round),
-                    ask,
-                    kind:  'seen' as const,
-                    question,
-                    reply: reply.id,
-                  },
-                ]
-              : [];
-          })
-        : [ deliveredLine(handover.id, pid, asks.round) ];
+        return reply && !log.readReplies.has(reply.id)
+          ? [{ reply, thread }]
+          : [];
+      });
+      const now = taken.filter(({ thread }) => read.has(thread));
+      if (now.length === 0) continue;
+      const round = roundOf(log, handover);
+      // it brings an answer or a comment that is not read: the next `wait` still prints it
+      const lines =
+        now.length < taken.length ||
+        (await hasComments(designDir, handover.handover))
+          ? now.map(({ reply, thread: { ask, question } }) => ({
+              ...lineOf('designer', asks.round),
+              ask,
+              kind:  'seen' as const,
+              question,
+              reply: reply.id,
+            }))
+          : [ deliveredLine(handover.id, pid, asks.round) ];
       await appendLog(designDir, round, lines);
     }
 

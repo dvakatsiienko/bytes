@@ -34,7 +34,7 @@ import type { SettledAsks } from '@/asks/settled.ts';
 import { useAskKeys } from '@/asks/use-ask-keys.ts';
 import { useSaveAnswer } from '@/asks/use-save-answer.ts';
 import { useRowKeys } from '@/keys';
-import { handleRowClick, IN_PLACE, useInSight } from '@/nav';
+import { handleRowClick, useInSight } from '@/nav';
 import { isPressed } from '@/outbox';
 import { FOLDING, FoldMark, ROW } from '@/rows';
 import { useLateWords } from '@/tick';
@@ -124,7 +124,7 @@ export const AskList = (props: AskListProps) => {
           ) }
           onClick = {
             isActive
-              ? (event) => handleRowClick(event, foldPath, IN_PLACE)
+              ? (event) => handleRowClick(event, foldPath, true)
               : undefined
           }>
           <AskLink

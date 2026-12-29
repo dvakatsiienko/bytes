@@ -69,7 +69,7 @@ Dima's word that an ask is answered: it makes the ask **ready**. A pick or a not
 _Avoid_: submit, confirm, approve
 
 **Taken back**:
-An answer the designer has and dima unticked or reopened. It waits like a ready ask, and the designer is told once; ticked again unchanged it stands as it was and nothing is told. One with another pick or new words is **changed**: the designer keeps the old answer, and hears of nothing until dima ticks the new one. A comment is taken back when dima removes it before any agent answered; an agent that read it is told.
+An answer the designer has and dima unticked or reopened. It waits like a ready ask, and the designer is told once; ticked again unchanged it stands as it was and nothing is told. One with another pick or new words is **changed**: the designer keeps the one he ticked last, or gets it at its next look, and hears of nothing else until dima ticks the new one. Picked anew after a reopen it stays taken back. A comment is taken back when dima removes it before any agent answered; an agent that read it is told.
 _Avoid_: revoked, cancelled
 
 **Settled**:
