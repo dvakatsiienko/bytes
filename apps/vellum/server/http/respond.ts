@@ -74,10 +74,14 @@ export const sendFile = async (
 };
 
 /** a mistake in the request is a 400, a file nobody can read right now a 503, a bug a 500 */
-export const sendError = (res: ServerResponse, error: unknown) => {
+export const sendError = (
+  res: ServerResponse,
+  error: unknown,
+  method: string | undefined,
+) => {
   if (res.headersSent) res.end();
   else
-    send(res, statusOf(error, res.req.method), {
+    send(res, statusOf(error, method), {
       error: errorText(error),
     });
 };

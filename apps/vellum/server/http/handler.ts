@@ -196,7 +196,9 @@ export const createVellum = (options: VellumOptions) => {
 
         return;
       }
-      route(req, res).catch((error: unknown) => sendError(res, error));
+      route(req, res).catch((error: unknown) =>
+        sendError(res, error, req.method),
+      );
     },
     /** once it listens: a second server finds the port taken, and must not have touched a drawing before */
     start: blueprints.start,
