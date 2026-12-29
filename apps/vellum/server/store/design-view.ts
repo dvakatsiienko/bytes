@@ -2,7 +2,7 @@ import { readdir, stat } from 'node:fs/promises';
 import { basename, join } from 'node:path';
 
 import type { Answer, AskView, DesignView } from '../../wire/index.ts';
-import { isSameAsk, screenNameOf, SENDS_TOLD } from '../../wire/index.ts';
+import { pinFor, screenNameOf, SENDS_TOLD } from '../../wire/index.ts';
 import { inDesigns } from '../inside.ts';
 import { changesOf } from '../numbers/index.ts';
 import { askStateOf, movedOf, threadsOfAsks } from './ask-state.ts';
@@ -75,9 +75,7 @@ export const readDesign = async (
     new Map(screens.map((screen) => [ screen.file, screen.pins ])),
   );
   const pinOf = (ask: Ask) =>
-    screens
-      .find(({ file }) => file === ask.screen)
-      ?.pins.find((pin) => isSameAsk(pin, ask.id));
+    pinFor(screens.find(({ file }) => file === ask.screen)?.pins ?? [], ask.id);
   const askViews = asks.asks.map((ask): AskView => {
     const thread = threadOf(log, ask, asks.round);
     const held = thread && foldThread(log, thread);

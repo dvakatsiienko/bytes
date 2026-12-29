@@ -239,6 +239,15 @@ it('refuses a file with a list under each name, and touches nothing in it', asyn
   expect(readFileSync(join(design, 'asks.json'), 'utf8')).toBe(before);
 });
 
+it('of a pin in each form the ask’s own is lit, and a comment lands there', async () => {
+  const design = designIn(false);
+  change(design, 'takes/Front.dc.html', (text) =>
+    text.replace(/(?=<[^<>]*id="ask-1")/u, '<p id="decision-1">other</p>'),
+  );
+  const { asks } = await readDesign(design);
+  expect(asks.find(({ id }) => id === 'ask-1')?.pin).toBe('ask-1');
+});
+
 it('an agent finds a pin by its number in either form', () => {
   const html = '<main><p id="decision-3">here</p><p>of ask-3</p></main>';
   expect(

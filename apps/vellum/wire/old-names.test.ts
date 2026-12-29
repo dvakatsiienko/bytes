@@ -53,14 +53,6 @@ const written = [
     '{"kind":"past vellum","parts":[{"fields":["at","screen"],"id":"d1"}]}',
   ],
   [
-    '{"asks": [ { "id": "ask-3" } ],"path":"/shop/ask/3"}',
-    '{"decisions": [ { "id": "ask-3" } ],"path":"/shop/decision/3"}',
-  ],
-  [
-    '{"kind":"answer","ask":"ask-3","note":"ask"}',
-    '{"kind":"answer","decision":"ask-3","note":"ask"}',
-  ],
-  [
     '{"spot":{"part":"d1"},"to":{"called":"a board with no words"}}',
     '{"spot":{"part":"d1"},"to":{"called":"a screen with no words"}}',
   ],
@@ -71,6 +63,27 @@ it.each(written)('reads one line under both names: %s', (old, now) => {
   expect(inOldNames(old)).toBe(old);
   expect(inOurNames(now)).toBe(inOurNames(old));
 });
+
+/** the list and its lines, which pr 303's way back leaves as they are */
+const decided = [
+  [
+    '{"asks": [ { "id": "ask-3" } ],"path":"/shop/ask/3"}',
+    '{"decisions": [ { "id": "ask-3" } ],"path":"/shop/decision/3"}',
+  ],
+  [
+    '{"kind":"answer","ask":"ask-3","note":"ask"}',
+    '{"kind":"answer","decision":"ask-3","note":"ask"}',
+  ],
+] as const;
+
+it.each(decided)(
+  'reads a decision under both names, and takes neither back: %s',
+  (old, now) => {
+    expect(inOurNames(now)).toBe(inOurNames(old));
+    expect(inOldNames(now)).toBe(now);
+    expect(inOldNames(old)).toBe(old);
+  },
+);
 
 it('leaves his own words and everybody else’s names alone', () => {
   const his = [

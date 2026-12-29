@@ -15,7 +15,7 @@ export {
   placeSlip,
   readLoose,
 } from './loose-end.ts';
-export { ASK_ID, askKeyOf, isAskSaid, isSameAsk } from './ask-id.ts';
+export { ASK_ID, askKeyOf, isAskSaid, isSameAsk, pinFor } from './ask-id.ts';
 export {
   ASK_FILES,
   DRAWING_ENDINGS,

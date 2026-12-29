@@ -197,6 +197,21 @@ const isToldIn =
     }
   };
 
+/** where the ask of a press stands now, found as the server finds it: by its number, and by its question where the press says one */
+export const placeOfAsk = (
+  asks: readonly Pick<AskView, 'id' | 'isMoved' | 'question'>[],
+  pressed: { id: string; question?: string | undefined },
+) => {
+  const ask = asks.find(
+    (one) =>
+      isSameAsk(one.id, pressed.id) &&
+      (pressed.question === undefined || pressed.question === one.question),
+  );
+  if (!ask) return 'gone';
+
+  return ask.isMoved ? 'moved' : 'here';
+};
+
 /** the same rule as the server's: a tick alone wakes nobody */
 const isSend = (after: Laid, press: Press) => {
   if (press.call === 'send') return true;

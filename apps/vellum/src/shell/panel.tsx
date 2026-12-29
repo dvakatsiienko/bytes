@@ -7,7 +7,7 @@ import { KeyCaps } from '@/keys';
 import type { TabLink } from '@/nav';
 import { handleLinkClick, openInPlace } from '@/nav';
 import type { DesignInForce } from '@/outbox';
-import { UnsavedPresses } from '@/outbox';
+import { placeOfAsk, UnsavedPresses } from '@/outbox';
 import { FoldButton } from '@/shell/fold';
 import { UndoLines } from '@/undo';
 
@@ -59,17 +59,8 @@ export const Panel = (props: PanelProps) => {
       <UnsavedPresses
         design = { props.design.name }
         isServerGone = { props.isServerGone }
+        placeOf = { (pressed) => placeOfAsk(props.design.asks, pressed) }
         round = { props.design.round }
-        placeOf = { ({ id, question }) => {
-          const ask = props.design.asks.find(
-            (one) =>
-              one.id === id &&
-              (question === undefined || question === one.question),
-          );
-          if (!ask) return 'gone';
-
-          return ask.isMoved ? 'moved' : 'here';
-        } }
       />
       <RoundBar
         design = { props.design }

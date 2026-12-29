@@ -63,7 +63,7 @@ const places: readonly Place[] = [
 /** a stored json, or a line of a log, with each name of ours as the code says it; everything else stays letter for letter */
 export const inOurNames = (text: string) => turned(text, toOurs);
 
-/** the same for the build before the names changed, which reads no other */
+/** the same for the build before pr 303, which reads no other. It is the way back of that change alone: a designer's field called `decision` stays his */
 export const inOldNames = (text: string) => turned(text, toOld);
 
 /** a name that is a key of its own in a browser's store begins with a design or with the home of a blueprint: only the home is ours, for a design may be called `boards` */
@@ -185,21 +185,26 @@ const turnedAt = (
     )
     .reduce((name, { is, to }) => name.replace(is, to), said);
 
-const turnsTo = (isNow: (word: Word) => boolean): readonly Turn[] =>
-  places.map(({ after, before, seenAs = '', word, ...place }) => {
-    const { now, old } = words[ word ];
-    const [ from, to ] = isNow(word) ? [ old, now ] : [ now, old ];
+const turnsTo = (
+  isNow: (word: Word) => boolean,
+  of: readonly Word[] = [ 'board', 'canvas', 'decision', 'job' ],
+): readonly Turn[] =>
+  places
+    .filter(({ word }) => of.includes(word))
+    .map(({ after, before, seenAs = '', word, ...place }) => {
+      const { now, old } = words[ word ];
+      const [ from, to ] = isNow(word) ? [ old, now ] : [ now, old ];
 
-    return {
-      ...place,
-      is:     new RegExp(`(?<=${ before })${ from }(?=${ after })`, 'u'),
-      seenAs: seenAs + from,
-      to,
-    };
-  });
+      return {
+        ...place,
+        is:     new RegExp(`(?<=${ before })${ from }(?=${ after })`, 'u'),
+        seenAs: seenAs + from,
+        to,
+      };
+    });
 
 const toOurs = turnsTo((word) => isSwapped[ word ]);
-const toOld = turnsTo(() => false);
+const toOld = turnsTo(() => false, [ 'board', 'canvas', 'job' ]);
 
 const bothWays = (word: Word, old: string, now: string) =>
   isSwapped[ word ] ? ([ now, old ] as const) : ([ old, now ] as const);

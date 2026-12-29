@@ -25,6 +25,10 @@ export const isSameAsk = (one: string, other: string) => {
   );
 };
 
+/** of the ids on a screen the one that is this ask's pin: with both forms there, its own */
+export const pinFor = (ids: readonly string[], id: string) =>
+  ids.find((one) => one === id) ?? ids.find((one) => isSameAsk(one, id));
+
 /** what an agent types means this one: its id in either form, or the number alone */
 export const isAskSaid = (id: string, said: string) =>
   isSameAsk(id, /^\d+$/u.test(said) ? `ask-${ said }` : said);
