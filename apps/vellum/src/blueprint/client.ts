@@ -22,7 +22,6 @@ import {
 import type { EndSet } from '@/blueprint/arrow-ends.ts';
 import type { NewArrow } from '@/blueprint/draw-arrow.ts';
 import type { ShapeTool } from '@/blueprint/draw.ts';
-import { moveOpenLevels } from '@/blueprint/open-levels.ts';
 import type { Wear } from '@/blueprint/wear.ts';
 import { nextLapse } from '@/clock';
 import { setDraftsAside } from '@/drafts';
@@ -255,7 +254,7 @@ const blueprintsOptions = queryOptions({
 export const useBlueprints = () => useQuery(blueprintsOptions);
 
 /** the ones he deleted, the last one first; read again with the list, whose key it is under */
-export const useDeletedBlueprints = () => useQuery(deletedOptions).data;
+export const useDeletedBlueprints = () => useQuery(deletedOptions);
 const deletedOptions = queryOptions({
   networkMode: 'always',
   queryFn:     () => api<DeletedBlueprint[]>('/api/deleted-blueprints'),
@@ -286,7 +285,6 @@ export const renameBlueprint = async (
       asListed(name),
     ),
   );
-  moveOpenLevels(name, to);
   forget(name);
 
   return done.undoes;
@@ -302,34 +300,48 @@ export const deleteBlueprint = async (
       {},
       asListed(name),
     );
+    // an undo pressed at once finds its name free
+    queryClient.setQueryData(blueprintsOptions.queryKey, (all) =>
+      all?.filter((one) => one.name !== name),
+    );
     onDone(undoes);
   });
   forget(name);
 };
-export const giveBackDeleted = (name: string, undoes: string) => {
-  // no line offers it a second time while it is on its way; the read after it has it again if it stayed
-  queryClient.setQueryData(deletedOptions.queryKey, (all) =>
-    all?.filter((one) => one.undoes !== undoes),
+export const isTaken = (name: string) =>
+  queryClient
+    .getQueryData(blueprintsOptions.queryKey)
+    ?.some((one) => one.name === name) === true;
+/** `name`: the folder it lies in, or before the list told it the name it had. Gives the name it has now */
+export const recoverDeleted = async (
+  name: string,
+  undoes: string,
+  to?: string,
+) => {
+  // no line offers it a second time while it is on its way; the read after it has it again if it stayed. With a name he types his line stays till the server took it
+  if (to === undefined)
+    queryClient.setQueryData(deletedOptions.queryKey, (all) =>
+      all?.filter((one) => one.undoes !== undoes),
+    );
+
+  const back = await changing(() =>
+    post<{ name: string }>(blueprintApi(name, 'recover'), {
+      name: 'last',
+      to,
+      undoes,
+    }),
   );
 
-  return changing(() =>
-    post(blueprintApi(name, 'give-back'), { name: 'last', undoes }),
-  );
+  return back.name;
 };
 /** a deleted one takes another name in the archive; no repo hears of it */
 export const renameDeleted = async (
-  name: string,
+  { folder, undoes }: Pick<DeletedBlueprint, 'folder' | 'undoes'>,
   to: string,
-  undoes: string,
 ) => {
   await changing(() =>
-    post(blueprintApi(name, 'rename-deleted'), { to, undoes }),
+    post(blueprintApi(folder, 'rename-deleted'), { to, undoes }),
   );
-  // the other repo may have one of that name, and they are its own then
-  const isThere = queryClient
-    .getQueryData(blueprintsOptions.queryKey)
-    ?.some((one) => one.name === name);
-  if (!isThere) moveOpenLevels(name, to);
 };
 /** the one whose card he sees */
 const asListed = (name: string) => {

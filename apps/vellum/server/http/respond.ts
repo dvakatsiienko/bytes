@@ -4,7 +4,7 @@ import { extname } from 'node:path';
 import { z } from 'zod';
 
 import { inOurNames } from '../../wire/index.ts';
-import { GoneError } from '../errors.ts';
+import { GoneError, TakenError } from '../errors.ts';
 import { BrokenFileError, InputError } from '../store/index.ts';
 
 const types: Record<string, string> = {
@@ -83,6 +83,7 @@ export const sendError = (
   else
     send(res, statusOf(error, method), {
       error: errorText(error),
+      ...(error instanceof TakenError ? { isTaken: true } : {}),
     });
 };
 

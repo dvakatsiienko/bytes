@@ -5,27 +5,21 @@ import { Button } from '@ui/kit/components/button';
 import { Input } from '@ui/kit/components/input';
 import { PlusIcon } from 'lucide-react';
 
-import type { BlueprintEntry, DeletedBlueprint } from '../../wire/index.ts';
+import type { BlueprintEntry } from '../../wire/index.ts';
 import { blueprintPath } from '../../wire/index.ts';
 import { makeBlueprint } from '@/blueprint';
 import { isKeyOf } from '@/keys';
 import { navigate } from '@/nav';
-import { deletedInTheWay, whyNoName } from '@/shell/blueprint-name.ts';
-import { WhyNoName } from '@/shell/name-clash';
-import type { OnRenameOld } from '@/shell/name-clash';
+import { whyNoName } from '@/shell/blueprint-name.ts';
 import { healthOptions } from '@/shell/new-build';
 import { errorText } from '@/shell/section';
 import { takeFocus } from '@/shell/take-focus.ts';
 
 /** an empty drawing by a name he gives, in one of the repos; what is wrong with the name stands beside it, before anything is made */
 export const NewBlueprint = (props: {
-  blueprints:  readonly BlueprintEntry[];
-  deleted:     readonly DeletedBlueprint[];
-  isFocused:   boolean;
-  /** a deleted one is there again, in place of a new one */
-  onBack:      (name: string) => void;
-  onFocused:   () => void;
-  onRenameOld: OnRenameOld;
+  blueprints: readonly BlueprintEntry[];
+  isFocused:  boolean;
+  onFocused:  () => void;
 }) => {
   const [ isOpen, setIsOpen ] = useState(false);
   const [ name, setName ] = useState('');
@@ -55,8 +49,7 @@ export const NewBlueprint = (props: {
       </li>
     );
 
-  const slip = whyNoName(name, props.blueprints, props.deleted);
-  const gone = deletedInTheWay(name, props.blueprints, props.deleted);
+  const slip = whyNoName(name, props.blueprints);
   // the server said no to this very name and repo; it may be asked again
   const why =
     slip ??
@@ -115,17 +108,11 @@ export const NewBlueprint = (props: {
             if (isKeyOf(event, 'back')) setIsOpen(false);
           } }
         />
-        <WhyNoName
-          gone = { gone }
-          id = 'new-blueprint-why'
-          why = { why }
-          onBack = { (back) => {
-            setIsOpen(false);
-            setName('');
-            props.onBack(back);
-          } }
-          onRenameOld = { props.onRenameOld }
-        />
+        <output
+          className = 'text-sm wrap-anywhere text-destructive empty:hidden'
+          id = 'new-blueprint-why'>
+          { why }
+        </output>
         <fieldset className = 'flex flex-wrap gap-x-4 text-sm'>
           <legend className = 'sr-only'>in which repo</legend>
           { repoListJSX }

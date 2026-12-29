@@ -99,19 +99,24 @@ export const openRoom = async ({
     await driven.until(() => isFree(port), Boolean);
   };
 
+  const call = async (path, body) =>
+    (
+      await fetch(`${ url }/api/blueprints${ path }`, {
+        ...(body && {
+          body:    JSON.stringify(body),
+          headers: { 'content-type': 'application/json' },
+          method:  'POST',
+        }),
+      })
+    ).json();
+
   return {
     ...driven,
     /** `path` under `/api/blueprints`; with a body it is posted */
-    call: async (path, body) =>
-      (
-        await fetch(`${ url }/api/blueprints${ path }`, {
-          ...(body && {
-            body:    JSON.stringify(body),
-            headers: { 'content-type': 'application/json' },
-            method:  'POST',
-          }),
-        })
-      ).json(),
+    call,
+    /** where this browser keeps which of its levels are open */
+    levelsKey: async (name) =>
+      `vellum-open:${ (await call(`/${ name }`)).storeId }`,
     close: async () => {
       // what the check itself says is not to be covered by any of these
       for (const [ what, end ] of [

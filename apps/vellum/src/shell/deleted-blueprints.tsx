@@ -1,17 +1,19 @@
-import type { Dispatch, SetStateAction } from 'react';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useImperativeHandle, useRef, useState } from 'react';
+import type { Ref } from 'react';
 import { Button } from '@ui/kit/components/button';
 import { ChevronDownIcon } from 'lucide-react';
 
 import type { BlueprintEntry, DeletedBlueprint } from '../../wire/index.ts';
-import { renameDeleted } from '@/blueprint';
-import { dayOf, wholeTimeOf } from '@/clock';
+import { recoverDeleted, renameDeleted } from '@/blueprint';
+import { clockOf, dayOf, wholeTimeOf } from '@/clock';
+import { endAsking, isAsked, setArchive } from '@/shell/archive.ts';
+import type { Archive } from '@/shell/archive.ts';
 import { whyNoName } from '@/shell/blueprint-name.ts';
 import { DrawingPicture } from '@/shell/drawing-picture';
-import { orSay } from '@/shell/give-back.ts';
-import { GiveBack, KEY } from '@/shell/name-clash';
 import { NameLine } from '@/shell/name-line';
+import { orSay, recover, sayBack } from '@/shell/recover.ts';
 import { errorText } from '@/shell/section';
+import { isTyping } from '@/shell/take-focus.ts';
 import { endOfferAbout, offerUndo, useOffers } from '@/undo';
 
 /** under the list: the archive of what he deleted, a number until he opens it; nothing goes from it by itself */
@@ -19,40 +21,37 @@ export const DeletedBlueprints = (props: {
   archive:    Archive;
   blueprints: readonly BlueprintEntry[];
   deleted:    readonly DeletedBlueprint[];
-  onArchive:  Dispatch<SetStateAction<Archive>>;
   onBack:     (name: string) => void;
 }) => {
   const { archive, deleted } = props;
   const offers = useOffers();
   const shown = deleted.filter(
     (one) =>
-      keyOf(one) === archive.renaming ||
+      isAsked(one, archive.asks) ||
       // its undo line says the same
       !offers.some(({ about }) => about === one.undoes),
   );
   if (shown.length === 0) return null;
+  const ask = (
+    does: Does,
+    { folder, undoes }: DeletedBlueprint,
+    why?: string,
+  ) => setArchive({ asks: { does, folder, undoes, why }, isOpen: true });
   const cardListJSX = shown.map((one) => {
-    const key = keyOf(one);
+    const twins = shown.filter(({ name }) => name === one.name);
 
     return (
       <DeletedCard
-        key = { key }
-        asked = { archive.asked }
+        key = { one.folder }
+        asks = { isAsked(one, archive.asks) ? archive.asks : undefined }
         blueprints = { props.blueprints }
         deleted = { one }
-        isRenaming = { key === archive.renaming }
-        line = { archive.line }
-        others = { deleted }
-        hasTwin = { shown.some(
-          ({ name, repo }) => name === one.name && repo !== one.repo,
-        ) }
+        hasTwin = { twins.length > 1 }
+        isInTwoRepos = { twins.some(({ repo }) => repo !== one.repo) }
+        onAsk = { (does, why) => ask(does, one, why) }
         onBack = { props.onBack }
-        onRename = { () => props.onArchive({ isOpen: true, renaming: key }) }
-        onRenamed = { () =>
-          props.onArchive((now) =>
-            now.renaming === key ? { isOpen: now.isOpen } : now,
-          )
-        }
+        // he may have opened another by now
+        onNamed = { () => endAsking(one) }
       />
     );
   });
@@ -67,7 +66,7 @@ export const DeletedBlueprints = (props: {
         className = 'group/deleted -ml-3 h-8 gap-1.5 rounded-xl px-3 text-desk-ink tabular-nums [@media(hover:none)]:h-11'
         size = 'sm'
         variant = 'ghost'
-        onClick = { () => props.onArchive({ isOpen: !archive.isOpen }) }>
+        onClick = { () => setArchive({ isOpen: !archive.isOpen }) }>
         { shown.length } deleted
         <ChevronDownIcon
           aria-hidden
@@ -85,30 +84,30 @@ export const DeletedBlueprints = (props: {
 
 /** one of the archive: it opens nowhere, and comes back or takes another name */
 const DeletedCard = (props: {
-  asked:      number | undefined;
-  blueprints: readonly BlueprintEntry[];
-  deleted:    DeletedBlueprint;
-  /** another repo has a deleted one of this name too */
-  hasTwin:    boolean;
-  isRenaming: boolean;
-  onBack:     (name: string) => void;
-  onRename:   () => void;
-  /** where he came from for its line, and goes back to */
-  line:       HTMLElement | null | undefined;
-  onRenamed:  () => void;
-  others:     readonly DeletedBlueprint[];
+  /** its name is a line now, and what that is for */
+  asks:         Archive[ 'asks' ];
+  blueprints:   readonly BlueprintEntry[];
+  deleted:      DeletedBlueprint;
+  /** another deleted one had this name too */
+  hasTwin:      boolean;
+  isInTwoRepos: boolean;
+  onAsk:        (does: Does, why?: string) => void;
+  onBack:       (name: string) => void;
+  onNamed:      () => void;
 }) => {
-  const { at, name, outline, repo, undoes } = props.deleted;
+  const { asks, deleted } = props;
+  const { at, name, outline, repo } = deleted;
   const renameRef = useRef<HTMLButtonElement>(null);
-  const day = `deleted ${ dayOf(Date.parse(at)) }`;
+  const recoverRef = useRef<HTMLButtonElement>(null);
+  const time = Date.parse(at);
+  const day = `deleted ${ dayOf(time) }${ props.hasTwin ? `, ${ clockOf(at) }` : '' }`;
   const cardRef = useRef<HTMLLIElement>(null);
-  const close = () => {
+  const lineRef = useRef<LineDoor>(null);
+  const close = (done = asks?.does) => {
     // a name that lands late takes him from nothing he went on to
     const isHere = cardRef.current?.contains(document.activeElement);
-    props.onRenamed();
-    if (!isHere) return;
-    const back = props.line?.isConnected ? props.line : renameRef.current;
-    back?.focus();
+    props.onNamed();
+    if (isHere) (done === 'recover' ? recoverRef : renameRef).current?.focus();
   };
 
   return (
@@ -117,12 +116,15 @@ const DeletedCard = (props: {
       className = 'tile flex flex-col gap-4 rounded-3xl p-4 text-foreground'>
       { outline ? <DrawingPicture outline = { outline } /> : null }
       <div className = 'flex flex-col gap-1 px-2 pb-2'>
-        { props.isRenaming ? (
-          <RenameLine
-            key = { props.asked }
+        { asks ? (
+          <DeletedName
+            key = { asks.does }
+            ref = { lineRef }
             blueprints = { props.blueprints }
-            deleted = { props.deleted }
-            others = { props.others }
+            deleted = { deleted }
+            does = { asks.does }
+            why = { asks.why }
+            onBack = { props.onBack }
             onClose = { close }
           />
         ) : (
@@ -133,36 +135,66 @@ const DeletedCard = (props: {
         <span
           className = 'text-sm text-muted-foreground tabular-nums'
           title = { wholeTimeOf(at) }>
-          { props.hasTwin ? `${ day }, in ${ repo }` : day }
+          { props.isInTwoRepos ? `${ day }, in ${ repo }` : day }
         </span>
-        <div className = 'mt-1.5 flex gap-2'>
-          <GiveBack deleted = { props.deleted } onBack = { props.onBack } />
+        <div className = 'mt-1.5 flex flex-wrap gap-2'>
           <Button
-            ref = { renameRef }
-            aria-label = { `rename ${ name }` }
-            aria-pressed = { props.isRenaming }
+            ref = { recoverRef }
+            aria-label = { `recover ${ name }` }
             className = { KEY }
-            data-rename = { undoes }
             size = 'sm'
             variant = 'ghost'
-            onClick = { props.isRenaming ? close : props.onRename }>
-            rename
+            // it is off the list at once, and this button with it
+            onClick = { () => {
+              if (lineRef.current?.send('recover')) return;
+              if (asks?.does === 'recover') return close();
+              void recover(deleted, {
+                isTold:  true,
+                onBack:  props.onBack,
+                onTaken: (why) => props.onAsk('recover', why),
+              });
+            } }>
+            recover
+          </Button>
+          <Button
+            ref = { renameRef }
+            aria-label = { `rename deleted ${ name }` }
+            aria-pressed = { asks?.does === 'rename' }
+            className = { KEY }
+            size = 'sm'
+            variant = 'ghost'
+            onClick = { () => {
+              if (lineRef.current?.send('rename')) return;
+              if (asks?.does === 'rename') return close();
+              props.onAsk('rename');
+            } }>
+            rename deleted
           </Button>
         </div>
       </div>
     </li>
   );
 };
+const KEY = 'key h-8 shrink-0 rounded-xl px-3 [@media(hover:none)]:h-11';
 
-const RenameLine = (props: {
+/** its name as a line: another one in the archive, or the one it comes back under where a live one has its own */
+const DeletedName = (props: {
   blueprints: readonly BlueprintEntry[];
   deleted:    DeletedBlueprint;
-  onClose:    () => void;
-  others:     readonly DeletedBlueprint[];
+  does:       Does;
+  onBack:     (name: string) => void;
+  /** `done` where another button than the line's own did it */
+  onClose:    (done?: Does) => void;
+  ref:        Ref<LineDoor>;
+  /** why it can't have the name it had */
+  why:        string | undefined;
 }) => {
-  const { name, repo, undoes } = props.deleted;
+  const { deleted, does } = props;
+  const { folder, name, undoes } = deleted;
   const [ typed, setTyped ] = useState(name);
-  const [ failed, setFailed ] = useState<{ name: string; why: string }>();
+  const [ failed, setFailed ] = useState(
+    props.why === undefined ? undefined : { name, why: props.why },
+  );
   const isBusyRef = useRef(false);
   /** he may shut it, or open another, while the name is on its way */
   const isThereRef = useRef(true);
@@ -174,34 +206,56 @@ const RenameLine = (props: {
     };
   }, []);
   const slip =
-    typed === name
+    does === 'rename' && typed === name
       ? undefined
-      : whyNoName(typed, props.blueprints, props.others);
+      : whyNoName(typed, props.blueprints);
   const wrong = slip ?? (failed?.name === typed ? failed.why : undefined);
-  const whyId = `why-deleted-${ repo }-${ name }`;
-  const rename = async () => {
-    if (typed === name) return props.onClose();
+  const whyId = `why-deleted-${ folder }`;
+  const act = async (by = does) => {
+    if (by === 'rename' && typed === name) return props.onClose();
     if (typed === '' || slip !== undefined || isBusyRef.current) return;
     isBusyRef.current = true;
+    let back = typed;
     try {
-      await renameDeleted(name, typed, undoes);
+      if (by === 'rename') await renameDeleted(deleted, typed);
+      else back = await recoverDeleted(folder, undoes, typed);
     } catch (error) {
       const why = errorText(error);
       if (isThereRef.current) setFailed({ name: typed, why });
-      else offerUndo(`the deleted ${ name } keeps its name: ${ why }`);
+      else
+        offerUndo(
+          by === 'rename'
+            ? `the deleted ${ name } keeps its name: ${ why }`
+            : `${ name } stays deleted: ${ why }`,
+        );
       isBusyRef.current = false;
 
       return;
     }
-    // it would give back a name that is no more
+    if (by === 'recover') {
+      sayBack(back, undoes);
+      if (isThereRef.current || !isTyping()) props.onBack(back);
+
+      return;
+    }
+    // it would say the name that is no more
     endOfferAbout(undoes);
-    if (isThereRef.current) props.onClose();
+    if (isThereRef.current) props.onClose(by);
     offerUndo(`the deleted ${ name } is ${ typed } now`, () =>
       orSay(`the deleted ${ typed } keeps its name`, () =>
-        renameDeleted(typed, name, undoes),
+        renameDeleted({ folder, undoes }, name),
       ),
     );
   };
+
+  useImperativeHandle(props.ref, () => ({
+    send: (by) => {
+      if (typed === '' || typed === name) return false;
+      void act(by);
+
+      return true;
+    },
+  }));
 
   return (
     <>
@@ -210,8 +264,8 @@ const RenameLine = (props: {
         name = { name }
         typed = { typed }
         whyId = { whyId }
-        onClose = { props.onClose }
-        onSubmit = { () => void rename() }
+        onClose = { () => props.onClose() }
+        onSubmit = { () => void act() }
         onType = { setTyped }
       />
       <output
@@ -223,15 +277,10 @@ const RenameLine = (props: {
   );
 };
 
-/** the same under another name; one whose note is damaged goes by its place */
-export const keyOf = ({ name, repo, undoes }: DeletedBlueprint) =>
-  undoes || `${ repo }/${ name }`;
-
-/** how the archive stands: `renaming` is the one whose name is a line now, and `line` where he came from for it */
-export interface Archive {
-  /** each «rename the old one» opens the line anew, also where it stood open */
-  asked?:    number;
-  isOpen:    boolean;
-  line?:     HTMLElement | null;
-  renaming?: string;
+/** for the two buttons beside the line */
+interface LineDoor {
+  /** a new name he typed goes with the button he presses; false where there is none */
+  send: (by: Does) => boolean;
 }
+
+type Does = NonNullable<Archive[ 'asks' ]>[ 'does' ];

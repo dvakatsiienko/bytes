@@ -17,6 +17,7 @@ const {
   fileOf,
   js,
   key,
+  levelsKey,
   press,
   rest,
   serve,
@@ -271,14 +272,14 @@ try {
     cold.parts[ second ],
   );
   // his other tab closes it, with a part of it picked here
-  js(() => {
-    const now = JSON.parse(localStorage.getItem('vellum-open:map'));
-    localStorage.setItem(
-      'vellum-open:map',
-      JSON.stringify({ ...now, ids: [] }),
-    );
-    dispatchEvent(new StorageEvent('storage'));
-  });
+  js(
+    (kept) => {
+      const now = JSON.parse(localStorage.getItem(kept));
+      localStorage.setItem(kept, JSON.stringify({ ...now, ids: [] }));
+      dispatchEvent(new StorageEvent('storage'));
+    },
+    await levelsKey('map'),
+  );
   const elsewhere = await settled();
   check(
     'closed in another tab it is closed here too, and is what is picked',
@@ -380,7 +381,7 @@ try {
   );
 
   // by keys alone: one stop into the drawing, its own keys inside, and one more leaves it
-  js(() => localStorage.removeItem('vellum-open:map'));
+  js((kept) => localStorage.removeItem(kept), await levelsKey('map'));
   await open('/blueprint/map');
   const stop = () =>
     js(() => {
@@ -479,7 +480,7 @@ try {
     putAway,
     kept,
   );
-  js(() => localStorage.removeItem('vellum-open:map'));
+  js((kept) => localStorage.removeItem(kept), await levelsKey('map'));
 
   // the way it begins: the level is empty, he has opened it and looks at it, and the answer to «dig deeper» comes in
   await vellum(
@@ -626,15 +627,13 @@ try {
   for (const [ index, word ] of words.entries())
     await vellum([ 'big', 'dig', `s${ index + 1 }`, '-' ], nine(word));
   await open('/blueprint/big');
-  js(() =>
-    localStorage.setItem(
-      'vellum-open:big',
-      JSON.stringify({
-        drawing: 0,
-        ids:     Array.from({ length: 9 }, (_, index) => `s${ index + 1 }`),
-      }),
-    ),
-  );
+  const keepOpen = async (ids) =>
+    js(
+      (kept, text) => localStorage.setItem(kept, text),
+      await levelsKey('big'),
+      JSON.stringify({ drawing: 0, ids }),
+    );
+  await keepOpen(Array.from({ length: 9 }, (_, index) => `s${ index + 1 }`));
   await open('/blueprint/big');
   const titles = js(() =>
     [ ...document.querySelectorAll('.part-section > span') ].map((title) => {
@@ -658,12 +657,7 @@ try {
     titles.length === 9 && titles.every(({ cut, px }) => px >= 11 && !cut),
     titles,
   );
-  js(() =>
-    localStorage.setItem(
-      'vellum-open:big',
-      JSON.stringify({ drawing: 0, ids: [ 's1', 's3', 's5', 's6', 's7' ] }),
-    ),
-  );
+  await keepOpen([ 's1', 's3', 's5', 's6', 's7' ]);
   await open('/blueprint/big');
   const some = js(() => {
     const zoom = Number(

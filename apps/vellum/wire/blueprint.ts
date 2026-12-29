@@ -290,8 +290,10 @@ export const newBlueprintBody = z.object({
   repo: z.string(),
 });
 /** `undoes`: what his delete or rename answered, so its undo touches that very drawing and no later one of the name */
-export const giveBackBody = z.object({
+/** `to`: another name for a deleted one, where a live one has its own by now */
+export const recoverBody = z.object({
   name:   z.string(),
+  to:     blueprintName.optional(),
   undoes: z.string().optional(),
 });
 export const renameBody = z.object({
@@ -479,20 +481,21 @@ export interface BlueprintEntry {
   why?:     string | undefined;
 }
 
-/** one he deleted: its store is kept, and so is its name */
+/** one he deleted: all of it is kept, and its name is free */
 export interface DeletedBlueprint {
   at:       string;
+  /** where it lies, which nothing else can be called: a call names it by this */
+  folder:   string;
   name:     string;
   /** none when what is kept of it can't be read */
   outline?: BlueprintOutline | undefined;
   repo:     string;
-  /** what gives back or renames this very one */
+  /** what recovers or renames this very one */
   undoes:   string;
 }
-/** why nothing can have that name; the page and the command put the way back beside it */
 export const sayDeleted = (name: string) => `${ name } is deleted`;
 
-/** a drawing that was replaced from outside, and can be given back */
+/** a drawing that was replaced from outside, and can be recovered */
 export interface KeptDrawing {
   at:    string;
   name:  string;
