@@ -88,7 +88,8 @@ export const useView = (given: Given) => {
     // he asked for another view than the one that made room
     if (event.is === 'fits' || event.is === 'leaves')
       cornerRef.current = undefined;
-    if (event.is === 'fits' || event.is === 'leaves' || event.is === 'wakes')
+    // these find his place anew, with that room or without
+    if ([ 'fits', 'leaves', 'shows', 'wakes' ].includes(event.is))
       roomRef.current = keepsRoom(event.is);
     const { looking, moves } = lookAfter(
       lookingRef.current,
@@ -103,6 +104,12 @@ export const useView = (given: Given) => {
         { x: view.x, y: view.y, zoom: view.scale },
         { duration: isGlide ? glideMs() : 0 },
       );
+  };
+  /** the library is there a moment after the page: the way it was told of till then went nowhere */
+  const begin = (flow: Flow) => {
+    flowRef.current = flow;
+    const { goal } = lookingRef.current ?? {};
+    if (goal) flow.setViewport({ x: goal.x, y: goal.y, zoom: goal.scale });
   };
   const keep = () => {
     const view = viewNow();
@@ -176,6 +183,7 @@ export const useView = (given: Given) => {
   };
 
   return {
+    begin,
     cover,
     first,
     handleMoved,
@@ -195,6 +203,8 @@ export const useView = (given: Given) => {
 const glideMs = () =>
   matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 200;
 
+type Flow = ReactFlowInstance<PartNode, ArrowEdge>;
+
 interface Given {
   /** the pick whose card found no spot beside it */
   cornerRef:    RefObject<string | undefined>;
@@ -202,7 +212,7 @@ interface Given {
   drawing:      number;
   drawn:        Drawn;
   file:         Parts;
-  flowRef:      RefObject<ReactFlowInstance<PartNode, ArrowEdge> | undefined>;
+  flowRef:      RefObject<Flow | undefined>;
   /** what he writes on or has picked: an edit leaves it where he sees it */
   held:         BlueprintSpot | undefined;
   isAwake:      boolean;

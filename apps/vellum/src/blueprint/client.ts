@@ -250,11 +250,13 @@ const blueprintsOptions = queryOptions({
   queryKey: [ 'blueprints' ],
 });
 
-/** the blueprints of all repos, by name */
-export const useBlueprints = () => useQuery(blueprintsOptions);
+/** the blueprints of all repos, by name; no stream tells of one that an agent makes, so an open list looks */
+export const useBlueprints = () =>
+  useQuery({ ...blueprintsOptions, refetchInterval: LOOK_MS });
 
 /** the ones he deleted, the last one first; read again with the list, whose key it is under */
-export const useDeletedBlueprints = () => useQuery(deletedOptions);
+export const useDeletedBlueprints = () =>
+  useQuery({ ...deletedOptions, refetchInterval: LOOK_MS });
 const deletedOptions = queryOptions({
   networkMode: 'always',
   queryFn:     () => api<DeletedBlueprint[]>('/api/deleted-blueprints'),

@@ -522,7 +522,7 @@
     0 0 0 1px var(--edge-dark),
     0 4px 0 1px rgb(var(--cast) / calc(var(--cast-key) * 0.7));
 }
-/* a level opens and closes smoothly: its ground, and what it holds */
+/* a level opens smoothly: its ground, and what it holds; as it closes the ground alone turns */
 .drawing[data-opens]
   :is(.react-flow__node, .react-flow__edgelabel-renderer)
   > [data-id],

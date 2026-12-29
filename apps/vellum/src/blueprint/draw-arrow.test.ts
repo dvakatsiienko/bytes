@@ -101,6 +101,7 @@ it.each([
     's1',
     'b4',
   ],
+  [ 'the room of a page to a part on it', [ 400, 200 ], [ 100, 200 ], 'b2', 'b1' ],
   [ 'the desk to a section’s room', [ 700, 700 ], [ 1100, 200 ], '700,700', 's1' ],
 ] as const)('a drag from %s joins just that', (_, from, to, start, end) => {
   const [ a, b ] = [ from, to ].map(([ x, y ]) => ({ x, y })) as [Spot, Spot];
@@ -114,14 +115,12 @@ interface Spot {
   y: number;
 }
 
-it('a drag back onto the part it left joins nothing', () => {
-  expect(
-    endsOfDrag(drawn, 'b4', {
-      from:  { x: 1080, y: 440 },
-      slack: 8,
-      to:    { x: 1160, y: 440 },
-    }),
-  ).toBeUndefined();
+it.each([
+  [ 'a box', 'b4', [ 1080, 440 ], [ 1160, 440 ]],
+  [ 'a page others stand on', 'b2', [ 400, 200 ], [ 500, 300 ]],
+] as const)('a drag from %s back onto it joins nothing', (_, id, from, to) => {
+  const [ a, b ] = [ from, to ].map(([ x, y ]) => ({ x, y })) as [Spot, Spot];
+  expect(endsOfDrag(drawn, id, { from: a, slack: 8, to: b })).toBeUndefined();
 });
 
 it('beside an open level the file has a spot where it is once that is closed', () => {

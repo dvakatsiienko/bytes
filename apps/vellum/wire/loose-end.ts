@@ -37,8 +37,8 @@ export const endsOn = ({ from, to }: { from: string; to: string }) =>
 export const looseMoved = (
   end: string,
   [ x, y ]: readonly [number, number],
-  /** the section it is counted from then */
-  into = leansOn(end),
+  /** the section it is counted from then; none on the drawing's own ground */
+  into: string | undefined,
 ) => {
   const loose = readLoose(end);
 

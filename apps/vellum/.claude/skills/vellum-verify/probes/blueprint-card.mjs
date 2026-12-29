@@ -1,7 +1,7 @@
 /**
  * The words about a picked part stand beside it: `node blueprint-card.mjs <port>`. Five boxes, one in each corner and one in the
  * middle, each with a comment: over none of the part and no mark, along with it in a pan and a zoom at every frame, one move at
- * most and only once the view rests, today's corner with no room, a drag, the panel beside it, 390 px and the list open. In its
+ * most and only once the view rests, today's corner with no room, a drag, the panel beside it, 390 px and the list open, and a link to a part with no room beside it. In its
  * own temp folder. Exit 1 on a miss.
  */
 import { tmpdir } from 'node:os';
@@ -329,6 +329,44 @@ try {
       Math.abs(phone.card.left - 12) < 1.5 &&
       Math.abs(phone.card.right - 378) < 1.5,
     phone,
+  );
+
+  // the page tells the view to make room before the library that moves it is there
+  ab('set', 'viewport', '1440', '900');
+  const large = [ 'first large', 'second large' ];
+
+  for (const [ index, text ] of large.entries())
+    await edit({
+      does: 'add',
+      kind: 'box',
+      part: { at: [ 6000 + index * 3000, 0 ], size: [ 980, 640 ], text },
+    });
+  const all = Object.entries(await filed());
+  const [ one, two ] = large.map(
+    (text) => all.find(([ , part ]) => part.text === text)[ 0 ],
+  );
+
+  for (const part of [ one, two ])
+    await edit({
+      does: 'change',
+      part,
+      set:  { description: 'it fills the window whole. '.repeat(8) },
+    });
+  await open(`/${ one }`);
+  await calm();
+  const before = await seen();
+  await tap('ArrowRight');
+  await calm();
+  const after = await seen();
+  check(
+    'a link to one that leaves no room beside it, and a key on to the next: the words of each stand clear of it',
+    before.place === 'corner' &&
+      after.id === two &&
+      [ before, after ].every(
+        ({ isWhole, over }) => isWhole && over.length === 0,
+      ),
+    before,
+    after,
   );
 } finally {
   await close();

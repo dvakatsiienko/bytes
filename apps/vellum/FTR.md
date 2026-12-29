@@ -480,7 +480,7 @@
   - and with the last one closed he is back at the whole, with nothing picked; had he moved to a place of his own before he opened the first, that place stays; a hand that shakes at a press, the second of two quick ones too, moved nowhere
   - and what is open stays open through a reload, a zoom and an edit, in every tab of this browser, and no agent sees it
   - and one press beside the zoom closes all that is open and shows the whole; it rests while nothing is open, and a drawing with no level has none
-  - and a closed one shows that it opens: under his mouse the finger, a small lift, and beside the tile what it holds, small, by its shapes, colours and arrows, with no words; picked by keys the lift and that picture too; an empty one has no picture, and with the hand, a tool, the comment pointer, a drag or its colours open there is none of it; what it holds fades in as it opens, and with reduced motion nothing moves
+  - and a closed one shows that it opens: under his mouse the finger, a small lift, and beside the tile what it holds, small, by its shapes, colours and arrows, with no words; picked by keys the lift and that picture too; an empty one has no picture, and with the hand, a tool, the comment pointer or a drag there is none of it, and with its own colours open no picture; what it holds fades in as it opens, and with reduced motion nothing moves
   - and a closed one says how much it holds, «9 parts, 1 comment»; an arrow to a part in it ends on it, and those that run alike are one, «3 arrows»
   - and a link to a part, an arrow or a comment in it opens what it needs; a level with a comment he has open stays open and says why; one he is writing is saved as he leaves its line, and then holds nothing open
   - and a dig into a closed one changes its count alone; into an open one the part at the middle of his window stays within 2 px
@@ -579,7 +579,8 @@
 - ✅ he leaves an arrow or a line that goes nowhere yet
   - when he drags from a part to empty room, from empty room to a part, or over empty room alone, on the desk, in a section or in an open level
   - then it stays as he drew it, picked, and no line says a thing; a section's room is empty for what stands in it, and is the section for what comes from outside
-  - and its loose end stays where he put it while its part moves; it goes with the section or the level it is in, and is away with a closed one; a copy takes it along
+  - and beside an open level, in the room that is there only while it is open, a loose end goes to the nearest place that the file knows: a limit, until a level opens over the drawing
+  - and its loose end stays where he put it while its part moves; it goes with the section or the level it is in, one drawn round it too, and is away with a closed one; a copy takes it along, wherever he puts that
   - and by its grip that end goes elsewhere, or joins the part it is dropped on, as one edit; by keys an arrow key leads it to the next part that way, and `⏎` keeps it
   - and words he types on it stay through a reload; when a part it joins is deleted meanwhile he is asked, and can put them into a text
 - ✅ he puts an end of an arrow where he wants it
@@ -733,6 +734,7 @@
 - ✅ all blueprints
   - given `/blueprint`, one press in the head from any page
   - then every blueprint of both repos is there by its name and a small picture of itself: its shapes with their colours and its arrows, its levels closed, whole in its frame at 1,440 and 390 px, light and dark; only one with a title, the text over the whole drawing, says it under its name; an empty one has an empty frame, one with a broken file its name alone; a name both repos have is said and opens nowhere
+  - and a list that stands open shows one that an agent makes, renames or deletes within 3 s
 - ✅ he makes a new blueprint
   - makes: an empty drawing's file, `<repo>/vellum/<name>.blueprint.json`, for him or an agent to commit
   - given the list of blueprints

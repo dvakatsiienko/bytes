@@ -161,8 +161,10 @@ export const endsOfDrag = (
   start: string | undefined,
   { from, slack, to }: { from: Point; slack: number; to: Point },
 ): { from: string; to: string } | undefined => {
+  // a box that others stand on is a part, as anywhere else
   const isInRoom = (id: string, at: Point) =>
-    isFloorIn(drawn, id) &&
+    kindOf(id) === 'section' &&
+    !tilesIn(drawn.parts).has(id) &&
     !isOnTitle(drawn, id, at) &&
     !isOnRim(drawn.rects.get(id), at, slack);
   const other = endAt(drawn, to, slack);
@@ -183,8 +185,6 @@ export const endsOfDrag = (
     to:   end ?? looseAt(drawn, to),
   };
 };
-const isFloorIn = ({ grounds, parts }: Drawn, id: string) =>
-  grounds.has(id) || (kindOf(id) === 'section' && !tilesIn(parts).has(id));
 
 /** why there is no arrow between these two; none where there can be one */
 export const whyNone = (

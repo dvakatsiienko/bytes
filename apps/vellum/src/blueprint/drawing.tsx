@@ -207,6 +207,7 @@ export const Drawing = (props: DrawingProps) => {
   });
   const toDesk = () => deskRef.current?.focus({ preventScroll: true });
   const {
+    begin,
     cover,
     first,
     handleMoved,
@@ -959,7 +960,7 @@ export const Drawing = (props: DrawingProps) => {
     !held &&
     !ends.held &&
     !frame.rect &&
-    !hasPanel;
+    !(hasPanel && peeked === selected);
   const arrow = pen.arrow ?? newArrow;
   const closed = held?.closed ?? shape?.closed;
   const says = closed
@@ -1077,9 +1078,7 @@ export const Drawing = (props: DrawingProps) => {
           zIndexMode = 'manual'
           zoomActivationKeyCode = { null }
           zoomOnDoubleClick = { false }
-          onInit = { (flow) => {
-            flowRef.current = flow;
-          } }
+          onInit = { begin }
           onMove = { handleMove }
           onMoveEnd = { () => card.choose() }
           onMoveStart = { handleMove }>

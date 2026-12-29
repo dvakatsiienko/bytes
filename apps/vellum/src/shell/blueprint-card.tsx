@@ -142,7 +142,7 @@ export const BlueprintCard = (props: BlueprintCardProps) => {
       { outline ? <DrawingPicture outline = { outline } /> : null }
       <div
         className = { cn(
-          'mt-auto flex flex-col gap-1 px-2 pb-2',
+          'mt-auto flex flex-col gap-2 px-2 pb-2',
           // the two buttons stand beside it
           !outline && 'pr-20 [@media(hover:none)]:pr-24',
         ) }>
@@ -154,7 +154,7 @@ export const BlueprintCard = (props: BlueprintCardProps) => {
           </span>
         ) : null }
         { why ? <span className = 'text-sm text-destructive'>{ why }</span> : null }
-        <div className = 'relative z-1 mt-1.5 has-[output:empty]:hidden'>
+        <div className = 'relative z-1 mt-0.5 has-[output:empty]:hidden'>
           <output className = 'text-sm wrap-anywhere text-destructive' id = { whyId }>
             { wrong }
           </output>

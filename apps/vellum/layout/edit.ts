@@ -728,7 +728,9 @@ const sizedTo = (blueprint: Blueprint, id: string, after: Placed): Change[] => {
                 ]
               : [];
           const [ from, to ] = [ part.from, part.to ].map((end) =>
-            isLoose(end) && leansOn(end) === id ? looseMoved(end, moved) : end,
+            isLoose(end) && leansOn(end) === id
+              ? looseMoved(end, moved, id)
+              : end,
           ) as [string, string];
 
           return from === part.from && to === part.to

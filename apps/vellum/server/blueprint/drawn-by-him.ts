@@ -6,7 +6,7 @@ import {
   quoted,
 } from '../../layout/index.ts';
 import type { Change } from '../../layout/index.ts';
-import { DIMA, isPlaced } from '../../wire/index.ts';
+import { DIMA, endsOn, isArrow, isPlaced, kindOf } from '../../wire/index.ts';
 import type { Blueprint, BlueprintPart } from '../../wire/index.ts';
 import type { Edit, Edits } from './edit-log.ts';
 
@@ -66,8 +66,13 @@ export const drawnBetween = (
   };
 };
 
-/** a section he sizes by its left or top side counts all in it from another corner, and none of that moved */
+/** a section he sizes by its left or top side, or draws round what is there, counts all in it from another corner, and none of that moved */
 const ownChanges = ({ changes }: Edit) => {
+  const made = new Set(
+    changes.flatMap(({ before, id }) =>
+      !before && kindOf(id) === 'section' ? [ id ] : [],
+    ),
+  );
   const sized = new Set(
     changes.flatMap(({ after, before, id }) =>
       isPlaced(before) && isPlaced(after) && !isSameIn('size', before, after)
@@ -78,6 +83,12 @@ const ownChanges = ({ changes }: Edit) => {
 
   return changes.filter(
     ({ after, before }) =>
+      !(
+        before &&
+        after &&
+        isArrow(after) &&
+        endsOn(after).some((one) => sized.has(one) || made.has(one))
+      ) &&
       !(
         isPlaced(before) &&
         isPlaced(after) &&

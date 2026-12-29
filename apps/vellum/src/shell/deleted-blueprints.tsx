@@ -113,7 +113,7 @@ const DeletedCard = (props: {
       ref = { cardRef }
       className = 'tile flex flex-col gap-4 rounded-3xl p-4 text-foreground'>
       { outline ? <DrawingPicture outline = { outline } /> : null }
-      <div className = 'flex flex-col gap-1 px-2 pb-2'>
+      <div className = 'flex flex-col gap-2 px-2 pb-2'>
         { asks ? (
           <DeletedName
             key = { asks.does }
@@ -135,7 +135,7 @@ const DeletedCard = (props: {
           title = { wholeTimeOf(at) }>
           { `${ day }, in ${ repo }` }
         </span>
-        <div className = 'mt-1.5 flex flex-wrap gap-2'>
+        <div className = 'mt-0.5 flex flex-wrap gap-2'>
           <Button
             ref = { recoverRef }
             aria-label = { `recover ${ name }` }

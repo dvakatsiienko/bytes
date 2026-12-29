@@ -1079,16 +1079,21 @@ describe('what dima drew, for the agent he calls', () => {
   });
 
   it('counts nothing for what stands in a section he sizes by its left side, nor each part of one he threw away', async () => {
+    const drew = await his({
+      does: 'add',
+      kind: 'arrow',
+      part: { from: 'b1', to: '20,90 in s2' },
+    });
     const { id } = await his({
       does: 'resize',
       part: 's2',
       side: 'w',
       size: [ 500, 200 ],
     });
-    expect(await saysOf()).toEqual([
+    expect(await saysOf(drew.id)).toEqual([
       'moved, made another size: s2 pinned "a section"',
     ]);
     await his({ does: 'delete', part: 's2' });
-    expect(await saysOf(id)).toEqual([ 'gone: s2 "a section"' ]);
+    expect(await saysOf(id)).toEqual([ 'gone: s2 "a section"', 'gone: a2' ]);
   });
 });

@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest';
 
 import { readBlueprint, textOf } from '../server/blueprint/blueprint-file.ts';
-import { DIMA } from '../wire/index.ts';
+import { DIMA, leansOn } from '../wire/index.ts';
 import type { BlueprintPart } from '../wire/index.ts';
 import { endRect, rectsOf } from './arrows.ts';
 import { faultsOf } from './check.ts';
@@ -253,4 +253,58 @@ it('a copy takes it along, as far from the copied part as it was', () => {
     roots: [{ at: [ 4000, 4000 ], id: 's2', in: null }],
   });
   expect(endOf(whole.blueprint, 'a92')).toBe('40,80 in s91');
+});
+
+it.each([
+  [ 'out of its section', 'b4', '40,80 in s2', null, 0 ],
+  [ 'on the desk, with that end in a section', 'b3', '40,80 in s2', null, 0 ],
+  [ 'into a section', 'b3', '900,900', 's2', 1 ],
+] as const)(
+  'a copy put %s has its loose end as far off, counted from where it stands now',
+  (_, part, to, into, isIn) => {
+    const { blueprint } = withArrow(part, to);
+    const at = [ 60, 70 ] as const;
+    const made = edited(blueprint, {
+      does:  'copy',
+      parts: copyOf(blueprint, [ part ]),
+      roots: [{ at, id: part, in: into }],
+    });
+    const offIn = (parts: Parts, id: string, arrow: string) => {
+      const rects = rectsOf(parts);
+      const [ own, end ] = [
+        rects.get(id),
+        endRect(rects, endOf(parts, arrow) ?? ''),
+      ];
+
+      return own && end && [ end.x - own.x, end.y - own.y ];
+    };
+    expect(offIn(made.blueprint, 'b91', 'a92')).toEqual(
+      offIn(blueprint, part, 'a91'),
+    );
+    expect(leansOn(endOf(made.blueprint, 'a92') ?? '')).toBe(
+      isIn ? 's2' : undefined,
+    );
+  },
+);
+
+it('a section he draws round it takes it in, and one beside it does not', () => {
+  const { x, y } = rectsOf(drawn).get('b3') ?? { x: 0, y: 0 };
+  const { blueprint } = withArrow('b3', `${ x + 300 },${ y + 20 }`);
+  const round = (w: number) => {
+    const made = edited(blueprint, {
+      does:  'add',
+      kind:  'section',
+      part:  { at: [ x - 60, y - 60 ], size: [ w, 400 ], text: 'round' },
+      takes: [ 'b3' ],
+    });
+    const parts = made.blueprint;
+
+    return {
+      end:  endOf(parts),
+      spot: endRect(rectsOf(parts), endOf(parts) ?? ''),
+    };
+  };
+  const spot = { h: 0, w: 0, x: x + 300, y: y + 20 };
+  expect(round(500)).toEqual({ end: '360,80 in s91', spot });
+  expect(round(300)).toEqual({ end: `${ x + 300 },${ y + 20 }`, spot });
 });

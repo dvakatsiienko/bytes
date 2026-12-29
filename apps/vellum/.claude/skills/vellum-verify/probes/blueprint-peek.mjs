@@ -109,6 +109,35 @@ try {
     bare,
   );
 
+  await hand.go(middle(now.parts[ ids.box ]), 1);
+  await hand.down(middle(now.parts[ ids.box ]));
+  await hand.up();
+  await settled();
+  const beside = await over(ids.level, now);
+  const panel = await hand.js(() => {
+    const [ bar, peek ] = [ '[data-panel]', '[data-peek]' ].map((one) =>
+      document.querySelector(one)?.getBoundingClientRect(),
+    );
+
+    return {
+      isOff:
+        !!bar &&
+        !!peek &&
+        (bar.right <= peek.left ||
+          bar.left >= peek.right ||
+          bar.bottom <= peek.top ||
+          bar.top >= peek.bottom),
+      isOpen: !!bar,
+    };
+  });
+  await tap('Escape');
+  check(
+    'with the colours of another part open it shows what it holds too, clear of them',
+    beside.of === ids.level && panel.isOpen && panel.isOff,
+    beside,
+    panel,
+  );
+
   const modes = {};
 
   for (const [ name, key, cursor ] of [

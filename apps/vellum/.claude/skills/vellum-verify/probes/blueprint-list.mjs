@@ -1,6 +1,6 @@
 /**
  * The list of blueprints: `node blueprint-list.mjs <port>`. Each card has a small picture of its own drawing with its levels closed, and says only a
- * title; an empty drawing has an empty well, a broken one its name alone. In its own temp folder. Exit 1 on a miss.
+ * title; an empty drawing has an empty well, a broken one its name alone; one that an agent makes comes to an open list. In its own temp folder. Exit 1 on a miss.
  */
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -143,6 +143,13 @@ try {
         seen,
       );
     }
+  await call('', { draw: 'box one: one', name: 'by-an-agent', repo: 'frame' });
+  const more = await until(cards, (now) => 'by-an-agent' in now);
+  check(
+    'a list that stands open shows a drawing an agent made, with no reload',
+    more[ 'by-an-agent' ]?.shapes === 'rect' && Object.keys(more).length === 7,
+    Object.keys(more),
+  );
 } finally {
   await close();
 }
