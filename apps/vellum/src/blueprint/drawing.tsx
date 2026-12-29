@@ -55,7 +55,7 @@ import {
 } from '@/blueprint/place.ts';
 import { ELSEWHERE, idAt, KEYS_OF } from '@/blueprint/press.ts';
 import type { Press } from '@/blueprint/press.ts';
-import { EmptyNote, SaidNote } from '@/blueprint/said-note.tsx';
+import { SaidNote } from '@/blueprint/said-note.tsx';
 import {
   NO_PANEL,
   NOT_SAVED,
@@ -362,7 +362,6 @@ export const Drawing = (props: DrawingProps) => {
   }));
 
   // a screen he is in stays, whatever becomes of the drawing
-  const isEmpty = rects.size === 0 && !awake;
   const start = useEffectEvent(() => {
     const scene = sceneWith(open);
     const { looking, view } =
@@ -1138,6 +1137,7 @@ export const Drawing = (props: DrawingProps) => {
               parts = { worn.flatMap((id) => file.get(id) ?? []) }
               rects = { rects }
               route = { route }
+              routes = { routesNow }
               onLeave = { toDesk }
               onSet = { wear }
             />
@@ -1179,7 +1179,6 @@ export const Drawing = (props: DrawingProps) => {
           ) }
         </ReactFlow>
       ) : null }
-      { isEmpty && !shape && !writing.draft ? <EmptyNote /> : null }
       { says === undefined ? null : <SaidNote note = { note } says = { says } /> }
       <p aria-live = 'polite' className = 'sr-only'>
         { awake

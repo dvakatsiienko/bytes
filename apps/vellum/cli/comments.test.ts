@@ -31,6 +31,10 @@ it('keeps every word of an answer with its own comment', () => {
       [
         '#5 resolve done, it is "red" & 120%',
         "and it's bold",
+        '5 of them are left',
+        '5 done',
+        '5 resolved ones too',
+        ' 5 resolve done',
         '',
         '  #12 is only a colour here',
         '  #8 resolve was the wrong way',
@@ -47,7 +51,7 @@ it('keeps every word of an answer with its own comment', () => {
     {
       comment: 5,
       kind:    'resolve',
-      text:    'done, it is "red" & 120%\nand it\'s bold\n\n  #12 is only a colour here\n  #8 resolve was the wrong way\n\t#8 reopen would be too',
+      text:    'done, it is "red" & 120%\nand it\'s bold\n5 of them are left\n5 done\n5 resolved ones too\n 5 resolve done\n\n  #12 is only a colour here\n  #8 resolve was the wrong way\n\t#8 reopen would be too',
     },
     {
       asks:    { pick: 'the red one' },
@@ -68,6 +72,11 @@ it('says which words would be lost, and takes none of them', () => {
   expect(() => read('hello\n#5 resolve done')).toThrow('hello');
   expect(() => read('#5 reply\n#6 resolve done')).toThrow('#5');
   expect(() => read('#5 resolve done\n#7 replied which one?')).toThrow('#7');
+
+  for (const verb of [ 'resolve done', 'reply which?', 'pick red', 'reopen' ])
+    expect(() => read(`#4 resolve done\n5 ${ verb }`)).toThrow(
+      `no # before its number: 5 ${ verb }`,
+    );
   expect(() => read('#5 reopen it is wrong')).toThrow('#5 reopen');
   // a pick put under the wrong question would be what he says yes to
   expect(() => read('#5 reply which?\n#7 pick red')).toThrow('#7 pick');

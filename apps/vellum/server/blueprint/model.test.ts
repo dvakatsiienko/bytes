@@ -81,6 +81,58 @@ it('says what is wrong with a file in one line, whatever a key of it holds', () 
   }
 });
 
+// a branch can bring any file, and all drawings are read for each list
+it.each([
+  [
+    'many keys, one of them twice',
+    `{\n${ Array.from({ length: 40_000 }, (_, index) => `"${ index.toString(36) }":1,`).join('\n') }\n"7":1,\n"version": 1\n}`,
+    '"7" stands twice, on lines 9 and 40002',
+  ],
+  [
+    'many lists that never end',
+    `{\n${ '"fields":[a'.repeat(30_000) } canvas`,
+    'line 2 is no json',
+  ],
+  [
+    'a string of escaped quotes that never ends',
+    `{\n"canvas": "${ '\\"'.repeat(165_000) }`,
+    'line 2 is no json',
+  ],
+  [
+    'a key of spaces',
+    `{\n"${ ' '.repeat(330_000) }x": 1,\n"version": 1\n}`,
+    'line 2: "x" is no part id, like b4',
+  ],
+])('names a broken file of 330 kB at once: %s', (_what, text, why) => {
+  const from = performance.now();
+  const read = readBlueprint(text);
+  const took = performance.now() - from;
+  expect(read).toEqual({ is: 'broken', why });
+  expect(took).toBeLessThan(400);
+});
+
+// a pattern runs out of stack on these, and one such file took the whole list of blueprints away
+it.each([
+  [ 'letters', 'a'.repeat(9_000_000) ],
+  [ 'letters and an old name', `canvas${ 'a'.repeat(9_000_000) }` ],
+  [ 'escapes and an old name', `canvas${ '\\"'.repeat(4_500_000) }` ],
+])('names a file with one text of 9 MB, of %s', (_what, text) => {
+  const read = readBlueprint(
+    `{\n"b1": ${ BOX.replace('""', `"${ text }"`) },\n"version": 1\n}`,
+  );
+  expect(read.is === 'broken' && read.why).toMatch(
+    /^line 2: b1 text: Too big/u,
+  );
+});
+const BOX = '{"at": [0, 0], "size": [100, 60], "text": ""}';
+
+it.each([
+  [ 'cut after a whole part', '{\n"b1": {"at": [0, 0]},\n', 'line 2 is no json' ],
+  [ 'a sign behind its end', '{\n"version": 1\n}\n}', 'line 4 is no json' ],
+])('has no words of the engine for a file %s', (_what, text, why) => {
+  expect(readBlueprint(text)).toEqual({ is: 'broken', why });
+});
+
 it('changes one line of the file for any part that comes or goes', () => {
   const twelve = drawn(
     ...Array.from({ length: 12 }, (_, index) => box(`b${ index + 1 }`)),

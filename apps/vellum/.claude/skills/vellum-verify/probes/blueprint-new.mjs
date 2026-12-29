@@ -146,15 +146,17 @@ try {
       hand.js(() => document.querySelector('.react-flow__viewport') !== null),
     Boolean,
   );
-  const desk = await hand.js(
-    () => document.querySelector('.drawing').innerText,
+  const desk = await hand.js(() =>
+    [ ...document.querySelectorAll('.drawing p, .drawing output') ]
+      .filter((one) => one.checkVisibility() && one.innerText !== '')
+      .map((one) => one.innerText),
   );
   check(
-    'a free name makes an empty drawing in the repo he picked, and leads there; the desk says how to start',
+    'a free name makes an empty drawing in the repo he picked, and leads there; no words lie on it',
     made.path === '/blueprint/my-page' &&
       existsSync(fileOf('bytes', 'my-page')) &&
       !existsSync(fileOf('frame', 'my-page')) &&
-      desk.includes('take a tool below'),
+      desk.length === 0,
     { desk, made },
   );
   await tap('t');

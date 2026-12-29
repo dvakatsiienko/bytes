@@ -10,8 +10,10 @@ import {
   partId,
   partShapes,
   slipOf,
+  stringEnd,
 } from '../../wire/index.ts';
 import type { Blueprint, BlueprintPart as Part } from '../../wire/index.ts';
+import { slipIn } from '../json-slip.ts';
 
 /**
  * A blueprint as the text of its file: one part a line, in id order, and the
@@ -60,7 +62,7 @@ export const readBlueprint = (written: string): BlueprintRead => {
   try {
     json = JSON.parse(text);
   } catch (error) {
-    return broken(slipIn(text, String((error as Error).message)));
+    return broken(slipIn(text, error, wrongPart) ?? 'it is no json');
   }
   if (typeof json !== 'object' || json === null || Array.isArray(json))
     return broken('it is not a blueprint');
@@ -91,12 +93,15 @@ const partsOf = (
   // json lets a key stand twice and keeps the last: a merge does that, and a part would be gone unseen
   const keys = keysOf(text);
 
-  for (const [ index, { key, line }] of keys.entries()) {
-    const first = keys.slice(0, index).find((other) => other.key === key);
-    if (first)
+  const firstLines = new Map<string, number>();
+
+  for (const { key, line } of keys) {
+    const first = firstLines.get(key);
+    if (first !== undefined)
       return {
-        why: `${ keyIn(key) } stands twice, on lines ${ first.line } and ${ line }`,
+        why: `${ keyIn(key) } stands twice, on lines ${ first } and ${ line }`,
       };
+    firstLines.set(key, line);
   }
 
   const blueprint = new Map<string, Part>();
@@ -125,20 +130,12 @@ const partsOf = (
 const keyIn = (key: string) =>
   partId.safeParse(key).success ? key : JSON.stringify(oneLine(key, 40));
 
-/** the first place where the text is no json, said the way a person looks for it */
-const slipIn = (text: string, message: string) => {
-  const lines = text.split('\n');
-  const marked = lines.findIndex((line) => MERGE_MARK.test(line));
-  if (marked >= 0) return `line ${ marked + 1 }: a merge left its marks here`;
-  // json says no place when the slip is a sign it knows; ours is one part a line
-  const wrong = lines.findIndex(
+/** json says no place when the slip is a sign it knows; ours is one part a line */
+const wrongPart = (lines: readonly string[]) =>
+  lines.findIndex(
     (line) =>
       line.startsWith('"') && !isJson(`{${ line.replace(/,\s*$/u, '') }}`),
-  );
-
-  return wrong >= 0 ? `line ${ wrong + 1 } is no json` : message;
-};
-const MERGE_MARK = /^(?:<{7}|={7}|>{7})(?: |$)/u;
+  ) + 1;
 const isJson = (text: string) => {
   try {
     JSON.parse(text);
@@ -179,22 +176,30 @@ const keysOf = (text: string) => {
   let last = 0;
 
   // strings are taken whole, so a brace or a colon in somebody's words counts for nothing
-  for (const { 0: token, index } of text.matchAll(
-    /"(?:[^"\\]|\\.)*"(?:\s*:)?|[[\]{}]/gu,
-  )) {
+  for (let at = 0; at < text.length;) {
+    SIGN.lastIndex = at;
+    const index = SIGN.exec(text)?.index;
+    if (index === undefined) break;
     line += text.slice(last, index).split('\n').length - 1;
     last = index;
-    if (token === '{' || token === '[') depth += 1;
-    else if (token === '}' || token === ']') depth -= 1;
-    else if (depth === 1 && token.endsWith(':'))
-      keys.push({
-        key: JSON.parse(token.replace(/\s*:$/u, '')) as string,
-        line,
-      });
+    const sign = text[ index ];
+    at = sign === '"' ? stringEnd(text, index).end : index + 1;
+    if (sign === '{' || sign === '[') depth += 1;
+    else if (sign === '}' || sign === ']') depth -= 1;
+    else if (depth === 1 && isKeyBefore(text, at))
+      keys.push({ key: JSON.parse(text.slice(index, at)) as string, line });
   }
 
   return keys;
 };
+
+const SIGN = /["[\]{}]/gu;
+const isKeyBefore = (text: string, at: number) => {
+  COLON.lastIndex = at;
+
+  return COLON.test(text);
+};
+const COLON = /\s*:/uy;
 
 const byId = (a: string, b: string) =>
   a.slice(0, 1) === b.slice(0, 1) ? numberOf(a) - numberOf(b) : a < b ? -1 : 1;

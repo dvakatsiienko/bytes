@@ -6,7 +6,7 @@
 #                               on that same server; typed stops it and prints the pid of its own
 #   essentials <port> [/path…] · probe <port> <name> [/path] · loads <port> [/path…] · screens <port>
 #   stop <pid> <design>            ends that server and trashes the copy
-#   agents, asking, bar, comment-pictures, comments, edit, first-pick, full, line, links, locked, long, pins, presses, server,
+#   agents, asking, bar, comment-pictures, comments, edit, first-pick, full, line, links, locked, long, notes, pins, presses, server,
 #   settled, still, told, two-hands, undo, way, words, sitting [old app] [design]
 #                               on servers of their own
 #   blueprint, hand, theme         the drawings, in throwaway repos
@@ -472,14 +472,14 @@ case "${1:-}" in
     agent-browser wait 'aside li' >/dev/null
     printf '{broken' > "${design}/asks.json"
     held=$(agent-browser wait --text 'showing the last good version' --timeout 12000 >/dev/null 2>&1 && echo banner || echo 'no banner')
-    held="${held}, $(agent-browser get count 'aside li') asks"
+    held="${held}, $(agent-browser get count 'aside li') asks, $(agent-browser get text '[role=alert]')"
     agent-browser open "http://localhost:${port}/$(basename "${design}")" >/dev/null
-    shown=$(agent-browser wait --text 'vellum cannot read the design' --timeout 12000 >/dev/null 2>&1 && echo alert || echo 'no alert')
+    shown=$(agent-browser wait --text 'vellum cannot read the design' --timeout 12000 >/dev/null 2>&1 && agent-browser get text '[role=alert] p' || echo 'no alert')
     cat "${keep}" > "${design}/asks.json"
     back=$(agent-browser wait 'aside li' --timeout 8000 >/dev/null 2>&1 && echo asks || echo 'no asks')
     same=$(cmp -s "${keep}" "${design}/asks.json" && echo same || echo differs)
-    [ "${held} · ${shown} · ${back} · ${same}" = 'banner, 3 asks · alert · asks · same' ] \
-      && pass 'a broken asks.json: an open page keeps its 3 asks under a banner, a cold one says «vellum cannot read the design», and the asks come back once the file is restored byte for byte' \
+    [ "${held} · ${shown} · ${back} · ${same}" = 'banner, 3 asks, showing the last good version asks.json: line 1 is no json · asks.json: line 1 is no json · asks · same' ] \
+      && pass 'a broken asks.json: an open page keeps its 3 asks under a banner, a cold one says «vellum cannot read the design», both name the line, and the asks come back once the file is restored byte for byte' \
       || fail 'a broken asks.json' "${held} · ${shown} · ${back} · the file ${same}"
     exit $((fails > 0))
     ;;
@@ -715,7 +715,7 @@ case "${1:-}" in
     exit $((fails > 0))
     ;;
 
-  settled | asking | comments | comment-pictures | presses | pins | long | bar | links | way | line | undo | edit | full | words | locked | two-hands | told | agents | sitting | still | first-pick)
+  settled | asking | comments | comment-pictures | presses | pins | long | bar | links | way | line | undo | edit | full | words | locked | two-hands | told | agents | sitting | still | first-pick | notes)
     port=${2:?port}
     probe=$1
     more=("${@:3}")

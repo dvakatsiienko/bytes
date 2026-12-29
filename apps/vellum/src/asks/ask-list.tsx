@@ -31,6 +31,7 @@ import { focusLineOf } from '@/asks/focus-line.ts';
 import { addLateWords } from '@/asks/late-words.ts';
 import type { TickedAsk } from '@/asks/late-words.ts';
 import { LeftDrafts } from '@/asks/note-line';
+import { restOverLine } from '@/asks/over-the-line.ts';
 import type { SettledAsks } from '@/asks/settled.ts';
 import { useAskKeys } from '@/asks/use-ask-keys.ts';
 import { useSaveAnswer } from '@/asks/use-save-answer.ts';
@@ -61,7 +62,12 @@ export const AskList = (props: AskListProps) => {
 
   // the whole questions make a long list: an ask opened by a key shows its tick too, and stays when others come over it
   const activeRef = useRef<HTMLLIElement>(null);
-  useInSight(activeRef, active && `${ active.id } ${ settled.isShown }`);
+  useInSight(
+    activeRef,
+    active &&
+      `${ active.id } ${ settled.isShown } ${ active.answer?.notes.length ?? 0 }`,
+    restOverLine,
+  );
 
   // with none open the lamp shows where to begin
   const next = active ? undefined : nextOpenAsk(design.asks);

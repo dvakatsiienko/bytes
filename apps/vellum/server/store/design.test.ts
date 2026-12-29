@@ -476,6 +476,42 @@ describe('a moved ask', () => {
   });
 });
 
+describe('a broken asks.json', () => {
+  it.each([
+    [
+      'cut in a word',
+      '{\n"round": 1,\n"asks": [\n{"id": "ask-1"},\n{"id": "as',
+      'asks.json: line 5 is no json',
+    ],
+    [
+      'cut after an ask',
+      '{\n"round": 1,\n"asks": [\n{"id": "ask-1"},\n',
+      'asks.json: line 4 is no json',
+    ],
+    [
+      'with the marks of a merge',
+      '{\n"round": 1,\n<<<<<<< HEAD\n"asks": []\n}',
+      'asks.json: line 3: a merge left its marks here',
+    ],
+    [
+      'with a slip that has no place',
+      '{\n"round": x\n}',
+      'asks.json is no json',
+    ],
+    [ 'that is empty', '', 'asks.json is no json' ],
+    [
+      'that holds words like a place',
+      '{\n"round": x (line 9 column 1)',
+      'asks.json is no json',
+    ],
+  ])('is named by its line, %s', async (_what, text, why) => {
+    writeFileSync(join(design, 'asks.json'), text);
+    await expect(readDesign(design)).rejects.toThrow(
+      expect.objectContaining({ message: why }),
+    );
+  });
+});
+
 describe('claimPush', () => {
   it('keeps what the designer saves in the asks while the screens get their numbers', async () => {
     const path = join(design, 'asks.json');

@@ -43,6 +43,24 @@ it.each<[string, Rect, readonly Rect[]]>([
   },
 );
 
+/** an arrow as the window has it: pieces a few px wide */
+const lineDown = (x: number): Rect => ({ h: 700, w: 4, x, y: 72 });
+it('stands beside an arrow that leaves the part, and still near the part where arrows run everywhere', () => {
+  const anchor = { h: 60, w: 120, x: 600, y: 400 };
+  const spotWith = (lines: readonly Rect[]) =>
+    panelSpot(SIZE, { anchor, free: FREE, lines, never: [ anchor ], others: [] });
+  const leaving = { ...lineDown(658), h: 240, y: 460 };
+  const at = spotWith([ leaving ]);
+  expect(isOver({ ...at, ...SIZE }, leaving)).toBe(false);
+  expect(Math.abs(at.y - anchor.y)).toBeLessThan(200);
+
+  const amid = spotWith(
+    Array.from({ length: 28 }, (_, index) => lineDown(20 + index * 50)),
+  );
+  expect(amid.isClear).toBe(true);
+  expect(Math.hypot(amid.x - anchor.x, amid.y - anchor.y)).toBeLessThan(200);
+});
+
 it('finds the room beside a part that is nearly as large as the window, and says when there is none', () => {
   const large = { h: 560, w: 1400, x: 12, y: 72 };
   const spotFor = (anchor: Rect) =>

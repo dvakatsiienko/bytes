@@ -15,7 +15,7 @@ import {
 } from 'react-zoom-pan-pinch';
 
 import type { CommentView, ScreenView } from '../../wire/index.ts';
-import type { Rect, Size, View } from '@/geometry';
+import type { Rect, Size, View, WheelRun } from '@/geometry';
 import {
   boundsOf,
   frameElement,
@@ -24,6 +24,7 @@ import {
   MAX_SCALE,
   MIN_SCALE,
   revealRect,
+  wheelRun,
   wheelView,
 } from '@/geometry';
 import type { Reframe } from '@/nav';
@@ -144,8 +145,11 @@ export const Surface = (props: SurfaceProps) => {
     wanted.isShown = true;
   };
 
+  /** when he last asked to be taken somewhere: a scroll from before that ends nothing any more */
+  const askedAtRef = useRef(0);
   /** shows what the path opened: an element with its screen around it, a screen, or all of them */
   const showPlace = (from: View | undefined) => {
+    askedAtRef.current = performance.now();
     wantedRef.current = undefined;
     isByHandRef.current = false;
     clearTimeout(screenFirstRef.current);
@@ -221,7 +225,9 @@ export const Surface = (props: SurfaceProps) => {
       { scale, x: positionX, y: positionY },
       sizeOf(wrapper),
     );
-    if (view) goTo(view, glideMs());
+    if (!view) return;
+    askedAtRef.current = performance.now();
+    goTo(view, glideMs());
   };
 
   // the spot is read at the press: a hand that shakes moves the view, and the map refits to it under the pointer
@@ -251,6 +257,7 @@ export const Surface = (props: SurfaceProps) => {
     );
     if (moved > CLICK_SLOP) return;
     const { scale } = zoom.instance.state;
+    askedAtRef.current = performance.now();
     goTo(
       {
         scale,
@@ -325,10 +332,16 @@ export const Surface = (props: SurfaceProps) => {
   const [ wrapper, setWrapper ] = useState<HTMLDivElement | null>(null);
   useEffect(() => {
     if (!wrapper) return;
+    let run: WheelRun | undefined;
     const handleWheel = (event: WheelEvent) => {
       const zoom = zoomRef.current;
       if (!zoom) return;
       event.preventDefault();
+      run = wheelRun(run, event.timeStamp);
+      const isZoom = event.ctrlKey || event.metaKey;
+      // it ends the trip, so what he scrolls next has nothing to spare
+      if (isZoom) askedAtRef.current = 0;
+      else if (run.began < askedAtRef.current) return;
       viewRef.current.letGo();
       const box = wrapper.getBoundingClientRect();
       const { positionX, positionY, scale } = zoom.instance.state;

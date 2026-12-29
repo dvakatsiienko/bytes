@@ -144,6 +144,7 @@ export type {
 } from './messages.ts';
 export { nearTo, spotBy, spotNow } from './near.ts';
 export { oneLine } from './one-line.ts';
+export { stringEnd } from './string-end.ts';
 export { jsonOf, letterOf, numberOf, slipOf } from './part-text.ts';
 export type { Blueprint } from './part-text.ts';
 export {

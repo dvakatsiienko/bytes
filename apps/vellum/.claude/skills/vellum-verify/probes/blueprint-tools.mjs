@@ -66,12 +66,14 @@ const newIn = (was, is) => Object.keys(is).filter((one) => !(one in was));
 const first = async () => {
   await open();
   const bare = await hand.js(() => ({
-    says:  document.querySelector('.drawing').innerText,
+    says: [ ...document.querySelectorAll('.drawing p, .drawing output') ]
+      .filter((one) => one.checkVisibility() && one.innerText !== '')
+      .map((one) => one.innerText),
     tools: document.querySelectorAll('[role=toolbar] button').length,
   }));
   check(
-    'an empty drawing says that nothing is drawn yet, and the tools are there',
-    bare.says.includes('nothing is drawn here yet') && bare.tools > 0,
+    'an empty drawing has no words on it, and the tools are there',
+    bare.says.length === 0 && bare.tools > 0,
     bare,
   );
   await tap('?', 8);

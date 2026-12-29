@@ -76,9 +76,11 @@ them needs a fresh `start`.
 - `$K pins` — **a moved target says so**, and what goes away under him, about 25 s: a pin, a question, a cleared round, a screen and its file, a half-written
   `asks.json`, a browser with no room. It starts and stops its own server
   - red: `server/store/design-view.ts` `threads.locked.has(thread)` → `false` → `🐞 an answer whose pin went away`; `src/http/index.ts` `response.status >= 500` → `response.status >= 504` → `🐞 a press on a half-written asks.json waits`
-- `$K still` — **the view in every frame**, about 20 s: a refresh on an ask, where he panned to and on a comment, a design's bare link, and a trip far, near and with reduced motion
+- `$K still` — **the view in every frame**, about 20 s: a refresh on an ask, where he panned to and on a comment, a design's bare link, and a trip far, near, with reduced motion and with a scroll that coasts through it
   - red: `src/surface/surface.tsx` `const view = kept?.view ?? framedIn(size);` → `const view = framedIn(size);` → `🐞 a refresh on an ask`;
-    `src/surface/surface.tsx` `!isFarTrip(from, view, sizeOf(wrapper))` → `true` → `🐞 a far screen fades over`
+    `src/surface/surface.tsx` `!isFarTrip(from, view, sizeOf(wrapper))` → `true` → `🐞 a far screen fades over`;
+    `else if (run.began < askedAtRef.current) return;` taken out → `🐞 a scroll that coasts through a far trip`;
+    `if (isZoom) askedAtRef.current = 0;` → `if (isZoom) void 0;` → `🐞 a zoom ends the trip`
 - `$K first-pick` — **the first pick holds**, about 40 s: twenty refreshes over two tabs, each with another option picked at once; the news a second late and out of order
   - red: `src/outbox/outbox.ts` `...leaving.map((press) => ({ at: nextStep(), press })),` taken out → both `🐞`, all of the 20
 - `$K line` — **the line from the panel to the spot**, about 25 s: read after every paint of a pinch, a drag, two glides and a scroll, at
@@ -102,6 +104,8 @@ them needs a fresh `start`.
 - `$K edit` — **a note he gave, changed**, about 30 s: before and after the designer read it, half changed over a reload, rubbed out,
   «keep the old words», a note alone and «you decide», a long one, words pasted just after the tick and too late
   - red: `src/tick/late-words.ts` `if (performance.now() - ticked.at > LATE_MS) return;` taken out → `🐞 after five seconds a paste`; `src/asks/ask-order.ts` `isOwnAnswer` → `false` → `🐞 a note with no option, ticked`
+- `$K notes` — **nothing under the line where he types**, about 20 s: asks with two notes, four choices and a long why, opened one after the other at two widths, and a note he adds; every button in sight is hit at its middle
+  - red: `src/asks/ask-list.tsx` `restOverLine,` taken out → `🐞 at 390 px the two notes`; `src/asks/over-the-line.ts` `if (!note && isAtEnd && topOf(ask) < topOf(list))` → `if (false)` → `🐞 at 390 px no choice`
 - `$K settled` — **settled asks step aside**, about 35 s: a send, a reload, the walking keys, the switch by its key, the mouse and Space, a second tab, another design, a new round, all settled, and a long question and answer on one row at three widths
   - red: `src/asks/away.ts` `const isAnew = before.isShown || isNewRound;` → `const isAnew = true;` → `🐞 two sent in one press`; `src/asks/use-ask-keys.ts` `shownAsks(keys.asks, keys.settled.hidden, keys.active?.id)` → `keys.asks` → `🐞 the walking keys`; `src/asks/ask-list.tsx` `'min-w-[calc(50%+7px)] flex-1 truncate text-muted-foreground'` → `'min-w-0 truncate text-muted-foreground'` → `🐞 at 1440 px a settled question`
 - `$K undo` — **what he throws away comes back**, and the list under his hand, about 40 s: a click and a drag on a
@@ -141,7 +145,7 @@ them needs a fresh `start`.
   while thirty presses go out, a lost reply, a browser with no room, a frozen server, a frozen tab, a design that changed meanwhile. It starts and
   stops two servers of its own.
   - red: `src/outbox/outbox.ts` `localStorage.setItem( PREFIX + press.place, inOldNames(JSON.stringify(press)), );` taken out → `🐞 four presses to a dead server`;
-    `!isStopped(later) &&` → `false &&` → `🐞 his options turned round`
+    `: leansOn(later, one),` → `: false,` → `🐞 his options turned round`
 - `$K server` — **the server nobody starts** on two designs of its own, one with a space in its name: a
   tree with no designs folder, two commands at once, the list of designs, a line left by the logo, a tab in the
   background, a design folder that comes back, older code. It starts and stops its own server, so it needs no `start`.

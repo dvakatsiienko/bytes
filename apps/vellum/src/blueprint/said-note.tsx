@@ -9,7 +9,8 @@ export const SaidNote = (props: { note: Note | undefined; says: string }) => {
   const undo = note?.says === says ? note.onUndo : undefined;
 
   return (
-    <output className = 'slab absolute bottom-20 left-1/2 z-20 flex w-max max-w-[calc(100%-1.5rem)] -translate-x-1/2 items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm wrap-anywhere'>
+    // over the bar of a screen, which stands as low
+    <output className = 'slab absolute bottom-20 left-1/2 z-20 flex w-max max-w-[calc(100%-1.5rem)] -translate-x-1/2 items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm wrap-anywhere [.drawing:has([data-screen-bar])_&]:bottom-34'>
       { says }
       { undo ? (
         <Button
@@ -24,14 +25,3 @@ export const SaidNote = (props: { note: Note | undefined; says: string }) => {
     </output>
   );
 };
-
-export const EmptyNote = () => (
-  <p className = 'pointer-events-none absolute inset-0 grid place-items-center p-6 text-sm text-desk-ink'>
-    <span>
-      nothing is drawn here yet
-      <span className = 'pointer-coarse:hidden'>
-        : take a tool below, and drag
-      </span>
-    </span>
-  </p>
-);
