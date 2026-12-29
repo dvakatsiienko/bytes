@@ -23,17 +23,28 @@ export const Address = (props: AddressProps) => {
     const address = addressRef.current ?? wordsRef.current;
     if (address) getSelection()?.selectAllChildren(address);
   };
-  // once it is selected no more it goes, or a copy of the whole page would hold it beside the name
+  // once more than it is selected, or nothing, it goes, or a copy of the whole page would hold it beside the name
   useEffect(() => {
     if (!isRefused) return;
     const handleChange = () => {
       const address = addressRef.current;
-      if (address && !getSelection()?.containsNode(address, true))
+      const selection = getSelection();
+      if (
+        address &&
+        !(
+          address.contains(selection?.anchorNode ?? null) &&
+          address.contains(selection?.focusNode ?? null)
+        )
+      )
         setIsRefused(false);
     };
     document.addEventListener('selectionchange', handleChange);
 
-    return () => document.removeEventListener('selectionchange', handleChange);
+    return () => {
+      document.removeEventListener('selectionchange', handleChange);
+      // the page he leaves is kept, hidden and deaf to what he selects then
+      setIsRefused(false);
+    };
   }, [ isRefused ]);
 
   const said = {

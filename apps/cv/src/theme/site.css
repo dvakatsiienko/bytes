@@ -108,7 +108,6 @@
     }
   }
 
-  .part-strip,
   .part-saucer,
   .part-beam,
   .part-record {
@@ -117,6 +116,7 @@
 
   /* a ground with a picture in it stays, so it is taken off by hand */
   .part-plate,
+  .part-strip,
   .part-bar::before,
   .part-list {
     background: Canvas;
