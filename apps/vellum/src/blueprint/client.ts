@@ -214,23 +214,42 @@ export const useBlueprints = () => useQuery(blueprintsOptions);
 export const makeBlueprint = (name: string, repo: string) =>
   post('/api/blueprints', { name, repo });
 
-/** what stops any of these three is thrown, and then nothing changed */
-export const renameBlueprint = async (name: string, to: string) => {
-  await post(blueprintApi(name, 'rename'), { to });
+/**
+ * What stops any of these three is thrown. The list is read again all the same: a server that went away may have done it.
+ * The first two give what their undo names the drawing by, so it touches no later one of that name.
+ */
+export const renameBlueprint = async (
+  name: string,
+  to: string,
+  undoes?: string,
+) => {
+  const done = await changing(() =>
+    post<{ undoes: string }>(blueprintApi(name, 'rename'), { to, undoes }),
+  );
   moveOpenLevels(name, to);
-  await wentFrom(name);
+  forget(name);
+
+  return done.undoes;
 };
 export const deleteBlueprint = async (name: string) => {
-  await post(blueprintApi(name, 'delete'), {});
-  await wentFrom(name);
+  const done = await changing(() =>
+    post<{ undoes: string }>(blueprintApi(name, 'delete'), {}),
+  );
+  forget(name);
+
+  return done.undoes;
 };
-export const giveBackDeleted = async (name: string) => {
-  await post(blueprintApi(name, 'give-back'), { name: 'last' });
-  await queryClient.invalidateQueries(blueprintsOptions);
+export const giveBackDeleted = (name: string, undoes: string) =>
+  changing(() =>
+    post(blueprintApi(name, 'give-back'), { name: 'last', undoes }),
+  );
+const changing = async <T>(change: () => Promise<T>) => {
+  try {
+    return await change();
+  } finally {
+    await queryClient.invalidateQueries(blueprintsOptions);
+  }
 };
 /** a link to the old name says that there is none, not what was there a moment ago */
-const wentFrom = (name: string) => {
+const forget = (name: string) =>
   queryClient.removeQueries({ queryKey: homeKey(blueprintHome(name)) });
-
-  return queryClient.invalidateQueries(blueprintsOptions);
-};

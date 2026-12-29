@@ -78,6 +78,7 @@ export {
   blueprintsPath,
   blueprintPath,
   blueprintHome,
+  isBlueprintHome,
   homeApi,
   pictureIn,
   picturePath,

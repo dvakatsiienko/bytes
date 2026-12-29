@@ -109,12 +109,12 @@ for (const [ wide, high ] of [
       three?.words?.startsWith('which of the two rows') &&
         three.lines === 2 &&
         three.counts.join() === '3' &&
-        three.hover === '3 decisions' &&
+        three.hover.startsWith('3 decisions: ') &&
         talk?.words === 'is this voice the one?' &&
         talk.counts.join() === '1' &&
         both?.words === 'dark or light?' &&
         both.counts.join() === '3,1' &&
-        both.hover === '3 decisions, 1 comment' &&
+        both.hover.startsWith('3 decisions, 1 comment: ') &&
         [ both, talk, three ].every(({ isLit, isWhole }) => isLit && isWhole),
       { both, talk, three },
     );

@@ -1,9 +1,8 @@
 import { useEffect, useState } from 'react';
 
-import { blueprintHome } from '../../wire/index.ts';
-import { useBlueprints, usePartDrafts } from '@/blueprint';
-import { isEmpty, useLineDrafts } from '@/comments';
-import { useOutbox } from '@/outbox';
+import { blueprintHome, isBlueprintHome } from '../../wire/index.ts';
+import { useBlueprints } from '@/blueprint';
+import { UnsavedPresses, useOutbox } from '@/outbox';
 import { BlueprintCard } from '@/shell/blueprint-card';
 import { Head } from '@/shell/head';
 import { NewBlueprint } from '@/shell/new-blueprint';
@@ -17,11 +16,20 @@ export const BlueprintList = (props: { missing?: string }) => {
   const readError = useReadError(blueprints.error);
   useEffect(() => setTab('blueprints · vellum', 0), []);
 
-  const hasUnsaved = useUnsavedWork();
+  const { presses } = useOutbox();
   /** the card he was on went, so another one has the focus */
   const [ focused, setFocused ] = useState<string>();
 
   const all = blueprints.data ?? [];
+  // of one that has another name by now, or is gone: no page is left to say it on
+  const homes = new Set(all.map(({ name }) => blueprintHome(name)));
+  const goneHomes = new Set(
+    presses.flatMap(({ design }) =>
+      blueprints.data && isBlueprintHome(design) && !homes.has(design)
+        ? [ design ]
+        : [],
+    ),
+  );
   const blueprintListJSX = all.map((blueprint, index) => {
     const { name, repo } = blueprint;
 
@@ -31,7 +39,6 @@ export const BlueprintList = (props: { missing?: string }) => {
         blueprint = { blueprint }
         blueprints = { all }
         isFocused = { focused === name }
-        isUnsaved = { hasUnsaved(name) }
         next = { (all[ index + 1 ] ?? all[ index - 1 ])?.name }
         onFocus = { setFocused }
       />
@@ -68,26 +75,10 @@ export const BlueprintList = (props: { missing?: string }) => {
         <div className = 'slab sticky bottom-6 z-10 w-full max-w-md self-center rounded-3xl pt-2 not-has-[li]:invisible'>
           <UndoLines />
         </div>
+        { [ ...goneHomes ].map((home) => {
+          return <UnsavedPresses key = { home } isNamed design = { home } />;
+        }) }
       </div>
     </main>
   );
-};
-
-/** whether this browser has words or edits of a drawing that its server has not */
-const useUnsavedWork = () => {
-  const { presses } = useOutbox();
-  const lines = useLineDrafts();
-  const parts = usePartDrafts();
-
-  return (name: string) => {
-    const home = blueprintHome(name);
-
-    return (
-      presses.some(({ design }) => design === home) ||
-      Object.entries(lines).some(
-        ([ line, draft ]) => line.startsWith(`${ home }/`) && !isEmpty(draft),
-      ) ||
-      Object.values(parts).some((draft) => draft.home === home)
-    );
-  };
 };

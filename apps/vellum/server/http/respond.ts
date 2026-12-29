@@ -77,14 +77,14 @@ export const sendFile = async (
 export const sendError = (res: ServerResponse, error: unknown) => {
   if (res.headersSent) res.end();
   else
-    send(res, statusOf(error), {
+    send(res, statusOf(error, res.req.method), {
       error: errorText(error),
     });
 };
 
-const statusOf = (error: unknown) => {
+const statusOf = (error: unknown, method: string | undefined) => {
   if (error instanceof InputError) return 400;
-  if (error instanceof GoneError) return 404;
+  if (error instanceof GoneError) return method === 'GET' ? 404 : 410;
 
   // a body is checked before it gets here, so a wrong shape is a file's
   return error instanceof BrokenFileError || error instanceof z.ZodError

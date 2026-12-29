@@ -703,7 +703,8 @@
   - then it opens under the new name with its comments, edits, pictures and the levels he has open, and the old name says there is none, to a page or a `wait` still on it too; what was on its way there makes nothing anew
   - when he presses the bin
   - then its file goes from the repo and its card from the list, and a page or a `wait` on it says that there is none; what was said and done on it stays in vellum
-  - and for ten seconds a line in the window has an «undo» for either; it brings the old name, or the very same file, back with all of that; later `give-back last` does
+  - and for ten seconds a line in the window has an «undo» for either; it brings the old name, or the very same file, back with all of that; later `give-back last` does; no other drawing takes the name of a deleted one meanwhile, unless git brings it
+  - and an edit or a comment that was on its way to the old name is not done, says so where it was made, over a reload too, and lands on no later drawing of that name
   - and a taken name, a bad one, a file that is a link, broken or newer, a part in his hand, and, on the card, words or edits this browser has not saved are refused with the reason, and nothing on the disk changed
   - given the server killed between the two moves
   - then its next start has the blueprint under one name, whole

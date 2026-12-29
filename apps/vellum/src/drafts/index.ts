@@ -246,8 +246,13 @@ export const createDrafts = <Draft extends Words>(storeKey: string) => {
 
   return {
     drop,
-    get:     (name: string): Draft | undefined => drafts[ name ],
-    now:     () => drafts,
+    get: (name: string): Draft | undefined => drafts[ name ],
+    /** with what another tab typed, also where nothing on the page follows it */
+    now: () => {
+      load();
+
+      return drafts;
+    },
     /** thrown away and wanted again; what he typed there since stays under it, unless a press has it already */
     restore: (
       name: string,

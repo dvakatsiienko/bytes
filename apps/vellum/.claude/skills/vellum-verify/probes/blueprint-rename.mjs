@@ -246,29 +246,33 @@ try {
     words.includes('no blueprint map'),
   );
   other('network', 'unroute');
-  await rest(3000);
-  const kept = otherSays();
+  const kept = await until(otherSays, (words) => words.includes('not done'));
+  // a page that is loaded anew has the list alone to say it on
+  other('open', `${ url }/blueprint/map`);
+  const anew = await until(otherSays, (words) => words.includes('not done'));
   check(
-    'the other browser and a `wait` hear that there is no such blueprint, its edit stays there, and nothing makes the old name anew',
+    'the other browser and a `wait` hear that there is no such blueprint, its edit stays there with why it was not done, over a reload too, and nothing makes the old name anew',
     heard.includes('no blueprint map') &&
       page.includes('there is no blueprint map') &&
-      kept.includes('not saved yet') &&
+      [ kept, anew ].every(
+        (words) =>
+          words.includes('delete b1') &&
+          words.includes('there is no blueprint map'),
+      ) &&
       !existsSync(fileOf('map')) &&
       !existsSync(storeOf('map')),
-    { heard, kept, page },
+    { anew, heard, kept, page },
   );
   undo();
   const back = await until(seen, ({ names }) => names.includes('map'));
-  const late2 = await until(
-    () => readFileSync(fileOf('map'), 'utf8'),
-    (text) => !text.includes('"b1"'),
-  );
+  await rest(2500);
+  const whole = readFileSync(fileOf('map'), 'utf8');
   check(
-    'the undo brings the old name back, and the edit that waited in the other browser lands on it',
+    'the undo brings the old name back as it was: what was refused meanwhile lands on nothing by itself',
     !back.names.includes('plan') &&
       (await call('/map')).comments?.length === 1 &&
-      !late2.includes('"b1"'),
-    { back, late2 },
+      whole === before,
+    { back, whole },
   );
 
   other('open', `${ url }/blueprint/map`);

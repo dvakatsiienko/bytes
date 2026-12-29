@@ -18,6 +18,7 @@ const TYPED_HERE = 'typed-here';
 
 export const useDrafts = lines.use;
 export const useIsKept = lines.useIsKept;
+export const draftsNow = lines.now;
 export const draftOf = lines.get;
 export const dropDraft = lines.drop;
 export const settleDraft = lines.settle;

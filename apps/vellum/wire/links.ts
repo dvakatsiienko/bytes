@@ -53,6 +53,8 @@ export const screenPath = (design: string, screen: string) =>
  * no folder can be called. What is typed and not saved goes by it too.
  */
 export const blueprintHome = (name: string) => `${ BLUEPRINT }/${ name }`;
+export const isBlueprintHome = (home: string) =>
+  blueprintIn(home) !== undefined;
 const blueprintIn = (home: string) =>
   home.startsWith(`${ BLUEPRINT }/`)
     ? home.slice(BLUEPRINT.length + 1)

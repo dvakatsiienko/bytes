@@ -289,8 +289,15 @@ export const newBlueprintBody = z.object({
   name: blueprintName,
   repo: z.string(),
 });
-export const giveBackBody = z.object({ name: z.string() });
-export const renameBody = z.object({ to: blueprintName });
+/** `undoes`: what his delete or rename answered, so its undo touches that very drawing and no later one of the name */
+export const giveBackBody = z.object({
+  name:   z.string(),
+  undoes: z.string().optional(),
+});
+export const renameBody = z.object({
+  to:     blueprintName,
+  undoes: z.string().optional(),
+});
 
 export type Kind = (typeof KINDS)[ keyof typeof KINDS ];
 export type BlueprintEdit = z.infer<typeof blueprintEdit>;
@@ -441,7 +448,6 @@ export interface BlueprintView extends BlueprintComments {
   why?:         string | undefined;
 }
 
-/** one line of the list of blueprints */
 /** the shapes of a drawing in the order they are drawn, and the way of each arrow; no words */
 export interface BlueprintOutline {
   shapes: {

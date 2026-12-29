@@ -4,6 +4,7 @@ import type { DesignView } from '../../wire/index.ts';
 import { designPath } from '../../wire/index.ts';
 import { isOpenToHim, useDesignGlances, useDesigns } from '@/asks';
 import { timeOf } from '@/clock';
+import { nextNeedsYou } from '@/comments';
 import { SERVER_AWAY } from '@/http';
 import { handleLinkClick } from '@/nav';
 import { unsavedOf, UnsavedPresses, useOutbox } from '@/outbox';
@@ -69,7 +70,7 @@ export const DesignList = (props: { missing?: string }) => {
           <a
             className = 'self-start rounded-sm text-[17px]/6 font-semibold tracking-[-0.01em] outline-none after:absolute after:inset-0 after:rounded-3xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring focus-visible:outline-solid'
             href = { designPath(design) }
-            title = { waits?.counts.join(', ') }
+            title = { waits && `${ waits.counts.join(', ') }: ${ waits.words }` }
             onClick = { handleLinkClick }>
             { design }
           </a>
@@ -211,7 +212,11 @@ const sheetsOf = ({ asks, screens, comments }: DesignView) => {
 const waitsOf = ({ asks, comments }: DesignView) => {
   const decisions = asks.filter(isOpenToHim);
   const waiting = comments.filter(({ turn }) => turn === 'dima');
-  const first = decisions[ 0 ]?.question ?? waiting[ 0 ]?.words[ 0 ]?.text;
+  // the one a click on the card opens
+  const next = nextNeedsYou(comments);
+  const first =
+    decisions[ 0 ]?.question ??
+    comments.find(({ number }) => number === next)?.words[ 0 ]?.text;
 
   return first === undefined
     ? undefined

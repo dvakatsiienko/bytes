@@ -27,6 +27,7 @@ import type {
 import { findScreen, pathOf } from '../awake/index.ts';
 import type { openAwake, openPictures } from '../awake/index.ts';
 import type { openBlueprints } from '../blueprint/index.ts';
+import { GoneError } from '../errors.ts';
 import { InputError } from '../store/index.ts';
 import { routeAddedPicture } from './added-picture.ts';
 import { screensOn } from './awake-api.ts';
@@ -59,27 +60,25 @@ export const routeBlueprint = async (
     req.method === method && rest.join('/') === what;
   /** both are heard on the pages and by every `wait`, of the old name and of the new one */
   if (isAsked('rename')) {
-    const { to } = asked(renameBody, await readBody(req));
-    const why = await blueprints.rename(name, to);
-    if (why !== undefined) throw new InputError(why);
+    const { to, undoes } = asked(renameBody, await readBody(req));
+    const done = await blueprints.rename(name, to, undoes);
+    if ('why' in done) throw new InputError(done.why);
     news.tell(name);
     news.tell(to);
 
-    return send(res, 200, { name: to });
+    return send(res, 200, done);
   }
   if (isAsked('delete')) {
-    const why = await blueprints.delete(name);
-    if (why !== undefined) throw new InputError(why);
+    const done = await blueprints.delete(name);
+    if ('why' in done) throw new InputError(done.why);
     news.tell(name);
 
-    return send(res, 200, { ok: true });
+    return send(res, 200, done);
   }
   if (isAsked('give-back')) {
-    const back = await blueprints.giveBack(
-      name,
-      asked(giveBackBody, await readBody(req)).name,
-    );
-    if ('why' in back) return send(res, 404, { error: back.why });
+    const { name: kept, undoes } = asked(giveBackBody, await readBody(req));
+    const back = await blueprints.giveBack(name, kept, undoes);
+    if ('why' in back) return sendNone(res, back);
     if ('refused' in back) throw new InputError(back.refused);
     news.tell(name);
 
@@ -88,7 +87,7 @@ export const routeBlueprint = async (
   const blueprint = await (isAsked('kept', 'GET')
     ? blueprints.findKept(name)
     : blueprints.find(name));
-  if ('why' in blueprint) return send(res, 404, { error: blueprint.why });
+  if ('why' in blueprint) return sendNone(res, blueprint);
   const { comments, picturesDir, repo, store } = blueprint;
   /** every page and every `wait` on it reads it again */
   const told = <T>(said: T) => {
@@ -270,6 +269,14 @@ export const routeBlueprint = async (
         error: `a blueprint has no ${ req.method } ${ rest.join('/') }`,
       });
   }
+};
+
+const sendNone = (
+  res: ServerResponse,
+  { isGone, why }: { isGone?: true; why: string },
+) => {
+  if (isGone) throw new GoneError(why);
+  send(res, 404, { error: why });
 };
 
 interface Rooms {

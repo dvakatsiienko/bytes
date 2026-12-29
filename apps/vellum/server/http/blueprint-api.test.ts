@@ -898,11 +898,12 @@ it.each([ 'rename', 'delete' ] as const)(
     ]);
     // each came before it, whole, or hears that there is none
     const heard = late.map(({ status }) => status);
-    expect(heard.filter((status) => status !== 200 && status !== 404)).toEqual(
+    expect(heard.filter((status) => status !== 200 && status !== 410)).toEqual(
       [],
     );
     expect((await call(blueprintApi(old))).status).toBe(404);
-    expect((await edit(old, 'later', add(900, 'later'))).status).toBe(404);
+    // for good: tried again it could land on another drawing of that name
+    expect((await edit(old, 'later', add(900, 'later'))).status).toBe(410);
     expect(existsSync(fileOf(old))).toBe(false);
     if (how === 'rename') expect(existsSync(storeOf(old))).toBe(false);
   },
@@ -946,10 +947,33 @@ it('brings a deleted drawing back byte for byte, with what was said on it, by on
   expect((await call(blueprintApi('gone'))).status).toBe(200);
 });
 
+it('gives nothing back by a name that is a path', async () => {
+  await drawn('inner');
+  await remove('inner');
+  // its store by another way round
+  const way = `${ encodeURIComponent('../frame/inner') }`;
+
+  for (const [ path, body ] of [
+    [ 'kept', undefined ],
+    [ 'give-back', { name: 'last' }],
+  ] as const)
+    expect((await call(`/api/blueprints/${ way }/${ path }`, body)).status).toBe(
+      404,
+    );
+});
+
 it('gives no deleted drawing back over one that has its name by now', async () => {
   await drawn('twice');
-  await remove('twice');
-  await make('twice', 'bytes');
+  const { undoes } = (await remove('twice')).said;
+  // a new one would stand between him and it
+  expect((await make('twice', 'bytes')).status).toBe(400);
+  expect((await make('twice', 'frame')).status).toBe(400);
+  mkdirSync(join(root, 'bytes', 'vellum'), { recursive: true });
+  cpSync(fileOf('map'), fileOf('twice', 'bytes'));
+  expect(
+    (await call(blueprintApi('twice', 'give-back'), { name: 'last', undoes }))
+      .status,
+  ).toBe(404);
   expect(
     (await call(blueprintApi('twice', 'give-back'), { name: 'last' })).status,
   ).toBe(400);
@@ -979,6 +1003,12 @@ it('moves nothing it can’t move, and says why', async () => {
   expect(await refusedOf(rename('stays', 'kept'))).toBe(
     'there was a kept before, and what was said on it is kept: take another name',
   );
+  // no drawing by its name, and in the way all the same
+  mkdirSync(fileOf('folder'));
+  expect(await refusedOf(rename('stays', 'folder'))).toBe(
+    'folder is in frame already',
+  );
+  expect(existsSync(storeOf('folder'))).toBe(false);
   expect(await refusedOf(rename('stays', '../out'))).toContain(
     'lower-case letters',
   );
@@ -1058,3 +1088,40 @@ it.each([
     expect(existsSync(store(stands === 'cut' ? 'cut-new' : 'cut'))).toBe(false);
   },
 );
+
+it('has the drawing he deleted back, and no other of its name', async () => {
+  // one a branch took from the other repo
+  await make('pair', 'frame');
+  await call(blueprintApi('pair'));
+  unlinkSync(fileOf('pair'));
+  await make('pair', 'bytes');
+  await call(blueprintApi('pair', 'edit'), {
+    by:   'dima',
+    does: 'add',
+    id:   'pair-1',
+    kind: 'box',
+    part: { at: [ 0, 0 ], size: [ 240, 72 ], text: 'his' },
+  });
+  const { undoes } = (await remove('pair')).said;
+  expect((await call(blueprintApi('pair'))).status).toBe(404);
+  await call(blueprintApi('pair', 'give-back'), { name: 'last', undoes });
+  expect(readFileSync(fileOf('pair', 'bytes'), 'utf8')).toContain('his');
+  expect(existsSync(fileOf('pair'))).toBe(false);
+
+  // it can take its old name again, whatever a branch left in the other repo
+  const renamed = (await rename('pair', 'pair-2')).said;
+  const back = (to: string, by: string) =>
+    call(blueprintApi('pair-2', 'rename'), { to, undoes: by });
+  expect((await back('pair', 'another')).status).toBe(400);
+  expect((await back('pair', renamed.undoes)).status).toBe(200);
+});
+
+it('knows a deleted drawing that git brought back for one like any other, though only the list saw it', async () => {
+  await drawn('seen');
+  const text = readFileSync(fileOf('seen'));
+  await remove('seen');
+  writeFileSync(fileOf('seen'), text);
+  await call('/api/blueprints');
+  unlinkSync(fileOf('seen'));
+  expect((await call(blueprintApi('seen'))).said).toMatchObject(HAS_WHY);
+});

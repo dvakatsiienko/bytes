@@ -8,6 +8,7 @@ const drafts = createDrafts<PartDraft>('unsaved-parts');
 
 export const usePartDrafts = drafts.use;
 export const usePartsKept = drafts.useIsKept;
+export const partDraftsNow = drafts.now;
 export const partDraftOf = drafts.get;
 export const dropPartDraft = drafts.drop;
 export const keepPartDraft = drafts.set;

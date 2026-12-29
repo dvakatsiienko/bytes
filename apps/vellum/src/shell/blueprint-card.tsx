@@ -13,6 +13,7 @@ import { handleLinkClick } from '@/nav';
 import { whyNoName } from '@/shell/blueprint-name.ts';
 import { DrawingPicture } from '@/shell/drawing-picture';
 import { errorText } from '@/shell/section';
+import { hasUnsavedWork } from '@/shell/unsaved-work.ts';
 import { offerUndo } from '@/undo';
 import { LinkedWords } from '@/words';
 
@@ -39,7 +40,7 @@ export const BlueprintCard = (props: BlueprintCardProps) => {
   const run = async (act: () => Promise<unknown>, as?: string) => {
     if (isBusy) return;
     const about = as === undefined ? {} : { name: as };
-    if (props.isUnsaved) {
+    if (hasUnsavedWork(name)) {
       setFailed({ ...about, why: UNSAVED });
 
       return;
@@ -64,11 +65,12 @@ export const BlueprintCard = (props: BlueprintCardProps) => {
     if (typed === name) return close();
     if (!typed || slip !== undefined) return;
     await run(async () => {
-      await renameBlueprint(name, typed);
+      const undoes = await renameBlueprint(name, typed);
       props.onFocus(typed);
       offerUndo(`${ name } is ${ typed } now`, () =>
         undo(`${ typed } keeps its name`, async () => {
-          await renameBlueprint(typed, name);
+          if (hasUnsavedWork(typed)) throw new Error(UNSAVED);
+          await renameBlueprint(typed, name, undoes);
           props.onFocus(name);
         }),
       );
@@ -76,15 +78,22 @@ export const BlueprintCard = (props: BlueprintCardProps) => {
   };
   const remove = () =>
     run(async () => {
-      await deleteBlueprint(name);
+      const undoes = await deleteBlueprint(name);
       props.onFocus(props.next);
       offerUndo(`${ name } is deleted`, () =>
         undo(`${ name } stays deleted`, async () => {
-          await giveBackDeleted(name);
+          await giveBackDeleted(name, undoes);
           props.onFocus(name);
         }),
       );
     });
+
+  /** once, or it would take the focus from him later */
+  const takeFocus = (link: HTMLAnchorElement | null) => {
+    if (!link) return;
+    link.focus();
+    props.onFocus(undefined);
+  };
 
   const nameJSX = () => {
     if (typed !== undefined)
@@ -118,7 +127,7 @@ export const BlueprintCard = (props: BlueprintCardProps) => {
 
     return (
       <a
-        ref = { props.isFocused ? focusIt : undefined }
+        ref = { props.isFocused ? takeFocus : undefined }
         href = { blueprintPath(name) }
         className = { cn(
           NAME,
@@ -193,8 +202,6 @@ const NAME = 'text-[17px]/6 font-semibold tracking-[-0.01em]';
 const DOES = 'key size-8 rounded-xl [@media(hover:none)]:size-11';
 const UNSAVED = 'something on it is not saved yet: open it first';
 
-const focusIt = (link: HTMLAnchorElement | null) => link?.focus();
-
 /** its line is gone by then, so what stops it is said in a line of its own */
 const undo = (stays: string, act: () => Promise<unknown>) => {
   act().catch((error: unknown) => offerUndo(`${ stays }: ${ errorText(error) }`));
@@ -205,8 +212,6 @@ interface BlueprintCardProps {
   blueprints: readonly BlueprintEntry[];
   /** the card he left for it is gone */
   isFocused:  boolean;
-  /** this browser has words or edits of it that the server has not */
-  isUnsaved:  boolean;
   /** the card that has the focus once this one went */
   next:       string | undefined;
   onFocus:    (name: string | undefined) => void;
