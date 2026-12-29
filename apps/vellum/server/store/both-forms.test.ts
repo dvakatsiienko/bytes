@@ -10,7 +10,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
-import { findElements } from '../numbers/find-elements.ts';
+import { addressOfPin, findElements } from '../numbers/find-elements.ts';
 import {
   claimPush,
   markAsks,
@@ -246,6 +246,10 @@ it('of a pin in each form the ask’s own is lit, and a comment lands there', as
   );
   const { asks } = await readDesign(design);
   expect(asks.find(({ id }) => id === 'ask-1')?.pin).toBe('ask-1');
+
+  const both = '<main><p id="decision-1">other</p><p id="ask-1">own</p></main>';
+  expect(addressOfPin(both, 'ask-1')?.text).toBe('own');
+  expect(addressOfPin(both, 'decision-1')?.text).toBe('other');
 });
 
 it('an agent finds a pin by its number in either form', () => {
