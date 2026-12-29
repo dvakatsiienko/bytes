@@ -26,7 +26,7 @@ const comment = (by, words) =>
   vellum([ 'comments', design, 'open', '--as', by, 'Main', 'ask-1', words ]).out;
 
 const opened = comment('clio', 'which font?');
-const asks = vellum([ 'round', design ]);
+const decisions = vellum([ 'round', design ]);
 comment('designer', 'is it too wide?');
 const one = vellum([ 'round', design ]);
 const none = vellum([ 'round', design ]);
@@ -37,36 +37,36 @@ const said = vellum(
 ).out;
 const two = vellum([ 'round', design ]);
 check(
-  "an agent's comment and answer print their link; `round` tells of the asks once, then of the designer's comments no link told of, one link for all, and is refused with nothing new",
+  "an agent's comment and answer print their link; `round` tells of the decisions once, then of the designer's comments no link told of, one link for all, and is refused with nothing new",
   // a hint about `--ask` may stand under it
   opened.split('\n')[ 0 ].endsWith(`${ page }/comment/1`) &&
-    asks.out.trim().endsWith(`2 asks → ${ page }/ask/1`) &&
+    decisions.out.trim().endsWith(`2 decisions → ${ page }/decision/1`) &&
     one.out.trim().endsWith(`1 comment → ${ page }/comment/2`) &&
     none.code === 1 &&
     said.trimEnd().endsWith(`${ page }/comment/2`) &&
     two.out.trim().endsWith(`2 comments → ${ page }/comments`),
   opened,
-  asks,
+  decisions,
   one,
   none,
   said,
   two,
 );
 
-const path = join(design, 'asks.json');
-const { asks: given } = JSON.parse(readFileSync(path, 'utf8'));
+const path = join(design, 'decisions.json');
+const { decisions: given } = JSON.parse(readFileSync(path, 'utf8'));
 writeFileSync(
   path,
   JSON.stringify({
     ...JSON.parse(readFileSync(path, 'utf8')),
-    asks:  [],
-    round: 2,
+    decisions: [],
+    round:     2,
   }),
 );
-comment('designer', 'a new round, no asks');
+comment('designer', 'a new round, no decisions');
 const alone = vellum([ 'round', design ]);
 check(
-  'a round with a comment and no asks goes out',
+  'a round with a comment and no decisions goes out',
   alone.code === 0 &&
     alone.out.includes(`round 2: 1 comment → ${ page }/comment/4`),
   alone,
@@ -171,14 +171,17 @@ const hide = (isHidden) =>
   }, isHidden);
 writeFileSync(
   path,
-  JSON.stringify({ ...JSON.parse(readFileSync(path, 'utf8')), asks: given }),
+  JSON.stringify({
+    ...JSON.parse(readFileSync(path, 'utf8')),
+    decisions: given,
+  }),
 );
-ab('open', `${ page }/ask/1`);
+ab('open', `${ page }/decision/1`);
 await until(box, (value) => value !== null);
 js(() => {
   sessionStorage.clear();
   const question = document.querySelector(
-    '[data-ask="ask-1"] [data-question]',
+    '[data-decision="ask-1"] [data-question]',
   ).textContent;
   const asked = indexedDB.open('unsaved-words', 1);
   asked.addEventListener('success', () => {
@@ -187,12 +190,12 @@ js(() => {
       .objectStore('words')
       .put(
         {
-          ask:    'ask-1',
-          at:     1,
-          design: 'speak',
-          key:    'old',
+          decision: 'ask-1',
+          at:       1,
+          design:   'speak',
+          key:      'old',
           question,
-          text:   'from before',
+          text:     'from before',
         },
         [ 'unsaved-notes', `speak/ask-1/${ question }` ],
       );
@@ -202,7 +205,7 @@ await rest(500);
 ab('reload');
 const before = await until(box, (value) => value === 'from before');
 pretend();
-ab('tab', 'new', `${ page }/ask/2`);
+ab('tab', 'new', `${ page }/decision/2`);
 await until(box, (value) => value !== null);
 ab('focus', 'aside [data-open] textarea');
 type('typed now');
@@ -239,7 +242,7 @@ check(
 js(() => {
   const notes = JSON.parse(localStorage.getItem('unsaved-notes'));
   notes[ 'speak/ask-9/gone?' ] = {
-    ask:      'ask-9',
+    decision: 'ask-9',
     at:       1,
     design:   'speak',
     key:      'gone',
@@ -278,7 +281,7 @@ const garble = () =>
     const real = window.fetch;
     window.fetch = async (url, init) =>
       String(url).includes('/api/designs/')
-        ? new Response('{"asks": 5}')
+        ? new Response('{"decisions": 5}')
         : real(url, init);
   });
 const OLD = 'this page is older than vellum, load the new one';

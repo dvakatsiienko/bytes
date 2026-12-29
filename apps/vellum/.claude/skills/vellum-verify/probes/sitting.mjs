@@ -82,10 +82,12 @@ await until(
 if (from) cpSync(from, design, { force: true, recursive: true });
 
 // a round of three questions, each with a pin of its own on the screen most of the design is about
-const ASKS = [ 'ask-901', 'ask-902', 'ask-903' ];
-const asksFile = join(design, 'asks.json');
-const given = JSON.parse(readFileSync(asksFile, 'utf8'));
-const { screen } = given.asks.at(-1).round ? given.asks.at(-1) : given.asks[ 0 ];
+const DECISIONS = [ 'ask-901', 'ask-902', 'ask-903' ];
+const decisionsFile = join(design, 'decisions.json');
+const given = JSON.parse(readFileSync(decisionsFile, 'utf8'));
+const { screen } = given.decisions.at(-1).round
+  ? given.decisions.at(-1)
+  : given.decisions[ 0 ];
 const screenFile = join(design, given.screens, screen);
 let pins = 0;
 writeFileSync(
@@ -93,7 +95,7 @@ writeFileSync(
   readFileSync(screenFile, 'utf8').replaceAll(
     /<(?:div|h1|h2|p|section|span)(?=[ >])(?![^>]*\sid=)/gu,
     (tag) => {
-      const pin = ASKS[ pins ];
+      const pin = DECISIONS[ pins ];
       if (pin === undefined) return tag;
       pins += 1;
 
@@ -102,13 +104,13 @@ writeFileSync(
   ),
 );
 writeFileSync(
-  asksFile,
+  decisionsFile,
   JSON.stringify(
     {
       ...given,
-      asks: [
-        ...given.asks.filter(({ round }) => round !== undefined),
-        ...ASKS.map((id) => ({
+      decisions: [
+        ...given.decisions.filter(({ round }) => round !== undefined),
+        ...DECISIONS.map((id) => ({
           screen,
           id,
           kind:      'pick',
@@ -146,7 +148,7 @@ const opened = async (text, asks) => {
   const at = running.has(second) ? second : port;
   const one = address
     ? { address, asks, kind: 'open' }
-    : { kind: 'open at pin', pin: ASKS[ 0 ] };
+    : { kind: 'open at pin', pin: DECISIONS[ 0 ] };
   const [{ comment }] = await say(
     'designer',
     [{ ...one, screen, id: randomUUID(), text }],
@@ -205,10 +207,10 @@ const his = (place, end, words = `said ${ typed.length + 1 } for ${ place }`) =>
   return words;
 };
 const saidAt = async (words) => {
-  const { asks, comments } = await view();
+  const { decisions, comments } = await view();
 
   return [
-    ...asks.map(({ answer, id }) => [
+    ...decisions.map(({ answer, id }) => [
       id,
       (answer?.notes ?? []).map(({ text }) => text),
     ]),
@@ -253,8 +255,8 @@ const shown = () =>
 const pathOf = (place) =>
   typeof place === 'number'
     ? `/comment/${ place }`
-    : place.startsWith('ask-')
-      ? `/ask/${ place.slice('ask-'.length) }`
+    : place.startsWith('decision-')
+      ? `/decision/${ place.slice('decision-'.length) }`
       : '/comments';
 
 /** each word once, where he said it, in the log or in sight as not sent */
@@ -313,14 +315,14 @@ const parts = {
     const raced = await opened('Shall it be rounder?', {});
 
     // a double click on a tick with words, and dictated words that come after the next tick
-    await go('/ask/901', '[data-open] textarea');
+    await go('/decision/901', '[data-open] textarea');
     key('1');
     atNote();
     type(his('ask-901', 'said'));
     await rest(200);
     ab('dblclick', '[data-open] [data-tick]');
     await rest(1500);
-    await inPage('/ask/902');
+    await inPage('/decision/902');
     key('1');
     await rest(300);
     key('Enter');
@@ -328,7 +330,7 @@ const parts = {
     js(() => document.activeElement?.blur());
     paste(his('ask-902', 'in sight'));
     await rest(900);
-    await inPage('/ask/903');
+    await inPage('/decision/903');
     atNote();
     type(his('ask-903', 'in sight'));
     await rest(300);
@@ -516,16 +518,16 @@ const parts = {
     const refused = await opened('Shall it be rounder?', {});
 
     // words under a question that the designer words anew
-    await go('/ask/901', '[data-open] textarea');
+    await go('/decision/901', '[data-open] textarea');
     atNote();
     type(his('ask-901', 'in sight'));
-    await inPage('/ask/903');
+    await inPage('/decision/903');
     atNote();
     type(his('ask-903', 'in sight'));
     await rest(300);
     writeFileSync(
-      asksFile,
-      readFileSync(asksFile, 'utf8').replace(
+      decisionsFile,
+      readFileSync(decisionsFile, 'utf8').replace(
         'Is ask-903 right?',
         'Is ask-903 too wide?',
       ),

@@ -13,11 +13,11 @@ import type {
 } from '../../wire/index.ts';
 import {
   designCommentsToAgents,
-  markAsks,
+  markDecisions,
   markDelivered,
   readDesign,
   readDesignLog,
-  reopenAsk,
+  reopenDecision,
   sendToDesigner,
   writeAnswer,
   writeDesignComments,
@@ -29,7 +29,7 @@ import {
  * before his last steps, with those still waiting in the browser. Both must say
  * the last column.
  */
-const ASKS = [
+const DECISIONS = [
   [ '', 'with him' ],
   [ 'pick', 'with him' ],
   [ 'pick, tick', 'ready' ],
@@ -209,23 +209,23 @@ const ON_A_DRAWING = [
   ],
 ] as const;
 
-const askSays = ({ asks: [ ask ], unsent }: Design) => {
-  if (ask?.isMoved) return 'locked';
-  const goes = ask !== undefined && unsent.includes(ask.id);
+const decisionSays = ({ decisions: [ decision ], unsent }: Design) => {
+  if (decision?.isMoved) return 'locked';
+  const goes = decision !== undefined && unsent.includes(decision.id);
   // the count and the state are told apart in the view, and have to agree
   expect(goes).toBe(
-    ask?.stand === 'ready' ||
-      ask?.stand === 'taken back' ||
-      (ask?.stand === 'changed' && ask.told?.as === 'ready'),
+    decision?.stand === 'ready' ||
+      decision?.stand === 'taken back' ||
+      (decision?.stand === 'changed' && decision.told?.as === 'ready'),
   );
 
-  return ask?.stand;
+  return decision?.stand;
 };
 const commentSays = ({ comments: [ comment ], unsentComments }: Design) =>
   `${ comment?.stand ?? 'gone' }, ${ unsentComments }`;
 
 it.each([
-  ...ASKS.map((row) => [ ...row, askSays ] as const),
+  ...DECISIONS.map((row) => [ ...row, decisionSays ] as const),
   ...COMMENTS.map((row) => [ ...row, commentSays ] as const),
 ])('%s: %s', async (said, should, says) => {
   const steps = said === '' ? [] : said.split(', ');
@@ -339,8 +339,8 @@ it.each(ON_A_DRAWING)('on a drawing, %s: %s', (said, should) => {
   ).toMatchObject({ saidThen: 'told by the server alone', stand: should });
 });
 
-const notesOf = ({ asks: [ ask ] }: Design) =>
-  ask?.answer?.notes.map(({ isSent, text }) => [ isSent, text ]);
+const notesOf = ({ decisions: [ decision ] }: Design) =>
+  decision?.answer?.notes.map(({ isSent, text }) => [ isSent, text ]);
 
 it('leaves a question whose screen has no file out of the round and out of a send', async () => {
   const at = newDesign();
@@ -408,7 +408,7 @@ const newDesign = (): At => {
     '<main><p id="ask-1">x</p><button data-vellum="n1">Play</button></main>',
   );
   writeFileSync(join(dir, 'screens/b.dc.html'), '<p id="ask-2">x</p>');
-  const ask = (id: string, screen: string) => ({
+  const decision = (id: string, screen: string) => ({
     screen,
     id,
     kind:     'pick',
@@ -416,9 +416,12 @@ const newDesign = (): At => {
     question: `${ id }?`,
   });
   writeFileSync(
-    join(dir, 'asks.json'),
+    join(dir, 'decisions.json'),
     JSON.stringify({
-      asks:    [ ask('ask-1', 'a.dc.html'), ask('ask-2', 'b.dc.html') ],
+      decisions: [
+        decision('ask-1', 'a.dc.html'),
+        decision('ask-2', 'b.dc.html'),
+      ],
       screens: 'screens',
       round:   1,
     }),
@@ -429,7 +432,7 @@ const newDesign = (): At => {
 
 const land = async (dir: string, { body, call }: Press) => {
   if (call === 'answer') await writeAnswer(dir, body);
-  if (call === 'reopen') await reopenAsk(dir, body);
+  if (call === 'reopen') await reopenDecision(dir, body);
   if (call === 'send') await sendToDesigner(dir, body.key);
   if (call === 'comments')
     await writeDesignComments(dir, 'dima', body.writes as CommentWrite[]);
@@ -456,7 +459,7 @@ const play = async (at: At, step: string, waiting?: Press[]) => {
 
     return waiting !== undefined;
   };
-  /** the ask as he sees it when he presses */
+  /** the decision as he sees it when he presses */
   const onPage = async () => {
     const seen = {
       ...(await readDesign(dir)),
@@ -464,13 +467,13 @@ const play = async (at: At, step: string, waiting?: Press[]) => {
       screenFiles: '',
       name:        'design',
     };
-    const [ ask ] = designInForce(seen, {
+    const [ decision ] = designInForce(seen, {
       gone:    [],
       presses: waiting ?? [],
-    }).asks;
-    if (!ask) throw new Error('no ask');
+    }).decisions;
+    if (!decision) throw new Error('no decision');
 
-    return ask;
+    return decision;
   };
   const answer = async (said: object) => {
     const body = {
@@ -505,11 +508,15 @@ const play = async (at: At, step: string, waiting?: Press[]) => {
   const open = { address, screen: 'a.dc.html', kind: 'open', text: 'Bigger?' };
   const acts: Record<string, () => unknown> = {
     apply: () =>
-      markAsks(dir, { as: 'applied', asks: [ 'ask-1' ], version: 'v2' }),
+      markDecisions(dir, {
+        as:        'applied',
+        decisions: [ 'ask-1' ],
+        version:   'v2',
+      }),
     asks:        () => write(by, { ...open, asks: {} }),
     'asks anew': () => write(by, { asks: {}, kind: 'reply', text: 'And now?' }),
     back:        () => change('thin'),
-    // as the page presses them: an open ask keeps its tick off
+    // as the page presses them: an open decision keeps its tick off
     delete:      async () => {
       const { answer: said, state } = await onPage();
       const hasMore =
@@ -550,7 +557,7 @@ const play = async (at: At, step: string, waiting?: Press[]) => {
     reads:        () => designCommentsToAgents(dir).read(by),
     reopen:       async () => {
       const body = { id: 'ask-1', key: id };
-      if (!press({ body, call: 'reopen' })) await reopenAsk(dir, body);
+      if (!press({ body, call: 'reopen' })) await reopenDecision(dir, body);
     },
     reopens: () => write(by, { kind: 'reopen', saw }),
     replays: () =>
@@ -618,7 +625,7 @@ const address = {
 
 type Design = Pick<
   Awaited<ReturnType<typeof readDesign>>,
-  'asks' | 'comments' | 'unsent' | 'unsentComments'
+  'decisions' | 'comments' | 'unsent' | 'unsentComments'
 >;
 
 interface At {

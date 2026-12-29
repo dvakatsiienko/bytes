@@ -4,20 +4,13 @@ import { ArrowLeftIcon } from 'lucide-react';
 
 import type { CommentView, DesignRoute, DesignView } from '../../wire/index.ts';
 import {
-  askIdOf,
-  askPath,
   blueprintPath,
   commentPath,
   commentsPath,
+  decisionIdOf,
+  decisionPath,
   designPath,
 } from '../../wire/index.ts';
-import {
-  AskPanel,
-  nextOpenAsk,
-  openCountOf,
-  useDesign,
-  useSettled,
-} from '@/asks';
 import {
   CommentPanel,
   firstNeedsYou,
@@ -28,6 +21,13 @@ import {
   shownComments,
   useWriteComment,
 } from '@/comments';
+import {
+  DecisionPanel,
+  nextOpenDecision,
+  openCountOf,
+  useDesign,
+  useSettled,
+} from '@/decisions';
 import { isMissing, isUnreachable } from '@/http';
 import { useKeys } from '@/keys';
 import {
@@ -56,7 +56,7 @@ import { setTab, tabTitle } from '@/shell/tab.ts';
 import { useTie } from '@/shell/tie.ts';
 import { Surface } from '@/surface';
 
-/** the screens on the left, the asks on the right; the path says which design, and which ask is open */
+/** the screens on the left, the decisions on the right; the path says which design, and which decision is open */
 export const Lens = (props: { target: DesignRoute }) => {
   const { target } = props;
   const design = useDesign(target.design);
@@ -115,21 +115,23 @@ const Design = (props: DesignProps) => {
   // said in the panel alone, beside what waits for it
   const isServerGone = isUnreachable(props.problem);
   const why = useReadError(props.problem);
-  const askId = askIdOf(target, design.asks);
-  const ask = design.asks.find((candidate) => candidate.id === askId);
+  const decisionId = decisionIdOf(target, design.decisions);
+  const decision = design.decisions.find(
+    (candidate) => candidate.id === decisionId,
+  );
   const openComment = target.kind === 'comment' ? target.comment : undefined;
   const shows =
     target.kind === 'comment' || target.kind === 'comments'
       ? 'comments'
-      : 'asks';
+      : 'decisions';
   const comment = design.comments.find(({ number }) => number === openComment);
-  const framedFile = ask?.screen ?? comment?.screen;
+  const framedFile = decision?.screen ?? comment?.screen;
   const framed =
     target.kind === 'screen'
       ? target.screen
       : design.screens.find((screen) => screen.file === framedFile)?.name;
   const write = useWriteComment(design.name);
-  const settled = useSettled(design, askId);
+  const settled = useSettled(design, decisionId);
   const pointer = useCommentPointer<Spot>();
   const tie = useTie(openComment);
   const all = useNumbers(design.comments.length);
@@ -141,9 +143,9 @@ const Design = (props: DesignProps) => {
   const arrive = useEffectEvent(() => {
     // a refresh of the overview stays there
     if (target.kind !== 'overview' || isSeenBefore()) return;
-    const firstAsk = nextOpenAsk(design.asks);
+    const firstDecision = nextOpenDecision(design.decisions);
     const firstComment = firstNeedsYou(design.comments)?.number;
-    if (firstAsk) leadOn(askPath(design.name, firstAsk));
+    if (firstDecision) leadOn(decisionPath(design.name, firstDecision));
     else if (firstComment !== undefined)
       leadOn(commentPath(design.name, firstComment));
   });
@@ -162,10 +164,10 @@ const Design = (props: DesignProps) => {
   const place = (() => {
     if (openComment !== undefined) return `comment-${ openComment }`;
 
-    return askId ?? framed ?? 'overview';
+    return decisionId ?? framed ?? 'overview';
   })();
   const { isFolded, toggle, unfold } = useFold(place);
-  const nextAsk = nextOpenAsk(design.asks);
+  const nextDecision = nextOpenDecision(design.decisions);
   // one he answered just now waits for him no more, also before the server heard
   const nextComment = nextNeedsYou(design.comments);
   // each opens the first that waits for him there; with none the view stays where he looks
@@ -178,15 +180,18 @@ const Design = (props: DesignProps) => {
           : commentPath(design.name, nextComment),
     },
     decisions: {
-      isPlace: nextAsk !== undefined,
-      path:    nextAsk ? askPath(design.name, nextAsk) : designPath(design.name),
+      isPlace: nextDecision !== undefined,
+      path:    nextDecision
+        ? decisionPath(design.name, nextDecision)
+        : designPath(design.name),
     },
   };
   const nextPath = (() => {
-    if (shows === 'asks') {
-      const next = nextOpenAsk(design.asks, askId) ?? nextAsk;
+    if (shows === 'decisions') {
+      const next =
+        nextOpenDecision(design.decisions, decisionId) ?? nextDecision;
 
-      return next ? askPath(design.name, next) : designPath(design.name);
+      return next ? decisionPath(design.name, next) : designPath(design.name);
     }
     const next = nextNeedsYou(design.comments, openComment) ?? nextComment;
 
@@ -248,8 +253,8 @@ const Design = (props: DesignProps) => {
                 }
               }
               pin = {
-                ask && !ask.isMoved
-                  ? { screen: ask.screen, id: ask.pin ?? ask.id }
+                decision && !decision.isMoved
+                  ? { screen: decision.screen, id: decision.pin ?? decision.id }
                   : undefined
               }
               onDrawn = { (some) =>
@@ -334,7 +339,11 @@ const Design = (props: DesignProps) => {
                   onShowResolved = { setWithResolved }
                 />
               ) : (
-                <AskPanel design = { design } settled = { settled } target = { target } />
+                <DecisionPanel
+                  design = { design }
+                  settled = { settled }
+                  target = { target }
+                />
               ) }
             </Panel>
           </Section>
@@ -360,4 +369,4 @@ interface DesignProps {
 
 /** all in a design that waits for him */
 const waitingOf = (design: DesignView) =>
-  openCountOf(design.asks) + needsYou(design.comments);
+  openCountOf(design.decisions) + needsYou(design.comments);

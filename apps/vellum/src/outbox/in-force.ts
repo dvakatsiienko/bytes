@@ -1,15 +1,15 @@
 import type {
-  AskView,
   BlueprintView,
   CommentView,
+  DecisionView,
   DesignView,
 } from '../../wire/index.ts';
 import {
   goesWithSend,
-  isSameAsk,
+  isSameDecision,
   waitsForSend,
   withAnswer,
-  withAskSent,
+  withDecisionSent,
   withSent,
   withWrite,
 } from '../../wire/index.ts';
@@ -162,14 +162,14 @@ const isNewTo =
       .some(
         (one) =>
           (one.call === 'answer' || one.call === 'reopen') &&
-          isSameAsk(one.body.id, press.body.id) &&
+          isSameDecision(one.body.id, press.body.id) &&
           isToldIn(view)(one),
       );
   };
 
 /** the server names it. A design's sends stand with its answers, and its comments are read apart from them */
 const isToldIn =
-  ({ asks, comments, sends }: Laid) =>
+  ({ decisions, comments, sends }: Laid) =>
   (press: Press) => {
     switch (press.call) {
       case 'send':
@@ -177,13 +177,13 @@ const isToldIn =
       case 'answer':
       case 'reopen':
         return (
-          asks
-            ?.find(({ id }) => isSameAsk(id, press.body.id))
+          decisions
+            ?.find(({ id }) => isSameDecision(id, press.body.id))
             ?.said?.includes(press.id) === true
         );
       case 'comments':
         return (
-          !asks &&
+          !decisions &&
           press.body.writes.some(({ id }) =>
             comments.some(({ fold }) => fold?.said.includes(id)),
           )
@@ -197,19 +197,19 @@ const isToldIn =
     }
   };
 
-/** where the ask of a press stands now, found as the server finds it: by its number, and by its question where the press says one */
-export const placeOfAsk = (
-  asks: readonly Pick<AskView, 'id' | 'isMoved' | 'question'>[],
+/** where the decision of a press stands now, found as the server finds it: by its number, and by its question where the press says one */
+export const placeOfDecision = (
+  decisions: readonly Pick<DecisionView, 'id' | 'isMoved' | 'question'>[],
   pressed: { id: string; question?: string | undefined },
 ) => {
-  const ask = asks.find(
+  const decision = decisions.find(
     (one) =>
-      isSameAsk(one.id, pressed.id) &&
+      isSameDecision(one.id, pressed.id) &&
       (pressed.question === undefined || pressed.question === one.question),
   );
-  if (!ask) return 'gone';
+  if (!decision) return 'gone';
 
-  return ask.isMoved ? 'moved' : 'here';
+  return decision.isMoved ? 'moved' : 'here';
 };
 
 /** the same rule as the server's: a tick alone wakes nobody */
@@ -217,19 +217,25 @@ const isSend = (after: Laid, press: Press) => {
   if (press.call === 'send') return true;
   if (press.call !== 'answer') return false;
   const { id, isReady, sendNow } = press.body;
-  const ask = after.asks?.find((one) => isSameAsk(one.id, id));
+  const decision = after.decisions?.find((one) => isSameDecision(one.id, id));
 
   return Boolean(
-    isReady && sendNow && ask && ask.state !== 'open' && !ask.isMoved,
+    isReady &&
+    sendNow &&
+    decision &&
+    decision.state !== 'open' &&
+    !decision.isMoved,
   );
 };
 
 const withSend = <View extends Laid>(view: View, at: string): View => ({
   ...view,
   comments: view.comments.map((comment) => withSent(comment, at)),
-  ...(view.asks
+  ...(view.decisions
     ? {
-        asks:             view.asks.map((ask) => (ask.isMoved ? ask : withAskSent(ask))),
+        decisions: view.decisions.map((decision) =>
+          decision.isMoved ? decision : withDecisionSent(decision),
+        ),
         unsent:           [],
         unsentFromBefore: 0,
       }
@@ -237,24 +243,24 @@ const withSend = <View extends Laid>(view: View, at: string): View => ({
 });
 
 const withAnswerOf = <View extends Laid>(view: View, press: Press): View => {
-  if ((press.call !== 'answer' && press.call !== 'reopen') || !view.asks)
+  if ((press.call !== 'answer' && press.call !== 'reopen') || !view.decisions)
     return view;
   const { id } = press.body;
-  const asks = view.asks.map((ask) =>
-    isSameAsk(ask.id, id)
+  const decisions = view.decisions.map((decision) =>
+    isSameDecision(decision.id, id)
       ? withAnswer(
-          ask,
+          decision,
           press.call === 'reopen' ? 'reopen' : press,
-          view.screens?.some(({ file }) => file === ask.screen) ?? true,
+          view.screens?.some(({ file }) => file === decision.screen) ?? true,
         )
-      : ask,
+      : decision,
   );
 
   return {
     ...view,
-    asks,
-    unsent: asks.flatMap((ask) =>
-      !ask.isMoved && goesWithSend(ask) ? [ ask.id ] : [],
+    decisions,
+    unsent: decisions.flatMap((decision) =>
+      !decision.isMoved && goesWithSend(decision) ? [ decision.id ] : [],
     ),
   };
 };
@@ -292,13 +298,14 @@ const withRefusedNotes = (
 
   return {
     ...design,
-    asks: design.asks.map((ask) => {
+    decisions: design.decisions.map((decision) => {
       const own = refused.filter(
         ({ body }) =>
-          isSameAsk(body.id, ask.id) && body.question === ask.question,
+          isSameDecision(body.id, decision.id) &&
+          body.question === decision.question,
       );
-      if (own.length === 0) return ask;
-      const answer = ask.answer ?? {
+      if (own.length === 0) return decision;
+      const answer = decision.answer ?? {
         notes:     [],
         pick:      null,
         picked:    null,
@@ -306,7 +313,7 @@ const withRefusedNotes = (
       };
 
       return {
-        ...ask,
+        ...decision,
         answer: {
           ...answer,
           notes: [
@@ -328,7 +335,7 @@ type Presses = Pick<Outbox, 'gone' | 'presses'>;
 
 /** a design, or a blueprint, which has no questions */
 interface Laid {
-  asks?:             AskView[];
+  decisions?:        DecisionView[];
   screens?:          DesignView[ 'screens' ];
   comments:          CommentView[];
   sends?:            readonly string[] | undefined;

@@ -1,4 +1,4 @@
-// notes.mjs all <port> <design> <pid> <session> — what stands in the open ask can be pressed where he sees it: his notes with their «edit» and the choices,
+// notes.mjs all <port> <design> <pid> <session> — what stands in the open decision can be pressed where he sees it: his notes with their «edit» and the choices,
 // none of them under the line where he types, in a wide window and on a phone. One `✅` or `🐞` line a check.
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -21,8 +21,8 @@ const {
   write,
 } = drive(port, design, session);
 
-const asksPath = join(design, 'asks.json');
-const asks = JSON.parse(readFileSync(asksPath, 'utf8'));
+const decisionsPath = join(design, 'decisions.json');
+const decisions = JSON.parse(readFileSync(decisionsPath, 'utf8'));
 const FOUR = [ 'one', 'two', 'three', 'four' ];
 const own = [
   [ 'ask-10', FOUR.slice(0, 2) ],
@@ -34,16 +34,16 @@ const own = [
 const NOTED = [ 'ask-10', 'ask-11', 'ask-13' ];
 
 for (const [ id, options, why ] of own)
-  asks.asks.push({
-    ...asks.asks[ 0 ],
+  decisions.decisions.push({
+    ...decisions.decisions[ 0 ],
     ...(why && { why }),
     id,
     options,
-    question:  `${ id }: ${ asks.asks[ 0 ].question }`,
+    question:  `${ id }: ${ decisions.decisions[ 0 ].question }`,
     recommend: 0,
   });
-writeFileSync(asksPath, JSON.stringify(asks));
-const screen = join(design, asks.screens, asks.asks[ 0 ].screen);
+writeFileSync(decisionsPath, JSON.stringify(decisions));
+const screen = join(design, decisions.screens, decisions.decisions[ 0 ].screen);
 writeFileSync(
   screen,
   readFileSync(screen, 'utf8').replace(
@@ -52,10 +52,10 @@ writeFileSync(
   ),
 );
 
-/** of the open ask: the buttons in sight that something lies over at their middle, how many «edit» he sees whole, and whether its question is seen */
+/** of the open decision: the buttons in sight that something lies over at their middle, how many «edit» he sees whole, and whether its question is seen */
 const stands = () =>
   js(() => {
-    const list = document.querySelector('.ask-list');
+    const list = document.querySelector('.decision-list');
     const { bottom, top } = list.getBoundingClientRect();
     // what has scrolled under the line of the settled ones is out of sight
     const settled = list
@@ -102,7 +102,7 @@ const stands = () =>
     };
   });
 
-await until(view, ({ asks: all }) => all?.length === 7);
+await until(view, ({ decisions: all }) => all?.length === 7);
 
 for (const id of NOTED)
   for (const note of [ 'the first of two notes', 'and the second one' ])
@@ -117,7 +117,7 @@ for (const [ width, height ] of [
   ab('wait', 'aside li');
   const seen = {};
   const at = async (id) => {
-    move(`/ask/${ id.slice(4) }`);
+    move(`/decision/${ id.slice(4) }`);
     await rest(600);
 
     return stands();
@@ -127,7 +127,7 @@ for (const [ width, height ] of [
   for (const [ id ] of own) seen[ id ] = await at(id);
   const heads = new Set(Object.values(seen).map(({ head }) => head));
   check(
-    `at ${ width } px the two notes of an ask stand above the line, each «edit» ready for a press`,
+    `at ${ width } px the two notes of a decision stand above the line, each «edit» ready for a press`,
     NOTED.every((id) => seen[ id ].edits >= 2),
     seen,
   );
@@ -145,7 +145,9 @@ for (const [ width, height ] of [
   type('one more');
   key('Enter');
   await rest(900);
-  const [ open ] = js(() => [ document.querySelector('[data-open]')?.dataset.ask ]);
+  const [ open ] = js(() => [
+    document.querySelector('[data-open]')?.dataset.decision,
+  ]);
   const more = open === id ? stands() : await at(id);
   check(
     `at ${ width } px a note he adds stands above the line too`,
@@ -153,11 +155,11 @@ for (const [ width, height ] of [
     { more, open },
   );
 }
-const lies = () => js(() => document.querySelector('.ask-list').scrollTop);
+const lies = () => js(() => document.querySelector('.decision-list').scrollTop);
 ab('set', 'viewport', '1440', '900');
-move('/ask/13');
+move('/decision/13');
 await rest(600);
-js(() => document.querySelector('.ask-list').scrollBy(0, -120));
+js(() => document.querySelector('.decision-list').scrollBy(0, -120));
 const [ settledAt, scrolled ] = [ lies(), await rest(300).then(lies) ];
 ab('set', 'viewport', '1440', '890');
 await rest(400);

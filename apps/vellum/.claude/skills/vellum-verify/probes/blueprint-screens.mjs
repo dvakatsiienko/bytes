@@ -267,9 +267,9 @@ try {
   );
 
   const paths = [
-    '../asks.json',
+    '../decisions.json',
     '..%2Fasks.json',
-    '%2e%2e/asks.json',
+    '%2e%2e/decisions.json',
     '..%2F..%2Fother%2Ftakes%2Fo.dc.html',
     '/etc/hosts',
   ];

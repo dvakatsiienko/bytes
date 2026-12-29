@@ -56,9 +56,13 @@ spawnSync(
   { cwd: app },
 );
 
-await opened('/ask/2');
+await opened('/decision/2');
 let seen = await refreshed();
-check('a refresh on an ask draws its first frame in place', seen.isStill, seen);
+check(
+  'a refresh on a decision draws its first frame in place',
+  seen.isStill,
+  seen,
+);
 
 ab('mouse', 'move', '500', '400');
 ab('mouse', 'wheel', '300', '200');
@@ -82,7 +86,7 @@ ab('wait', '[data-screen]');
 await rest(1200);
 const again = await moves();
 check(
-  'and on all the screens, with an ask still open',
+  'and on all the screens, with a decision still open',
   !isRung() &&
     again.length === 1 &&
     again[ 0 ].every((one, index) => Math.abs(one - whole[ index ]) < 0.1),
@@ -95,7 +99,7 @@ ab('open', page);
 ab('wait', '[data-ring]');
 const [ first ] = await moves();
 check(
-  'a design’s bare link begins at its first ask, not at all the screens',
+  'a design’s bare link begins at its first decision, not at all the screens',
   first[ 0 ] > 0.3,
   first,
 );

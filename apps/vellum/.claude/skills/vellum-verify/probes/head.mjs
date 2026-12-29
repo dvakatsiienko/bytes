@@ -27,8 +27,8 @@ const {
   url,
   vellum,
 } = room;
-const asks = join(root, 'designs', LONG, 'asks.json');
-const ask = (id) => ({
+const decisions = join(root, 'designs', LONG, 'decisions.json');
+const decision = (id) => ({
   id,
   kind:      'pick',
   options:   [ 'yes', 'no' ],
@@ -38,10 +38,10 @@ const ask = (id) => ({
   screen:    'one.dc.html',
 });
 writeFileSync(
-  asks,
+  decisions,
   JSON.stringify({
-    ...JSON.parse(readFileSync(asks, 'utf8')),
-    asks: [ ask('ask-1'), ask('ask-2'), ask('ask-3') ],
+    ...JSON.parse(readFileSync(decisions, 'utf8')),
+    decisions: [ decision('ask-1'), decision('ask-2'), decision('ask-3') ],
   }),
 );
 
@@ -402,14 +402,14 @@ try {
     geared,
   );
 
-  await go(`/${ LONG }/ask/1`);
+  await go(`/${ LONG }/decision/1`);
   const lineOf = () => js(() => document.activeElement?.value ?? null);
   js(() => document.querySelector('aside textarea').focus());
   ab('keyboard', 'type', 'a, b');
   const typed = lineOf();
   check('in a line it is a comma', typed === 'a, b' && !gear().isOpen, typed);
 
-  await go(`/${ LONG }/ask/1`);
+  await go(`/${ LONG }/decision/1`);
   // from here on it stands at a zoom he can read
   keyDown('j');
   await until(now, ({ at }) => at.endsWith('/2'));
@@ -471,7 +471,7 @@ try {
     [ 672, 800 ],
   ]) {
     ab('set', 'viewport', String(width), String(height));
-    await go(`/${ LONG }/ask/3`);
+    await go(`/${ LONG }/decision/3`);
     await until(isFree, Boolean);
     const byLink = isFree();
     const byKey = [];
@@ -522,10 +522,10 @@ try {
         JSON.stringify({
           m:             '/comments comments',
           'm again':     '/comments comments',
-          d:             '/ask/1 decisions',
-          'd again':     '/ask/1 decisions',
-          away:          '/ask/1 null',
-          'd from away': '/ask/1 decisions',
+          d:             '/decision/1 decisions',
+          'd again':     '/decision/1 decisions',
+          away:          '/decision/1 null',
+          'd from away': '/decision/1 decisions',
         }),
     steps,
     stood,

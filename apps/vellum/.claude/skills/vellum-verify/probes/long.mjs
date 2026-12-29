@@ -10,17 +10,17 @@ import { app, drive, fromKit } from './drive.mjs';
 const { design, port, session } = fromKit('all');
 const { check, rest, tally, write, startWait } = drive(port, design, session);
 
-const path = join(design, 'asks.json');
-const asks = JSON.parse(readFileSync(path, 'utf8'));
-const [ first ] = asks.asks;
-const main = join(design, asks.screens, first.screen);
+const path = join(design, 'decisions.json');
+const decisions = JSON.parse(readFileSync(path, 'utf8'));
+const [ first ] = decisions.decisions;
+const main = join(design, decisions.screens, first.screen);
 const names = Array.from({ length: 40 }, (_, index) => `ask-${ index + 101 }`);
-asks.asks = names.map((id) => ({
+decisions.decisions = names.map((id) => ({
   ...first,
   id,
   question: `what about ${ id }?`,
 }));
-writeFileSync(path, JSON.stringify(asks));
+writeFileSync(path, JSON.stringify(decisions));
 writeFileSync(
   main,
   readFileSync(main, 'utf8').replace(

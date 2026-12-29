@@ -690,10 +690,10 @@ describe('what «?» says, against the keys the page answers', () => {
     );
   });
 
-  it('on the asks of a design', () => {
-    expect(inOrder([ ...listed('asks'), '?' ])).toEqual(
+  it('on the decisions of a design', () => {
+    expect(inOrder([ ...listed('decisions'), '?' ])).toEqual(
       inOrder([
-        ...answered([ ASKS, { ...ASKS, pointer: { isOn: true } }]),
+        ...answered([ DECISIONS, { ...DECISIONS, pointer: { isOn: true } }]),
         ...OF_ROWS,
       ]),
     );
@@ -715,40 +715,40 @@ describe('what «?» says, against the keys the page answers', () => {
   });
 });
 
-const ASKS: Now = {
-  asks:     { open: 'to tick' },
-  keys:     { isOpen: false },
-  modes:    { isThere: true },
-  numbers:  { isThere: true },
-  panel:    { isAway: false },
-  pointer:  { isOn: false },
-  screens:  { isLive: false },
-  settings: { isOpen: false },
-  tabs:     { hasDecisions: true },
+const DECISIONS: Now = {
+  decisions: { open: 'to tick' },
+  keys:      { isOpen: false },
+  modes:     { isThere: true },
+  numbers:   { isThere: true },
+  panel:     { isAway: false },
+  pointer:   { isOn: false },
+  screens:   { isLive: false },
+  settings:  { isOpen: false },
+  tabs:      { hasDecisions: true },
 };
-/** what each key does with an ask open; one that is not here does nothing of ours */
+/** what each key does with a decision open; one that is not here does nothing of ours */
 const ASKED = {
   ',':      'settings.toggle()',
   '?':      'keys.toggle()',
-  '0':      'asks.pick(you decide)',
-  '1':      'asks.pick(0)',
-  '9':      'asks.pick(8)',
+  '0':      'decisions.pick(you decide)',
+  '1':      'decisions.pick(0)',
+  '9':      'decisions.pick(8)',
   c:        'pointer.toggle()',
   d:        'tabs.openDecisions()',
-  Enter:    'asks.tick(false)',
-  j:        'asks.step(1)',
-  k:        'asks.step(-1)',
+  Enter:    'decisions.tick(false)',
+  j:        'decisions.step(1)',
+  k:        'decisions.step(-1)',
   m:        'tabs.openComments()',
   n:        'numbers.toggle()',
   b:        'modes.goOver()',
   p:        'panel.toggle()',
-  s:        'asks.toggleSettled()',
-  '⌘Enter': 'asks.tick(true)',
+  s:        'decisions.toggleSettled()',
+  '⌘Enter': 'decisions.tick(true)',
 };
 const { '⌘Enter': _send, Enter: _tick, ...ANSWERED } = ASKED;
 const { '0': _none, '1': _first, '9': _last, ...STEPPED } = ANSWERED;
 
-describe('who has which key beside the asks', () => {
+describe('who has which key beside the decisions', () => {
   const does = (now: Now, more: Partial<Press> = {}) =>
     Object.fromEntries(
       [ ...KEYS, '0', '1', '9', '⇧Enter' ]
@@ -760,17 +760,17 @@ describe('who has which key beside the asks', () => {
     [ 'one he can tick', {}, ASKED ],
     [
       'one he answered, with no new words',
-      { asks: { open: 'answered' } },
-      { ...ANSWERED, '⌘Enter': 'asks.tick(true)' },
+      { decisions: { open: 'answered' } },
+      { ...ANSWERED, '⌘Enter': 'decisions.tick(true)' },
     ],
-    [ 'none open, or a locked one', { asks: { open: undefined } }, STEPPED ],
+    [ 'none open, or a locked one', { decisions: { open: undefined } }, STEPPED ],
     [ 'a line', {}, {}, { on: 'line' }],
     // with the gear open his answer went out from behind it
     [ 'a window over it', {}, {}, { on: 'dialog' }],
     [
       'a button or a switch has the focus',
       {},
-      { ...ANSWERED, '⌘Enter': 'asks.tick(true)' },
+      { ...ANSWERED, '⌘Enter': 'decisions.tick(true)' },
       { on: 'button' },
     ],
     [ 'a key held down', {}, {}, { isAgain: true }],
@@ -809,8 +809,8 @@ describe('who has which key beside the asks', () => {
       { ...ASKED, Escape: 'keys.close()' },
     ],
     [
-      'the panel away, and the asks with it',
-      { asks: undefined, panel: { isAway: true } },
+      'the panel away, and the decisions with it',
+      { decisions: undefined, panel: { isAway: true } },
       {
         ',': 'settings.toggle()',
         '?': 'keys.toggle()',
@@ -825,7 +825,7 @@ describe('who has which key beside the asks', () => {
       },
     ],
   ])('%s', (_, now, expected, more) => {
-    expect(does({ ...ASKS, ...now }, more)).toEqual(expected);
+    expect(does({ ...DECISIONS, ...now }, more)).toEqual(expected);
   });
 });
 
@@ -839,12 +839,12 @@ describe('the arrow keys in the list of the panel', () => {
   ];
 
   it('walk and fold, beside a drawing too', () => {
-    for (const now of [ ASKS, ...LENS, BY_TAB, onEnd('from') ])
+    for (const now of [ DECISIONS, ...LENS, BY_TAB, onEnd('from') ])
       expect(four.map((key) => inList(key, now))).toEqual(walk);
   });
 
   it('are the line’s in a line, the browser’s with a sign, and nobody’s outside of it', () => {
-    const now = { ...ASKS, rows: { isThere: true } } as const;
+    const now = { ...DECISIONS, rows: { isThere: true } } as const;
     const isInList = true;
     expect(
       four.flatMap((key) => [
@@ -860,7 +860,7 @@ describe('a key is changed in its row alone', () => {
   const states = [
     ...Object.values(STATES),
     [ BY_TAB, {}] as const,
-    [ ASKS, {}] as const,
+    [ DECISIONS, {}] as const,
     ...LENS.map((now) => [ now, {}] as const),
   ];
   /** what each state does with a press of this row */
@@ -881,7 +881,7 @@ describe('a key is changed in its row alone', () => {
       (row) => [ row.act, row ] as const,
     ),
   )('%s', (act, row) => {
-    const pages = [ 'asks', 'blueprint', 'comments', 'list' ] as const;
+    const pages = [ 'decisions', 'blueprint', 'comments', 'list' ] as const;
     const was = row.press;
     const caps = was.split(' ');
     const next = [ ...caps.slice(0, -1), '§' ].join(' ');
@@ -922,9 +922,9 @@ describe('a key is changed in its row alone', () => {
 it('the digit on an option is the key that picks it', () => {
   expect(
     keysOf('option').map((digit) =>
-      actOf({ ...pressOf(digit, {}), isInDrawing: false }, ASKS),
+      actOf({ ...pressOf(digit, {}), isInDrawing: false }, DECISIONS),
     ),
-  ).toEqual(keysOf('option').map((_, index) => [ 'asks', 'pick', index ]));
+  ).toEqual(keysOf('option').map((_, index) => [ 'decisions', 'pick', index ]));
 });
 
 it('these keys alone work from inside a live screen, and none of them answers', () => {

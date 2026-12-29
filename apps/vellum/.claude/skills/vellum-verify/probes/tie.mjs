@@ -11,7 +11,7 @@ const { ab, check, js, page, press, rest, tally, until, vellumOrThrow, view } =
 
 const ART = { black: '#000', violet: 'oklch(0.56 0.26 314)', white: '#fff' };
 const { screens: folder } = JSON.parse(
-  readFileSync(join(design, 'asks.json'), 'utf8'),
+  readFileSync(join(design, 'decisions.json'), 'utf8'),
 );
 const main = join(design, folder, 'Main.dc.html');
 writeFileSync(

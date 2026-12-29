@@ -1,21 +1,21 @@
 import { describe, expect, it } from 'vitest';
 
 import {
-  askPath,
   blueprintHome,
   blueprintPath,
   commentPath,
   commentsPath,
+  decisionPath,
   parseRoute,
   screenPath,
 } from './links.ts';
 
 describe('parseRoute', () => {
-  it('reads an ask path', () => {
-    expect(parseRoute('/speak/ask/12')).toEqual({
-      ask:    'ask-12',
-      design: 'speak',
-      kind:   'ask',
+  it('reads a decision path', () => {
+    expect(parseRoute('/speak/decision/12')).toEqual({
+      decision: 'decision-12',
+      design:   'speak',
+      kind:     'decision',
     });
   });
 
@@ -28,7 +28,7 @@ describe('parseRoute', () => {
   });
 
   it('reads anything else as the overview', () => {
-    expect(parseRoute('/speak/ask/two')).toEqual({
+    expect(parseRoute('/speak/decision/two')).toEqual({
       design: 'speak',
       kind:   'overview',
     });
@@ -58,8 +58,8 @@ describe('the blueprints', () => {
 });
 
 describe('the paths', () => {
-  it('give an ask its number', () => {
-    expect(askPath('speak', 'ask-3')).toBe('/speak/ask/3');
+  it('give a decision its number', () => {
+    expect(decisionPath('speak', 'ask-3')).toBe('/speak/decision/3');
   });
 
   it('read back what they write for a screen', () => {

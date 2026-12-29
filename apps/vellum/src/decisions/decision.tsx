@@ -5,31 +5,31 @@ import { CheckIcon, MapPinOffIcon } from 'lucide-react';
 
 import type { ScreenView } from '../../wire/index.ts';
 import { commentPath, screenPath } from '../../wire/index.ts';
-import { AskLink } from '@/asks/ask-link';
-import { isLocked, isOwnAnswer, isRead } from '@/asks/ask-order.ts';
-import { reopenAsk } from '@/asks/client.ts';
-import { draftKey, useDrafts } from '@/asks/drafts.ts';
-import { NoteLine } from '@/asks/note-line';
 import { clockOf, wholeTimeOf } from '@/clock';
+import { reopenDecision } from '@/decisions/client.ts';
+import { DecisionLink } from '@/decisions/decision-link';
+import { isLocked, isOwnAnswer, isRead } from '@/decisions/decision-order.ts';
+import { draftKey, useDrafts } from '@/decisions/drafts.ts';
+import { NoteLine } from '@/decisions/note-line';
 import { hintOf, keysOf } from '@/keys';
 import { handleLinkClick } from '@/nav';
 import { ignoreRepeat } from '@/tick';
 import { LinkedWords, plainWords, WordCard } from '@/words';
 
-/** one ask, open: its options, its notes and what became of the answer */
-export const Ask = (props: AskProps) => {
-  const { beside } = useDrafts()[ draftKey(props.design, props.ask) ] ?? {};
-  const picked = props.ask.answer?.pick ?? null;
-  const lostPick = picked === null ? props.ask.answer?.picked : null;
+/** one decision, open: its options, its notes and what became of the answer */
+export const Decision = (props: DecisionProps) => {
+  const { beside } = useDrafts()[ draftKey(props.design, props.decision) ] ?? {};
+  const picked = props.decision.answer?.pick ?? null;
+  const lostPick = picked === null ? props.decision.answer?.picked : null;
 
-  const optionListJSX = props.ask.options.map((option, index) => {
+  const optionListJSX = props.decision.options.map((option, index) => {
     return (
       <Choice
         key = { option }
         digit = { keysOf('option')[ index ] }
-        isDisabled = { isLocked(props.ask) }
+        isDisabled = { isLocked(props.decision) }
         isPicked = { picked === index }
-        isRecommended = { index === props.ask.recommend }
+        isRecommended = { index === props.decision.recommend }
         onPick = { () => props.onPick(index) }>
         { option }
       </Choice>
@@ -38,7 +38,7 @@ export const Ask = (props: AskProps) => {
 
   const noteListJSX = props.notes.map((note) => {
     const canChange = !(
-      isLocked(props.ask) ||
+      isLocked(props.decision) ||
       props.edited ||
       note.isSent === undefined
     );
@@ -78,7 +78,7 @@ export const Ask = (props: AskProps) => {
   });
 
   const statusJSX = (() => {
-    switch (props.ask.state) {
+    switch (props.decision.state) {
       case 'open':
         return null;
       case 'cleared':
@@ -99,29 +99,29 @@ export const Ask = (props: AskProps) => {
                   : undefined
               }
               onClick = { handleLinkClick }>
-              { props.ask.applied?.in }
+              { props.decision.applied?.in }
             </a>
           </span>
         );
       default:
-        return props.ask.state satisfies never;
+        return props.decision.state satisfies never;
     }
   })();
 
   // one the designer has not read is taken back by its tick
-  const canReopen = isRead(props.ask) && !isLocked(props.ask);
+  const canReopen = isRead(props.decision) && !isLocked(props.decision);
 
   return (
     // a link the Tab key reaches comes to rest over the note's bar, not under it
     <div className = 'flex flex-col gap-3.5 px-3.5 pb-3.5 [&_[data-link]]:scroll-mb-40'>
-      <AskLink
-        ask = { props.ask.id }
+      <DecisionLink
         className = '-mt-1.5 self-start text-xs text-muted-foreground underline-offset-2 hover:text-foreground hover:underline'
+        decision = { props.decision.id }
         design = { props.design }
         isCurrent = { false }>
-        on { props.screen?.title ?? props.ask.screen }
-      </AskLink>
-      { props.ask.isMoved ? (
+        on { props.screen?.title ?? props.decision.screen }
+      </DecisionLink>
+      { props.decision.isMoved ? (
         <output className = 'well flex gap-2 rounded-xl px-3 py-2.5 text-sm'>
           <MapPinOffIcon aria-hidden className = 'mt-0.5 size-4 shrink-0' />
           <span className = 'font-medium'>
@@ -134,9 +134,10 @@ export const Ask = (props: AskProps) => {
         { optionListJSX }
         <Choice
           digit = { hintOf('youDecide') }
-          isDisabled = { isLocked(props.ask) }
+          isDisabled = { isLocked(props.decision) }
           isPicked = {
-            props.ask.answer?.youDecide === true || isOwnAnswer(props.ask)
+            props.decision.answer?.youDecide === true ||
+            isOwnAnswer(props.decision)
           }
           onPick = { () => props.onPick('you decide') }>
           you decide
@@ -148,15 +149,17 @@ export const Ask = (props: AskProps) => {
           an option; ticked, it still goes in those words
         </p>
       ) : null }
-      { props.ask.why ? <WordCard name = 'why'>{ props.ask.why }</WordCard> : null }
+      { props.decision.why ? (
+        <WordCard name = 'why'>{ props.decision.why }</WordCard>
+      ) : null }
       { noteListJSX.length > 0 ? (
         <ol aria-label = 'notes' className = 'flex flex-col gap-1.5'>
           { noteListJSX }
         </ol>
       ) : null }
       <NoteLine
-        ask = { props.ask }
         beside = { beside }
+        decision = { props.decision }
         edited = { props.edited }
         hasScreen = { props.screen !== undefined }
         isUnticked = { props.isUnticked }
@@ -168,7 +171,7 @@ export const Ask = (props: AskProps) => {
         onType = { props.onType }
         onUntick = { props.onUntick }
       />
-      { (statusJSX || canReopen) && !props.ask.isMoved ? (
+      { (statusJSX || canReopen) && !props.decision.isMoved ? (
         <div className = 'flex items-center gap-2 text-sm text-muted-foreground'>
           { statusJSX }
           { canReopen ? (
@@ -176,7 +179,7 @@ export const Ask = (props: AskProps) => {
               className = 'ml-auto'
               size = 'sm'
               variant = 'ghost'
-              onClick = { () => reopenAsk(props.design, props.ask) }>
+              onClick = { () => reopenDecision(props.design, props.decision) }>
               reopen
             </Button>
           ) : null }
@@ -186,7 +189,7 @@ export const Ask = (props: AskProps) => {
   );
 };
 
-interface AskProps extends Omit<
+interface DecisionProps extends Omit<
   ComponentProps<typeof NoteLine>,
   'beside' | 'hasScreen'
 > {
@@ -223,7 +226,7 @@ const NoteButton = (props: {
   );
 };
 
-/** he wrote it as a comment while the ask had no pin: the way to those words */
+/** he wrote it as a comment while the decision had no pin: the way to those words */
 const AnsweredIn = (props: { design: string; numbers: readonly number[] }) => {
   if (props.numbers.length === 0) return null;
   const linkListJSX = props.numbers.map((number) => {

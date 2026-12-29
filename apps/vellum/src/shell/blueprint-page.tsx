@@ -106,7 +106,7 @@ const Desk = (props: DeskProps) => {
   const parts = view?.parts;
   const home = useMemo(
     (): CommentHome => ({
-      asks:           [],
+      decisions:      [],
       screens:        [],
       brokenComments: view?.brokenComments ?? [],
       comments:       view?.comments ?? [],

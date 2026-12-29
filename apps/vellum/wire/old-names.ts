@@ -9,7 +9,7 @@
 import { stringEnd } from './string-end.ts';
 
 /** which words the code says in their new form by now */
-const isSwapped = { board: true, canvas: true, decision: false, job: true };
+const isSwapped = { board: true, canvas: true, decision: true, job: true };
 
 const words = {
   board:    { now: 'screen', old: 'board' },
@@ -221,7 +221,11 @@ export const PICTURE_FOLDERS = bothWays('board', 'boards', 'screens');
 /** the folder the designs lie in, by its name in the studio; both are read */
 export const DESIGN_FOLDERS = bothWays('job', 'jobs', 'designs');
 /** the designer's list of what he decides */
-export const ASK_FILES = bothWays('decision', 'asks.json', 'decisions.json');
+export const DECISION_FILES = bothWays(
+  'decision',
+  'asks.json',
+  'decisions.json',
+);
 
 type Word = 'board' | 'canvas' | 'decision' | 'job';
 

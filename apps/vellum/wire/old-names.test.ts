@@ -132,12 +132,11 @@ it.each([
   [ '/canvas/map/comment/5', '/blueprint/map/comment/5' ],
   [ '/canvas/board/b4', '/blueprint/board/b4' ],
   [ '/shop/board/Front', '/shop/screen/Front' ],
-  [ '/shop/ask/2', '/shop/ask/2' ],
-  [ '/canvases/ask/2', '/canvases/ask/2' ],
-  [ '/shop/decision/2', '/shop/ask/2' ],
-  [ '/ask/decision/2', '/ask/ask/2' ],
-  [ '/shop/decision/two', '/shop/decision/two' ],
-  [ '/blueprint/decision/2', '/blueprint/decision/2' ],
+  [ '/shop/ask/2', '/shop/decision/2' ],
+  [ '/canvases/ask/2', '/canvases/decision/2' ],
+  [ '/ask/ask/2', '/ask/decision/2' ],
+  [ '/shop/ask/two', '/shop/ask/two' ],
+  [ '/blueprint/ask/2', '/blueprint/ask/2' ],
 ])('leads an old link to its page: %s', (old, now) => {
   expect(pathInOurs(old)).toBe(now);
   expect(pathInOurs(now)).toBe(now);

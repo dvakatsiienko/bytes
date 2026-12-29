@@ -192,10 +192,10 @@ export const calledIn = (to: Draft[ 'to' ]) => {
   return 'spot' in to ? plainWords(to.called) : spokenName(to.address);
 };
 
-/** where comments are said, a design or a blueprint: a blueprint has no asks and no screens, and its name is its home */
+/** where comments are said, a design or a blueprint: a blueprint has no decisions and no screens, and its name is its home */
 export type CommentHome = Pick<
   DesignView,
-  'asks' | 'screens' | 'brokenComments' | 'comments' | 'name' | 'round'
+  'decisions' | 'screens' | 'brokenComments' | 'comments' | 'name' | 'round'
 >;
 
 /** where a new comment goes */

@@ -5,11 +5,11 @@ Where the designer's questions reach dima, each one pinned to an element on a li
 ## Language
 
 **Lens**:
-The mode of vellum for design work: a design's screens with the designer's asks beside them.
+The mode of vellum for design work: a design's screens with the designer's decisions beside them.
 _Avoid_: loupe (its name before), the app (that is vellum)
 
 **Design**:
-One app being designed in studio (`studio/designs/<app>/`); its screens and asks belong to it. Every link and every call names its design.
+One app being designed in studio (`studio/designs/<app>/`); its screens and decisions belong to it. Every link and every call names its design.
 _Avoid_: job (its name before), project, blueprint (that is a drawing)
 
 **Canvas**:
@@ -36,24 +36,24 @@ _Avoid_: discard, dismiss
 One artboard of a design, a `.dc.html` file, rendered live from the studio files. Locked in: its script reaches its own folder and nothing of vellum.
 _Avoid_: board (its name before), frame, comp, the glass he looks at (that is the window)
 
-**Ask**:
-One question from the designer to dima, pinned to an element on a screen: a pick, a confirm, a compare or an open question, with a recommendation. He reads it as a «decision»; the code, the links and `asks.json` say ask.
+**Decision**:
+One question from the designer to dima, pinned to an element on a screen: a pick, a confirm, a compare or an open question, with a recommendation. He reads it as a «decision»; the code, the links and `decisions.json` say decision.
 _Avoid_: comment, question (as the record), ballot
 
 **Pin**:
-The element an ask points at, marked `id="ask-N"` in its screen; the id comes off when the ask is applied.
+The element a decision points at, marked `id="ask-N"` in its screen; the id comes off when the decision is applied.
 _Avoid_: anchor, marker
 
 **Round**:
-The set of asks the designer writes at once; dima gets one link per round, in the chat, and the designer gets the answers back in handovers.
+The set of decisions the designer writes at once; dima gets one link per round, in the chat, and the designer gets the answers back in handovers.
 _Avoid_: batch, phase
 
 **Handover**:
-What dima's press gives the designer, all at once, and wakes it with: never a tick by itself. It takes every ask ticked or taken back since the one before and leaves the others; an ask its round dropped goes as it stands, since nobody can tick it any more. It names the replies it takes, so what was sent never depends on time. The comments with a word of dima's that the designer has not read go with it, or alone.
+What dima's press gives the designer, all at once, and wakes it with: never a tick by itself. It takes every decision ticked or taken back since the one before and leaves the others; a decision its round dropped goes as it stands, since nobody can tick it any more. It names the replies it takes, so what was sent never depends on time. The comments with a word of dima's that the designer has not read go with it, or alone.
 _Avoid_: submit, push
 
 **Reply**:
-One thing dima said about an ask — a pick, a note, a tick, several at once, or a reopen — one line in the log.
+One thing dima said about a decision — a pick, a note, a tick, several at once, or a reopen — one line in the log.
 _Avoid_: entry, record
 
 **Log**:
@@ -61,31 +61,31 @@ The design's `replies/round-<n>.jsonl` files: every reply, handover, delivery an
 _Avoid_: history, archive, database
 
 **Answer**:
-Where an ask's replies leave it — the option he picked, by its words, or «you decide», plus a thread of notes. It counts once the ask is ticked. A note never clears the pick.
+Where a decision's replies leave it — the option he picked, by its words, or «you decide», plus a thread of notes. It counts once the decision is ticked. A note never clears the pick.
 _Avoid_: vote, verdict
 
 **Tick**:
-Dima's word that an ask is answered: it makes the ask **ready**. A pick or a note alone leaves the ask open, and any change after the tick takes it off, until he brings back what the designer has; the tick needs a pick, «you decide» or a note. On a comment that asks it is a yes, to the agent's pick when it has one, and needs nothing else; with no pick and words of his beside it, those words are the answer.
+Dima's word that a decision is answered: it makes the decision **ready**. A pick or a note alone leaves the decision open, and any change after the tick takes it off, until he brings back what the designer has; the tick needs a pick, «you decide» or a note. On a comment that asks it is a yes, to the agent's pick when it has one, and needs nothing else; with no pick and words of his beside it, those words are the answer.
 _Avoid_: submit, confirm, approve
 
 **Taken back**:
-An answer the designer has and dima unticked or reopened. It waits like a ready ask, and the designer is told once; ticked again unchanged it stands as it was and nothing is told. One with another pick or new words is **changed**: the designer keeps the one he ticked last, or gets it at its next look, and hears of nothing else until dima ticks the new one. Picked anew after a reopen it stays taken back. A comment is taken back when dima removes it before any agent answered; an agent that read it is told.
+An answer the designer has and dima unticked or reopened. It waits like a ready decision, and the designer is told once; ticked again unchanged it stands as it was and nothing is told. One with another pick or new words is **changed**: the designer keeps the one he ticked last, or gets it at its next look, and hears of nothing else until dima ticks the new one. Picked anew after a reopen it stays taken back. A comment is taken back when dima removes it before any agent answered; an agent that read it is told.
 _Avoid_: revoked, cancelled
 
 **Settled**:
-An ask that is done with: the designer has dima's answer as it stands, and nothing about it waits for him or for a new pin. The list leaves settled asks out until he turns them on.
+A decision that is done with: the designer has dima's answer as it stands, and nothing about it waits for him or for a new pin. The list leaves settled decisions out until he turns them on.
 _Avoid_: processed, stale, archived, resolved (that is a comment)
 
 **You decide**:
-A choice every ask has beside its options: dima leaves the pick to the designer. With a note and no option it is his own answer, and the designer reads it as that. It is stored as a field of its own, never as an option's words.
+A choice every decision has beside its options: dima leaves the pick to the designer. With a note and no option it is his own answer, and the designer reads it as that. It is stored as a field of its own, never as an option's words.
 _Avoid_: skip, no answer
 
 **Note**:
-One line dima adds to an ask's answer with a tick, with its time; notes stack oldest first. One he edits stands in the place of the old one, and the log keeps both; none is ever overwritten, a reopen included.
+One line dima adds to a decision's answer with a tick, with its time; notes stack oldest first. One he edits stands in the place of the old one, and the log keeps both; none is ever overwritten, a reopen included.
 _Avoid_: comment, message
 
 **Draft**:
-Words typed and pictures added in a line, kept in the browser. An ask's go with its tick alone; a comment's are saved as he leaves the line, and under one that asks they wait for the tick. It belongs to the question, an ask's or a comment's, not to the id or number alone.
+Words typed and pictures added in a line, kept in the browser. A decision's go with its tick alone; a comment's are saved as he leaves the line, and under one that asks they wait for the tick. It belongs to the question, a decision's or a comment's, not to the id or number alone.
 _Avoid_: unsent note
 
 **Set aside**:
@@ -104,11 +104,11 @@ _Avoid_: pending, offline, not sent
 Saved and not handed over yet, ticked or not; only the ticked ones go.
 _Avoid_: pending, queued
 
-**Ask states**:
-open (a pick with no tick, or an answer taken back, included): it waits for him → sent (ticked, called or not) → read (a `wait` or `replies --new` printed it) → applied (its screen changed), which its mark calls «built»; one that is read can be reopened, and keeps its pick. An ask whose round was cleared is «cleared»: neither open nor answered.
+**Decision states**:
+open (a pick with no tick, or an answer taken back, included): it waits for him → sent (ticked, called or not) → read (a `wait` or `replies --new` printed it) → applied (its screen changed), which its mark calls «built»; one that is read can be reopened, and keeps its pick. A decision whose round was cleared is «cleared»: neither open nor answered.
 
 **Clearing**:
-Moving a finished round's file to the Trash, by `vellum clear` or by hand. `vellum clear` keeps a round while it holds a reply the designer was not given, an open ask with replies, an answer he touched again later and has not sent anew, or a line nobody can read; a file deleted by hand is gone with all in it.
+Moving a finished round's file to the Trash, by `vellum clear` or by hand. `vellum clear` keeps a round while it holds a reply the designer was not given, an open decision with replies, an answer he touched again later and has not sent anew, or a line nobody can read; a file deleted by hand is gone with all in it.
 _Avoid_: archive, reset
 
 **Ring**:
@@ -116,11 +116,11 @@ The highlight vellum draws over a pinned element when a deep link opens it; draw
 _Avoid_: focus ring, outline
 
 **Lamp**:
-The one purple mark of the panel, a dot on an ask that waits, a ring round the mark of an open one that waits no more, its number on a comment: it is on what is open, or on the first thing that waits for dima, and on a design that waits. The ring and the line to it are its light.
+The one purple mark of the panel, a dot on a decision that waits, a ring round the mark of an open one that waits no more, its number on a comment: it is on what is open, or on the first thing that waits for dima, and on a design that waits. The ring and the line to it are its light.
 _Avoid_: dot, badge, highlight
 
 **Fold**:
-To close the open ask or comment of the list, by a click on its head or `←`: the row stays, and the view of the screens does not move. The panel is put away, never folded.
+To close the open decision or comment of the list, by a click on its head or `←`: the row stays, and the view of the screens does not move. The panel is put away, never folded.
 _Avoid_: collapse, minimise
 
 **Hidden number**:
@@ -128,7 +128,7 @@ Six random letters and digits on each element of a screen, in the screen's own f
 _Avoid_: id, stamp, key
 
 **Spot gone**:
-The state of an ask whose pin is gone from its screen's current revision. The ask is locked until the designer pins it again: it takes no answer and is left out of every count and handover. An answer ticked before that is **stuck**: it goes with the next call after the pin is back, and the designer is told by name. An ask whose screen left the canvas is locked the same way, «screen gone».
+The state of a decision whose pin is gone from its screen's current revision. The decision is locked until the designer pins it again: it takes no answer and is left out of every count and handover. An answer ticked before that is **stuck**: it goes with the next call after the pin is back, and the designer is told by name. A decision whose screen left the canvas is locked the same way, «screen gone».
 _Avoid_: target moved, broken, stale (alone)
 
 **Topic**:
@@ -185,7 +185,7 @@ _Avoid_: resolved and new, seen, done
 
 **Bubble**:
 A comment's number, drawn at the corner of its element, the same size at every zoom. `n` takes them all away and puts them back.
-_Avoid_: pin (that is an ask's), marker, badge
+_Avoid_: pin (that is a decision's), marker, badge
 
 **Moved comment**:
 A comment whose element is not in the screen any more; on a blueprint its part or section, and the page says «gone». It keeps its words, sits on no other element, and is back on its own once that returns.
@@ -268,7 +268,7 @@ The bar at the top left of every page: the mode, the two modes side by side, `?`
 _Avoid_: header, title bar, logo
 
 **Panel**:
-What stands at the side of a page: the asks or the comments, put away and back with `p`. **A part's panel** is the small one beside the picked part, with its colour, its letters and its look, or an arrow's kind.
+What stands at the side of a page: the decisions or the comments, put away and back with `p`. **A part's panel** is the small one beside the picked part, with its colour, its letters and its look, or an arrow's kind.
 _Avoid_: sidebar, inspector, popup
 
 **Landing**:

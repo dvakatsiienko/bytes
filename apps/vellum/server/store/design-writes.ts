@@ -12,22 +12,27 @@ import type {
 } from '../../wire/index.ts';
 import {
   afterPress,
-  askKeyOf,
   backTo,
-  isAskSaid,
-  isSameAsk,
+  decisionKeyOf,
+  isDecisionSaid,
+  isSameDecision,
 } from '../../wire/index.ts';
 import { InputError } from '../errors.ts';
 import { noteLastRound, numberDesign } from '../numbers/index.ts';
 import {
-  askStateOf,
+  decisionStateOf,
   isRoundGone,
   movedOnDisk,
   pinsOnDisk,
-  threadsOfAsks,
-} from './ask-state.ts';
-import { leftFileOf, readAsks, stampAsks, stampRounds } from './asks-file.ts';
-import type { Ask, Asks } from './asks-file.ts';
+  threadsOfDecisions,
+} from './decision-state.ts';
+import {
+  leftFileOf,
+  readDecisions,
+  stampDecisions,
+  stampRounds,
+} from './decisions-file.ts';
+import type { Decision, Decisions } from './decisions-file.ts';
 import {
   countUnsentComments,
   hasUnreadComments,
@@ -57,24 +62,26 @@ import { readScreen, revisionOf, screensDirOf } from './screens.ts';
 
 /** every change dima or the designer makes to a design; each is lines added to the log */
 
-/** what dima says about one ask: a choice, a note, a tick; a pick must name an option, a tick needs something to tick */
+/** what dima says about one decision: a choice, a note, a tick; a pick must name an option, a tick needs something to tick */
 export const writeAnswer = (designDir: string, input: AnswerInput) =>
   inTurn(() => writeAnswerNow(designDir, input));
 
 const writeAnswerNow = async (designDir: string, input: AnswerInput) => {
-  const asks = await readAsks(designDir);
-  const ask = asks.asks.find(({ id }) => isSameAsk(id, input.id));
+  const decisions = await readDecisions(designDir);
+  const decision = decisions.decisions.find(({ id }) =>
+    isSameDecision(id, input.id),
+  );
   const before = await readDesignLog(designDir);
   const heard = heardIn(before, input.key);
   const isReworded =
-    input.question !== undefined && input.question !== ask?.question;
+    input.question !== undefined && input.question !== decision?.question;
   const madeWith =
     heard &&
     before.handovers.find(({ replies }) => replies.includes(heard.reply.id));
   if (madeWith && !input.sendNow) return;
   // read before its own wake went out, that wake is still to come
   if (madeWith && !madeWith.isRead)
-    return finishHandOver(designDir, asks, before, madeWith);
+    return finishHandOver(designDir, decisions, before, madeWith);
   // a press sent again after a lost reply must not undo a newer one; cut short before its handover, it goes on from there
   if (heard && (isReworded || heard.thread.replies.at(-1) !== heard.reply))
     return;
@@ -83,29 +90,30 @@ const writeAnswerNow = async (designDir: string, input: AnswerInput) => {
     if (input.sendNow && standingOf(heard.thread.replies).ready)
       await handOver(
         designDir,
-        asks,
+        decisions,
         before,
-        await movedOnDisk(designDir, asks, before),
+        await movedOnDisk(designDir, decisions, before),
       );
 
     return;
   }
-  if (!ask) throw new InputError(`${ input.id } is not in the design's asks`);
+  if (!decision)
+    throw new InputError(`${ input.id } is not in the design's decisions`);
   if (isReworded)
     throw new InputError(
       `${ input.id } asks something else now: read it again, your words are still here`,
     );
-  const option = optionOf(ask, input);
-  const thread = threadOf(before, ask, asks.round);
+  const option = optionOf(decision, input);
+  const thread = threadOf(before, decision, decisions.round);
   const note = input.note.trim();
   if (input.pick === null && input.isReady === undefined && note === '')
     throw new InputError(
       'nothing in this answer: no option, no note and no tick; a page opened before the last update sends this, so reload it',
     );
-  if (askStateOf(ask, asks, before) === 'cleared')
+  if (decisionStateOf(decision, decisions, before) === 'cleared')
     throw new InputError(`${ input.id } belongs to a round that was cleared`);
-  const moved = await movedOnDisk(designDir, asks, before);
-  if (moved.has(ask.id))
+  const moved = await movedOnDisk(designDir, decisions, before);
+  if (moved.has(decision.id))
     throw new InputError(
       `${ input.id }'s spot is gone: it is locked until the designer marks it anew`,
     );
@@ -180,21 +188,21 @@ const writeAnswerNow = async (designDir: string, input: AnswerInput) => {
   if (isChanged || ready !== standing.ready) {
     const html = await readScreen(
       designDir,
-      join(screensDirOf(designDir, asks), ask.screen),
+      join(screensDirOf(designDir, decisions), decision.screen),
     ).catch((error: NodeJS.ErrnoException) => {
       if (error.code !== 'ENOENT') throw error;
       throw new InputError(`${ input.id }'s screen has no file right now`);
     });
-    await appendLog(designDir, asks.round, [
+    await appendLog(designDir, decisions.round, [
       {
-        ...lineOf('dima', asks.round),
-        ask:      ask.id,
+        ...lineOf('dima', decisions.round),
+        decision: decision.id,
         id,
         kind:     'answer',
         note,
         ...(over.length > 0 ? { over: [ ...new Set([ ...told, ...over ]) ] } : {}),
         pick:     choice.pick,
-        question: ask.question,
+        question: decision.question,
         ready,
         rev:      revisionOf(html),
         ...(told.length > 0 ? { told } : {}),
@@ -205,7 +213,7 @@ const writeAnswerNow = async (designDir: string, input: AnswerInput) => {
   // the tick alone wakes nobody: it lies there for whoever reads. `moved` is from before it was written:
   // a `canvas.json` half saved in between must not cost the handover
   if (ready && input.isReady && input.sendNow)
-    await handOver(designDir, asks, await readDesignLog(designDir), moved);
+    await handOver(designDir, decisions, await readDesignLog(designDir), moved);
 };
 
 /** the line a press left when it was heard before */
@@ -231,9 +239,9 @@ const checkApplied = (
 };
 
 /** the words of the option the page names; null for none of them */
-const optionOf = (ask: Ask, input: AnswerInput) => {
+const optionOf = (decision: Decision, input: AnswerInput) => {
   if (typeof input.pick !== 'number') return null;
-  const option = ask.options[ input.pick ];
+  const option = decision.options[ input.pick ];
   if (option === undefined)
     throw new InputError(`${ input.id } has no option ${ input.pick + 1 }`);
   if (input.option !== undefined && input.option !== option)
@@ -245,13 +253,13 @@ const optionOf = (ask: Ask, input: AnswerInput) => {
 /** a wake: all the designer has not been given yet goes in one handover, which `wait` prints */
 const handOver = async (
   designDir: string,
-  asks: Asks,
+  decisions: Decisions,
   log: DesignLog,
   moved: ReadonlySet<string>,
   /** the press's own id, or that of a handover that was cut short */
   handover?: string,
 ) => {
-  const of = threadsOfAsks(asks, log, moved);
+  const of = threadsOfDecisions(decisions, log, moved);
   const threads = waitingThreads(log, of).map((thread) =>
     goingOf(log, of, thread),
   );
@@ -259,7 +267,7 @@ const handOver = async (
   if (replies.length === 0 && (await countUnsentComments(designDir)) === 0)
     return;
   const name = handover ?? randomUUID();
-  await appendSent(designDir, asks, log, threads, { handover: name });
+  await appendSent(designDir, decisions, log, threads, { handover: name });
 
   // after the round's line: cut short between the two, the comments stay unsent and can go again
   await sendDesignComments(designDir, name);
@@ -268,7 +276,7 @@ const handOver = async (
 /** the `sent` line of these answers, and a `delivered` one right behind it when they are read already */
 const appendSent = async (
   designDir: string,
-  asks: Asks,
+  decisions: Decisions,
   log: DesignLog,
   threads: readonly Thread[],
   { handover, readBy }: { handover: string; readBy?: number },
@@ -280,11 +288,11 @@ const appendSent = async (
   const parts =
     replies.length > 0
       ? Map.groupBy(replies, (reply) => reply.round)
-      : new Map([[ asks.round, [] as typeof replies ]]);
+      : new Map([[ decisions.round, [] as typeof replies ]]);
 
   for (const [ round, own ] of parts) {
     const sent = {
-      ...lineOf('dima', asks.round),
+      ...lineOf('dima', decisions.round),
       by:       'send to designer' as const,
       handover,
       ...(readBy !== undefined && { isRead: true }),
@@ -302,7 +310,7 @@ const appendSent = async (
       sent,
       ...(readBy === undefined
         ? []
-        : [ deliveredLine(sent.id, readBy, asks.round) ]),
+        : [ deliveredLine(sent.id, readBy, decisions.round) ]),
     ]);
   }
 };
@@ -315,7 +323,7 @@ const deliveredLine = (sent: string, pid: number, round: number) => ({
 });
 
 /**
- * `replies --new` printed these asks, each by its last reply; one he touched meanwhile is new again. What no wake took is
+ * `replies --new` printed these decisions, each by its last reply; one he touched meanwhile is new again. What no wake took is
  * handed over and read in one step, and a wake with nothing left to say is spent.
  */
 export const markRepliesRead = (
@@ -323,10 +331,10 @@ export const markRepliesRead = (
   { pid, replies }: { pid: number; replies: readonly string[] },
 ) =>
   inTurn(async () => {
-    const asks = await readAsks(designDir);
+    const decisions = await readDecisions(designDir);
     const log = await readDesignLog(designDir);
-    const moved = await movedOnDisk(designDir, asks, log);
-    const of = threadsOfAsks(asks, log, moved);
+    const moved = await movedOnDisk(designDir, decisions, log);
+    const of = threadsOfDecisions(decisions, log, moved);
     const read = new Set(
       log.threads.filter((thread) =>
         replies.includes(goingOf(log, of, thread).replies.at(-1)?.id ?? ''),
@@ -356,19 +364,19 @@ export const markRepliesRead = (
       const lines =
         now.length < taken.length ||
         (await hasUnreadComments(designDir, handover.handover))
-          ? now.map(({ reply, thread: { ask, question } }) => ({
-              ...lineOf('designer', asks.round),
-              ask,
+          ? now.map(({ reply, thread: { decision, question } }) => ({
+              ...lineOf('designer', decisions.round),
+              decision,
               kind:  'seen' as const,
               question,
               reply: reply.id,
             }))
-          : [ deliveredLine(handover.id, pid, asks.round) ];
+          : [ deliveredLine(handover.id, pid, decisions.round) ];
       await appendLog(designDir, round, lines);
     }
 
     if (news.length > 0)
-      await appendSent(designDir, asks, log, news, {
+      await appendSent(designDir, decisions, log, news, {
         handover: randomUUID(),
         readBy:   pid,
       });
@@ -377,7 +385,7 @@ export const markRepliesRead = (
 /** the designer listed the comments by itself: a call that has nothing else unread is spent, as by `markRepliesRead` */
 export const spendCalls = (designDir: string) =>
   inTurn(async () => {
-    const { round } = await readAsks(designDir);
+    const { round } = await readDecisions(designDir);
     const log = await readDesignLog(designDir);
 
     for (const handover of log.handovers) {
@@ -405,24 +413,25 @@ const roundOf = (log: DesignLog, handover: DesignLog[ 'handovers' ][ number ]) =
 /** its press came again: whatever a server that died in the middle left behind goes now, under the same name */
 const finishHandOver = async (
   designDir: string,
-  asks: Asks,
+  decisions: Decisions,
   log: DesignLog,
   { handover }: DesignLog[ 'handovers' ][ number ],
 ) => {
-  const moved = await movedOnDisk(designDir, asks, log);
-  await handOver(designDir, asks, log, moved, handover);
+  const moved = await movedOnDisk(designDir, decisions, log);
+  await handOver(designDir, decisions, log, moved, handover);
 };
 
-/** the next version of each ask in a handover, by its last reply; an id used again has two threads, so two numbers */
+/** the next version of each decision in a handover, by its last reply; an id used again has two threads, so two numbers */
 const numbersOf = (log: DesignLog, threads: readonly Thread[]) => {
   const numbers = new Map<string, number>();
   const last = new Map<string, number>();
 
-  for (const { ask, replies } of threads) {
+  for (const { decision, replies } of threads) {
     const version =
-      (last.get(askKeyOf(ask)) ??
-        Math.max(0, ...versionsOf(log, ask).map((one) => one.version))) + 1;
-    last.set(askKeyOf(ask), version);
+      (last.get(decisionKeyOf(decision)) ??
+        Math.max(0, ...versionsOf(log, decision).map((one) => one.version))) +
+      1;
+    last.set(decisionKeyOf(decision), version);
     const reply = replies.at(-1);
     if (reply) numbers.set(reply.id, version);
   }
@@ -433,91 +442,102 @@ const numbersOf = (log: DesignLog, threads: readonly Thread[]) => {
 /** dima wakes the designer; with nothing new there is nothing to wake it for */
 export const sendToDesigner = (designDir: string, key?: string) =>
   inTurn(async () => {
-    const asks = await readAsks(designDir);
+    const decisions = await readDecisions(designDir);
     const log = await readDesignLog(designDir);
     const heard = log.handovers.find(({ handover }) => handover === key);
-    if (heard) return finishHandOver(designDir, asks, log, heard);
-    const moved = await movedOnDisk(designDir, asks, log);
-    await handOver(designDir, asks, log, moved, key);
+    if (heard) return finishHandOver(designDir, decisions, log, heard);
+    const moved = await movedOnDisk(designDir, decisions, log);
+    await handOver(designDir, decisions, log, moved, key);
   });
 
 /** reopening takes the tick off, as `standingOf` reads it: the pick and the notes stay, and ticked again unchanged it stands as before */
-export const reopenAsk = (designDir: string, input: ReopenInput) =>
+export const reopenDecision = (designDir: string, input: ReopenInput) =>
   inTurn(async () => {
     const { id, key } = input;
-    const asks = await readAsks(designDir);
+    const decisions = await readDecisions(designDir);
     const log = await readDesignLog(designDir);
     if (heardIn(log, key)) return;
-    const ask = asks.asks.find((candidate) => isSameAsk(candidate.id, id));
-    if (ask && (await movedOnDisk(designDir, asks, log)).has(ask.id))
+    const decision = decisions.decisions.find((candidate) =>
+      isSameDecision(candidate.id, id),
+    );
+    if (
+      decision &&
+      (await movedOnDisk(designDir, decisions, log)).has(decision.id)
+    )
       throw new InputError(
         `${ id }'s spot is gone: it is locked until the designer marks it anew`,
       );
-    if (!ask || [ 'cleared', 'open' ].includes(askStateOf(ask, asks, log)))
+    if (
+      !decision ||
+      [ 'cleared', 'open' ].includes(decisionStateOf(decision, decisions, log))
+    )
       throw new InputError(`${ id } has no answer to reopen`);
-    checkApplied(threadOf(log, ask, asks.round), input);
-    await appendLog(designDir, asks.round, [
+    checkApplied(threadOf(log, decision, decisions.round), input);
+    await appendLog(designDir, decisions.round, [
       {
-        ...lineOf('dima', asks.round),
-        ask:      id,
+        ...lineOf('dima', decisions.round),
+        decision: id,
         id:       key ?? randomUUID(),
         kind:     'reopen',
-        question: ask.question,
+        question: decision.question,
       },
     ]);
   });
 
 /** the designer's side: mark answers it was given seen, or applied in a screen version; one it can't mark stops no other */
-export const markAsks = (designDir: string, mark: Mark) =>
+export const markDecisions = (designDir: string, mark: Mark) =>
   inTurn(() => markNow(designDir, mark));
 
 const markNow = async (designDir: string, mark: Mark): Promise<Marked> => {
-  const asks = await readAsks(designDir);
+  const decisions = await readDecisions(designDir);
   const log = await readDesignLog(designDir);
-  const wasCleared = asks.asks.some((ask) => isRoundGone(ask, asks, log));
+  const wasCleared = decisions.decisions.some((decision) =>
+    isRoundGone(decision, decisions, log),
+  );
   const marked: string[] = [];
   const refused: Marked[ 'refused' ] = [];
 
-  for (const name of new Set(mark.asks)) {
+  for (const name of new Set(mark.decisions)) {
     const [ said = '', version ] = name.split('@');
     // it may type the number alone, or the other form
-    const ask =
+    const decision =
       [
-        ...asks.asks.map(({ id }) => id),
-        ...log.threads.map((one) => one.ask),
-      ].find((id) => isAskSaid(id, said)) ?? said;
+        ...decisions.decisions.map(({ id }) => id),
+        ...log.threads.map((one) => one.decision),
+      ].find((id) => isDecisionSaid(id, said)) ?? said;
     const reply =
       version === undefined
-        ? readReplyOf(log, ask, wasCleared)
-        : versionsOf(log, ask).find((one) => one.version === Number(version))
-            ?.reply;
+        ? readReplyOf(log, decision, wasCleared)
+        : versionsOf(log, decision).find(
+            (one) => one.version === Number(version),
+          )?.reply;
     const thread = log.threads.find(({ replies }) =>
       replies.some(({ id }) => id === reply?.id),
     );
     if (!(reply && thread)) {
       const isKnown =
-        asks.asks.some(({ id }) => id === ask) ||
-        log.threads.some((one) => isSameAsk(one.ask, ask));
+        decisions.decisions.some(({ id }) => id === decision) ||
+        log.threads.some((one) => isSameDecision(one.decision, decision));
       const nothing =
         version === undefined
           ? 'no answer of it was handed over to you yet'
           : `you were given no version ${ version } of it`;
       refused.push({
-        ask: name,
-        why: isKnown ? nothing : 'there is no such ask',
+        decision: name,
+        why:      isKnown ? nothing : 'there is no such decision',
       });
       continue;
     }
     if (!isLatest(log, thread, reply.id)) {
       refused.push({
-        ask: name,
-        why: 'dima changed it since: read it by `replies --new`',
+        decision: name,
+        why:      'dima changed it since: read it by `replies --new`',
       });
       continue;
     }
     const line = {
-      ...lineOf('designer', asks.round),
-      ask,
+      ...lineOf('designer', decisions.round),
+      decision,
       question: reply.question,
       reply:    reply.id,
     };
@@ -546,7 +566,7 @@ const deliveredNow = async (
   pid: number,
   kind: 'delivered' | 'printing',
 ) => {
-  const { round } = await readAsks(designDir);
+  const { round } = await readDecisions(designDir);
   const log = await readDesignLog(designDir);
   const handover = log.handovers.find(({ id }) => id === sent);
   // its round was cleared by hand meanwhile
@@ -561,7 +581,7 @@ const deliveredNow = async (
 /**
  * The designer is done with the finished rounds: their files go to the bin. A
  * round stays while a line in it cannot be read, a reply in it is not sent, no
- * `wait` printed it, or its ask is still open. An open ask nobody answered moves on into this round.
+ * `wait` printed it, or its decision is still open. An open decision nobody answered moves on into this round.
  */
 export const clearRounds = (designDir: string, toBin: ToBin) =>
   inTurn(() => clearNow(designDir, toBin));
@@ -569,17 +589,17 @@ export const clearRounds = (designDir: string, toBin: ToBin) =>
 const clearNow = async (designDir: string, toBin: ToBin): Promise<Cleared> => {
   const log = await readDesignLog(designDir);
   let finished: ReturnType<typeof finishedIn> = [];
-  // every ask knows its round before that round's file goes
-  await stampAsks(designDir, (asks) => {
-    finished = finishedIn(designDir, asks, log);
-    const stamped = stampRounds(asks, log);
+  // every decision knows its round before that round's file goes
+  await stampDecisions(designDir, (decisions) => {
+    finished = finishedIn(designDir, decisions, log);
+    const stamped = stampRounds(decisions, log);
 
     return {
       ...stamped,
-      asks: stamped.asks.map((ask) =>
-        askStateOf(ask, asks, log) === 'open'
-          ? { ...ask, round: asks.round }
-          : ask,
+      decisions: stamped.decisions.map((decision) =>
+        decisionStateOf(decision, decisions, log) === 'open'
+          ? { ...decision, round: decisions.round }
+          : decision,
       ),
     };
   });
@@ -594,9 +614,9 @@ const clearNow = async (designDir: string, toBin: ToBin): Promise<Cleared> => {
 };
 
 /** the rounds before this one, and why one has to stay */
-const finishedIn = (designDir: string, asks: Asks, log: DesignLog) =>
+const finishedIn = (designDir: string, decisions: Decisions, log: DesignLog) =>
   [ ...log.rounds ]
-    .filter((round) => round < asks.round)
+    .filter((round) => round < decisions.round)
     .map((round) => {
       const isHere = (reply: { round: number }) => reply.round === round;
       const threads = log.threads.filter((thread) =>
@@ -618,8 +638,8 @@ const finishedIn = (designDir: string, asks: Asks, log: DesignLog) =>
                 thread.replies.some((reply) => replies.includes(reply.id)),
               )),
       );
-      const open = asks.asks.find((ask) => {
-        const thread = threadOf(log, ask, asks.round);
+      const open = decisions.decisions.find((decision) => {
+        const thread = threadOf(log, decision, decisions.round);
 
         return (
           stateOf(log, thread) === 'open' &&
@@ -630,10 +650,10 @@ const finishedIn = (designDir: string, asks: Asks, log: DesignLog) =>
       const unread = log.broken.find((place) => place.startsWith(`${ name } `));
       const why =
         (unread && `${ unread } cannot be read, so a reply may be in it`) ??
-        (staged && `${ staged.ask } has a reply that is not sent yet`) ??
+        (staged && `${ staged.decision } has a reply that is not sent yet`) ??
         (undelivered ? 'it holds a handover no wait has printed' : undefined) ??
         (leaned &&
-          `${ leaned.ask } was touched again in a later round, and its answer is in here`) ??
+          `${ leaned.decision } was touched again in a later round, and its answer is in here`) ??
         (open && `${ open.id } is still open and holds dima's replies`);
 
       return { round, why };
@@ -647,7 +667,7 @@ const lineOf = (author: 'designer' | 'dima', round: number) => ({
 });
 
 /**
- * Announces the round: its new asks are stamped with it, and its screens get their
+ * Announces the round: its new decisions are stamped with it, and its screens get their
  * hidden numbers. A second call is refused, unless the designer has said something
  * in a comment since: then the link goes out for that alone.
  */
@@ -664,17 +684,17 @@ const checkOneList = (designDir: string) => {
 
 const claimNow = async (designDir: string): Promise<Announced> => {
   checkOneList(designDir);
-  const { pushed, round } = await readAsks(designDir);
+  const { pushed, round } = await readDecisions(designDir);
   if (pushed === round) {
     const comments = await linkDesignComments(designDir);
     if (comments.length > 0)
       return { comments, failed: [], isAgain: true, written: [] };
   }
-  const before = await readAsks(designDir);
+  const before = await readDecisions(designDir);
   await checkClaim(designDir, before);
   // before the copies become this round's
   await noteLastRound(designDir, round).catch(() => undefined);
-  // the asks matter more: whatever happens to the numbers, the round goes out
+  // the decisions matter more: whatever happens to the numbers, the round goes out
   const numbered = await numberDesign(
     designDir,
     screensDirOf(designDir, before),
@@ -682,13 +702,13 @@ const claimNow = async (designDir: string): Promise<Announced> => {
     failed:  [{ screen: 'every screen', why: String(error) }],
     written: [],
   }));
-  // read anew: the screens took a moment, and the designer may have saved the asks in it
-  await stampAsks(designDir, async (asks) => {
-    const log = await checkClaim(designDir, asks);
+  // read anew: the screens took a moment, and the designer may have saved the decisions in it
+  await stampDecisions(designDir, async (decisions) => {
+    const log = await checkClaim(designDir, decisions);
     // the file says «this round was here», also before anything is said in it
-    await appendLog(designDir, asks.round, []);
+    await appendLog(designDir, decisions.round, []);
 
-    return { ...stampRounds(asks, log), pushed: asks.round };
+    return { ...stampRounds(decisions, log), pushed: decisions.round };
   });
 
   return {
@@ -703,46 +723,46 @@ const twinIn = (ids: readonly string[]) => {
   for (const [ at, id ] of ids.entries()) {
     const other = ids
       .slice(at + 1)
-      .find((one) => one !== id && isSameAsk(one, id));
+      .find((one) => one !== id && isSameDecision(one, id));
     if (other) return [ id, other ];
   }
 
   return undefined;
 };
 
-/** throws why the round of these asks can't be announced */
-const checkClaim = async (designDir: string, asks: Asks) => {
+/** throws why the round of these decisions can't be announced */
+const checkClaim = async (designDir: string, decisions: Decisions) => {
   checkOneList(designDir);
-  if (asks.pushed === asks.round)
+  if (decisions.pushed === decisions.round)
     throw new InputError(
-      `round ${ asks.round } was pushed already, and no comment of yours waits for dima since`,
+      `round ${ decisions.round } was pushed already, and no comment of yours waits for dima since`,
     );
   const log = await readDesignLog(designDir);
-  const reused = asks.asks.find((ask) => {
+  const reused = decisions.decisions.find((decision) => {
     const last = log.threads.findLast((thread) =>
-      isSameAsk(thread.ask, ask.id),
+      isSameDecision(thread.decision, decision.id),
     );
 
     return (
-      ask.round !== undefined &&
-      ask.round < asks.round &&
+      decision.round !== undefined &&
+      decision.round < decisions.round &&
       last !== undefined &&
-      // an older thread belongs to an ask that had this id before
-      last.round >= ask.round &&
-      !threadOf(log, ask, asks.round)
+      // an older thread belongs to a decision that had this id before
+      last.round >= decision.round &&
+      !threadOf(log, decision, decisions.round)
     );
   });
   if (reused)
     throw new InputError(
       `${ reused.id } asks something new under an old round: give it a new id or drop its \`round\``,
     );
-  const twins = twinIn(asks.asks.map(({ id }) => id));
+  const twins = twinIn(decisions.decisions.map(({ id }) => id));
   if (twins)
     throw new InputError(
       `${ twins.join(' and ') } are one number: give one of them another`,
     );
 
-  for (const [ screen, pins ] of await pinsOnDisk(designDir, asks)) {
+  for (const [ screen, pins ] of await pinsOnDisk(designDir, decisions)) {
     const two = twinIn(pins);
     if (two)
       throw new InputError(

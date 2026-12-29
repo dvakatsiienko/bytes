@@ -51,7 +51,7 @@ export const Screen = (props: ScreenProps) => {
   // what a click would take; what he writes on keeps a ring of its own until he is done with the words
   const pointed = props.isPointing ? hovered : null;
 
-  // the box of the one before is still here for a moment after another ask opened
+  // the box of the one before is still here for a moment after another decision opened
   const pinTarget = pinRect?.id === props.pinId ? pinRect : undefined;
   const target = props.pinId ? pinTarget : openBox;
   const tellTarget = useEffectEvent(props.onTarget);
@@ -416,10 +416,10 @@ interface ScreenProps {
   onSpot:      (spot: Spot) => void;
   /** a press on the number of the open comment */
   onTie:       (() => void) | undefined;
-  /** where the open ask's pin or the open comment's element is, in the screen's own px, each time that changes */
+  /** where the open decision's pin or the open comment's element is, in the screen's own px, each time that changes */
   onTarget:    (key: string, box: ElementBox) => void;
   openComment: number | undefined;
-  /** the open ask's pin on this screen, ringed */
+  /** the open decision's pin on this screen, ringed */
   pinId:       string | undefined;
   /** what tells its title from the others', for a screen too narrow for all of it */
   shortTitle:  string | undefined;

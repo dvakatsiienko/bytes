@@ -622,7 +622,7 @@ interface MapPress {
   y:      number;
 }
 
-/** the open ask's pin or the open comment's element, and its box in the screen's own px */
+/** the open decision's pin or the open comment's element, and its box in the screen's own px */
 interface Target {
   box: Rect;
   key: string;

@@ -12,8 +12,8 @@ vellum is a small server that hands out a built page and a json api. you drive t
 ## 1. a private design and a private port
 
 the server reads and writes every design in its `VELLUM_DESIGNS` folder. `fixtures/speak` is shared with every other session in this
-tree, so a run of yours answers asks in someone else's test. copy it first, without its
-`replies/`, so the copy starts with three open asks.
+tree, so a run of yours answers decisions in someone else's test. copy it first, without its
+`replies/`, so the copy starts with three open decisions.
 
 ```bash
 [ -d fixtures/speak/screens ] || bun run lens:fixture
@@ -38,26 +38,26 @@ lsof -nP -iTCP:$P -sTCP:LISTEN
 ```bash
 VELLUM_DESIGNS="$S" PORT=$P bun run start > "$S/dev.log" 2>&1 &
 for i in $(seq 1 40); do curl -sf localhost:$P/api/designs/speak >/dev/null && break; sleep 0.25; done
-curl -s localhost:$P/api/designs/speak | jq -c '{title, asks: [.asks[] | {id, state}]}'
+curl -s localhost:$P/api/designs/speak | jq -c '{title, decisions: [.decisions[] | {id, state}]}'
 ```
 
 `bun run start` builds the page first when it is older than its source; a page change made while the server runs needs
 `bun run page:build` and a reload.
 
-done when the last line prints `"title":"speak — merge v1.19"` and three `open` asks.
+done when the last line prints `"title":"speak — merge v1.19"` and three `open` decisions.
 
 ## 3. drive the page
 
 ```bash
 export AGENT_BROWSER_SESSION=vellum-run
 agent-browser set viewport 1440 900
-agent-browser open "http://localhost:$P/speak/ask/2"
+agent-browser open "http://localhost:$P/speak/decision/2"
 agent-browser wait '[data-ring="ask-2"]'
 agent-browser get title
 agent-browser screenshot "$S/ask-2.png"
 ```
 
-- the ring is `[data-ring="<ask id>"]`, drawn by the app over the iframe. read its box with
+- the ring is `[data-ring="<decision id>"]`, drawn by the app over the iframe. read its box with
   `agent-browser eval '(() => document.querySelector("[data-ring]")?.getBoundingClientRect().toJSON())()'`.
 - the title carries the open count: `(3) speak · vellum`, then `speak · vellum` once all are answered.
 - a moved target has no ring; the panel shows «its spot is gone». wait on it with
@@ -71,8 +71,8 @@ sleep 1; tail -1 "$S/speak/replies/round-1.jsonl"
 ```
 
 the panel listens on `window`, so a dispatched event is the real path. `Enter` ticks the
-pick, or takes the recommendation with nothing picked; `"1"`–`"9"` pick an option, `"0"` is «you decide», `"j"` / `"k"` step between asks. move to another ask with
-`agent-browser eval '(() => { history.pushState(null, "", "/speak/ask/1"); dispatchEvent(new PopStateEvent("popstate")); })()'`
+pick, or takes the recommendation with nothing picked; `"1"`–`"9"` pick an option, `"0"` is «you decide», `"j"` / `"k"` step between decisions. move to another decision with
+`agent-browser eval '(() => { history.pushState(null, "", "/speak/decision/1"); dispatchEvent(new PopStateEvent("popstate")); })()'`
 — an in-page move, the way a link makes one; `open` on a new path reloads the page.
 
 ## 4. drive the api and the designer's side
@@ -84,15 +84,15 @@ curl -s -X POST localhost:$P/api/designs/speak/send -H 'content-type: applicatio
 export VELLUM_URL=http://localhost:$P   # the command talks to your server and starts none
 bun run vellum round "$S/speak"
 bun run vellum mark "$S/speak" ask-2 applied v1.20
-bun run vellum replies "$S/speak" --ask ask-2
-curl -s localhost:$P/api/designs/speak | jq -c '[.asks[] | {id, state}]'
+bun run vellum replies "$S/speak" --decision ask-2
+curl -s localhost:$P/api/designs/speak | jq -c '[.decisions[] | {id, state}]'
 ```
 
 - `vellum round` prints the one line with its link and stamps the round; a second call exits 1 with «round 1 was
   pushed already», or tells of the designer's comments no link told of yet. a fresh copy of the fixture resets it.
 - `vellum wait <design>` prints one block a call of his and never exits — nothing for a tick.
   test it under a timeout: `(timeout 8 node cli/vellum.ts wait "$S/speak"; true) &`, then tick
-  some asks and press «wake the designer» (or `curl -s -X POST localhost:$P/api/designs/speak/send -H 'content-type: application/json' -d '{}'`)
+  some decisions and press «wake the designer» (or `curl -s -X POST localhost:$P/api/designs/speak/send -H 'content-type: application/json' -d '{}'`)
   — it prints `round 1 handed over (send to designer): 3 answers` and one `  ask-N: …` line each.
 - a comment by hand: open a screen (`/speak/screen/Main`), dispatch the key `c`, then `agent-browser mouse move|down|up` on an
   element and `keyboard type` the words; Enter saves it. an agent's side, on the same server:

@@ -50,9 +50,9 @@ beforeAll(async () => {
       '<p id="ask-1"></p>',
     );
     writeFileSync(
-      join(root, design, 'asks.json'),
+      join(root, design, 'decisions.json'),
       JSON.stringify({
-        asks: [
+        decisions: [
           { screen: 'a.dc.html', id: 'ask-1', kind: 'open', question: 'q?' },
         ],
         screens: 'screens',
@@ -87,7 +87,7 @@ it('saves an answer in the design it names, and tells the pages of that design',
     readFileSync(join(root, 'cv/replies/round-1.jsonl'), 'utf8'),
   ).toContain('mine');
   const other = await (await fetch(`${ origin }${ designApi('speak') }`)).json();
-  expect(other).toMatchObject({ asks: [{ state: 'open' }] });
+  expect(other).toMatchObject({ decisions: [{ state: 'open' }] });
 });
 
 it.each([ 'claim', 'read' ])(
@@ -128,8 +128,8 @@ it('tells of a save in a screens folder that came late, and in one made anew', a
   const design = join(root, 'late');
   mkdirSync(design);
   writeFileSync(
-    join(design, 'asks.json'),
-    JSON.stringify({ asks: [], screens: 'takes/v1', round: 1 }),
+    join(design, 'decisions.json'),
+    JSON.stringify({ decisions: [], screens: 'takes/v1', round: 1 }),
   );
   const tell = vi.fn();
   const stop = watchDesign(design, tell);
@@ -179,14 +179,14 @@ it('serves and reads no screen outside the designs folder, by a link or by its p
   const outside = mkdtempSync(join(tmpdir(), 'vellum-outside-'));
   writeFileSync(join(outside, 'canvas.json'), '{"boards":{}}');
   writeFileSync(join(outside, 'secret.txt'), 'secret');
-  const asks = (screens: string) =>
-    JSON.stringify({ asks: [], screens, round: 1 });
+  const decisions = (screens: string) =>
+    JSON.stringify({ decisions: [], screens, round: 1 });
   mkdirSync(join(root, 'linked'));
   symlinkSync(outside, join(root, 'linked/screens'));
-  writeFileSync(join(root, 'linked/asks.json'), asks('screens'));
+  writeFileSync(join(root, 'linked/decisions.json'), decisions('screens'));
   // nor by a folder in the screens folder, nor is what he says written out there
   mkdirSync(join(root, 'nested/screens'), { recursive: true });
-  writeFileSync(join(root, 'nested/asks.json'), asks('screens'));
+  writeFileSync(join(root, 'nested/decisions.json'), decisions('screens'));
   symlinkSync(outside, join(root, 'nested/screens/sub'));
   writeFileSync(
     join(root, 'nested/screens/canvas.json'),
@@ -196,7 +196,7 @@ it('serves and reads no screen outside the designs folder, by a link or by its p
   for (const design of [ 'told', 'told-later' ]) {
     mkdirSync(join(root, design, 'screens'), { recursive: true });
     writeFileSync(join(root, design, 'screens/canvas.json'), '{"boards":{}}');
-    writeFileSync(join(root, design, 'asks.json'), asks('screens'));
+    writeFileSync(join(root, design, 'decisions.json'), decisions('screens'));
   }
   symlinkSync(outside, join(root, 'told/replies'));
   // a dead link is made real by the first write
@@ -206,10 +206,10 @@ it('serves and reads no screen outside the designs folder, by a link or by its p
     join(root, 'told-later/replies/round-1.jsonl'),
   );
   mkdirSync(join(root, 'climbs'));
-  writeFileSync(join(root, 'climbs/asks.json'), asks(outside));
+  writeFileSync(join(root, 'climbs/decisions.json'), decisions(outside));
   // the folder is its own, and a screen in it is not: it is neither read nor numbered
   mkdirSync(join(root, 'strays/screens'), { recursive: true });
-  writeFileSync(join(root, 'strays/asks.json'), asks('screens'));
+  writeFileSync(join(root, 'strays/decisions.json'), decisions('screens'));
   writeFileSync(
     join(root, 'strays/screens/canvas.json'),
     '{"boards":{"b.dc.html":{"h":1,"w":1,"x":0,"y":0}}}',
@@ -219,17 +219,20 @@ it('serves and reads no screen outside the designs folder, by a link or by its p
     join(outside, 'b.dc.html'),
     join(root, 'strays/screens/b.dc.html'),
   );
-  // an ask names its screen by itself, and one that is applied is not looked for in the canvas
-  mkdirSync(join(root, 'asks-out/screens'), { recursive: true });
-  writeFileSync(join(root, 'asks-out/screens/canvas.json'), '{"boards":{}}');
+  // a decision names its screen by itself, and one that is applied is not looked for in the canvas
+  mkdirSync(join(root, 'decisions-out/screens'), { recursive: true });
   writeFileSync(
-    join(root, 'asks-out/asks.json'),
+    join(root, 'decisions-out/screens/canvas.json'),
+    '{"boards":{}}',
+  );
+  writeFileSync(
+    join(root, 'decisions-out/decisions.json'),
     JSON.stringify({
-      asks: [
+      decisions: [
         {
           applied: { at: '', in: 'v1' },
           screen:  relative(
-            join(root, 'asks-out/screens'),
+            join(root, 'decisions-out/screens'),
             join(outside, 'b.dc.html'),
           ),
           id:       'ask-1',
@@ -243,7 +246,10 @@ it('serves and reads no screen outside the designs folder, by a link or by its p
   );
   // another design's screens are no secret
   mkdirSync(join(root, 'shares'));
-  writeFileSync(join(root, 'shares/asks.json'), asks('../cv/screens'));
+  writeFileSync(
+    join(root, 'shares/decisions.json'),
+    decisions('../cv/screens'),
+  );
   symlinkSync(
     join(outside, 'secret.txt'),
     join(root, 'speak/screens/secret.txt'),
@@ -279,13 +285,16 @@ it('serves and reads no screen outside the designs folder, by a link or by its p
     failed:  [{ screen: 'b.dc.html' }],
     written: [],
   });
-  const answer = await fetch(`${ origin }${ designApi('asks-out', 'answer') }`, {
-    body:    JSON.stringify({ id: 'ask-1', note: 'hers', pick: null }),
-    headers: { 'content-type': 'application/json' },
-    method:  'POST',
-  });
+  const answer = await fetch(
+    `${ origin }${ designApi('decisions-out', 'answer') }`,
+    {
+      body:    JSON.stringify({ id: 'ask-1', note: 'hers', pick: null }),
+      headers: { 'content-type': 'application/json' },
+      method:  'POST',
+    },
+  );
   expect(answer.status).toBe(503);
-  expect(existsSync(join(root, 'asks-out/replies'))).toBe(false);
+  expect(existsSync(join(root, 'decisions-out/replies'))).toBe(false);
   expect(readFileSync(join(outside, 'b.dc.html'), 'utf8')).toBe(
     '<main><p>hers</p></main>',
   );
@@ -314,7 +323,7 @@ it('gives a screen to no other site, and to every page only locked', async () =>
   ).toBe(403);
   // what he said lies beside the screens, and a link would hand it to them
   symlinkSync('..', join(root, 'cv/screens/up'));
-  const isHis = await ask(`${ screenFiles }up/asks.json`, elsewhere);
+  const isHis = await ask(`${ screenFiles }up/decisions.json`, elsewhere);
   expect(isHis.status).toBe(404);
   const own = await ask(`${ screenFiles }a.dc.html`, elsewhere);
   expect([ own.status, await own.text() ]).toEqual([ 200, '<p id="ask-1"></p>' ]);
@@ -356,13 +365,18 @@ it('follows every link of a design, whatever its name, and opens nothing outside
   const secret = join(outside, 'secret.html');
   writeFileSync(secret, '<p id="ask-1">SECRET</p>');
   writeFileSync(join(outside, 'canvas.json'), '{"boards":{},"title":"SECRET"}');
-  const ask = { screen: 'b.html', id: 'ask-1', kind: 'open', question: '?' };
+  const decision = {
+    screen:   'b.html',
+    id:       'ask-1',
+    kind:     'open',
+    question: '?',
+  };
   const box = { h: 1, w: 1, x: 0, y: 0 };
   const make = (name: string, links: Record<string, string>) => {
     const dir = join(root, name);
     mkdirSync(join(dir, 'screens'), { recursive: true });
     const files = {
-      'asks.json':           { asks: [ ask ], screens: 'screens', round: 1 },
+      'decisions.json':      { decisions: [ decision ], screens: 'screens', round: 1 },
       'screens/canvas.json': { boards: { 'b.html': box } },
     };
 
@@ -382,7 +396,7 @@ it('follows every link of a design, whatever its name, and opens nothing outside
       replies: `${ './'.repeat(490) }hop`,
     },
     'out-slash':     { hop: join(outside, 'made'), replies: 'hop/' },
-    'out-asks':      { 'asks.json': secret },
+    'out-decisions': { 'decisions.json': secret },
     'out-screen':    { 'screens/b.html': secret },
     'out-blueprint': { 'screens/canvas.json': join(outside, 'canvas.json') },
     // two steps, and nothing at the end: a write would make it
@@ -402,8 +416,10 @@ it('follows every link of a design, whatever its name, and opens nothing outside
   }
 
   // asked of the rule itself: on linux node's own watcher stops at a circle first
-  const circle = make('out-circle', { 'asks.json': 'asks.json' });
-  expect(() => inDesigns(circle, join(circle, 'asks.json'))).toThrow('ELOOP');
+  const circle = make('out-circle', { 'decisions.json': 'decisions.json' });
+  expect(() => inDesigns(circle, join(circle, 'decisions.json'))).toThrow(
+    'ELOOP',
+  );
 
   // a link that stays inside is as good as a file
   make('in-screen', { 'screens/b.html': '../../cv/screens/a.dc.html' });
@@ -444,12 +460,12 @@ it('follows every link of a design, whatever its name, and opens nothing outside
     by:     'dima',
     writes: [
       {
-        ask:    { id: 'ask-1', question: '?', round: 1 },
-        screen: 'b.html',
-        id:     'k',
-        kind:   'open at pin',
-        pin:    'ask-1',
-        text:   'hi',
+        decision: { id: 'ask-1', question: '?', round: 1 },
+        screen:   'b.html',
+        id:       'k',
+        kind:     'open at pin',
+        pin:      'ask-1',
+        text:     'hi',
       },
     ],
   });

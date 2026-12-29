@@ -6,7 +6,7 @@ import { isDeepStrictEqual, parseArgs } from 'node:util';
 import { findElements } from '../server/numbers/index.ts';
 import {
   InputError,
-  readAsks,
+  readDecisions,
   readScreen,
   screensDirOf,
 } from '../server/store/index.ts';
@@ -281,7 +281,7 @@ const open = async (
     );
   const html = await readScreen(
     designDir,
-    join(screensDirOf(designDir, await readAsks(designDir)), screen.file),
+    join(screensDirOf(designDir, await readDecisions(designDir)), screen.file),
   );
   const found = findElements(html, element);
   const [ only ] = found;

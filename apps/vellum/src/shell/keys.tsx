@@ -45,7 +45,7 @@ export const Keys = (props: { shows: KeyPage }) => {
         className = 'size-7 rounded-lg p-0'
         title = { `keys (${ hintOf('keys') })` }
         variant = 'ghost'
-        // the press keeps no focus, so the next Enter goes to the open ask
+        // the press keeps no focus, so the next Enter goes to the open decision
         onClick = { (event) => {
           setIsOpen((is) => !is);
           dropFocus(event);

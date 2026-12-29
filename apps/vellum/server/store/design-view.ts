@@ -1,13 +1,21 @@
 import { readdir, stat } from 'node:fs/promises';
 import { basename, join } from 'node:path';
 
-import type { Answer, AskView, DesignView } from '../../wire/index.ts';
+import type { Answer, DecisionView, DesignView } from '../../wire/index.ts';
 import { pinFor, screenNameOf, SENDS_TOLD } from '../../wire/index.ts';
 import { inDesigns } from '../inside.ts';
 import { changesOf } from '../numbers/index.ts';
-import { askStateOf, movedOf, threadsOfAsks } from './ask-state.ts';
-import { asksFilesOf, leftFileOf, readAsks } from './asks-file.ts';
-import type { Ask } from './asks-file.ts';
+import {
+  decisionStateOf,
+  movedOf,
+  threadsOfDecisions,
+} from './decision-state.ts';
+import {
+  decisionsFilesOf,
+  leftFileOf,
+  readDecisions,
+} from './decisions-file.ts';
+import type { Decision } from './decisions-file.ts';
 import { commentViews } from './design-comments.ts';
 import { readDesignLog } from './design-log.ts';
 import { inTurn } from './in-turn.ts';
@@ -39,9 +47,9 @@ export const readDesignAfterWrites = async (designDir: string) => {
 export const readDesign = async (
   designDir: string,
 ): Promise<Omit<DesignView, 'screenFiles'>> => {
-  const asks = await readAsks(designDir);
+  const decisions = await readDecisions(designDir);
   const log = await readDesignLog(designDir);
-  const screensDir = screensDirOf(designDir, asks);
+  const screensDir = screensDirOf(designDir, decisions);
   const canvas = await readCanvas(designDir, screensDir);
 
   const read = await Promise.all(
@@ -70,37 +78,43 @@ export const readDesign = async (
   const screens = read.filter((screen) => screen !== undefined);
 
   const moved = movedOf(
-    asks,
+    decisions,
     log,
     new Map(screens.map((screen) => [ screen.file, screen.pins ])),
   );
-  const pinOf = (ask: Ask) =>
-    pinFor(screens.find(({ file }) => file === ask.screen)?.pins ?? [], ask.id);
-  const askViews = asks.asks.map((ask): AskView => {
-    const thread = threadOf(log, ask, asks.round);
+  const pinOf = (decision: Decision) =>
+    pinFor(
+      screens.find(({ file }) => file === decision.screen)?.pins ?? [],
+      decision.id,
+    );
+  const decisionViews = decisions.decisions.map((decision): DecisionView => {
+    const thread = threadOf(log, decision, decisions.round);
     const held = thread && foldThread(log, thread);
 
     return {
-      ...ask,
-      answer:  thread && answerOf(log, thread, ask),
+      ...decision,
+      answer:  thread && answerOf(log, thread, decision),
       applied: thread?.applied && { in: thread.applied.in },
       heard:   held?.heard,
-      isMoved: moved.has(ask.id),
-      pin:     pinOf(ask),
+      isMoved: moved.has(decision.id),
+      pin:     pinOf(decision),
       said:    thread?.replies.map(({ id }) => id),
       stand:   held?.stand ?? 'with him',
-      state:   askStateOf(ask, asks, log),
+      state:   decisionStateOf(decision, decisions, log),
       told:    held?.told,
     };
   });
-  const threads = threadsOfAsks(asks, log, moved);
+  const threads = threadsOfDecisions(decisions, log, moved);
   const waiting = waitingThreads(log, threads);
   const current = new Map(
-    asks.asks.map((ask) => [ threadOf(log, ask, asks.round), ask.id ]),
+    decisions.decisions.map((decision) => [
+      threadOf(log, decision, decisions.round),
+      decision.id,
+    ]),
   );
   const changes = await changesOf(
     designDir,
-    asks.round,
+    decisions.round,
     new Map(screens.map(({ file, html }) => [ file, html ])),
   );
   const { broken, comments, unsent } = await commentViews(
@@ -109,9 +123,7 @@ export const readDesign = async (
   );
 
   return {
-    asks:      askViews,
-    // the page of a later build reads this name alone, and lives over the way back to this one
-    decisions: askViews,
+    decisions: decisionViews,
     leftFile:  leftFileOf(designDir),
     screens:   screens.map(({ html: _html, pins: _pins, ...screen }) => ({
       ...screen,
@@ -121,7 +133,7 @@ export const readDesign = async (
     brokenReplies:  log.broken,
     comments,
     movedAt:        await lastChangeOf(designDir, [
-      ...asksFilesOf(designDir),
+      ...decisionsFilesOf(designDir),
       join(screensDir, 'canvas.json'),
       ...screens.map(({ file }) => join(screensDir, file)),
       ...(await readdir(join(designDir, repliesDir)).catch(() => [])).map(
@@ -129,7 +141,7 @@ export const readDesign = async (
       ),
     ]),
     name:  basename(designDir),
-    round: asks.round,
+    round: decisions.round,
     sends: log.handovers.map(({ handover }) => handover).slice(-SENDS_TOLD),
     sent:  log.handovers.map(({ at, by, id, round, versions }) => ({
       at,
@@ -165,9 +177,9 @@ const lastChangeOf = async (designDir: string, paths: readonly string[]) => {
   return new Date(Math.max(...times)).toISOString();
 };
 
-const answerOf = (log: Log, thread: Thread, ask: Ask): Answer => {
+const answerOf = (log: Log, thread: Thread, decision: Decision): Answer => {
   const { pick, youDecide } = standingOf(thread.replies);
-  const index = pick === null ? -1 : ask.options.indexOf(pick);
+  const index = pick === null ? -1 : decision.options.indexOf(pick);
 
   return {
     notes: notesIn(thread.replies).map(({ at, id, note }) => ({

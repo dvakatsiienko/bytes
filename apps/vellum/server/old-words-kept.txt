@@ -90,7 +90,7 @@ server/http/handler.test.ts: writeFileSync(join(outside, 'canvas.json'), '{"boar
 server/http/handler.test.ts: join(root, 'nested/screens/canvas.json'),
 server/http/handler.test.ts: writeFileSync(join(root, design, 'screens/canvas.json'), '{"boards":{}}');
 server/http/handler.test.ts: join(root, 'strays/screens/canvas.json'),
-server/http/handler.test.ts: writeFileSync(join(root, 'asks-out/screens/canvas.json'), '{"boards":{}}');
+server/http/handler.test.ts: join(root, 'decisions-out/screens/canvas.json')
 server/http/handler.test.ts: 'canvas.json',
 server/http/handler.test.ts: writeFileSync(join(outside, 'canvas.json'), '{"boards":{},"title":"SECRET"}');
 server/http/handler.test.ts: 'screens/canvas.json': { boards:
@@ -117,10 +117,10 @@ server/http/handler.test.ts: writeFileSync(join(outside, 'canvas.json'), '{"boar
 server/http/handler.test.ts: '{"boards":{"sub/b.dc.html":{"h":1,"w":1,"x":0,"y":0}}}',
 server/http/handler.test.ts: design, 'screens/canvas.json'), '{"boards":{}}');
 server/http/handler.test.ts: '{"boards":{"b.dc.html":{"h":1,"w":1,"x":0,"y":0}}}',
-server/http/handler.test.ts: writeFileSync(join(root, 'asks-out/screens/canvas.json'), '{"boards":{}}');
+server/http/handler.test.ts: '{"boards":{}}'
 server/http/handler.test.ts: writeFileSync(join(outside, 'canvas.json'), '{"boards":{},"title":"SECRET"}');
 server/http/handler.test.ts: 'screens/canvas.json': { boards: { 'b.html':
-server/store/ask-state.ts: const { boards: screens }
+server/store/decision-state.ts: const { boards: screens }
 server/store/comments.test.ts: JSON.stringify({ boards: { 'a.dc.html':
 server/store/comments.test.ts: writeFileSync(join(design, 'screens/canvas.json'), '{"boards":{}}');
 server/store/delivery.test.ts: JSON.stringify({ boards: { 'a.dc.html':
@@ -144,13 +144,13 @@ server/store/states.test.ts: JSON.stringify({ boards: { 'a.dc.html':
 # the one surface of a design
 .claude/skills/vellum-verify/SKILL.md: is a canvas: a screen
 .claude/skills/vellum-verify/probes/pins.mjs: leaves the canvas, then a
-.claude/skills/vellum-verify/probes/pins.mjs: off the canvas: its ask
+.claude/skills/vellum-verify/probes/pins.mjs: off the canvas: its decision
 FTR.md: left the canvas, or lost
 GLOSSARY.md: left the canvas is locked
 server/http/handler.test.ts: in the canvas
 server/store/design-writes.ts: a `canvas.json` half saved
 server/store/screens.ts: on the canvas */
-src/asks/note-line.tsx: on the canvas */
+src/decisions/note-line.tsx: on the canvas */
 src/geometry/view.test.ts: on the canvas, near in
 src/geometry/view.ts: in, in canvas units; screens
 src/screen/screen.tsx: at its canvas place. It
@@ -161,7 +161,7 @@ src/surface/surface.tsx: of the canvas under it
 .claude/skills/vellum-verify/probes/pins.mjs: const canvas = join(screens,
 .claude/skills/vellum-verify/probes/pins.mjs: edit(canvas, (text) =>
 .claude/skills/vellum-verify/probes/pins.mjs: other = Object.keys(JSON.parse(readFileSync(canvas, 'utf8')).boards).find(
-server/store/ask-state.ts: readCanvas
+server/store/decision-state.ts: readCanvas
 server/store/design-comments.ts: readCanvas
 server/store/design-view.ts: readCanvas
 server/store/design-view.ts: const canvas = await

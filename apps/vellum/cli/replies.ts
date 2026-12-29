@@ -1,17 +1,17 @@
 import { parseArgs } from 'node:util';
 
 import {
-  clearedAsks,
+  clearedDecisions,
   heldOf,
   InputError,
   movedOnDisk,
-  readAsks,
+  readDecisions,
   readDesignLog,
-  threadsOfAsks,
+  threadsOfDecisions,
   unreadOf,
 } from '../server/store/index.ts';
 import type { Log, Thread } from '../server/store/index.ts';
-import { isAskSaid } from '../wire/index.ts';
+import { isDecisionSaid } from '../wire/index.ts';
 import type { HandedOver } from '../wire/index.ts';
 import { post } from './client.ts';
 import { describeHandedOver, designCall } from './comment-words.ts';
@@ -22,12 +22,13 @@ import {
   warnBroken,
 } from './words.ts';
 
-/** what dima said, one short block an ask */
+/** what dima said, one short block a decision */
 export const replies = async (designDir: string, filters: string[]) => {
   const { values } = parseArgs({
     args:    filters,
     options: {
       all:      { type: 'boolean' },
+      // the flag of before, still typed
       ask:      { multiple: true, type: 'string' },
       decision: { multiple: true, type: 'string' },
       handover: { multiple: true, type: 'string' },
@@ -42,7 +43,7 @@ export const replies = async (designDir: string, filters: string[]) => {
   const log = await readDesignLog(designDir);
   warnBroken(log.broken);
   if (values.handover) return printAgain(designDir, log, values.handover);
-  const asks = await readAsks(designDir);
+  const decisions = await readDecisions(designDir);
   const said =
     values.ask || values.decision
       ? [ ...(values.ask ?? []), ...(values.decision ?? []) ]
@@ -53,29 +54,35 @@ export const replies = async (designDir: string, filters: string[]) => {
     values.new &&
     unreadOf(
       log,
-      threadsOfAsks(asks, log, await movedOnDisk(designDir, asks, log)),
+      threadsOfDecisions(
+        decisions,
+        log,
+        await movedOnDisk(designDir, decisions, log),
+      ),
     );
   const toldOf = (thread: Thread) =>
     (news && news.get(thread)) || heldOf(log, thread);
   const threads = findThreads(log, {
-    ask:    said,
-    round:  hasFilter ? round : asks.round,
-    search: values.search,
-    unread: news ? new Set(news.keys()) : undefined,
+    decision: said,
+    round:    hasFilter ? round : decisions.round,
+    search:   values.search,
+    unread:   news ? new Set(news.keys()) : undefined,
   });
-  const gone = clearedAsks(asks, log).filter(({ id }) =>
-    said?.some((one) => isAskSaid(id, one)),
+  const gone = clearedDecisions(decisions, log).filter(({ id }) =>
+    said?.some((one) => isDecisionSaid(id, one)),
   );
 
-  for (const ask of gone)
-    console.log(`${ ask.id }, round ${ ask.round }, cleared — ${ ask.question }`);
+  for (const decision of gone)
+    console.log(
+      `${ decision.id }, round ${ decision.round }, cleared — ${ decision.question }`,
+    );
 
   if (threads.length === 0 && gone.length > 0) return;
   if (threads.length === 0)
     console.log(
       hasFilter
         ? 'no replies match'
-        : `no replies in round ${ asks.round } yet — --all looks through every round`,
+        : `no replies in round ${ decisions.round } yet — --all looks through every round`,
     );
   else
     console.log(

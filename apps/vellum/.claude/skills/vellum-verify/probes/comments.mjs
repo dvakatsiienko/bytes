@@ -286,7 +286,7 @@ const talk = async () => {
     note:    'with a warm grey',
     pick:    0,
   });
-  await go('/ask/2', 'aside');
+  await go('/decision/2', 'aside');
   const isTold = await pressButton('wake the designer');
   let said = await until(wait.said, (text) => text.includes('not yet'));
   await rest(600);
@@ -633,7 +633,7 @@ const onScreens = async () => {
   process.kill(pid);
   await rest(500);
   // a tick stands in front of it in the queue
-  move('/ask/1');
+  move('/decision/1');
   await rest(300);
   key('Enter');
   await rest(300);
@@ -670,14 +670,14 @@ const onScreens = async () => {
     'an answer typed while the server is down, behind a tick: the page says so, and both land by themselves, once',
     isSaid &&
       isStillGoing &&
-      (await view()).asks[ 0 ].state !== 'open' &&
+      (await view()).decisions[ 0 ].state !== 'open' &&
       landed.words.filter(({ text }) => text === 'said to nobody').length === 1,
     [ isSaid, isStillGoing ],
     landed.words,
   );
-  // the line goes with its page, and he comes back to the asks
+  // the line goes with its page, and he comes back to the decisions
   ab('open', 'about:blank');
-  await go('/ask/1', 'aside');
+  await go('/decision/1', 'aside');
   const isNoted = panel().includes('words on a comment are not saved yet');
   js(() =>
     [ ...document.querySelectorAll('aside a') ]
@@ -693,7 +693,7 @@ const onScreens = async () => {
   );
   await rest(400);
   check(
-    'words in a line whose page went away: said beside the asks, listed whole, saved once by one press',
+    'words in a line whose page went away: said beside the decisions, listed whole, saved once by one press',
     isNoted &&
       isListed &&
       saved.words.filter(({ text }) => text === 'and one more').length === 1 &&

@@ -31,12 +31,12 @@ const {
   url,
   vellum,
 } = room;
-const asks = join(root, 'designs', LONG, 'asks.json');
+const decisions = join(root, 'designs', LONG, 'decisions.json');
 writeFileSync(
-  asks,
+  decisions,
   JSON.stringify({
-    ...JSON.parse(readFileSync(asks, 'utf8')),
-    asks: [
+    ...JSON.parse(readFileSync(decisions, 'utf8')),
+    decisions: [
       {
         id:        'ask-1',
         kind:      'pick',
@@ -308,7 +308,7 @@ try {
   const typedB = {};
 
   for (const [ name, path, selector, opens ] of [
-    [ 'an answer', `/${ LONG }/ask/1`, 'aside textarea' ],
+    [ 'an answer', `/${ LONG }/decision/1`, 'aside textarea' ],
     [
       'the name of a part',
       `/blueprint/${ LONG }/b1`,

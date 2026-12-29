@@ -351,7 +351,7 @@ const askingIn = (comments: CommentHome[ 'comments' ]) =>
     asks && state === 'open' ? [ number ] : [],
   );
 
-/** beside the asks: that there are such words, and the way to them */
+/** beside the decisions: that there are such words, and the way to them */
 export const LeftNote = (
   props: Pick<CommentPanelProps, 'design' | 'writingNow'>,
 ) => {

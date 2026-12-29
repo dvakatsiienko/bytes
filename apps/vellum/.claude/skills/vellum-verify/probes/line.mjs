@@ -1,5 +1,5 @@
-// line.mjs all <port> <design> <pid> <session> — the line from the panel to the open ask's spot, read in every frame
-// while a real mouse drags the screens about, at three zooms. One `✅` or `🐞` line an ask.
+// line.mjs all <port> <design> <pid> <session> — the line from the panel to the open decision's spot, read in every frame
+// while a real mouse drags the screens about, at three zooms. One `✅` or `🐞` line a decision.
 import { spawnSync } from 'node:child_process';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -237,14 +237,14 @@ const drag = async () => {
 };
 
 ab('set', 'viewport', '1440', '900');
-const { asks } = await view();
+const { decisions } = await view();
 
-for (const { id, isMoved } of asks) {
+for (const { id, isMoved } of decisions) {
   if (isMoved) continue;
   let seen = { arrows: 0, frames: 0, loading: 0, onSpot: 0, wrong: [] };
 
   for (const scale of [ 0.3, 0.7, 1.6 ]) {
-    ab('open', `${ page }/ask/${ id.replace('ask-', '') }`);
+    ab('open', `${ page }/decision/${ id.replace('decision-', '') }`);
     ab('wait', '[data-ring]');
     await rest(700);
     startReading();
@@ -284,7 +284,7 @@ spawnSync(
   { cwd: app },
 );
 const { screens: folder } = JSON.parse(
-  readFileSync(join(design, 'asks.json'), 'utf8'),
+  readFileSync(join(design, 'decisions.json'), 'utf8'),
 );
 const main = join(design, folder, 'Main.dc.html');
 const html = readFileSync(main, 'utf8');
@@ -316,7 +316,7 @@ check(
 );
 
 // what one move of the view costs, all screens in the window
-ab('open', `${ page }/ask/1`);
+ab('open', `${ page }/decision/1`);
 await rest(2000);
 await zoomTo(0.06);
 const cost = js(() => {

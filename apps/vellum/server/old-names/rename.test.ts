@@ -74,7 +74,7 @@ it('moves every file once, whole, and back again to the letter', async () => {
   const root = copied();
   const before = filesOf(root);
   const { copy = '', files, left, moved } = await move(root);
-  expect({ files, left, moved }).toEqual({ files: 9, left: [], moved: 5 });
+  expect({ files, left, moved }).toEqual({ files: 10, left: [], moved: 6 });
   expect(
     Object.keys(filesOf(root)).filter((path) => !path.startsWith('jobs/')),
   ).toEqual([
@@ -91,10 +91,23 @@ it('moves every file once, whole, and back again to the letter', async () => {
   expect(readdirSync(copy, { recursive: true }).join()).toContain(
     'last.canvas.json',
   );
-  expect(await move(root)).toEqual({ left: [], moved: 0, turned: 0 });
+  // the designer's list: its first key and its name, and no letter more
+  const { 'jobs/shop/asks.json': list = '', ...drawings } = before;
+  const turned = list.replace('"asks"', '"decisions"');
+  expect(filesOf(root)[ 'jobs/shop/decisions.json' ]).toBe(turned);
+  expect(await move(root)).toEqual({
+    kept:   [],
+    left:   [],
+    moved:  0,
+    turned: 0,
+  });
 
-  await move(root, true);
-  expect(filesOf(root)).toEqual(before);
+  const { kept } = await move(root, true);
+  expect(kept).toEqual([ join(root, 'jobs/shop/decisions.json') ]);
+  expect(filesOf(root)).toEqual({
+    ...drawings,
+    'jobs/shop/decisions.json': turned,
+  });
 });
 
 it.each([ false, true ])(
@@ -111,7 +124,8 @@ it.each([ false, true ])(
     await move(whole, isBack);
     const moved = Object.keys(filesOf(whole));
 
-    for (let step = 0; step < 5; step += 1) {
+    // the list takes two: its key, then its name
+    for (let step = 0; step < (isBack ? 5 : 7); step += 1) {
       const root = await start();
       let steps = 0;
       await expect(

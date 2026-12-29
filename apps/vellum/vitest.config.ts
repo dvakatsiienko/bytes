@@ -3,7 +3,7 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'vitest/config';
 
-/** the design store, the ask states and the view maths run in node; the controls are kit's, tested in kit */
+/** the design store, the decision states and the view maths run in node; the controls are kit's, tested in kit */
 export default defineConfig({
   resolve: {
     alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) },

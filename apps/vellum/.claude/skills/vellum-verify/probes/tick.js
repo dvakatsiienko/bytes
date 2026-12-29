@@ -1,4 +1,4 @@
-// the open ask's tick: its words, on or off
+// the open decision's tick: its words, on or off
 (() => {
   const button = document.querySelector('aside form button');
 

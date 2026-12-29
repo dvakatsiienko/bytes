@@ -2,25 +2,25 @@ import { useState } from 'react';
 
 import type { DesignView } from '../../wire/index.ts';
 import { designPath } from '../../wire/index.ts';
-import type { Away } from '@/asks/away.ts';
-import { awayAfter, isSettled } from '@/asks/away.ts';
-import { draftKey, isUnticked, useDrafts } from '@/asks/drafts.ts';
+import type { Away } from '@/decisions/away.ts';
+import { awayAfter, isSettled } from '@/decisions/away.ts';
+import { draftKey, isUnticked, useDrafts } from '@/decisions/drafts.ts';
 import { navigate } from '@/nav';
 import { createRemembered } from '@/remembered';
 
 /** held above the list, which goes with its tab and with the panel */
 export const useSettled = (
   design: DesignView,
-  openAsk: string | undefined,
-): SettledAsks => {
+  openDecision: string | undefined,
+): SettledDecisions => {
   const drafts = useDrafts();
   const isShown = switches.useText(design.name) === SHOWN;
   const settled = new Set(
-    design.asks
+    design.decisions
       .filter(
-        (ask) =>
-          isSettled(ask, design.comments, design.round) &&
-          !isUnticked(ask, drafts[ draftKey(design.name, ask) ]),
+        (decision) =>
+          isSettled(decision, design.comments, design.round) &&
+          !isUnticked(decision, drafts[ draftKey(design.name, decision) ]),
       )
       .map(({ id }) => id),
   );
@@ -48,7 +48,7 @@ export const useSettled = (
       const isOff = switches.read(design.name) === SHOWN;
       switches.remember(design.name, isOff ? HIDDEN : SHOWN);
       // it would stand alone in the list he just made short
-      if (isOff && openAsk !== undefined && settled.has(openAsk))
+      if (isOff && openDecision !== undefined && settled.has(openDecision))
         navigate(designPath(design.name));
     },
   };
@@ -59,7 +59,7 @@ const SHOWN = 'shown';
 const HIDDEN = 'hidden';
 const NONE: ReadonlySet<string> = new Set();
 
-export interface SettledAsks {
+export interface SettledDecisions {
   /** the ones he sent since he came too, which stand in the list until his next «hide» */
   count:   number;
   /** the line with the switch; with nothing settled as he came there is none */

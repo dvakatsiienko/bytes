@@ -69,7 +69,7 @@ export const Leader = (props: {
     window.addEventListener(MOVED_EVENT, draw);
     window.addEventListener(RING_MOVED_EVENT, draw);
     window.addEventListener('scroll', ask, true);
-    // an ask that opens rises a little on its way
+    // a decision that opens rises a little on its way
     window.addEventListener('animationend', ask, true);
 
     return () => {

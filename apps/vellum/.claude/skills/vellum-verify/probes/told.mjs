@@ -193,7 +193,7 @@ const parts = {
   async away() {
     await write('answer', { id: 'ask-1', isReady: true, note: '', pick: 0 });
     await write('send', {});
-    await go('/ask/1', '[data-open] [data-tick]');
+    await go('/decision/1', '[data-open] [data-tick]');
     const before = sender();
     await stop();
     const tap = () => {
@@ -205,38 +205,38 @@ const parts = {
     tap();
     await rest(600);
     const between = sender();
-    move('/ask/1');
+    move('/decision/1');
     tap();
     await rest(600);
     const after = sender();
     await start();
     await until(unsaved, (text) => text === '');
     await rest(500);
-    const [ ask ] = (await view()).asks;
+    const [ decision ] = (await view()).decisions;
     check(
       'a tick taken off and put back with the server away is nothing to wake for, and no red line comes once it is back',
       before.isOff &&
         !between.isOff &&
         after.isOff &&
         unsaved() === '' &&
-        ask.stand === 'sent' &&
+        decision.stand === 'sent' &&
         sends() === 1,
       before,
       between,
       after,
       unsaved(),
-      ask.stand,
+      decision.stand,
     );
 
     // a tick that waits in the browser, and he takes it off
-    await go('/ask/2', '[data-open] [data-tick]');
+    await go('/decision/2', '[data-open] [data-tick]');
     await stop();
     key('1');
     await rest(300);
     key('Enter');
     await rest(600);
     const waits = { bar: panel().slice(-260), ...sender() };
-    move('/ask/2');
+    move('/decision/2');
     await rest(700);
     // in sight or not under the list of what waits
     ab('click', '[data-open] [data-tick]');
@@ -245,7 +245,7 @@ const parts = {
     await start();
     await until(unsaved, (text) => text === '');
     await rest(500);
-    const off = (await view()).asks.find(({ id }) => id === 'ask-2');
+    const off = (await view()).decisions.find(({ id }) => id === 'ask-2');
     check(
       'a tick that waits for the server brings the button, and nothing is called; taken off again there is nothing to wake for',
       !waits.isOff &&
@@ -327,7 +327,7 @@ const parts = {
       [ 0, 1 ],
     ]) {
       await write('answer', { id: 'ask-1', isReady: true, note: '', pick });
-      await go('/ask/1', '[data-open] [data-tick]');
+      await go('/decision/1', '[data-open] [data-tick]');
       const ready = sender();
       const isRight = sends() === before;
       process.kill(pid, 'SIGSTOP');
@@ -352,7 +352,7 @@ const parts = {
     }
 
     // another pick under a held tick: the hold was about the one before
-    await go('/ask/2', '[data-open] [data-tick]');
+    await go('/decision/2', '[data-open] [data-tick]');
     key('2');
     await rest(300);
     const tick = spotOf('[data-open] [data-tick]');
@@ -363,7 +363,9 @@ const parts = {
     await rest(1300);
     ab('mouse', 'up');
     await rest(500);
-    const picked = (await view()).asks.find(({ id }) => id === 'ask-2').answer;
+    const picked = (await view()).decisions.find(
+      ({ id }) => id === 'ask-2',
+    ).answer;
     check(
       'another pick while the tick is held ends the hold: nothing is sent, and that pick stands',
       sends() === 2 && picked?.pick === 0,
@@ -372,7 +374,7 @@ const parts = {
     );
 
     // a hold begun while the pick before it is on its way
-    await go('/ask/2', '[data-open] [data-tick]');
+    await go('/decision/2', '[data-open] [data-tick]');
     process.kill(pid, 'SIGSTOP');
     key('2');
     await rest(150);
@@ -387,12 +389,12 @@ const parts = {
     check('a hold goes through while an earlier press lands', many === 3, many);
 
     // an answer whose pin is gone, seen from the comments
-    const { asks } = await view();
+    const { decisions } = await view();
     await write('answer', { id: 'ask-1', isReady: true, note: '', pick: 1 });
-    const { screen } = asks.find(({ id }) => id === 'ask-1');
+    const { screen } = decisions.find(({ id }) => id === 'ask-1');
     const file = join(
       design,
-      JSON.parse(readFileSync(join(design, 'asks.json'), 'utf8')).screens,
+      JSON.parse(readFileSync(join(design, 'decisions.json'), 'utf8')).screens,
       screen,
     );
     const whole = readFileSync(file, 'utf8');
@@ -419,13 +421,13 @@ const parts = {
         encoding: 'utf8',
         timeout:  6000,
       }).stdout;
-    const ask = async () =>
-      (await view()).asks.find(({ id }) => id === 'ask-1');
+    const decision = async () =>
+      (await view()).decisions.find(({ id }) => id === 'ask-1');
     await write('answer', { id: 'ask-1', isReady: true, note: '', pick: 0 });
     await write('send', {});
     cli('wait', design);
     const [ his ] = tabs();
-    ab('tab', 'new', `${ page }/ask/1`);
+    ab('tab', 'new', `${ page }/decision/1`);
     const other = tabs().find((tab) => tab !== his);
     const both = async () => {
       const said = [];
@@ -442,17 +444,17 @@ const parts = {
 
     for (const stand of [ 'read', 'applied' ]) {
       if (stand === 'applied') cli('mark', design, 'ask-1@1', 'applied', 'v2');
-      await until(ask, (one) => one.stand === stand);
+      await until(decision, (one) => one.stand === stand);
       ab('tab', his);
-      await go('/ask/1', '[data-open] [data-tick]');
+      await go('/decision/1', '[data-open] [data-tick]');
       const before = await both();
       key('2');
-      await until(ask, (one) => one.stand === 'changed');
+      await until(decision, (one) => one.stand === 'changed');
       const poked = await both();
       key('1');
-      await until(ask, (one) => one.stand === stand);
+      await until(decision, (one) => one.stand === stand);
       const after = await both();
-      await go('/ask/1', '[data-open] [data-tick]');
+      await go('/decision/1', '[data-open] [data-tick]');
       const reloaded = await both();
       const same = (one) => JSON.stringify(one) === JSON.stringify(before);
       const printed = cli('wait', design);
@@ -479,20 +481,20 @@ const parts = {
     const before = await both();
     const line = '[data-open] textarea';
     key('2');
-    await until(ask, (one) => one.stand === 'changed');
+    await until(decision, (one) => one.stand === 'changed');
     ab('focus', line);
     ab('keyboard', 'type', 'x');
     ab('press', 'Backspace');
     js(() => document.activeElement?.blur());
     key('1');
-    await until(ask, (one) => one.stand === 'applied');
+    await until(decision, (one) => one.stand === 'applied');
     const rubbed = await both();
     ab('focus', line);
     ab('keyboard', 'type', 'but thinner');
     js(() => document.activeElement?.blur());
     await rest(500);
     key('2');
-    await until(ask, (one) => one.stand === 'changed');
+    await until(decision, (one) => one.stand === 'changed');
     key('1');
     await rest(900);
     const kept = js((one) => document.querySelector(one)?.value, line);
@@ -517,7 +519,7 @@ const parts = {
     const own = await asked('Darker?');
     await go(`/comment/${ own }`, `[data-comment="${ own }"] textarea`);
     const [ his ] = tabs();
-    ab('tab', 'new', `${ page }/ask/1`);
+    ab('tab', 'new', `${ page }/decision/1`);
     ab('wait', '[data-open] [data-tick]');
     await rest(700);
     const other = tabs().find((tab) => tab !== his);

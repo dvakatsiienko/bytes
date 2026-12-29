@@ -3,7 +3,7 @@ import { basename, join } from 'node:path';
 import { setTimeout } from 'node:timers/promises';
 import { z } from 'zod';
 
-import { ASK_FILES, ASK_ID, inOurNames } from '../../wire/index.ts';
+import { DECISION_FILES, DECISION_ID, inOurNames } from '../../wire/index.ts';
 import { InputError } from '../errors.ts';
 import { inDesigns } from '../inside.ts';
 import { swapIf } from '../write-whole.ts';
@@ -12,15 +12,17 @@ import { threadOf } from './log.ts';
 import type { Log } from './log.ts';
 import { screenFile } from './screens.ts';
 
-/** `asks.json`, or `decisions.json`: the designer writes it, the app only stamps rounds into it */
+/** `decisions.json`, or `asks.json` from before: the designer writes it, the app only stamps rounds into it */
 
-const askId = z.string().regex(ASK_ID, 'an ask id is ask-<n>');
+const decisionId = z
+  .string()
+  .regex(DECISION_ID, 'a decision id is decision-<n>');
 
-const askSchema = z.object({
-  /** written before the log held it; still read, so an ask applied back then is never «moved» */
+const decisionSchema = z.object({
+  /** written before the log held it; still read, so a decision applied back then is never «moved» */
   applied:   z.object({ at: z.string(), in: z.string() }).optional(),
   screen:    screenFile,
-  id:        askId,
+  id:        decisionId,
   kind:      z.enum([ 'pick', 'confirm', 'compare', 'open' ]),
   options:   z.array(z.string()).max(9).default([]),
   question:  z.string(),
@@ -31,13 +33,13 @@ const askSchema = z.object({
   why:       z.string().optional(),
 });
 
-const asksSchema = z.object({
-  asks:    z.array(askSchema),
+const decisionsSchema = z.object({
+  decisions: z.array(decisionSchema),
   /** the screens folder, relative to the design */
-  screens: z.string(),
+  screens:   z.string(),
   /** the round `vellum round` already announced */
-  pushed:  z.number().int().optional(),
-  round:   z.number().int().positive(),
+  pushed:    z.number().int().optional(),
+  round:     z.number().int().positive(),
 });
 
 /** its text in the names of today; a list under each name would leave one of them unread, and nobody would hear of it */
@@ -48,7 +50,7 @@ const oneListIn = (text: string) => {
     bothLists.safeParse(jsonOf(text)).success;
   if (isBoth)
     throw new InputError(
-      'the list stands under `asks` and under `decisions` in one file: put all of it under one of them',
+      'the list stands under `asks` and under `decisions` in one file: put all of it under `decisions`',
     );
 
   return inOurNames(text);
@@ -66,30 +68,30 @@ const jsonOf = (text: string): unknown => {
   }
 };
 
-export const readAsks = async (designDir: string) =>
-  asksSchema.parse(
+export const readDecisions = async (designDir: string) =>
+  decisionsSchema.parse(
     await readJson(
-      inDesigns(designDir, asksPathOf(designDir)),
+      inDesigns(designDir, decisionsPathOf(designDir)),
       undefined,
       oneListIn,
     ),
   );
 
-const [ OUR_FILE, OTHER_FILE ] = ASK_FILES;
+const [ OUR_FILE, OTHER_FILE ] = DECISION_FILES;
 /** where the list lies: `decisions.json` before `asks.json`, whichever of the two the code writes */
-const asksPathOf = (designDir: string) =>
-  asksFilesOf(designDir)[ 0 ] ?? join(designDir, OUR_FILE);
+const decisionsPathOf = (designDir: string) =>
+  decisionsFilesOf(designDir)[ 0 ] ?? join(designDir, OUR_FILE);
 /** with two of them the first one counts, and the other is named to whoever reads or announces the design */
-export const asksFilesOf = (designDir: string) =>
+export const decisionsFilesOf = (designDir: string) =>
   [ OUR_FILE, OTHER_FILE ]
     .toSorted((a, b) => b.localeCompare(a))
     .map((name) => join(designDir, name))
     .filter((path) => existsSync(path));
-export const isAsksFile = (name: string | null | undefined) =>
+export const isDecisionsFile = (name: string | null | undefined) =>
   name === OUR_FILE || name === OTHER_FILE;
 /** the one that does not count, by name */
 export const leftFileOf = (designDir: string) => {
-  const [ , left ] = asksFilesOf(designDir);
+  const [ , left ] = decisionsFilesOf(designDir);
 
   return left && basename(left);
 };
@@ -99,37 +101,37 @@ export const leftFileOf = (designDir: string) => {
  * stands; every other field is the designer's. He may save it at any moment:
  * `stamp` is asked again over what he saved, so his save is never undone.
  */
-export const stampAsks = async (
+export const stampDecisions = async (
   designDir: string,
-  stamp: (asks: Asks) => Promise<Asks> | Asks,
+  stamp: (decisions: Decisions) => Promise<Decisions> | Decisions,
 ) => {
   for (let tries = 0; tries < MOST_TRIES; tries++) {
-    const path = inDesigns(designDir, asksPathOf(designDir));
+    const path = inDesigns(designDir, decisionsPathOf(designDir));
     const text = textNow(path);
     if (text === undefined) {
       // between the two steps of a save
       await setTimeout(20);
       continue;
     }
-    const file = parseJson(path, text) as RawAsks;
-    const { asks, pushed } = await stamp(
-      asksSchema.parse(parseJson(path, oneListIn(text))),
+    const file = parseJson(path, text) as RawDecisions;
+    const { decisions, pushed } = await stamp(
+      decisionsSchema.parse(parseJson(path, oneListIn(text))),
     );
     if (pushed !== undefined) file.pushed = pushed;
 
-    for (const [ index, { round }] of asks.entries()) {
-      const ask = (file.asks ?? file.decisions)?.[ index ];
-      if (ask && round !== undefined) ask.round = round;
+    for (const [ index, { round }] of decisions.entries()) {
+      const decision = (file.decisions ?? file.asks)?.[ index ];
+      if (decision && round !== undefined) decision.round = round;
     }
     const next = `${ JSON.stringify(file, null, 2) }\n`;
     // nor stamped once another one counts
     const isStill = () =>
-      asksPathOf(designDir) === path &&
+      decisionsPathOf(designDir) === path &&
       textNow(inDesigns(designDir, path)) === text;
     const beside = `${ path }.${ process.pid }.tmp`;
     if (await swapIf(path, next, isStill, () => {}, beside)) return;
   }
-  const path = asksPathOf(designDir);
+  const path = decisionsPathOf(designDir);
   if (textNow(path) === undefined)
     throw new InputError(`no ${ basename(path) } at ${ path }`);
   throw new InputError(
@@ -140,24 +142,24 @@ const MOST_TRIES = 20;
 const textNow = (path: string) =>
   existsSync(path) ? readFileSync(path, 'utf8') : undefined;
 
-/** every ask gets the round that first asked it, so it can tell a cleared round from an open question */
-export const stampRounds = (asks: Asks, log: Log): Asks => ({
-  ...asks,
-  asks: asks.asks.map((ask) => ({
-    ...ask,
+/** every decision gets the round that first asked it, so it can tell a cleared round from an open question */
+export const stampRounds = (decisions: Decisions, log: Log): Decisions => ({
+  ...decisions,
+  decisions: decisions.decisions.map((decision) => ({
+    ...decision,
     round:
-      ask.round ??
-      threadOf(log, ask, asks.round)?.replies[ 0 ]?.round ??
-      asks.round,
+      decision.round ??
+      threadOf(log, decision, decisions.round)?.replies[ 0 ]?.round ??
+      decisions.round,
   })),
 });
 
 /** as the designer wrote it, with whatever else he keeps in it */
-interface RawAsks {
+interface RawDecisions {
   asks?:      Record<string, unknown>[];
   decisions?: Record<string, unknown>[];
   pushed?:    number;
 }
 
-export type Asks = z.infer<typeof asksSchema>;
-export type Ask = z.infer<typeof askSchema>;
+export type Decisions = z.infer<typeof decisionsSchema>;
+export type Decision = z.infer<typeof decisionSchema>;

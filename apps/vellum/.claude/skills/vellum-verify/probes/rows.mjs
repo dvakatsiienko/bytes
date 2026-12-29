@@ -13,16 +13,16 @@ const { ab, check, js, page, press, rest, tally, until, view, write } = drive(
   session,
 );
 
-const asksPath = join(design, 'asks.json');
-const asks = JSON.parse(readFileSync(asksPath, 'utf8'));
+const decisionsPath = join(design, 'decisions.json');
+const decisions = JSON.parse(readFileSync(decisionsPath, 'utf8'));
 const IDS = [ 'ask-11', 'ask-12', 'ask-13', 'ask-14', 'ask-15' ];
-const [ first ] = asks.asks;
-const main = join(design, asks.screens, first.screen);
-asks.asks = [
+const [ first ] = decisions.decisions;
+const main = join(design, decisions.screens, first.screen);
+decisions.decisions = [
   first,
   ...IDS.map((id) => ({ ...first, id, question: `${ id }: ${ first.question }` })),
 ];
-writeFileSync(asksPath, JSON.stringify(asks));
+writeFileSync(decisionsPath, JSON.stringify(decisions));
 writeFileSync(
   main,
   readFileSync(main, 'utf8').replace(
@@ -36,7 +36,7 @@ const NOTES = [
   'the first of two long notes, so long that it takes more than one line of the panel to say',
   'and the second one, which is as long as the first and goes on under it, in its own lines',
 ];
-await until(view, ({ asks: all }) => all?.length === 6);
+await until(view, ({ decisions: all }) => all?.length === 6);
 
 for (const [ index, note ] of NOTES.entries())
   await write('answer', {
@@ -69,9 +69,9 @@ const seen = () =>
     const focus = document.activeElement.closest('[data-row]');
 
     return {
-      focus: focus?.dataset.ask ?? focus?.dataset.comment ?? null,
+      focus: focus?.dataset.decision ?? focus?.dataset.comment ?? null,
       open:
-        document.querySelector('[data-row][data-open]')?.dataset.ask ??
+        document.querySelector('[data-row][data-open]')?.dataset.decision ??
         document.querySelector('[data-row][data-open]')?.dataset.comment ??
         null,
       path: location.pathname,
@@ -88,7 +88,7 @@ const arrow = async (name) => {
 const [ width, height ] = part === 'wide' ? [ 1440, 900 ] : [ 390, 844 ];
 const wide = `at ${ width } px`;
 ab('set', 'viewport', String(width), String(height));
-ab('open', `${ page }/ask/13`);
+ab('open', `${ page }/decision/13`);
 ab('wait', '[data-ring]');
 js(() => localStorage.clear());
 ab('reload');
@@ -98,18 +98,18 @@ js(() => document.querySelector('[data-settled] [role=switch]').click());
 await rest(400);
 
 const marks = js(() =>
-  [ ...document.querySelectorAll('[data-ask] [data-mark]') ].map((one) => [
-    one.closest('[data-ask]').dataset.ask,
+  [ ...document.querySelectorAll('[data-decision] [data-mark]') ].map((one) => [
+    one.closest('[data-decision]').dataset.decision,
     one.title,
     one.textContent,
     one.lastElementChild.className + one.lastElementChild.innerHTML,
   ]),
 );
 const looks = [ 'ask-14', 'ask-12', 'ask-11', 'ask-1' ].map((id) =>
-  marks.find(([ ask ]) => ask === id),
+  marks.find(([ decision ]) => decision === id),
 );
 const said = js(() => {
-  const row = document.querySelector('[data-ask="ask-1"]');
+  const row = document.querySelector('[data-decision="ask-1"]');
   const answer = row.querySelector('[data-said]');
 
   return {
@@ -139,7 +139,7 @@ const opened = seen();
 press(middle('[data-open] [data-question]'));
 await rest(500);
 const folded = seen();
-press(middle('[data-ask="ask-13"] [data-mark]'));
+press(middle('[data-decision="ask-13"] [data-mark]'));
 await rest(900);
 const again = seen();
 press(middle('[data-open] [data-mark]'));
@@ -156,13 +156,13 @@ check(
   { again, byMark, folded, opened },
 );
 
-press(middle('[data-ask="ask-14"] [data-question]'));
+press(middle('[data-decision="ask-14"] [data-question]'));
 await rest(900);
 const [ , before ] = [ ab('mouse', 'move', '5', '5'), seen() ];
 const twice = [];
 
 for (const spot of [ 'question', 'mark' ]) {
-  ab('dblclick', `[data-ask="ask-14"] [data-${ spot }]`);
+  ab('dblclick', `[data-decision="ask-14"] [data-${ spot }]`);
   await rest(700);
   twice.push(seen());
 }
@@ -270,17 +270,17 @@ check(
   { away, comment, on, shown, shut, talk },
 );
 
-ab('open', `${ page }/ask/13`);
+ab('open', `${ page }/decision/13`);
 ab('wait', '[data-ring]');
 await rest(900);
 /** the line round the row whose link has the focus by a key */
 const lined = (id) => {
-  ab('focus', `[data-ask="${ id }"] [data-row-link]`);
+  ab('focus', `[data-decision="${ id }"] [data-row-link]`);
   ab('press', 'Shift');
 
   return js((one) => {
     const { outlineStyle, outlineWidth } = getComputedStyle(
-      document.querySelector(`[data-ask="${ one }"]`),
+      document.querySelector(`[data-decision="${ one }"]`),
     );
 
     return `${ outlineStyle } ${ outlineWidth }`;
@@ -300,8 +300,8 @@ js(() => {
     );
 });
 const [ , , , , ticked ] = (
-  await until(view, ({ asks: all }) => all[ 4 ].state === 'answered')
-).asks;
+  await until(view, ({ decisions: all }) => all[ 4 ].state === 'answered')
+).decisions;
 check(
   `${ wide } unfolded by →, a digit and Enter answer it`,
   ticked.answer?.picked === first.options[ 1 ] && ticked.state === 'answered',

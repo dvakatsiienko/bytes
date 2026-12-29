@@ -82,7 +82,7 @@ it('gives a new shape and an arrow back as he drew them, and says which steps we
       press(1, {
         does: 'add',
         kind: 'arrow',
-        part: { from: 'b1', line: 'plain', text: 'asks', to: 'b2' },
+        part: { from: 'b1', line: 'plain', text: 'decisions', to: 'b2' },
       }),
     )?.words?.to,
   ).toEqual({ from: 'b1', is: 'arrow', line: 'plain', to: 'b2' });

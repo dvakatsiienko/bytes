@@ -3,9 +3,9 @@ import { queryOptions, useQuery } from '@tanstack/react-query';
 import { Button } from '@ui/kit/components/button';
 
 import type { Health } from '../../wire/index.ts';
-import { useNoteDrafts, useNotesKept } from '@/asks';
 import { usePartsKept } from '@/blueprint';
 import { useLineDrafts, useLinesKept } from '@/comments';
+import { useNoteDrafts, useNotesKept } from '@/decisions';
 import { api, isTold } from '@/http';
 import { useOutbox } from '@/outbox';
 import { isInHand } from '@/pictures';

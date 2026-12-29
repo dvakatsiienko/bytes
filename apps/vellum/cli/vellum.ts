@@ -1,6 +1,6 @@
 import { resolve } from 'node:path';
 
-import { asksFilesOf, InputError } from '../server/store/index.ts';
+import { decisionsFilesOf, InputError } from '../server/store/index.ts';
 import { argsInOurs, OLD_VERB } from '../wire/index.ts';
 import { blueprint, BLUEPRINT, blueprintUsage } from './blueprint.ts';
 import { clear } from './clear.ts';
@@ -13,29 +13,29 @@ import { wait } from './wait.ts';
 
 const usage = `vellum <verb> <design dir> — the agents' side of vellum
 
-  round <design>                   check asks.json, announce the round, print one line with one link: write it
+  round <design>                   check decisions.json, announce the round, print one line with one link: write it
                                    to dima in your chat. it goes out with comments alone too; a second call for
                                    the same round tells of your comments no link told of yet, or exits 1
   wait <design>                    one block each time dima wakes you, with all he ticked since the last one,
                                    until stopped; run it under Monitor. a tick alone wakes nobody: at a pause of
                                    yours read those by replies --new. a wake made while no wait ran is
                                    printed first
-  replies <design> [filters]       what dima answered in this round, one short block an ask, every version,
+  replies <design> [filters]       what dima answered in this round, one short block a decision, every version,
                                    newest first; a filter looks through every round:
                                      --all           the whole history
                                      --new           what nobody read yet, and marks it read
                                      --round <n>     said in that round
-                                     --ask <ask-id>  one ask, or several, each with its --ask
+                                     --decision <decision-id>  one decision, or several, each with its --decision
                                      --search <text> in the questions, picks and notes
                                      --handover <id> one handover as wait printed it, its comments too;
                                                      the last line of a long print is this call
   clear <design>                   move the finished rounds' files to the Trash; a round with a reply not sent
-                                   or not printed by a wait, an ask still open, or a line that cannot be
+                                   or not printed by a wait, a decision still open, or a line that cannot be
                                    read is kept and named, exit 1
-  mark <design> <ask>… seen        the designer read these answers, any number in one call; <ask> is ask-1,
+  mark <design> <decision>… seen        the designer read these answers, any number in one call; <decision> is ask-1,
                                    or ask-1@2 as wait prints it: the version you were given. wait and
                                    replies --new do it by themselves
-  mark <design> <ask>… applied <v> they landed in screen version <v> (e.g. v1.20); an ask that cannot be
+  mark <design> <decision>… applied <v> they landed in screen version <v> (e.g. v1.20); a decision that cannot be
                                    marked is named, the others are marked, exit 1
 
   comments <design> --as <name>    the comments on the screens, for any agent, by your own name; every open one, each
@@ -101,8 +101,8 @@ const runVerb = async (name: string) => {
   if (!designArg) fail(`${ name } needs a design dir — vellum --help`);
   const designDir = resolve(designArg ?? '');
   await sayPlace();
-  if (asksFilesOf(designDir).length === 0)
-    fail(`no asks.json or decisions.json in ${ designDir }`);
+  if (decisionsFilesOf(designDir).length === 0)
+    fail(`no decisions.json or decisions.json in ${ designDir }`);
   await verb(designDir, rest);
 };
 

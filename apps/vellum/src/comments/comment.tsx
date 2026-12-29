@@ -11,10 +11,10 @@ import {
 
 import type { CommentView, CommentWord } from '../../wire/index.ts';
 import {
-  askPath,
   blueprintHome,
   commentPath,
   commentsPath,
+  decisionPath,
   isSaidOn,
   saySaidThen,
   sayTwin,
@@ -71,8 +71,8 @@ export const Comment = (props: CommentProps) => {
   const { comment, isMoved, isOpen, design, write } = props;
   const rowRef = useRef<HTMLLIElement>(null);
   useInSight(rowRef, isOpen);
-  const element = comment.ask
-    ? `your answer to ${ comment.ask.id }`
+  const element = comment.decision
+    ? `your answer to ${ comment.decision.id }`
     : spokenName(comment.address);
   // a drawing has no screen: there the part says where it is
   const screenName = comment.spot
@@ -203,10 +203,10 @@ export const Comment = (props: CommentProps) => {
       </a>
       { isOpen ? (
         <div className = 'col-span-full flex flex-col gap-3.5 px-3.5 pt-1 pb-3'>
-          { comment.ask ? (
+          { comment.decision ? (
             <p className = 'text-sm text-muted-foreground select-text'>
-              <AskName ask = { comment.ask } design = { design } />
-              <LinkedWords>{ comment.ask.question }</LinkedWords>
+              <DecisionName decision = { comment.decision } design = { design } />
+              <LinkedWords>{ comment.decision.question }</LinkedWords>
             </p>
           ) : null }
           { comment.twinOf === undefined ? null : (
@@ -338,21 +338,23 @@ const Said = (props: { word: CommentWord }) => {
   );
 };
 
-/** the way to the ask it answers, while that one still asks the same: an id is used again */
-const AskName = (props: {
-  ask:    NonNullable<CommentView[ 'ask' ]>;
-  design: CommentHome;
+/** the way to the decision it answers, while that one still asks the same: an id is used again */
+const DecisionName = (props: {
+  decision: NonNullable<CommentView[ 'decision' ]>;
+  design:   CommentHome;
 }) => {
-  const { ask, design } = props;
-  const isThere = design.asks.some((one) => isSaidOn(ask, one, design.round));
-  if (!isThere) return <span className = 'mr-1.5'>{ ask.id }</span>;
+  const { decision, design } = props;
+  const isThere = design.decisions.some((one) =>
+    isSaidOn(decision, one, design.round),
+  );
+  if (!isThere) return <span className = 'mr-1.5'>{ decision.id }</span>;
 
   return (
     <a
       className = 'mr-1.5 rounded-sm font-medium text-foreground underline underline-offset-2 outline-none hover:text-muted-foreground focus-visible:ring-2 focus-visible:ring-ring'
-      href = { askPath(design.name, ask.id) }
+      href = { decisionPath(design.name, decision.id) }
       onClick = { handleLinkClick }>
-      { ask.id }
+      { decision.id }
     </a>
   );
 };

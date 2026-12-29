@@ -32,8 +32,8 @@ const text = z.string();
 export const commentLine = z.discriminatedUnion('kind', [
   z.object({
     ...by,
-    address: addressBody,
-    ask:     z
+    address:  addressBody,
+    decision: z
       .object({ id: z.string(), question: z.string(), round: z.number() })
       .optional(),
     asks,

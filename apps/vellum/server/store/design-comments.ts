@@ -34,7 +34,7 @@ import {
 import { InputError } from '../errors.ts';
 import { inDesigns } from '../inside.ts';
 import { addressOfPin, findInFile } from '../numbers/index.ts';
-import { readAsks } from './asks-file.ts';
+import { readDecisions } from './decisions-file.ts';
 import { inTurn } from './in-turn.ts';
 import { repliesDir } from './log-file.ts';
 import { readCanvas, readScreen, screensDirOf } from './screens.ts';
@@ -88,8 +88,9 @@ const withAddress = async (
   landed: Address | undefined,
 ): Promise<CommentWrite> => {
   if (write.kind !== 'open at pin') return write;
-  const { ask, screen, id, pin, text } = write;
-  if (landed) return { address: landed, ask, screen, id, kind: 'open', text };
+  const { decision, screen, id, pin, text } = write;
+  if (landed)
+    return { address: landed, decision, screen, id, kind: 'open', text };
   const html = await readScreen(
     designDir,
     join(await screensOf(designDir), screen),
@@ -100,7 +101,7 @@ const withAddress = async (
   const address = addressOfPin(html, pin);
   if (!address) throw new InputError(`there is nothing on ${ screen }`);
 
-  return { address, ask, screen, id, kind: 'open', text };
+  return { address, decision, screen, id, kind: 'open', text };
 };
 
 /** what an agent takes and reads of them */
@@ -268,4 +269,4 @@ const placeOf = (
 };
 
 const screensOf = async (designDir: string) =>
-  screensDirOf(designDir, await readAsks(designDir));
+  screensDirOf(designDir, await readDecisions(designDir));

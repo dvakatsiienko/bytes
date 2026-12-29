@@ -1,19 +1,19 @@
 import type { ReactNode } from 'react';
 import { cn } from 'cn';
 
-import { openCountOf, RoundBar } from '@/asks';
 import { LeftNote, needsYou } from '@/comments';
+import { openCountOf, RoundBar } from '@/decisions';
 import { KeyCaps } from '@/keys';
 import type { TabLink } from '@/nav';
 import { handleLinkClick, openInPlace } from '@/nav';
 import type { DesignInForce } from '@/outbox';
-import { placeOfAsk, UnsavedPresses } from '@/outbox';
+import { placeOfDecision, UnsavedPresses } from '@/outbox';
 import { FoldButton } from '@/shell/fold';
 import { UndoLines } from '@/undo';
 
 /** the panel's frame: the way between decisions and comments, and the round's bar */
 export const Panel = (props: PanelProps) => {
-  const decisions = openCountOf(props.design.asks);
+  const decisions = openCountOf(props.design.decisions);
   const comments = needsYou(props.design.comments);
 
   return (
@@ -25,7 +25,7 @@ export const Panel = (props: PanelProps) => {
           <Tab
             act = 'decisions'
             count = { decisions }
-            isCurrent = { props.shows === 'asks' }
+            isCurrent = { props.shows === 'decisions' }
             link = { props.tabs.decisions }>
             decisions
           </Tab>
@@ -52,14 +52,14 @@ export const Panel = (props: PanelProps) => {
         </p>
       ) }
       { props.children }
-      { props.shows === 'asks' ? (
+      { props.shows === 'decisions' ? (
         <LeftNote design = { props.design } writingNow = { props.writingNow } />
       ) : null }
       <UndoLines />
       <UnsavedPresses
         design = { props.design.name }
         isServerGone = { props.isServerGone }
-        placeOf = { (pressed) => placeOfAsk(props.design.asks, pressed) }
+        placeOf = { (pressed) => placeOfDecision(props.design.decisions, pressed) }
         round = { props.design.round }
       />
       <RoundBar
@@ -125,7 +125,7 @@ interface PanelProps {
   /** the next that waits for him on this tab, after the open one */
   nextPath:     string;
   onFold:       () => void;
-  shows:        'asks' | 'comments';
+  shows:        'decisions' | 'comments';
   tabs:         { comments: TabLink; decisions: TabLink };
   /** the line that is open on a screen right now */
   writingNow:   string | undefined;

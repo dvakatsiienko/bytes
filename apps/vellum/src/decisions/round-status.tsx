@@ -4,7 +4,7 @@ import { UnplugIcon } from 'lucide-react';
 
 import type { DesignView } from '../../wire/index.ts';
 import { Called } from '@/arrival';
-import { sendToDesigner } from '@/asks/client.ts';
+import { sendToDesigner } from '@/decisions/client.ts';
 import { SERVER_AWAY } from '@/http';
 import { dropFocus, handleLinkClick } from '@/nav';
 import type { DesignInForce } from '@/outbox';
@@ -25,7 +25,9 @@ export const RoundBar = (props: RoundBarProps) => {
     design.unsent.length + design.unsentFromBefore + design.unsentComments > 0;
   const hasAnswer =
     design.unsentFromBefore > 0 ||
-    design.asks.some(({ isMoved, stand }) => stand === 'ready' && !isMoved);
+    design.decisions.some(
+      ({ isMoved, stand }) => stand === 'ready' && !isMoved,
+    );
 
   return (
     <div className = 'flex min-h-17 items-center gap-3 px-5.5 pt-3 pb-4 text-sm text-muted-foreground max-md:min-h-16 max-md:pb-3'>

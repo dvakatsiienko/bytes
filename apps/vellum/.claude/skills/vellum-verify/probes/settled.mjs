@@ -1,4 +1,4 @@
-// settled.mjs all <port> <design> <pid> <session> — asks he is done with step aside, and one switch brings them back:
+// settled.mjs all <port> <design> <pid> <session> — decisions he is done with step aside, and one switch brings them back:
 // by its key, the mouse and Tab, over a send, a reload, a second tab, another design and a new round. One `✅` or `🐞` line a check.
 import { cpSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -26,16 +26,16 @@ const {
 const seen = () =>
   js(() => {
     const line = document.querySelector('[data-settled]');
-    const one = document.querySelector('[data-ask][data-open]');
+    const one = document.querySelector('[data-decision][data-open]');
 
     return {
       bar:   document.querySelector('[data-waiting]')?.innerText ?? '',
       count: line ? Number(line.dataset.settled) : 0,
-      ids:   [ ...document.querySelectorAll('[data-ask]') ]
-        .map(({ dataset }) => dataset.ask)
+      ids:   [ ...document.querySelectorAll('[data-decision]') ]
+        .map(({ dataset }) => dataset.decision)
         .join(' '),
       isOn:  line?.querySelector('[role=switch]')?.ariaChecked === 'true',
-      open:  one?.dataset.ask ?? '',
+      open:  one?.dataset.decision ?? '',
       path:  location.pathname.split('/').slice(2).join('/'),
       title: document.title,
       tab:   document
@@ -66,19 +66,19 @@ const switchSpot = () =>
     return [ x + width / 5, y + height / 2 ];
   });
 
-const asksPath = join(design, 'asks.json');
-const asks = JSON.parse(readFileSync(asksPath, 'utf8'));
+const decisionsPath = join(design, 'decisions.json');
+const decisions = JSON.parse(readFileSync(decisionsPath, 'utf8'));
 const LONG =
   'the second one, with the wide column left as it is and the small one under it, since that is how he reads the page from top to bottom';
-asks.asks[ 0 ].question =
+decisions.decisions[ 0 ].question =
   'which of the two layouts should the voice page open with, once the list is longer than the window?';
-asks.asks[ 0 ].options[ 0 ] = LONG;
-writeFileSync(asksPath, JSON.stringify(asks));
+decisions.decisions[ 0 ].options[ 0 ] = LONG;
+writeFileSync(decisionsPath, JSON.stringify(decisions));
 // the fixture's third has no pin, and here all three are his to answer
 const third = join(
   design,
-  asks.screens,
-  asks.asks.find(({ id }) => id === 'ask-3').screen,
+  decisions.screens,
+  decisions.decisions.find(({ id }) => id === 'ask-3').screen,
 );
 writeFileSync(
   third,
@@ -86,10 +86,10 @@ writeFileSync(
 );
 cpSync(design, `${ design }-two`, { recursive: true });
 const two = drive(port, `${ design }-two`, session);
-await go('/ask/1');
+await go('/decision/1');
 const first = await seen();
 check(
-  'none settled: every ask in the list, and no line',
+  'none settled: every decision in the list, and no line',
   first.ids === 'ask-1 ask-2 ask-3' && first.count === 0,
   first,
 );
@@ -123,17 +123,17 @@ check(
   still,
 );
 
-await move('/ask/3');
+await move('/decision/3');
 await once(({ open }) => open === 'ask-3');
 await key('j');
 await rest(300);
 const walked = await seen();
-await move('/ask/1');
+await move('/decision/1');
 const linked = await once(({ open }) => open === 'ask-1');
 await key('j');
 const left = await once(({ open }) => open === 'ask-3');
 check(
-  'the walking keys go over the shown alone; a link to a settled ask shows that one, open, and the switch stays off',
+  'the walking keys go over the shown alone; a link to a settled decision shows that one, open, and the switch stays off',
   walked.open === 'ask-3' &&
     linked.ids === 'ask-1 ask-3' &&
     !linked.isOn &&
@@ -143,21 +143,21 @@ check(
   left,
 );
 
-await move('/ask/1');
+await move('/decision/1');
 await once(({ open }) => open === 'ask-1');
-const inLine = '[data-ask=ask-1] textarea';
+const inLine = '[data-decision=ask-1] textarea';
 await js((line) => document.querySelector(line).focus(), inLine);
 type('wait');
-await go('/ask/3');
+await go('/decision/3');
 const worded = await seen();
-await move('/ask/1');
+await move('/decision/1');
 await once(({ open }) => open === 'ask-1');
 await js((line) => {
   document.querySelector(line).focus();
   document.querySelector(line).select();
 }, inLine);
 ab('press', 'Backspace');
-await go('/ask/3');
+await go('/decision/3');
 const unworded = await seen();
 check(
   'a sent one with words he did not tick stays in the list over a reload; rubbed out, it goes with the next',
@@ -201,9 +201,9 @@ for (const [ width, high ] of [
   [ 390, 844 ],
 ]) {
   ab('set', 'viewport', String(width), String(high));
-  await go('/ask/3');
+  await go('/decision/3');
   const row = await js(() => {
-    const li = document.querySelector('[data-ask="ask-1"]');
+    const li = document.querySelector('[data-decision="ask-1"]');
     const [ question, said ] = [ '[data-question]', '[data-said]' ].map((one) =>
       li.querySelector(one),
     );
@@ -238,7 +238,7 @@ for (const [ width, high ] of [
 }
 
 ab('set', 'viewport', '1280', '560');
-await move('/ask/1');
+await move('/decision/1');
 await once(({ open }) => open === 'ask-1');
 await js(() => [ ...document.querySelectorAll('[data-list] a') ].at(-1).focus());
 /** each stop up the list by Shift+Tab, and whether some of it shows */
@@ -265,14 +265,14 @@ check(
 ab('set', 'viewport', '1280', '633');
 await key('s');
 const closed = await once(({ open }) => open === '');
-await move('/ask/1');
+await move('/decision/1');
 const byLink = await once(({ open }) => open === 'ask-1');
 await reload();
 const byLinkAgain = await seen();
 await key('s');
 const on = await once(({ isOn }) => isOn);
 check(
-  'off with a settled ask open closes that one too; its link, and a reload there, still show it with the switch off',
+  'off with a settled decision open closes that one too; its link, and a reload there, still show it with the switch off',
   closed.ids === 'ask-3' &&
     closed.path === '' &&
     byLink.ids === 'ask-1 ask-3' &&
@@ -284,7 +284,7 @@ check(
   byLinkAgain,
   on,
 );
-await move('/ask/3');
+await move('/decision/3');
 
 await js(() => document.activeElement.blur());
 await reload();
@@ -350,7 +350,10 @@ check(
   again,
 );
 
-writeFileSync(asksPath, JSON.stringify({ ...asks, round: asks.round + 1 }));
+writeFileSync(
+  decisionsPath,
+  JSON.stringify({ ...decisions, round: decisions.round + 1 }),
+);
 const landed = await once(({ ids }) => ids === 'ask-3');
 check(
   'a new round puts away what was settled since',
@@ -361,13 +364,13 @@ check(
 await js(() => document.querySelector('[data-settled] [role=switch]').focus());
 ab('press', 'Meta+Enter');
 await until(
-  async () => (await view()).asks.at(-1).stand,
+  async () => (await view()).decisions.at(-1).stand,
   (stand) => stand === 'sent',
 );
 const withCommand = await seen();
 check(
-  '⌘Enter sends the open ask, and leaves the switch that has the focus as it is',
-  !withCommand.isOn && (await view()).asks.at(-1).stand === 'sent',
+  '⌘Enter sends the open decision, and leaves the switch that has the focus as it is',
+  !withCommand.isOn && (await view()).decisions.at(-1).stand === 'sent',
   withCommand,
 );
 
@@ -375,7 +378,7 @@ await go('');
 const done = await seen();
 const words = await js(() => document.querySelector('aside').innerText);
 check(
-  'with every ask settled the panel says how many, and nothing else about them',
+  'with every decision settled the panel says how many, and nothing else about them',
   done.ids === '' &&
     done.count === 3 &&
     words.includes('3 settled') &&

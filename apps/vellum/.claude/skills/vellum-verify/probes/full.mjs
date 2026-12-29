@@ -57,7 +57,7 @@ const say = async (words) => {
 };
 const isThere = () => until(box, (value) => value !== null);
 const open = async (id) => {
-  ab('open', `${ page }/ask/${ id }`);
+  ab('open', `${ page }/decision/${ id }`);
   await isThere();
   await rest(500);
 };
@@ -111,14 +111,14 @@ const held = async () => {
     await until(() => js(() => window.held ?? null), Boolean),
   );
 };
-/** what the browser's two stores hold of the first ask from now on, as a page with no eye on them left it */
+/** what the browser's two stores hold of the first decision from now on, as a page with no eye on them left it */
 const plant = async (inLocal, onDisk) => {
   js(
     (local, far) => {
-      const name = `speak/ask-1/${ document.querySelector('[data-ask="ask-1"] [data-question]').textContent }`;
+      const name = `speak/ask-1/${ document.querySelector('[data-decision="ask-1"] [data-question]').textContent }`;
       const made = (words) =>
         words && {
-          ask:      'ask-1',
+          decision: 'ask-1',
           design:   'speak',
           key:      crypto.randomUUID(),
           question: name.split('/').slice(2).join('/'),
@@ -142,7 +142,7 @@ const plant = async (inLocal, onDisk) => {
   );
   await rest(400);
 };
-const asksBefore = () =>
+const decisionsBefore = () =>
   js(() => {
     const event = new Event('beforeunload', { cancelable: true });
     dispatchEvent(event);
@@ -162,23 +162,23 @@ if (part === 'room') {
   await say('typed');
   check(
     'with room: no red line and no question',
-    !isRed() && !asksBefore(),
+    !isRed() && !decisionsBefore(),
     panel().slice(-300),
   );
   fill();
   await say(' then no room');
   check(
     'no room: a red line says that a reload loses them, and a reload asks',
-    (await until(isRed, Boolean)) && asksBefore(),
+    (await until(isRed, Boolean)) && decisionsBefore(),
     panel().slice(-300),
   );
   free();
   await say('.');
   check(
     'room again: neither, and a reload keeps every word',
-    !isRed() && !asksBefore(),
+    !isRed() && !decisionsBefore(),
     isRed(),
-    asksBefore(),
+    decisionsBefore(),
   );
   await reload();
   check(
@@ -186,7 +186,7 @@ if (part === 'room') {
     (await boxIs('typed then no room.')) === 'typed then no room.',
     box(),
   );
-  ab('tab', 'new', `${ page }/ask/1`);
+  ab('tab', 'new', `${ page }/decision/1`);
   await isThere();
   await say(' two');
   await toTab(0);
@@ -196,7 +196,7 @@ if (part === 'room') {
     box(),
   );
 
-  // each tab holds words of the first ask that no store took, and there is room again while he types in the first tab
+  // each tab holds words of the first decision that no store took, and there is room again while he types in the first tab
   const lost = [];
 
   for (let turn = 0; turn < 3; turn += 1) {
@@ -212,7 +212,7 @@ if (part === 'room') {
     await say('bravo');
     await toTab(0);
     js(() =>
-      document.querySelector('[data-ask="ask-2"] [data-question]').click(),
+      document.querySelector('[data-decision="ask-2"] [data-question]').click(),
     );
     await rest(500);
     focus();
@@ -242,7 +242,7 @@ if (part === 'old') {
   const before = await held();
   await reload();
   const first = await boxIs('in the other store');
-  ab('tab', 'new', `${ page }/ask/1`);
+  ab('tab', 'new', `${ page }/decision/1`);
   await isThere();
   const second = await boxIs('in the other store');
   await reload();
@@ -262,7 +262,10 @@ if (part === 'old') {
   );
   focus();
   key('Enter');
-  await until(async () => (await view()).asks[ 0 ].answer?.notes.length, Boolean);
+  await until(
+    async () => (await view()).decisions[ 0 ].answer?.notes.length,
+    Boolean,
+  );
   await open(1);
   await rest(700);
   const inSecond = box();
@@ -273,7 +276,7 @@ if (part === 'old') {
     'ticked, they come back in no tab',
     box() === '' &&
       inSecond === '' &&
-      (await view()).asks[ 0 ].answer.notes.length === 1,
+      (await view()).decisions[ 0 ].answer.notes.length === 1,
     box(),
     inSecond,
   );
@@ -302,7 +305,7 @@ if (part === 'old') {
   focus();
   key('Enter');
   await until(
-    async () => (await view()).asks[ 0 ].answer?.notes.length,
+    async () => (await view()).decisions[ 0 ].answer?.notes.length,
     (many) => many === 2,
   );
   // the next one that waits opened by itself
@@ -358,11 +361,11 @@ if (part === 'old') {
     box(),
     panel().slice(-300),
   );
-  const many = (await view()).asks[ 0 ].answer?.notes.length ?? 0;
+  const many = (await view()).decisions[ 0 ].answer?.notes.length ?? 0;
   focus();
   key('Enter');
   await until(
-    async () => (await view()).asks[ 0 ].answer?.notes.length,
+    async () => (await view()).decisions[ 0 ].answer?.notes.length,
     (now) => now > many,
   );
   await open(1);

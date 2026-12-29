@@ -745,7 +745,7 @@ check(
 
 // a design with no open question opens by itself on its first comment
 if (!isBlueprint) {
-  const file = join(design, 'asks.json');
+  const file = join(design, 'decisions.json');
   writeFileSync(
     file,
     JSON.stringify({ ...JSON.parse(readFileSync(file, 'utf8')), asks: [] }),

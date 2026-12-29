@@ -15,9 +15,15 @@ export {
   placeSlip,
   readLoose,
 } from './loose-end.ts';
-export { ASK_ID, askKeyOf, isAskSaid, isSameAsk, pinFor } from './ask-id.ts';
 export {
-  ASK_FILES,
+  DECISION_ID,
+  decisionKeyOf,
+  isDecisionSaid,
+  isSameDecision,
+  pinFor,
+} from './decision-id.ts';
+export {
+  DECISION_FILES,
   DRAWING_ENDINGS,
   addressInOurs,
   argsInOurs,
@@ -40,14 +46,14 @@ export {
   heldAfter,
   isSomething,
   heldFrom,
-  isMovedAsk,
+  isMovedDecision,
   isNews,
   NOTHING_SAID,
   stateOfStand,
   withAnswer,
-  withAskSent,
-} from './ask-state.ts';
-export type { Held, Standing, Told } from './ask-state.ts';
+  withDecisionSent,
+} from './decision-state.ts';
+export type { Held, Standing, Told } from './decision-state.ts';
 export { commentLine, DESIGNER, DIMA } from './comment-lines.ts';
 export type { CommentLine } from './comment-lines.ts';
 export {
@@ -78,8 +84,8 @@ export {
 } from './address.ts';
 export {
   addedPicture,
-  askIdOf,
-  askPath,
+  decisionIdOf,
+  decisionPath,
   awakePath,
   screenFiles,
   screenNameOf,
@@ -150,8 +156,8 @@ export type {
   Announced,
   Answer,
   AnswerInput,
-  AskState,
-  AskView,
+  DecisionState,
+  DecisionView,
   ScreenView,
   Cleared,
   Health,

@@ -6,9 +6,9 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   claimPush,
   clearRounds,
-  markAsks,
+  markDecisions,
   readDesign,
-  reopenAsk,
+  reopenDecision,
   sendToDesigner,
   writeAnswer,
 } from './index.ts';
@@ -60,9 +60,9 @@ beforeEach(() => {
     '<header id="ask-2">pinned</header><footer>ask-3 is not pinned</footer>',
   );
   writeFileSync(
-    join(design, 'asks.json'),
+    join(design, 'decisions.json'),
     JSON.stringify({
-      asks: [
+      decisions: [
         {
           screen:    'a.dc.html',
           id:        'ask-1',
@@ -92,31 +92,38 @@ beforeEach(() => {
 });
 
 const stateOf = async (id: string) =>
-  (await readDesign(design)).asks.find((ask) => ask.id === id)?.state;
+  (await readDesign(design)).decisions.find((decision) => decision.id === id)
+    ?.state;
 
 describe('readDesign', () => {
-  it('reads an ask without an answer as open', async () => {
+  it('reads a decision without an answer as open', async () => {
     expect(await stateOf('ask-1')).toBe('open');
   });
 
-  it('marks an ask whose pin is gone from its screen as moved', async () => {
-    const { asks } = await readDesign(design);
-    expect(asks.map((ask) => ask.isMoved)).toEqual([ false, false, true ]);
+  it('marks a decision whose pin is gone from its screen as moved', async () => {
+    const { decisions } = await readDesign(design);
+    expect(decisions.map((decision) => decision.isMoved)).toEqual([
+      false,
+      false,
+      true,
+    ]);
   });
 
-  it('reads on without a screen that is gone: its ask alone is locked, and its answer is stuck', async () => {
+  it('reads on without a screen that is gone: its decision alone is locked, and its answer is stuck', async () => {
     await writeAnswer(design, {
       id:      'ask-1',
       isReady: true,
       note:    '',
       pick:    0,
     });
-    const asks = JSON.parse(readFileSync(join(design, 'asks.json'), 'utf8'));
-    asks.asks[ 0 ].screen = 'gone.dc.html';
-    writeFileSync(join(design, 'asks.json'), JSON.stringify(asks));
+    const decisions = JSON.parse(
+      readFileSync(join(design, 'decisions.json'), 'utf8'),
+    );
+    decisions.decisions[ 0 ].screen = 'gone.dc.html';
+    writeFileSync(join(design, 'decisions.json'), JSON.stringify(decisions));
     const view = await readDesign(design);
     expect([
-      view.asks.map((ask) => ask.isMoved),
+      view.decisions.map((decision) => decision.isMoved),
       view.stuck,
       view.unsent,
     ]).toEqual([[ true, false, true ], [ 'ask-1' ], []]);
@@ -151,7 +158,7 @@ describe('writeAnswer', () => {
     });
   });
 
-  it('refuses an option the ask does not have', async () => {
+  it('refuses an option the decision does not have', async () => {
     await expect(
       writeAnswer(design, { id: 'ask-1', isReady: true, note: '', pick: 2 }),
     ).rejects.toThrow('has no option 3');
@@ -173,15 +180,15 @@ describe('writeAnswer', () => {
         pick:    null,
       }),
     ]);
-    const { asks } = await readDesign(design);
-    expect(asks.slice(0, 2).map((ask) => ask.state)).toEqual([
+    const { decisions } = await readDesign(design);
+    expect(decisions.slice(0, 2).map((decision) => decision.state)).toEqual([
       'answered',
       'answered',
     ]);
   });
 });
 
-describe("an ask's life", () => {
+describe("a decision's life", () => {
   it('reads read once the designer marks the answer seen', async () => {
     await writeAnswer(design, {
       id:      'ask-1',
@@ -190,7 +197,7 @@ describe("an ask's life", () => {
       pick:    0,
     });
     await sendToDesigner(design);
-    await markAsks(design, { as: 'seen', asks: [ 'ask-1' ] });
+    await markDecisions(design, { as: 'seen', decisions: [ 'ask-1' ] });
     expect(await stateOf('ask-1')).toBe('read');
   });
 
@@ -202,7 +209,11 @@ describe("an ask's life", () => {
       pick:    0,
     });
     await sendToDesigner(design);
-    await markAsks(design, { as: 'applied', asks: [ 'ask-1' ], version: 'v2' });
+    await markDecisions(design, {
+      as:        'applied',
+      decisions: [ 'ask-1' ],
+      version:   'v2',
+    });
     expect(await stateOf('ask-1')).toBe('applied');
   });
 
@@ -214,8 +225,12 @@ describe("an ask's life", () => {
       pick:    0,
     });
     await sendToDesigner(design);
-    await markAsks(design, { as: 'applied', asks: [ 'ask-1' ], version: 'v2' });
-    await reopenAsk(design, { id: 'ask-1' });
+    await markDecisions(design, {
+      as:        'applied',
+      decisions: [ 'ask-1' ],
+      version:   'v2',
+    });
+    await reopenDecision(design, { id: 'ask-1' });
     expect(await stateOf('ask-1')).toBe('open');
   });
 
@@ -227,8 +242,12 @@ describe("an ask's life", () => {
       pick:    0,
     });
     await sendToDesigner(design);
-    await markAsks(design, { as: 'applied', asks: [ 'ask-1' ], version: 'v2' });
-    await reopenAsk(design, { id: 'ask-1' });
+    await markDecisions(design, {
+      as:        'applied',
+      decisions: [ 'ask-1' ],
+      version:   'v2',
+    });
+    await reopenDecision(design, { id: 'ask-1' });
     await writeAnswer(design, {
       id:      'ask-1',
       isReady: true,
@@ -253,7 +272,7 @@ describe('notes', () => {
       note:    'and make it bigger',
       pick:    null,
     });
-    expect((await readDesign(design)).asks[ 0 ]?.answer?.pick).toBe(1);
+    expect((await readDesign(design)).decisions[ 0 ]?.answer?.pick).toBe(1);
   });
 
   it('append, oldest first, each with its time', async () => {
@@ -269,7 +288,7 @@ describe('notes', () => {
       note:    'second',
       pick:    null,
     });
-    const notes = (await readDesign(design)).asks[ 0 ]?.answer?.notes ?? [];
+    const notes = (await readDesign(design)).decisions[ 0 ]?.answer?.notes ?? [];
     expect(notes.map((note) => note.text)).toEqual([ 'first', 'second' ]);
   });
 
@@ -280,9 +299,12 @@ describe('notes', () => {
       note:    'keep this',
       pick:    0,
     });
-    await reopenAsk(design, { id: 'ask-1' });
-    const [ ask ] = (await readDesign(design)).asks;
-    expect([ ask?.state, ask?.answer?.notes.length ]).toEqual([ 'open', 1 ]);
+    await reopenDecision(design, { id: 'ask-1' });
+    const [ decision ] = (await readDesign(design)).decisions;
+    expect([ decision?.state, decision?.answer?.notes.length ]).toEqual([
+      'open',
+      1,
+    ]);
   });
 
   it('put words he changed in the place of the old ones, one the designer has too', async () => {
@@ -297,7 +319,7 @@ describe('notes', () => {
     for (const note of [ 'half', 'done' ])
       await writeAnswer(design, { id: 'ask-1', note, pick: null });
 
-    const notes = (await readDesign(design)).asks[ 0 ]?.answer?.notes ?? [];
+    const notes = (await readDesign(design)).decisions[ 0 ]?.answer?.notes ?? [];
     expect(notes.map(({ isSent }) => isSent)).toEqual([ true, false, false ]);
     await writeAnswer(design, {
       id:      'ask-1',
@@ -306,7 +328,7 @@ describe('notes', () => {
       over:    notes.map(({ id }) => id),
       pick:    null,
     });
-    const after = (await readDesign(design)).asks[ 0 ]?.answer?.notes ?? [];
+    const after = (await readDesign(design)).decisions[ 0 ]?.answer?.notes ?? [];
     expect(after.map(({ text }) => text)).toEqual([ 'whole' ]);
   });
 
@@ -331,12 +353,12 @@ describe('notes', () => {
       pick:    null,
     });
     await sendToDesigner(design);
-    const [ ask ] = (await readDesign(design)).asks;
-    expect([ ask?.state, ask?.stand, ask?.answer?.notes ]).toMatchObject([
-      'open',
-      'changed',
-      [{ isSent: false, text: 'or' }],
-    ]);
+    const [ decision ] = (await readDesign(design)).decisions;
+    expect([
+      decision?.state,
+      decision?.stand,
+      decision?.answer?.notes,
+    ]).toMatchObject([ 'open', 'changed', [{ isSent: false, text: 'or' }]]);
   });
 });
 
@@ -382,7 +404,7 @@ describe('handovers', () => {
   });
 });
 
-describe('a moved ask', () => {
+describe('a moved decision', () => {
   it('takes no answer', async () => {
     await expect(
       writeAnswer(design, { id: 'ask-3', isReady: true, note: '', pick: 0 }),
@@ -396,44 +418,46 @@ describe('a moved ask', () => {
     await writeAnswer(design, { id: 'ask-3', note: '', pick: 0 });
     writeFileSync(path, screen);
     const view = await readDesign(design);
-    expect([ view.asks[ 2 ]?.answer?.pick, view.unsent ]).toEqual([ 0, []]);
+    expect([ view.decisions[ 2 ]?.answer?.pick, view.unsent ]).toEqual([ 0, []]);
   });
 
   it('cannot be reopened', async () => {
-    await expect(reopenAsk(design, { id: 'ask-3' })).rejects.toThrow('locked');
+    await expect(reopenDecision(design, { id: 'ask-3' })).rejects.toThrow(
+      'locked',
+    );
   });
 });
 
-describe('a broken asks.json', () => {
+describe('a broken decisions.json', () => {
   it.each([
     [
       'cut in a word',
-      '{\n"round": 1,\n"asks": [\n{"id": "ask-1"},\n{"id": "as',
-      'asks.json: line 5 is no json',
+      '{\n"round": 1,\n"decisions": [\n{"id": "ask-1"},\n{"id": "as',
+      'decisions.json: line 5 is no json',
     ],
     [
-      'cut after an ask',
-      '{\n"round": 1,\n"asks": [\n{"id": "ask-1"},\n',
-      'asks.json: line 4 is no json',
+      'cut after a decision',
+      '{\n"round": 1,\n"decisions": [\n{"id": "ask-1"},\n',
+      'decisions.json: line 4 is no json',
     ],
     [
       'with the marks of a merge',
-      '{\n"round": 1,\n<<<<<<< HEAD\n"asks": []\n}',
-      'asks.json: line 3: a merge left its marks here',
+      '{\n"round": 1,\n<<<<<<< HEAD\n"decisions": []\n}',
+      'decisions.json: line 3: a merge left its marks here',
     ],
     [
       'with a slip that has no place',
       '{\n"round": x\n}',
-      'asks.json is no json',
+      'decisions.json is no json',
     ],
-    [ 'that is empty', '', 'asks.json is no json' ],
+    [ 'that is empty', '', 'decisions.json is no json' ],
     [
       'that holds words like a place',
       '{\n"round": x (line 9 column 1)',
-      'asks.json is no json',
+      'decisions.json is no json',
     ],
   ])('is named by its line, %s', async (_what, text, why) => {
-    writeFileSync(join(design, 'asks.json'), text);
+    writeFileSync(join(design, 'decisions.json'), text);
     await expect(readDesign(design)).rejects.toThrow(
       expect.objectContaining({ message: why }),
     );
@@ -441,19 +465,21 @@ describe('a broken asks.json', () => {
 });
 
 describe('claimPush', () => {
-  it('keeps what the designer saves in the asks while the screens get their numbers', async () => {
-    const path = join(design, 'asks.json');
+  it('keeps what the designer saves in the decisions while the screens get their numbers', async () => {
+    const path = join(design, 'decisions.json');
     const claim = claimPush(design);
     await new Promise((resolve) => {
       setTimeout(resolve, 40);
     });
-    const asks = JSON.parse(readFileSync(path, 'utf8')) as { screens: string };
-    writeFileSync(path, JSON.stringify({ ...asks, asks: [] }));
+    const decisions = JSON.parse(readFileSync(path, 'utf8')) as {
+      screens: string;
+    };
+    writeFileSync(path, JSON.stringify({ ...decisions, decisions: [] }));
     await claim;
 
     expect(JSON.parse(readFileSync(path, 'utf8'))).toMatchObject({
-      asks:   [],
-      pushed: 1,
+      decisions: [],
+      pushed:    1,
     });
   });
 
@@ -463,11 +489,13 @@ describe('claimPush', () => {
   ])(
     'keeps a save that comes right before the write of %s, and all fields of his own',
     async (_name, act, own) => {
-      const path = join(design, 'asks.json');
+      const path = join(design, 'decisions.json');
       const file = JSON.parse(readFileSync(path, 'utf8'));
       const saved = {
         ...file,
-        asks:  [{ ...file.asks[ 0 ], mood: 'calm', question: 'x, y or z?' }],
+        decisions: [
+          { ...file.decisions[ 0 ], mood: 'calm', question: 'x, y or z?' },
+        ],
         notes: { mine: true },
       };
       meanwhile = () => writeFileSync(path, JSON.stringify(saved));
@@ -477,7 +505,7 @@ describe('claimPush', () => {
       expect(JSON.parse(readFileSync(path, 'utf8'))).toEqual({
         ...saved,
         ...own,
-        asks: [{ ...saved.asks[ 0 ], round: 1 }],
+        decisions: [{ ...saved.decisions[ 0 ], round: 1 }],
       });
     },
   );

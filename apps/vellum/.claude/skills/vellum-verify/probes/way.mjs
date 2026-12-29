@@ -1,10 +1,10 @@
-// way.mjs asks|comments <port> <design> <pid> <session> — the way through a round by real presses: the next one that waits, the keys
+// way.mjs decisions|comments <port> <design> <pid> <session> — the way through a round by real presses: the next one that waits, the keys
 // after a click on a screen, where the view goes, and a design's bare link. One `✅` or `🐞` line a check.
 import { spawnSync } from 'node:child_process';
 
 import { app, drive, fromKit } from './drive.mjs';
 
-const { design, part, port, session } = fromKit('asks', 'comments');
+const { design, part, port, session } = fromKit('decisions', 'comments');
 const {
   ab,
   check,
@@ -86,13 +86,13 @@ const screenSpot = (name) =>
 
 ab('set', 'viewport', '1440', '900');
 
-const throughAsks = async () => {
+const throughDecisions = async () => {
   // a cold bare link, and the view it lands on
   await go('');
   let now = await seen();
   check(
-    'a bare link lands on the first ask that waits, its element in sight and big enough to read',
-    (await path()) === 'ask/1' &&
+    'a bare link lands on the first decision that waits, its element in sight and big enough to read',
+    (await path()) === 'decision/1' &&
       isInSight(now) &&
       now.zoom >= 0.5 &&
       now.zoom <= 1,
@@ -102,16 +102,16 @@ const throughAsks = async () => {
 
   // the first pick after a reload is one change, as the second is: by a press on the row, and by a key
   for (const how of [ 'a press', 'a key' ]) {
-    await go('/ask/1');
+    await go('/decision/1');
     ab('reload');
     ab('wait', '[data-open]');
     js(() => {
       const openNow = () =>
-        document.querySelector('[data-open]')?.dataset.ask ?? 'none';
-      window.picks = { asks: [ openNow() ], paths: [ location.pathname ] };
+        document.querySelector('[data-open]')?.dataset.decision ?? 'none';
+      window.picks = { decisions: [ openNow() ], paths: [ location.pathname ] };
       const look = () => {
-        const { asks, paths } = window.picks;
-        if (asks.at(-1) !== openNow()) asks.push(openNow());
+        const { decisions, paths } = window.picks;
+        if (decisions.at(-1) !== openNow()) decisions.push(openNow());
         if (paths.at(-1) !== location.pathname) paths.push(location.pathname);
       };
       new MutationObserver(look).observe(document.body, {
@@ -136,20 +136,22 @@ const throughAsks = async () => {
       if (how === 'a key') key(step);
       else
         press(
-          js((ask) => {
+          js((decision) => {
             const { right, y } = document
-              .querySelector(`[data-ask="ask-${ ask }"] [data-question]`)
+              .querySelector(
+                `[data-decision="ask-${ decision }"] [data-question]`,
+              )
               .getBoundingClientRect();
 
             return [ right - 24, y + 8 ];
           }, id),
         );
-      await at(`ask/${ id }`);
+      await at(`decision/${ id }`);
       await rest(600);
     }
-    const { asks: picked, paths } = js(() => window.picks);
+    const { decisions: picked, paths } = js(() => window.picks);
     check(
-      `after a reload the first ask he opens by ${ how } is one change, as the second is`,
+      `after a reload the first decision he opens by ${ how } is one change, as the second is`,
       picked.join() === 'ask-1,ask-2,ask-1' &&
         paths.map((one) => one.split('/').at(-1)).join() === '1,2,1',
       picked,
@@ -158,27 +160,27 @@ const throughAsks = async () => {
   }
 
   // Enter ticks, and the next one opens; a second Enter of the same hand answers nothing, one picked before included
-  move('/ask/2');
-  await at('ask/2');
+  move('/decision/2');
+  await at('decision/2');
   key('1');
-  await until(view, (design) => design.asks[ 1 ].answer?.pick === 0);
-  move('/ask/1');
-  await at('ask/1');
+  await until(view, (design) => design.decisions[ 1 ].answer?.pick === 0);
+  move('/decision/1');
+  await at('decision/1');
   await rest(500);
   js(() => {
     for (const _ of [ 1, 2 ])
       window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }));
   });
   check(
-    'a tick opens the next ask that waits',
-    (await at('ask/2')) === 'ask/2',
+    'a tick opens the next decision that waits',
+    (await at('decision/2')) === 'decision/2',
   );
   await rest(600);
-  let { asks } = await view();
+  let { decisions } = await view();
   check(
     'a second Enter right after it answers nothing',
-    asks[ 0 ].state === 'answered' && asks[ 1 ].state === 'open',
-    asks.map(({ state }) => state),
+    decisions[ 0 ].state === 'answered' && decisions[ 1 ].state === 'open',
+    decisions.map(({ state }) => state),
   );
   now = await settled();
   check('and its element is in sight', isInSight(now), now);
@@ -198,10 +200,10 @@ const throughAsks = async () => {
     );
   });
   key('j');
-  await at('ask/3');
+  await at('decision/3');
   await settled();
   key('k');
-  await at('ask/2');
+  await at('decision/2');
   now = await settled();
   check(
     '`j` and `k` keep a zoom he can read at',
@@ -214,23 +216,29 @@ const throughAsks = async () => {
   press(await screenSpot('admin-1728'));
   await rest(400);
   const holder = js(() => document.activeElement.tagName);
-  const picked = (await view()).asks.map(({ answer }) => answer?.pick ?? null);
+  const picked = (await view()).decisions.map(
+    ({ answer }) => answer?.pick ?? null,
+  );
 
   for (const answers of [ '1', '2', 'Enter', 'r' ]) key(answers);
   await rest(400);
-  ({ asks } = await view());
+  ({ decisions } = await view());
   check(
     'out of a screen a digit, Enter and `r` answer nothing',
     holder === 'IFRAME' &&
-      JSON.stringify(asks.map(({ answer }) => answer?.pick ?? null)) ===
+      JSON.stringify(decisions.map(({ answer }) => answer?.pick ?? null)) ===
         JSON.stringify(picked),
     holder,
-    asks.map(({ answer }) => answer),
+    decisions.map(({ answer }) => answer),
   );
   key('k');
-  check('and `k` still steps', (await at('ask/1')) === 'ask/1', await path());
+  check(
+    'and `k` still steps',
+    (await at('decision/1')) === 'decision/1',
+    await path(),
+  );
   key('j');
-  await at('ask/2');
+  await at('decision/2');
   const LIVE = '.lens-screen-live iframe';
   inScreen(LIVE, () => {
     const line = document.createElement('input');
@@ -244,7 +252,7 @@ const throughAsks = async () => {
   const typed = inScreen(LIVE, () => document.querySelector('#typed').value);
   check(
     'a screen where he types keeps its keys',
-    (await path()) === 'ask/2' && typed === 'j1',
+    (await path()) === 'decision/2' && typed === 'j1',
     await path(),
     typed,
   );
@@ -333,12 +341,12 @@ const throughComments = async () => {
       }, at),
     );
   tab(0);
-  const asked = await at('ask/1');
+  const asked = await at('decision/1');
   tab(1);
   const told = await until(path, (one) => one.startsWith('comment/'));
   check(
     'a tab opens the first that waits for him there',
-    asked === 'ask/1' && told === 'comment/3',
+    asked === 'decision/1' && told === 'comment/3',
     asked,
     told,
   );
@@ -399,7 +407,7 @@ const throughComments = async () => {
         document.querySelector('.react-transform-component').style.transform,
     );
   tab(0);
-  await at('ask/1');
+  await at('decision/1');
   await settled();
   const closer = viewAt();
   tab(1);
@@ -427,11 +435,11 @@ const throughComments = async () => {
     [ 390, 844 ],
   ]) {
     ab('set', 'viewport', String(width), String(height));
-    await go('/ask/2');
+    await go('/decision/2');
     const now = await seen();
     check(`a link shows its element at ${ width }`, isInSight(now), now);
   }
 };
 
-await (part === 'asks' ? throughAsks() : throughComments());
+await (part === 'decisions' ? throughDecisions() : throughComments());
 tally(`way ${ part }`);
