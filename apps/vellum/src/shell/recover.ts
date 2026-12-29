@@ -26,7 +26,15 @@ export const recover = (
   }
 
   return orSay(`${ name } stays deleted`, async () => {
-    await recoverDeleted(folder ?? name, undoes);
+    try {
+      await recoverDeleted(folder ?? name, undoes);
+    } catch (error) {
+      // the list is read again by now: the name went to another one before this page heard of it
+      if (!isTaken(name)) throw error;
+      onTaken();
+
+      return;
+    }
     sayBack(name, undoes, isTold);
     if (!isTyping()) onBack(name);
   });

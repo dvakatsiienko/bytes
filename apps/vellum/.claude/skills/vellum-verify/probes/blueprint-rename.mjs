@@ -108,6 +108,15 @@ const renameTo = async (name, to) => {
   type(to);
   ab('press', 'Enter');
 };
+/** the ones he deleted, as the server tells them */
+const deletedNow = async () =>
+  (await fetch(`${ url }/api/deleted-blueprints`)).json();
+const newLine = () =>
+  js(() =>
+    [ ...document.querySelectorAll('main li button') ]
+      .find((one) => one.innerText.includes('new blueprint'))
+      .click(),
+  );
 const undo = () =>
   js(() => document.querySelector('[data-undo] li:last-child button').click());
 
@@ -315,7 +324,7 @@ try {
       gone.deleted.length === 0 &&
       otherGone.includes('there is no blueprint map') &&
       !existsSync(fileOf('map')) &&
-      existsSync(storeOf('map')),
+      !existsSync(storeOf('map')),
     { byKeys, gone, otherGone },
   );
   undo();
@@ -372,53 +381,6 @@ try {
       boxes().includes('typed in a comment'),
     { lines, thrown },
   );
-  await list();
-  js(() =>
-    [ ...document.querySelectorAll('main li button') ]
-      .find((one) => one.innerText.includes('new blueprint'))
-      .click(),
-  );
-  type('map');
-  const newOne = await until(seen, ({ why }) => why !== '');
-  ab('press', 'Enter');
-  ab('press', 'Escape');
-  await does('rename', 'zoo');
-  type('map');
-  const other2 = await until(seen, ({ why }) => why !== '');
-  const ways = js(
-    () => document.querySelectorAll('[aria-label="give back map"]').length,
-  );
-  ab('press', 'Enter');
-  await rest(300);
-  check(
-    'its name is taken still, for a new one and for a rename, with «give back» beside it',
-    newOne.why === 'map is deleted' &&
-      other2.why === 'map is deleted' &&
-      ways === 1 &&
-      !existsSync(fileOf('map')) &&
-      existsSync(fileOf('zoo')),
-    { newOne, other2, ways },
-  );
-  await does('give back', 'map');
-  const beside = await until(seen, ({ field }) => field === 'map');
-  check(
-    '«give back» there brings the same bytes, with the comment, and the zoo keeps its name',
-    beside.names.includes('map') &&
-      beside.names.includes('zoo') &&
-      beside.deleted.length === 0 &&
-      readFileSync(fileOf('map')).equals(bytes) &&
-      (await call('/map')).comments?.length === 1,
-    beside,
-  );
-
-  for (const name of [ 'old', 'p1', 'p2', 'p3' ]) {
-    put(name, DRAWING);
-    await call(`/${ name }`);
-    await call(`/${ name }/delete`, {});
-  }
-  const longAgo = new Date(Date.now() - 400 * 86_400_000);
-  utimesSync(join(storeOf('old'), 'deleted'), longAgo, longAgo);
-  const year = String(longAgo.getFullYear());
   /** the archive, a card a line */
   const archive = () =>
     js(() =>
@@ -436,9 +398,59 @@ try {
     return until(archive, (cards) => cards.length > 0);
   };
   await list();
+  newLine();
+  type('map');
+  await rest(100);
+  const free = await seen();
+  ab('press', 'Enter');
+  const made = await until(
+    () => js(() => location.pathname),
+    (path) => path === '/blueprint/map',
+  );
+  const empty = readFileSync(fileOf('map'));
+  await list();
+  await openArchive();
+  await does('recover', 'map');
+  const asks = await until(archive, ([{ why }]) => why !== '');
+  const line2 = await seen();
+  ab('press', 'Enter');
+  await rest(200);
+  const stays = existsSync(fileOf('map')) && (await deletedNow()).length === 1;
+  type('map-2');
+  ab('press', 'Enter');
+  const beside = await until(seen, ({ field }) => field === 'map-2');
+  check(
+    'its name is free at once: a new one takes it with no question, and «recover» asks a new name for the old one, which stands whole beside the new one',
+    free.why === '' &&
+      made === '/blueprint/map' &&
+      asks[ 0 ].why === 'map is in frame already' &&
+      line2.field === 'new name of map' &&
+      stays &&
+      beside.names.includes('map') &&
+      beside.names.includes('map-2') &&
+      beside.deleted.length === 0 &&
+      beside.undo.some((one) => one.startsWith('map-2 is back')) &&
+      readFileSync(fileOf('map-2')).equals(bytes) &&
+      readFileSync(fileOf('map')).equals(empty) &&
+      (await call('/map-2')).comments?.length === 1,
+    { asks, beside, free, line2, made, stays },
+  );
+  await call('/map/delete', {});
+  await call('/map-2/rename', { to: 'map' });
+
+  for (const name of [ 'old', 'p1', 'p2', 'p3' ]) {
+    put(name, DRAWING);
+    await call(`/${ name }`);
+    await call(`/${ name }/delete`, {});
+  }
+  const longAgo = new Date(Date.now() - 400 * 86_400_000);
+  const { folder } = (await deletedNow()).find(({ name }) => name === 'old');
+  utimesSync(join(storeOf(folder), 'deleted'), longAgo, longAgo);
+  const year = String(longAgo.getFullYear());
+  await list();
   const four = await until(seen, ({ deleted }) => deleted.length > 0);
   const cards = await openArchive();
-  js(() => document.querySelector('[aria-label="give back p2"]').click());
+  js(() => document.querySelector('[aria-label="recover p2"]').click());
   const three = await until(seen, ({ field }) => field === 'p2');
   const isSeen = js(() => {
     const card = document.activeElement.closest('li').getBoundingClientRect();
@@ -449,13 +461,14 @@ try {
     return card.top >= head.bottom && card.bottom <= line.top;
   });
   check(
-    'the deleted ones are one line with their number, that opens to each with its picture and its day, the last first, however long ago; «give back» there brings one',
-    four.deleted.join() === '4 deleted' &&
-      cards.map(({ says }) => says.split(' ')[ 0 ]).join() === 'p3,p2,p1,old' &&
-      cards.every(({ shapes }) => shapes > 1) &&
+    'the deleted ones are one line with their number, that opens to each with its picture and its day, the last first, however long ago; «recover» there brings one',
+    four.deleted.join() === '5 deleted' &&
+      cards.map(({ says }) => says.split(' ')[ 0 ]).join() ===
+        'p3,p2,p1,map,old' &&
+      cards.every(({ says, shapes }) => shapes > 1 || says.startsWith('map')) &&
       cards.at(-1).says.includes(year) &&
       !cards[ 0 ].says.includes(year) &&
-      three.deleted[ 0 ].startsWith('3 deleted') &&
+      three.deleted[ 0 ].startsWith('4 deleted') &&
       three.undo.some((one) => one.startsWith('p2 is back')) &&
       isSeen &&
       existsSync(fileOf('p2')),
@@ -468,120 +481,53 @@ try {
   );
   check('and its line opens it', led === '/blueprint/p2', led);
 
-  // the name of the oldest one, for a new drawing
-  const newLine = () =>
-    js(() =>
-      [ ...document.querySelectorAll('main li button') ]
-        .find((one) => one.innerText.includes('new blueprint'))
-        .click(),
-    );
-  const pressOn = (words) =>
-    js(
-      (wanted) =>
-        [ ...document.querySelectorAll('main button') ]
-          .find((one) => one.innerText.trim() === wanted)
-          .click(),
-      words,
-    );
   await list();
-  newLine();
-  type('old');
-  const clash = await until(seen, ({ why }) => why !== '');
-  pressOn('rename the old one');
-  const there = await until(seen, ({ field }) => field === 'new name of old');
-  const inWindow = js(() => {
-    const { bottom, top } = document.activeElement.getBoundingClientRect();
-
-    return top >= 0 && bottom <= innerHeight;
-  });
+  await openArchive();
+  await does('rename deleted', 'old');
   type('map');
   await rest(100);
   const [ takenThere ] = (await archive()).filter(({ field }) => field);
   js(() => document.activeElement.select());
-  type('p1');
-  await rest(100);
-  const [ goneThere ] = (await archive()).filter(({ field }) => field);
-  js(() => document.activeElement.select());
   type('old-one');
   ab('press', 'Enter');
-  const free = await until(seen, ({ field }) =>
-    field.includes('new blueprint'),
+  const onIt = await until(
+    seen,
+    ({ field }) => field === 'rename deleted old-one',
   );
-  await until(seen, ({ why }) => why === '');
-  const typedStill = js(() => document.activeElement.value);
-  const inStore = [ storeOf('old'), storeOf('old-one'), fileOf('old-one') ].map(
-    (path) => existsSync(path),
-  );
-  ab('press', 'Enter');
-  const made = await until(
-    () => js(() => location.pathname),
-    (path) => path === '/blueprint/old',
-  );
-  check(
-    'a new one is refused the name of a deleted one, with both ways out; «rename the old one» opens its line in the archive, which takes no taken name; then the focus is back in the new one’s line, and `⏎` makes it',
-    clash.why === 'old is deleted' &&
-      there.deleted[ 0 ]?.startsWith('3 deleted') &&
-      inWindow &&
-      takenThere.why === 'map is in frame already' &&
-      goneThere.why === 'p1 is deleted' &&
-      free.field === 'name of the new blueprint' &&
-      typedStill === 'old' &&
-      inStore.join() === 'false,true,false' &&
-      made === '/blueprint/old' &&
-      existsSync(fileOf('old')),
-    {
-      clash,
-      free,
-      goneThere,
-      inStore,
-      inWindow,
-      made,
-      takenThere,
-      there,
-      typedStill,
-    },
-  );
-  await list();
-  await openArchive();
-  await does('give back', 'old-one');
+  const isInRepo = existsSync(fileOf('old-one'));
+  await does('recover', 'old-one');
   const oldOne = await until(seen, ({ names }) => names.includes('old-one'));
   check(
-    'the old one comes back whole under its other name, beside the new one',
-    oldOne.names.includes('old') &&
-      Object.keys(JSON.parse(readFileSync(fileOf('old-one'), 'utf8'))).includes(
-        's1',
-      ) &&
-      !readFileSync(fileOf('old'), 'utf8').includes('s1'),
-    oldOne,
+    '«rename deleted» takes no name of a live one; with another it is in no repo, keeps the focus, and comes back whole under it',
+    takenThere.why === 'map is in frame already' &&
+      onIt.field === 'rename deleted old-one' &&
+      !isInRepo &&
+      oldOne.names.includes('old-one') &&
+      readFileSync(fileOf('old-one'), 'utf8').includes('s1'),
+    { isInRepo, oldOne, onIt, takenThere },
   );
 
   // a name that lands late, and a line that stands open already
   await list();
   await openArchive();
-  await does('rename', 'p1');
+  await does('rename deleted', 'p1');
   type('p1-late');
   js(() => {
     document.activeElement.form.requestSubmit();
-    document.querySelector('[aria-label="rename p3"]').click();
+    document.querySelector('[aria-label="rename deleted p3"]').click();
   });
   await until(archive, (all) =>
     all.some(({ says }) => says.startsWith('p1-late')),
   );
   await rest(300);
   const onNext = await seen();
-  newLine();
-  type('p3');
-  await until(seen, ({ why }) => why.includes('p3 is deleted'));
-  pressOn('rename the old one');
-  await rest(200);
-  const openAnew = await seen();
   check(
-    'a rename that lands late takes him out of no other line, and «rename the old one» leads to a line that stands open',
-    onNext.field === 'new name of p3' && openAnew.field === 'new name of p3',
-    { onNext, openAnew },
+    'a rename that lands late takes him out of no other line',
+    onNext.field === 'new name of p3',
+    onNext,
   );
   ab('press', 'Escape');
-  await does('rename', 'p1-late');
+  await does('rename deleted', 'p1-late');
   type('p1-last');
   js(() => {
     document.activeElement.form.requestSubmit();
@@ -608,14 +554,17 @@ try {
     says.startsWith('twin'),
   );
   // the first is the last one deleted, of bytes
-  await does('rename', 'twin');
+  await does('rename deleted', 'twin');
   type('twin-b');
   ab('press', 'Enter');
   const apart = await until(archive, (all) =>
     all.some(({ says }) => says.startsWith('twin-b')),
   );
-  const onKey = await until(seen, ({ field }) => field === 'rename twin-b');
-  await does('give back', 'twin');
+  const onKey = await until(
+    seen,
+    ({ field }) => field === 'rename deleted twin-b',
+  );
+  await does('recover', 'twin');
   await until(seen, ({ names }) => names.includes('twin'));
   const alone = [ fileOf('twin'), fileOf('twin', 'bytes') ].map((path) =>
     existsSync(path),
@@ -634,7 +583,7 @@ try {
       .map(({ says }) => /, in (?<repo>\w+)/u.exec(says)?.groups.repo)
       .join() === 'bytes,frame' &&
       apart.filter(({ says }) => says.startsWith('twin ')).length === 1 &&
-      onKey.field === 'rename twin-b' &&
+      onKey.field === 'rename deleted twin-b' &&
       alone.join() === 'true,false' &&
       refused.undo.some((one) => one.includes('twin is in frame already')),
     { alone, apart, onKey, refused, twins },
@@ -744,11 +693,32 @@ try {
   type('a-name');
   const typing = await until(seen, ({ names: all }) => all.includes('here'));
   await rest(200);
-  const line2 = js(() => document.activeElement.value);
+  const line3 = js(() => document.activeElement.value);
   check(
     'he types a new name while an undo is on its way: his line keeps the focus and his words',
-    typing.names.includes('here') && line2 === 'a-name',
-    { line2, typing },
+    typing.names.includes('here') && line3 === 'a-name',
+    { line3, typing },
+  );
+
+  // he takes a delete back after the name went to another one
+  js(() => document.querySelector('[aria-label="delete p2"]').click());
+  await until(seen, (now) => now.undo.some((one) => one.startsWith('p2 is')));
+  await call('', { name: 'p2', repo: 'frame' });
+  await until(seen, ({ names: all }) => all.includes('p2'));
+  const fresh = readFileSync(fileOf('p2'));
+  undo();
+  const late2 = await until(seen, ({ field }) => field === 'new name of p2');
+  type('p2-back');
+  ab('press', 'Enter');
+  const both = await until(seen, ({ field }) => field === 'p2-back');
+  check(
+    'the undo of a delete asks the same way once another one has the name',
+    late2.deleted.length === 1 &&
+      both.names.includes('p2') &&
+      both.names.includes('p2-back') &&
+      readFileSync(fileOf('p2')).equals(fresh) &&
+      readFileSync(fileOf('p2-back'), 'utf8').includes('s1'),
+    { both, late2 },
   );
 
   // the last one of all
