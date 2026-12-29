@@ -251,6 +251,22 @@ export const staysOpen = (
   );
 };
 
+/** the open levels that would lie over a part he put there: never the one he moved, nor one in it */
+export const levelsOver = (
+  file: Parts,
+  open: ReadonlySet<string>,
+  moves: readonly { id: string; in: string | null }[],
+) =>
+  [ ...open ].filter((level) =>
+    moves.some(
+      ({ id, in: into }) =>
+        id !== level &&
+        !isWithin(file, level, id) &&
+        into !== level &&
+        (into === null || !isWithin(file, into, level)),
+    ),
+  );
+
 /** the open levels a part in sight stands in; an arrow stands in those that hold both its ends */
 export const levelsHolding = (parts: Parts, id: string) => {
   const part = parts.get(id);

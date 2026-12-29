@@ -391,11 +391,14 @@ export const Drawing = (props: DrawingProps) => {
     if (held.closed) return setNote({ says: CLOSED });
     if (!held.isPut) return;
     holdStill(held.hold);
-    several.put(held, endWith());
+    if (several.put(held, endWith()) !== undefined) landIn([ held, ...others ]);
   };
   const handlePut = (held: Held) => {
-    if (held.isCopy)
-      return held.closed ? setNote({ says: CLOSED }) : copies.drop(held);
+    if (held.isCopy) {
+      if (held.closed) return setNote({ says: CLOSED });
+
+      return copies.drop(held) && landIn([ held, ...(held.others ?? []) ]);
+    }
     if (held.others) return handlePutAll(held, held.others);
     if (isComing(held.in)) {
       pick(held.id, true);
@@ -422,7 +425,7 @@ export const Drawing = (props: DrawingProps) => {
           : { at: held.at, does: 'move', in: held.in, part: held.id },
         { hold: endWith() },
       );
-      if (!held.resize) landIn(held.in);
+      if (!held.resize) landIn([ held ]);
     }
     putRef.current = held.id;
     pick(held.id, true);

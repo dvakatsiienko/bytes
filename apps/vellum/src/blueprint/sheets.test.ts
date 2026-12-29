@@ -7,7 +7,7 @@ import { wayBetween } from '@/blueprint/draw-arrow.ts';
 import { partsWithin } from '@/blueprint/draw.ts';
 import { allBeside } from '@/blueprint/group.ts';
 import { heldIn, NONE, sectionAt } from '@/blueprint/hand.ts';
-import { arrowAt, chainOf, staysOpen } from '@/blueprint/place.ts';
+import { arrowAt, chainOf, levelsOver, staysOpen } from '@/blueprint/place.ts';
 import { sheetAt } from '@/blueprint/sheets.ts';
 import { drawnWith } from '@/blueprint/view.ts';
 
@@ -215,4 +215,48 @@ it('a page a closed level stands on stays a ground once that opens', () => {
   } as BlueprintPart);
   expect(drawnWith(file, NONE).grounds).toContain('b30');
   expect(drawnWith(file, new Set([ 's5' ])).grounds).toContain('b30');
+});
+
+it.each([
+  [ 'out of it onto the desk', [ 's5' ], [{ id: 'b11', in: null }], [ 's5' ]],
+  [ 'within it', [ 's5' ], [{ id: 'b11', in: 's5' }], []],
+  [ 'the open level itself', [ 's5' ], [{ id: 's5', in: null }], []],
+  [ 'an open level in its own', [ 's5', 's6' ], [{ id: 's6', in: 's5' }], []],
+  [
+    'the outer one with one open in it',
+    [ 's5', 's6' ],
+    [{ id: 's5', in: null }],
+    [],
+  ],
+  [ 'out of the inner one', [ 's5', 's6' ], [{ id: 'b21', in: 's5' }], [ 's6' ]],
+  [
+    'several, one of them out',
+    [ 's5' ],
+    [
+      { id: 'b11', in: 's5' },
+      { id: 'b12', in: null },
+    ],
+    [ 's5' ],
+  ],
+])('he puts a part %s: what lay over it closes', (_, open, moves, over) => {
+  expect(levelsOver(FILE, new Set(open), moves)).toEqual(over);
+});
+
+it.each([
+  [ 'out of the open level go out together', { x: 10, y: 10 }, null ],
+  [ 'to its edge stay in it together', { x: 420, y: 500 }, 's5' ],
+])('several he drags %s', (_, mouse, into) => {
+  const open = new Set([ 's5' ]);
+  const drawn = drawnWith(FILE, open);
+  const rect = drawn.rects.get('b12');
+  if (!rect) throw new Error('b12 is not drawn');
+  const held = heldIn(drawn, FILE, open, {
+    // the other one's middle comes out of the level, wherever his mouse is
+    corner:  { x: rect.x - 700, y: rect.y },
+    drawing: 0,
+    id:      'b12',
+    mouse,
+    others:  [ 'b11' ],
+  });
+  expect([ held?.in, held?.others?.[ 0 ]?.in ]).toEqual([ into, into ]);
 });

@@ -32,12 +32,14 @@ export const useOpen = ({
   const isLed = isComment || kept?.leadsTo !== leadsTo;
   /** what the path needed is stored by now: from then on it is open or closed as his other tabs say, but never over a comment */
   const isKept = !isLed && kept?.needed === needed;
+  /** he works in one, and what he had picked is away in another now */
+  const isAway = !isLed && stored.some((id) => isLevel(file.get(id)));
   const openIds = (
     only ??
     chainOf(file, [
       // what the path leads to is not left lying under one; one that another tab opens since is open here too
       ...stored.filter((id) => !isLed || staysOpen(file, id, target)),
-      ...(isKept ? [] : needed.split(' ')),
+      ...(isKept || isAway ? [] : needed.split(' ')),
       // never closed over a line he writes
       ...written.flatMap((spot) => neededFor(file, spot, false)),
     ])
