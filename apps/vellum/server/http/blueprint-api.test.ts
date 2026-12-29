@@ -1336,43 +1336,83 @@ it('undoes a rename only while his own drawing has the name', async () => {
   expect(readFileSync(fileOf('ash'), 'utf8')).toContain('since');
 });
 
-it('refuses what was pressed on an earlier drawing of the name, and knows the drawing by its new one', async () => {
-  const { add } = await drawn('first');
-  const { storeId } = (await call(blueprintApi('first'))).said;
-  await rename('first', 'second');
-  await make('first', 'frame');
-  await call(blueprintApi('first', 'edit'), {
-    ...add(0, 'of the new one'),
-    by: 'dima',
-    id: 'first-new',
-  });
-  const pressed = async (name: string, what: string, body: object) =>
-    (
-      await call(blueprintApi(name, what), body, {
-        'vellum-store-id': storeId,
-      })
-    ).status;
-  const gone = { by: 'dima', does: 'delete', id: 'first-late', part: 'b1' };
-  const comment = {
-    by:     'dima',
-    writes: [
-      { id: 'first-c', kind: 'open', spot: { part: 'b1' }, text: 'late' },
-    ],
-  };
+it.each([ 'rename', 'delete' ] as const)(
+  'refuses what was pressed on an earlier drawing of the name after a %s, and knows the drawing by its new one',
+  async (how) => {
+    const first = `first-${ how }`;
+    const { add } = await drawn(first);
+    const { storeId } = (await call(blueprintApi(first))).said;
+    const { undoes } = (
+      await (how === 'rename' ? rename(first, `second-${ how }`) : remove(first))
+    ).said;
+    await make(first, 'frame');
+    await call(blueprintApi(first, 'edit'), {
+      ...add(0, 'of the new one'),
+      by: 'dima',
+      id: `${ first }-new`,
+    });
+    const pressed = async (name: string, what: string, body: object) =>
+      (
+        await call(blueprintApi(name, what), body, {
+          'vellum-store-id': storeId,
+        })
+      ).status;
+    const gone = {
+      by:   'dima',
+      does: 'delete',
+      id:   `${ first }-late`,
+      part: 'b1',
+    };
+    const comment = {
+      by:     'dima',
+      writes: [
+        { id: `${ first }-c`, kind: 'open', spot: { part: 'b1' }, text: 'late' },
+      ],
+    };
 
-  for (const [ what, body ] of [
-    [ 'edit', gone ],
-    [ 'comments', comment ],
-    [ 'send', {}],
-    [ 'delete', {}],
-    [ 'rename', { to: 'third' }],
-  ] as const)
-    expect(await pressed('first', what, body)).toBe(410);
-  expect((await call(blueprintApi('first'))).said).toMatchObject({
-    comments: [],
-    parts:    { b1: { text: 'of the new one' } },
+    for (const [ what, body ] of [
+      [ 'edit', gone ],
+      [ 'comments', comment ],
+      [ 'send', {}],
+      [ 'handovers', { by: 'clio' }],
+      [ 'printed', { by: 'clio', handover: 'any' }],
+      [ 'delete', {}],
+      [ 'rename', { to: 'third' }],
+    ] as const)
+      expect(await pressed(first, what, body)).toBe(410);
+    expect((await call(blueprintApi(first))).said).toMatchObject({
+      comments: [],
+      parts:    { b1: { text: 'of the new one' } },
+    });
+    if (how === 'delete')
+      await call(blueprintApi(first, 'recover'), {
+        name: 'last',
+        to:   `second-${ how }`,
+        undoes,
+      });
+    expect(await pressed(`second-${ how }`, 'edit', gone)).toBe(200);
+  },
+);
+
+it('refuses an agent’s edit by a mark of the deleted drawing', async () => {
+  await drawn('marks');
+  const marked = async (id: string) =>
+    new RegExp(`${ id }~[^ ]+`, 'u').exec((await vellum('marks')).stdout)?.[ 0 ] ??
+    '';
+  const old = await marked('b1');
+  const change = (text: string) =>
+    vellum('marks', 'change', old, text, '--as', 'clio');
+  await remove('marks');
+  await call('/api/blueprints', {
+    draw: 'box one: of the new one',
+    name: 'marks',
+    repo: 'frame',
   });
-  expect(await pressed('second', 'edit', gone)).toBe(200);
+  const before = readFileSync(fileOf('marks'), 'utf8');
+  await expect(change('late')).rejects.toMatchObject({
+    stderr: expect.stringContaining('b1 was changed since') as string,
+  });
+  expect(readFileSync(fileOf('marks'), 'utf8')).toBe(before);
 });
 
 /** the folders of the deleted ones of this name, the last one first */

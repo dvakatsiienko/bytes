@@ -63,7 +63,7 @@ import { sendScreen } from './screens-api.ts';
  *   POST /api/blueprints/<name>/recover  {name, to?, undoes?} — one that was replaced; `last` brings back a deleted one, as `to` where its name is taken
  *   POST /api/blueprints/<name>/rename     {to} — with all that was said and done on it
  *   POST /api/blueprints/<name>/rename-deleted  {to, undoes?} — a deleted one, in the archive alone
- *   POST /api/blueprints/<name>/delete     its file goes, and what was said and done stays
+ *   POST /api/blueprints/<name>/delete     into the archive, with all that was said and done on it
  *   POST /api/blueprints/<name>/comments, comments/claim, comments/read, PUT and GET pictures/<id>.<kind>   as a design's
  *   POST /api/blueprints/<name>/send           {key} — wakes the agent that waits
  *   POST /api/blueprints/<name>/handovers, printed   a `wait` asks for what it has not printed, and says that it did

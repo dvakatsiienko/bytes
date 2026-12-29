@@ -214,13 +214,27 @@ describe('a hold that is over, and a server that starts after it', () => {
     expect([ isHeld(next), isHeld(next, 'b3') ]).toEqual([ false, true ]);
   });
 
-  it('a folder that is gone meanwhile is not made anew', () => {
-    const file = join(root, 'gone/holds.json');
-    createHolds(file).sign({ key: 'one', page: 'one', part: 'b2' });
-    renameSync(join(root, 'gone'), join(root, 'elsewhere'));
-    vi.advanceTimersByTime(20_000);
-    expect(existsSync(join(root, 'gone'))).toBe(false);
-  });
+  it.each([ 'goOn', 'end' ] as const)(
+    'a folder that is gone meanwhile is not made anew by «%s» or later, and the next drawing there keeps its own',
+    (late) => {
+      const file = join(root, 'gone/holds.json');
+      let hasGone = false;
+      const holds = createHolds(file, Date.now, () => {
+        if (hasGone) throw new Error('gone');
+      });
+      holds.sign({ key: 'one', page: 'one', part: 'b2' });
+      holds.sign({ key: 'two', page: 'two', part: 'b3' });
+      renameSync(join(root, 'gone'), join(root, 'elsewhere'));
+      hasGone = true;
+      holds[ late ]('one');
+      expect(existsSync(join(root, 'gone'))).toBe(false);
+      mkdirSync(join(root, 'gone'));
+      writeFileSync(file, 'its own');
+      holds[ late ]('two');
+      vi.advanceTimersByTime(20_000);
+      expect(readFileSync(file, 'utf8')).toBe('its own');
+    },
+  );
 
   it('a server that died in the drag, and one that starts a day later', () => {
     start().sign({ key: 'one', page: 'one', part: 'b2' });

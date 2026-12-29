@@ -74,7 +74,7 @@ export const createBlueprintStore = ({
 
       return work();
     });
-  const holds = createHolds(join(dir, 'holds.json'));
+  const holds = createHolds(join(dir, 'holds.json'), Date.now, mustStand);
 
   // git may put a link there between any two looks
   const readOnce = async (): Promise<Looked> => {

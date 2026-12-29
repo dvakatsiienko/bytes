@@ -120,7 +120,24 @@ const newLine = () =>
 const undo = () =>
   js(() => document.querySelector('[data-undo] li:last-child button').click());
 
-let wait;
+const waits = [];
+/** an agent that waits on it; all it said so far */
+const waitOn = (name) => {
+  let says = '';
+  const wait = spawn(
+    process.execPath,
+    [ 'cli/vellum.ts', 'blueprint', name, 'wait', '--as', 'clio' ],
+    { cwd: app, env },
+  );
+  waits.push(wait);
+
+  for (const stream of [ wait.stdout, wait.stderr ])
+    stream.on('data', (data) => {
+      says += data;
+    });
+
+  return () => says;
+};
 try {
   await serve();
   put('map', DRAWING);
@@ -141,17 +158,7 @@ try {
     by:     'dima',
     writes: [{ id: 'rc', kind: 'open', spot: { part: 'b1' }, text: 'why so' }],
   });
-  wait = spawn(
-    process.execPath,
-    [ 'cli/vellum.ts', 'blueprint', 'map', 'wait', '--as', 'clio' ],
-    { cwd: app, env },
-  );
-  let waitSays = '';
-
-  for (const stream of [ wait.stdout, wait.stderr ])
-    stream.on('data', (data) => {
-      waitSays += data;
-    });
+  const waitSays = waitOn('map');
 
   ab('set', 'viewport', '1440', '900');
   // the level is open in this browser
@@ -252,9 +259,8 @@ try {
       ) === 's1',
     { drawing, renamed },
   );
-  const heard = await until(
-    () => waitSays,
-    (words) => words.includes('no blueprint map'),
+  const heard = await until(waitSays, (words) =>
+    words.includes('no blueprint map'),
   );
   const page = await until(otherSays, (words) =>
     words.includes('no blueprint map'),
@@ -780,8 +786,31 @@ try {
   await typedThere([ 'c', 'Enter' ], 'said before', 'oak/b2', 'old two');
   await typedThere([ 'Alt+Enter' ], ' typed before', 'oak/b2', 'old two');
   other('open', 'about:blank');
-  await call('/oak/rename', { to: 'elm' });
+  const oakSays = waitOn('oak');
+  await until(oakSays, (words) => words.includes('waiting until dima calls'));
+  await call('/oak/delete', {});
   await draw('new');
+  await call('/oak/comments', {
+    by:     'dima',
+    writes: [
+      { id: 'oc', kind: 'open', spot: { part: 'b1' }, text: 'on the new one' },
+    ],
+  });
+  await call('/oak/send', {});
+  const oldWait = await until(oakSays, (words) =>
+    words.includes('another oak by now'),
+  );
+  const newWait = waitOn('oak');
+  const newHears = await until(newWait, (words) =>
+    words.includes('on the new one'),
+  );
+  check(
+    'a `wait` of the deleted one says that there is another by now, and hears no call on it; a new one does',
+    oldWait.includes('another oak by now') &&
+      !oakSays().includes('on the new one') &&
+      newHears.includes('on the new one'),
+    { newHears, oldWait: oakSays() },
+  );
   other('network', 'unroute');
   other('open', `${ url }/blueprint/oak/b2`);
   await until(otherSays, (says) => says.includes('new two'));
@@ -810,7 +839,7 @@ try {
     { onList, onNew, parts },
   );
 } finally {
-  wait?.kill('SIGKILL');
+  for (const wait of waits) wait.kill('SIGKILL');
   try {
     other('close');
   } catch (error) {
