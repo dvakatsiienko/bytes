@@ -23,7 +23,8 @@ lsof -nP -iTCP:$P -sTCP:LISTEN
 ```
 
 - `bun run lens:fixture` needs `~/projects/studio/designs/speak/takes/merge/project`; it plants `ask-1` and
-  `ask-2` and leaves `ask-3` with no pin, so `ask-3` reads «its spot is gone, the designer marks it anew». it also clears
+  `ask-2` and leaves `ask-3` with no pin, so `ask-3` reads «its spot is gone» (before
+  29 Dec «its spot is gone, the designer marks it anew»). it also clears
   `fixtures/speak/replies/` under any server already running on it — so it runs only when the
   screens are missing.
 - `bun run start` alone takes `5181 + .worktree-offset`, and stops with «port … is taken» when another server
