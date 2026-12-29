@@ -193,7 +193,8 @@ export const openBlueprints = ({
         : deletedIn(name).find(
             ({ place }) =>
               undoes === undefined ||
-              idIn(place, name).deleted()?.undoes === undoes,
+              // a damaged note has none, and is told so in the list
+              (idIn(place, name).deleted()?.undoes ?? '') === undoes,
           );
     if (deleted) return open(deleted.place, name);
 
@@ -321,13 +322,23 @@ export const openBlueprints = ({
     if (!place) return { why: noBlueprint(name) };
     const ids = idIn(place, name);
     // asked for by the command it takes the place of git's too, which is kept then
-    const his = kept === 'last' ? ids.deleted()?.text : undefined;
-    const back = await blueprint.store.giveBack(kept, his, () => {
-      if (his !== undefined) return;
-      if (there) ids.goesOn();
-      else ids.takeBack();
+    let his: ReturnType<typeof ids.deleted>;
+    const back = await blueprint.store.giveBack(kept, {
+      // after the swap: his text in the file says whose id it is, whatever cuts this off
+      onBack: () => {
+        if (his) ids.takeBack(his);
+      },
+      onSwap: () => {
+        if (his) return;
+        if (there) ids.goesOn();
+        else ids.takeBack();
+      },
+      ownNow: () => {
+        his = kept === 'last' ? ids.deleted() : undefined;
+
+        return his?.text;
+      },
     });
-    if (his !== undefined && !('refused' in back)) ids.takeBack();
 
     return back;
   };

@@ -23,7 +23,7 @@ import type {
   HoldBody,
   Landed,
 } from '../../wire/index.ts';
-import { InputError } from '../errors.ts';
+import { GoneError, InputError } from '../errors.ts';
 import { createTurns } from '../turns.ts';
 import { besideOf, swapIf } from '../write-whole.ts';
 import { readBlueprint, textOf } from './blueprint-file.ts';
@@ -299,7 +299,11 @@ export const createBlueprintStore = ({
   };
 
   /** puts an edit that is in the log into the file, unless it is there; done over when the file changed under it */
-  const land = async (edit: NewEdit, isNew: boolean): Promise<Landed> => {
+  const land = async (
+    edit: NewEdit,
+    isNew: boolean,
+    mustBeMeant: () => void = () => {},
+  ): Promise<Landed> => {
     const { id } = edit.asked;
     let now = edit;
 
@@ -314,6 +318,7 @@ export const createBlueprintStore = ({
         return { is: isUnfinished(read) ? 'not now' : 'refused', why };
       }
       if (isIn(read.blueprint, now.changes)) {
+        mustBeMeant();
         onWork();
         await logDone(log, id);
 
@@ -336,15 +341,15 @@ export const createBlueprintStore = ({
         await logEdit(log, made.edit);
       now = made.edit;
       const text = textOf(made.blueprint);
+      // git may have brought another one while this waited; the swap is for the text of this very look
+      mustBeMeant();
       const isSwapped = await swapIf(
         file,
         text,
         () => !isLink() && textNow(file) === read.text,
-        () => {
-          onWork();
-
-          return onStep('before the swap');
-        },
+        () => onStep('before the swap'),
+        besideOf(file),
+        onWork,
       );
       if (!isSwapped) continue;
       await onStep('after the swap');
@@ -482,8 +487,9 @@ export const createBlueprintStore = ({
               edits.size > 0 || (await versions.last()) !== undefined;
             if (textNow(file) !== undefined || !isFree()) return;
             if (hadOne) await logDrawnAnew(log, above);
-            onAnew();
           },
+          besideOf(file),
+          onAnew,
         );
         if (isMade) await versions.see(text, 'other');
 
@@ -540,7 +546,13 @@ export const createBlueprintStore = ({
         await logEdit(log, made.edit);
         await onStep('after the log');
 
-        return land(made.edit, true);
+        try {
+          return await land(made.edit, true, mustBeMeant);
+        } catch (error) {
+          if (error instanceof GoneError)
+            await logDropped(log, asked.id, error.message);
+          throw error;
+        }
       }),
     /** runs `move`, which takes the file away, while the file is a good one nobody has in hand; the last look and `move` have nothing between them. Why not, when it can't be */
     goes: (move: () => string | undefined): Promise<string | undefined> =>
@@ -596,12 +608,20 @@ export const createBlueprintStore = ({
     /** puts a kept drawing into the file; what stood there is kept, so this can be taken back too */
     giveBack: (
       name: string,
-      /** its text, where the name can stand for another one by now */
-      own?: string,
-      onSwap: () => void = () => {},
+      {
+        onBack = () => {},
+        onSwap = () => {},
+        ownNow = () => undefined,
+      }: {
+        onBack?: () => void;
+        onSwap?: () => void;
+        /** its text, where the name can stand for another one by now */
+        ownNow?: () => string | undefined;
+      } = {},
     ): Promise<GivenBack> =>
       inTurn(async () => {
         const read = await look();
+        const own = ownNow();
         if (read.is === 'newer' || read.is === 'link')
           return { refused: whyNot(read) };
         // it could not be kept as it is
@@ -625,14 +645,13 @@ export const createBlueprintStore = ({
           file,
           version.text,
           () => !isLink() && textNow(file) === now,
-          () => {
-            onSwap();
-
-            return onStep('before the swap');
-          },
+          () => onStep('before the swap'),
+          besideOf(file),
+          onSwap,
         );
         if (!isSwapped)
           return { refused: 'the file changed this moment: look again' };
+        onBack();
         const given = readBlueprint(version.text);
         if (given.is === 'good') await notePast(version.text, given.blueprint);
         await versions.see(version.text, 'us');

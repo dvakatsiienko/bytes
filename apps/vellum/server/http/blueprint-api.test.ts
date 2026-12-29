@@ -1448,14 +1448,15 @@ it('swaps no id between git’s drawing and his deleted one that nobody opened',
   expect(readFileSync(fileOf('id-his'), 'utf8')).toBe(his);
 });
 
-it('puts a press that waits in line on no drawing that is made meanwhile', async () => {
+const soon = (ms = 60) =>
+  new Promise((resolve) => {
+    setTimeout(resolve, ms);
+  });
+
+it('puts no press and no comment that waits in line on a drawing that is made meanwhile', async () => {
   const { git, now, press } = await idRoom('id-waits');
   const id = await now();
   git();
-  const soon = () =>
-    new Promise((resolve) => {
-      setTimeout(resolve, 60);
-    });
   // it waits a moment for a file that is away, and all else waits for it
   const look = now();
   await soon();
@@ -1466,11 +1467,54 @@ it('puts a press that waits in line on no drawing that is made meanwhile', async
   });
   await soon();
   const late = press(id);
+  const said = call(
+    blueprintApi('id-waits', 'comments'),
+    {
+      by:     'dima',
+      writes: [
+        { id: 'waits-c', kind: 'open', spot: { at: [ 9, 9 ] }, text: 'late' },
+      ],
+    },
+    { 'vellum-store-id': id },
+  );
   await look;
-  const { ids } = (await made).said;
+  expect((await made).said.ids).toBeDefined();
   expect(await late).toBe(410);
-  expect(ids).toBeDefined();
+  expect((await said).status).toBe(410);
   expect(readFileSync(fileOf('id-waits'), 'utf8')).toContain('of the new one');
+});
+
+it('lands a press on no other text that git puts there while the press waits for the file', async () => {
+  const { git, his, now, older, press } = await idRoom('id-half');
+  await remove('id-half');
+  git(older);
+  const gits = await now();
+  // half written
+  git('');
+  const late = press(gits);
+  await soon(120);
+  git(his);
+  expect(await late).toBe(410);
+  expect(readFileSync(fileOf('id-half'), 'utf8')).toBe(his);
+});
+
+it('gives his drawing back with his id though somebody works on git’s that very moment', async () => {
+  const { git, giveBack, his, now, older, press } = await idRoom('id-both');
+  const id = await now();
+
+  for (const wait of [ 0, 3, 8 ]) {
+    await remove('id-both');
+    git(older);
+    const gits = await now();
+    const worked = press(gits);
+    await soon(wait);
+    await giveBack();
+    await worked;
+    const isHis = readFileSync(fileOf('id-both'), 'utf8') === his;
+    expect((await now()) === id).toBe(isHis);
+    git(his);
+    await giveBack();
+  }
 });
 
 it('says what «last» is as «give-back last» brings it, with git’s come and gone', async () => {

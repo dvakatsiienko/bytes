@@ -94,6 +94,8 @@ export const openDrawingId = (
     },
     /** somebody works on it, and its file still has the text from before: it is no more the one he deleted, or as it was renamed */
     goesOn: () => {
+      // git took it this moment: nobody works on it there
+      if (textNow() === undefined) return;
       now();
       drop(DELETED);
       const was = renamed();
@@ -107,8 +109,7 @@ export const openDrawingId = (
     /** the delete that was undone last: an undo of it that comes late is no fault */
     returned: () => read(RETURNED),
     /** the one he deleted stands there again */
-    takeBack: () => {
-      const his = deleted();
+    takeBack: (his = deleted()) => {
       if (his) {
         give(his.storeId);
         writeNote(dirNow(), RETURNED, his.undoes);
