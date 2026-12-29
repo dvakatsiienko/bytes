@@ -112,7 +112,7 @@ import { ZoomBar } from '@/blueprint/zoom-bar';
 import type { Rect, Size, View } from '@/geometry';
 import { MAX_SCALE, MIN_SCALE } from '@/geometry';
 import type { Way } from '@/keys';
-import { useKeys } from '@/keys';
+import { spokenOf, useKeys } from '@/keys';
 import { isInPlace, leadOn } from '@/nav';
 import { useTheme } from '@/theme/index.ts';
 
@@ -1182,7 +1182,7 @@ export const Drawing = (props: DrawingProps) => {
       { says === undefined ? null : <SaidNote note = { note } says = { says } /> }
       <p aria-live = 'polite' className = 'sr-only'>
         { awake
-          ? `${ awake.title } is awake, Esc lets it go`
+          ? `${ awake.title } is awake, ${ spokenOf('back') } lets it go`
           : lit === undefined
             ? several.ids.length > 0
               ? `${ several.ids.length } parts picked`
