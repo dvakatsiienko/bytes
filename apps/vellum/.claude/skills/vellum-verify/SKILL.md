@@ -93,7 +93,7 @@ them, needs a fresh `start`.
     `src/screen/screen.tsx` `new Event(RING_MOVED_EVENT)` → `new Event(MOVED_EVENT)` → `🐞 the element walks by itself`
 - `$K design-cards` — **the list of designs**, about 25 s: five made-up designs, wide and narrow, light and dark: a quiet one says nothing, one that waits says its first question or comment and bare numbers, the comments' in a drop
   - red: `src/shell/design-list.tsx` `decisions[ 0 ]?.question ?? firstNeedsYou` → `firstNeedsYou` → `🐞 one that waits`
-  - the lists of drawings are parts of `$K blueprint`, alone `node probes/blueprint-list.mjs <port>` and `node probes/blueprint-rename.mjs <port>`:
+  - the lists of drawings are parts of `$K hand`, alone `node probes/blueprint-list.mjs <port>` and `node probes/blueprint-rename.mjs <port>`:
     red: `server/blueprint/blueprints.ts` `{ outline: outlineOf(read.blueprint), says` → `{ says` → `🐞 a drawing shows its own shapes`; `src/outbox/outbox.ts` `press.storeId !== storeId,` → `false,` → `🐞 none of it lands on the later drawing`
 - `$K full` — **a browser with no room left**, about 30 s: what the page says then, and words an older build left in its other store: alone, beside other words of that line, thrown away, with no room for them
   - red: `src/drafts/index.ts` `const whole = texts.find((one) => hasAll(one.draft, draft));` → `const whole = texts[ 0 ];` → `🐞 the line is ticked` and `🐞 two tabs with words of their own`;

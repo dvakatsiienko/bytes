@@ -62,6 +62,7 @@ export const createBlueprintStore = ({
   isLink = () => false,
   mustStand = () => {},
   onStep = () => {},
+  onWork = () => {},
   shapeOf = () => Promise.resolve(undefined),
 }: Place) => {
   const log = join(dir, 'edits.jsonl');
@@ -313,6 +314,7 @@ export const createBlueprintStore = ({
         return { is: isUnfinished(read) ? 'not now' : 'refused', why };
       }
       if (isIn(read.blueprint, now.changes)) {
+        onWork();
         await logDone(log, id);
 
         return saved(now);
@@ -338,7 +340,11 @@ export const createBlueprintStore = ({
         file,
         text,
         () => !isLink() && textNow(file) === read.text,
-        () => onStep('before the swap'),
+        () => {
+          onWork();
+
+          return onStep('before the swap');
+        },
       );
       if (!isSwapped) continue;
       await onStep('after the swap');
@@ -455,6 +461,8 @@ export const createBlueprintStore = ({
       draw: (highest: Highest) => Blueprint = () => new Map(),
       /** asked right before the file is there: git may have brought one of its name elsewhere */
       isFree: () => boolean = () => true,
+      /** it is another drawing than the one that was here */
+      onAnew: () => void = () => {},
     ) =>
       inTurn(async () => {
         const { edits } = await readEdits(log);
@@ -472,16 +480,22 @@ export const createBlueprintStore = ({
           async () => {
             const hadOne =
               edits.size > 0 || (await versions.last()) !== undefined;
-            if (hadOne && textNow(file) === undefined && isFree())
-              await logDrawnAnew(log, above);
+            if (textNow(file) !== undefined || !isFree()) return;
+            if (hadOne) await logDrawnAnew(log, above);
+            onAnew();
           },
         );
         if (isMade) await versions.see(text, 'other');
 
         return isMade;
       }),
-    edit: (asked: BlueprintEdit): Promise<Landed> =>
+    edit: (
+      asked: BlueprintEdit,
+      /** throws when it was meant for an earlier drawing; the name may go to another while it waits here */
+      mustBeMeant: () => void = () => {},
+    ): Promise<Landed> =>
       inTurn(async () => {
+        mustBeMeant();
         const logged = await settled();
         const known = logged.edits.get(asked.id);
         if (known) {
@@ -584,6 +598,7 @@ export const createBlueprintStore = ({
       name: string,
       /** its text, where the name can stand for another one by now */
       own?: string,
+      onSwap: () => void = () => {},
     ): Promise<GivenBack> =>
       inTurn(async () => {
         const read = await look();
@@ -610,7 +625,11 @@ export const createBlueprintStore = ({
           file,
           version.text,
           () => !isLink() && textNow(file) === now,
-          () => onStep('before the swap'),
+          () => {
+            onSwap();
+
+            return onStep('before the swap');
+          },
         );
         if (!isSwapped)
           return { refused: 'the file changed this moment: look again' };
@@ -848,6 +867,8 @@ interface Place {
   /** throws once the blueprint went from here, by a new name or his «delete» */
   mustStand?: (() => void) | undefined;
   onStep?:    ((step: Step) => Promise<void> | void) | undefined;
+  /** right before an edit is in the file: somebody works on the drawing */
+  onWork?:    (() => void) | undefined;
   /** how large the page of a design's screen is; the store knows no design */
   shapeOf?:   ShapeOf;
 }

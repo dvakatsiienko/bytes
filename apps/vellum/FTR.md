@@ -695,7 +695,7 @@
 - ✅ what went comes back
   - when an agent runs `undo`, or `give-back` with a name that `kept` lists
   - then a deleted part is back with its insides, its arrows and their old ids, or it is refused with the reason and nothing is; and any of the last 20 drawings that git or a hand replaced can be given back
-  - and a whole blueprint that was deleted is back by `give-back last`, byte for byte, with its comments and its undo, one git never saw too; refused once another has its name
+  - and a whole blueprint that was deleted is back by `give-back last`, byte for byte, with its comments and its undo, one git never saw too; once another has its name only the undo is refused, and `give-back last` takes the place of that one, which is kept
 - ✅ he renames a blueprint, or deletes it
   - makes: the drawing's file under its new name, or gone from `<repo>/vellum/`, for him or an agent to commit
   - given the list of blueprints, his pointer or the keys on a card, or a finger
@@ -706,7 +706,7 @@
   - and for ten seconds a line in the window has an «undo» for either; it brings the old name, or the very same file, back with all of that; after a delete by keys the focus is on that «undo», and on the next card once the line goes
   - and after it a quiet line under the list names what he deleted in the last 7 days, over a reload too, with «give back»; two or more are one line with their number, that opens to the names. an older one is on no line, and `give-back last` brings it as any other; nothing deletes one for good; one that a branch brings under that name for a while leaves the line and «give back» as they were, until somebody works on it
   - and no other drawing takes the name of a deleted one, unless git brings it: «map is deleted» stands beside the name he types, for a new one and for a rename, with «give back», and the command says its own way back
-  - and an edit or a comment that was on its way to the old name is not done and says so where it was made, over a reload too; words typed there and not sent stand over the cards, «typed and not saved in blueprint/map», to be copied or thrown away; and none of it lands on a later drawing of that name, or stands in it: the list has it, as «blueprint/map (before)»
+  - and an edit or a comment that was on its way to the old name is not done and says so where it was made, over a reload too; words typed there and not sent stand over the cards, «typed and not saved in blueprint/map», to be copied or thrown away; and none of it lands on a later drawing of that name, or stands in it: the list has it, as «blueprint/map (before)»; a write that names no drawing goes to whatever has the name now: an agent's command, a page of the build before, a card of a drawing nobody opened yet
   - and a taken name, a bad one, a file that is a link, broken or newer, a part in his hand, and, on the card, words or edits this browser has not saved are refused with the reason, and nothing on the disk changed
   - given the server killed between the two moves
   - then its next start has the blueprint under one name, whole

@@ -204,8 +204,11 @@ export const openBlueprintComments = (
     write: (
       author: string,
       writes: readonly BlueprintWrite[],
+      /** throws when they were meant for an earlier drawing */
+      mustBeMeant: () => void = () => {},
     ): Promise<Written[]> =>
       inTurn(async () => {
+        mustBeMeant();
         const { messages } = await readLog(path);
         const landed = landedIn(messages);
         const {

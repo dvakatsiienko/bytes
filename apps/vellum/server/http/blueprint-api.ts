@@ -62,10 +62,13 @@ export const routeBlueprint = async (
     req.method === method && rest.join('/') === what;
   // the one place for every write: it was pressed on an earlier drawing of that name
   const meant = req.headers[ STORE_ID ]?.toString();
+  const mustBeMeant = (there: { storeId: () => string | undefined }) => {
+    if (meant !== undefined && there.storeId() !== meant)
+      throw new GoneError(isAnother(name));
+  };
   if (meant !== undefined) {
     const there = await blueprints.find(name);
-    if (!('why' in there) && there.storeId() !== meant)
-      throw new GoneError(isAnother(name));
+    if (!('why' in there)) mustBeMeant(there);
   }
   /** both are heard on the pages and by every `wait`, of the old name and of the new one */
   if (isAsked('rename')) {
@@ -93,9 +96,21 @@ export const routeBlueprint = async (
 
     return send(res, 200, back);
   }
-  const blueprint = await (isAsked('kept', 'GET')
-    ? blueprints.findKept(name)
-    : blueprints.find(name));
+  if (isAsked('kept', 'GET')) {
+    const all = await blueprints.kept(name);
+    if ('why' in all) return sendNone(res, all);
+
+    return send(
+      res,
+      200,
+      all.kept.map(({ at, name: kept, parts }): KeptDrawing => ({
+        at,
+        name: kept,
+        parts,
+      })),
+    );
+  }
+  const blueprint = await blueprints.find(name);
   if ('why' in blueprint) return sendNone(res, blueprint);
   const { comments, picturesDir, repo, store, storeId } = blueprint;
   /** every page and every `wait` on it reads it again */
@@ -164,8 +179,9 @@ export const routeBlueprint = async (
     case 'POST edit': {
       const body = await readBody(req);
       const { hold } = asked(endsHold, body);
-      const landed = await store.edit(asked(blueprintEdit, body));
-      if (landed.is === 'saved') blueprints.goesOn(blueprint);
+      const landed = await store.edit(asked(blueprintEdit, body), () =>
+        mustBeMeant(blueprint),
+      );
       if (hold !== undefined)
         store[ landed.is === 'not now' ? 'holdOn' : 'letGo' ](hold);
 
@@ -225,23 +241,13 @@ export const routeBlueprint = async (
       awake.sleep(asked(sleepBody, await readBody(req)).key);
 
       return send(res, 200, { ok: true });
-    case 'GET kept':
-      return send(
-        res,
-        200,
-        (await store.versions()).map(
-          ({ at, name: kept, parts }): KeptDrawing => ({
-            at,
-            name: kept,
-            parts,
-          }),
-        ),
-      );
     case 'POST comments': {
       const { by, writes } = asked(blueprintCommentsBody, await readBody(req));
 
-      const written = await comments.write(by, writes);
-      if (written.some((one) => !('why' in one))) blueprints.goesOn(blueprint);
+      const written = await comments.write(by, writes, () =>
+        mustBeMeant(blueprint),
+      );
+      if (written.some((one) => !('why' in one))) blueprint.goesOn();
 
       return send(res, 200, told(written));
     }
