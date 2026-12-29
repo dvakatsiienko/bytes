@@ -256,7 +256,7 @@
   - and the ones that wait come first, the newest first, and they alone carry the lamp
   - and a design's bare link, `/<design>`, opens the first ask that waits, else the first comment that waits for his answer, else the overview; inside the design the same path is the overview
   - decision: the server holds every design, so no design is picked at its start
-- ⬜ one head in the same corner of every page
+- ✅ one head in the same corner of every page
   - given a design, a drawing, or the list of either
   - then at the top left stands the sign of the mode he is in, which leads to its list; the name of what is open, a design's to its overview; a design's round; «designs» and «blueprints» side by side, the one he is in marked; `?` and the gear
   - and it stands there with the panel put away too; at 1,440 × 900 and at 390 × 844 no button lies under another, with the longest name, which is cut, and with «back to morning»; in a narrow window the two modes are their signs

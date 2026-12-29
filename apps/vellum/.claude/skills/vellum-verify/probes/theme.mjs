@@ -282,6 +282,28 @@ const run = async () => {
     back,
   });
 
+  // the word it was before 29 Dec, which his browser may keep
+  inTab(() => localStorage.setItem('vellum:theme', 'by the Mac'));
+  await open();
+  await click((await gear()).at);
+  const kept = await until(card, Boolean);
+  ab('set', 'media', 'dark');
+  const dusk = await until(
+    () => inTab(looks),
+    ({ isDark }) => isDark,
+  );
+  ab('set', 'media', 'light');
+  await until(
+    () => inTab(looks),
+    ({ isDark }) => !isDark,
+  );
+  await press('Escape');
+  check(
+    'a browser that kept «by the Mac» shows «system» and follows it',
+    kept?.isOn === 'system' && dusk.isDark,
+    { dusk, kept },
+  );
+
   // with no mouse
   inTab(() => document.querySelector('header [aria-label=settings]').focus());
   await press('Enter');

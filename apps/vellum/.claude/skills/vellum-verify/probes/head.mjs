@@ -1,0 +1,291 @@
+/**
+ * The one head of every page: `node head.mjs <port>`. A design, a drawing and the two lists, wide and at 390 px: the same corner, the mode he is
+ * in marked, no button under another, with a long name and the comment pointer on; the other mode and Back; `?` on the lists; `d` and `m`.
+ * In its own temp folder. Exit 1 on a miss.
+ */
+import { readFileSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+
+import { openRoom } from './blueprint-room.mjs';
+
+const LONG = 'the-sleep-and-the-morning-of-the-whole-fleet';
+const page = `<!doctype html><html><body style="margin:0;background:teal"><h1 id="ask-1">one</h1><p id="ask-2">two</p></body></html>`;
+const room = await openRoom({
+  designs: { [ LONG ]: { 'one.dc.html': [ 1440, 900, page ] } },
+});
+const {
+  ab,
+  check,
+  close,
+  js,
+  press,
+  rest,
+  root,
+  serve,
+  tally,
+  until,
+  url,
+  vellum,
+} = room;
+const asks = join(root, 'designs', LONG, 'asks.json');
+const ask = (id) => ({
+  id,
+  kind:      'pick',
+  options:   [ 'yes', 'no' ],
+  why:       'so',
+  question:  `is ${ id } right?`,
+  recommend: 0,
+  screen:    'one.dc.html',
+});
+writeFileSync(
+  asks,
+  JSON.stringify({
+    ...JSON.parse(readFileSync(asks, 'utf8')),
+    asks: [ ask('ask-1'), ask('ask-2') ],
+  }),
+);
+
+const PAGES = {
+  '/':                        'designs',
+  '/blueprint':               'blueprints',
+  [ `/${ LONG }` ]:           'designs',
+  [ `/blueprint/${ LONG }` ]: 'blueprints',
+};
+const SIZES = [
+  [ 1440, 900 ],
+  [ 1030, 800 ],
+  [ 700, 800 ],
+  [ 390, 844 ],
+];
+/** the head as he sees it, and each button in sight that something else lies over at its middle */
+const head = () =>
+  js(() => {
+    const one = document.querySelector('main > header, main header.slab');
+    if (!one) return null;
+    const { bottom, right, x, y } = one.getBoundingClientRect();
+    const boxes = [
+      ...document.querySelectorAll(
+        '[data-over]:not(header) > *, [role=toolbar], .lens-map, a[title^="back to"]',
+      ),
+    ].map((other) => other.getBoundingClientRect());
+
+    return {
+      at:      [ x, y ],
+      covered: [ ...one.querySelectorAll('a, button') ]
+        .filter((button) => {
+          const box = button.getBoundingClientRect();
+          const top = document.elementFromPoint(
+            box.x + box.width / 2,
+            box.y + box.height / 2,
+          );
+
+          return box.width < 20 || !button.contains(top);
+        })
+        .map((button) => button.getAttribute('aria-label') ?? button.innerText),
+      current: [ ...one.querySelectorAll('nav [aria-current]') ].map((mode) =>
+        mode.getAttribute('aria-label'),
+      ),
+      isWhole:  right <= innerWidth,
+      isSharp:  document.documentElement.scrollWidth <= innerWidth,
+      modes:    one.querySelectorAll('nav a').length,
+      overlaps: boxes.filter(
+        (box) =>
+          box.width > 0 &&
+          box.x < right &&
+          box.right > x &&
+          box.y < bottom &&
+          box.bottom > y,
+      ).length,
+      tools: [ 'keys', 'settings' ].every((name) =>
+        one.querySelector(`[aria-label=${ name }]`),
+      ),
+    };
+  });
+const isGood = (seen, mode) =>
+  seen !== null &&
+  seen.at.join() === '12,12' &&
+  seen.covered.length === 0 &&
+  seen.current.join() === mode &&
+  seen.isWhole &&
+  seen.isSharp &&
+  seen.modes === 2 &&
+  seen.overlaps === 0 &&
+  seen.tools;
+const isDrawn = () => js(() => document.querySelector('header') !== null);
+const go = async (path) => {
+  ab('open', url + path);
+  await until(isDrawn, Boolean);
+  await rest(500);
+};
+const keyDown = (key) => ab('press', key);
+const now = () =>
+  js(() => ({
+    at:   location.pathname,
+    list: document.querySelector('[data-keys]')?.innerText ?? null,
+    tab:
+      document
+        .querySelector('aside nav [aria-current]')
+        ?.firstChild?.textContent.trim() ?? null,
+  }));
+const spotOf = (selector) =>
+  js((what) => {
+    const { height, width, x, y } = document
+      .querySelector(what)
+      .getBoundingClientRect();
+
+    return [ x + width / 2, y + height / 2 ];
+  }, selector);
+
+try {
+  await serve();
+  const parts = 'box one: One\nbox two: Two\none -> two: goes\n';
+  const drawn = await vellum([ 'blueprint', LONG, 'draw', 'frame', '-' ], parts);
+  if (drawn.code !== 0) throw new Error(drawn.err || drawn.out);
+
+  const seen = [];
+
+  for (const [ width, height ] of SIZES) {
+    ab('set', 'viewport', String(width), String(height));
+
+    for (const [ path, mode ] of Object.entries(PAGES)) {
+      await go(path);
+      const plain = head();
+      const isOpen = path.length > 12;
+      if (isOpen) {
+        keyDown('p');
+        keyDown('c');
+        await rest(300);
+      }
+      const pointing = head();
+      if (!isGood(plain, mode) || !isGood(pointing, mode))
+        seen.push({ path, plain, pointing, width });
+    }
+  }
+  check(
+    'the head stands in one corner of all four pages, whole and under nothing, at four widths, with a long name, the panel put away or back, and the comment pointer on',
+    seen.length === 0,
+    seen,
+  );
+
+  ab('set', 'viewport', '1440', '900');
+  const pressed = [];
+
+  for (const path of [ `/${ LONG }`, `/blueprint/${ LONG }` ]) {
+    await go(path);
+    const { at } = now();
+    keyDown('c');
+    const [ x, y ] = spotOf('header h1');
+    press([ x + 1, y - 21 ]);
+    await rest(300);
+    pressed.push(
+      now().at === at &&
+        js(() =>
+          document.querySelector('[data-new-line], .drawing textarea'),
+        ) === null,
+    );
+  }
+  check(
+    'with the pointer on, a press on the head starts no comment',
+    pressed.every(Boolean),
+    pressed,
+  );
+
+  const ways = [];
+
+  for (const [ path, other, list ] of [
+    [ `/${ LONG }`, 'blueprints', '/blueprint' ],
+    [ `/blueprint/${ LONG }`, 'designs', '/' ],
+  ]) {
+    await go(path);
+    const { at: from } = now();
+    press(spotOf(`header nav [aria-label=${ other }]`));
+    const there = await until(now, ({ at }) => at === list);
+    js(() => history.back());
+    const back = await until(now, ({ at }) => at === from);
+    ways.push(there.at === list && back.at === from);
+  }
+  check(
+    'the other mode is one press away, and Back leads to what was open',
+    ways.every(Boolean),
+    ways,
+  );
+
+  const lists = [];
+
+  for (const path of [ '/', '/blueprint' ]) {
+    await go(path);
+    keyDown('?');
+    const byKey = await until(now, ({ list }) => list !== null);
+    keyDown('Escape');
+    const gone = await until(now, ({ list }) => list === null);
+    press(spotOf('header [aria-label=keys]'));
+    const byHand = await until(now, ({ list }) => list !== null);
+    press([ 700, 700 ]);
+    const away = await until(now, ({ list }) => list === null);
+    lists.push({
+      away:   away.list,
+      byHand: byHand.list,
+      byKey:  byKey.list,
+      gone:   gone.list,
+    });
+  }
+  check(
+    '`?` opens on both lists with what answers there, by its key and its button, and Esc or a press elsewhere puts it away',
+    lists.every(
+      ({ away, byHand, byKey, gone }) =>
+        /\?[\s\S]*esc/u.test(byKey ?? '') &&
+        byHand === byKey &&
+        away === null &&
+        gone === null,
+    ),
+    lists,
+  );
+
+  await go(`/${ LONG }`);
+  const steps = {};
+
+  for (const [ name, key ] of [
+    [ 'm', 'm' ],
+    [ 'm again', 'm' ],
+    [ 'd', 'd' ],
+    [ 'away', 'p' ],
+    [ 'd from away', 'd' ],
+  ]) {
+    keyDown(key);
+    await rest(300);
+    const { at, tab } = now();
+    steps[ name ] = `${ at.replace(`/${ LONG }`, '') } ${ tab }`;
+  }
+  check(
+    '`m` and `d` do what a press on their tab does, twice the same, and bring back the panel',
+    JSON.stringify(steps) ===
+      JSON.stringify({
+        m:             '/comments comments',
+        'm again':     '/comments comments',
+        d:             '/ask/1 decisions',
+        away:          '/ask/1 null',
+        'd from away': '/ask/1 decisions',
+      }),
+    steps,
+  );
+
+  await go(`/blueprint/${ LONG }`);
+  const isBeside = () => js(() => document.querySelector('aside') !== null);
+  keyDown('d');
+  await rest(300);
+  const byD = isBeside();
+  keyDown('m');
+  await rest(300);
+  const byM = isBeside();
+  keyDown('m');
+  await rest(300);
+  check(
+    'on a drawing `m` opens the comments and `d` nothing',
+    !byD && byM && isBeside(),
+    byD,
+    byM,
+  );
+} finally {
+  await close();
+}
+tally('head');
