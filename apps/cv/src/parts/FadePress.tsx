@@ -31,8 +31,9 @@ export const FadePress = () => {
       const now = held;
       held = undefined;
       if (!now || !isOver(now.control, event)) return;
-      // the browser saw both ends of the press: its own click comes
-      if (now.isHit && isIn(now.control, event)) return;
+      // the browser saw both ends of the press: its own click comes. a finger's `pointerup` names what it went down on, so the place is asked
+      const under = document.elementFromPoint(event.clientX, event.clientY);
+      if (now.isHit && under && now.control.contains(under)) return;
       // something lies over the page, the list of hotkeys for one
       if (!isUnder(event) && !isIn(now.control, event)) return;
       pressed = now.control;

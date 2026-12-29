@@ -29,8 +29,10 @@
     place-items: center;
     margin-top: 20px;
 
+    /* its row by name: on paper and in high contrast the saucer is not there to hold the first one */
     & > .part-key {
       z-index: 2;
+      grid-row: 2;
       padding-inline: 26px;
     }
   }

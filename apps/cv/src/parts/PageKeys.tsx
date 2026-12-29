@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef } from 'react';
+import { useLayoutEffect, useRef } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 
@@ -8,7 +8,8 @@ export const PageKeys = () => {
   const pathname = usePathname();
   /** another page is asked for and not here yet: on a slow network that takes a while */
   const isAwayRef = useRef(false);
-  useEffect(() => {
+  // as the new page is put in, not once its fade is over, or a second press in the fade reads the old answer
+  useLayoutEffect(() => {
     isAwayRef.current = false;
   }, [ pathname ]);
 
