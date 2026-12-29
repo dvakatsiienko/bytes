@@ -56,7 +56,7 @@ them, needs a fresh `start`.
   - red: `src/tick/use-hold.ts` `if (performance.now() - pressedAt < TAP_MS) on.tap()` → `on.tap()` → `🐞 5c a hold`;
     `server/store/design-writes.ts` `if (ready && input.isReady && input.sendNow)` → `if (ready && input.isReady)` → `🐞 5d the last tick`
 - `$K comments` — **comments both ways**, about 40 s: twenty by hand on four screens, a batch claimed and
-  answered, «needs you» and «resolved, new», the handover with picks and comments in one block, words changed and taken
+  answered, «needs you» and «new answers» (before 29 Dec «resolved, new»), the handover with picks and comments in one block, words changed and taken
   back, forty on one screen, an element that goes and comes back, an answer typed to a dead server, words cut off with their page. It starts and stops
   two servers of its own, and drives the real command.
   - red: `src/comments/comment-panel.tsx` `if (left?.isNew && !hasScreenKeys())` → `if (!left)` → `🐞 10c opened by its link`; `isInLine || ` taken out → `🐞 an agent resolves`;
@@ -85,6 +85,8 @@ them, needs a fresh `start`.
   - red: `src/outbox/outbox.ts` `...leaving.map((press) => ({ at: nextStep(), press })),` taken out → both `🐞`, all of the 20
 - `$K line` — **the line from the panel to the spot**, about 25 s: read after every paint of a pinch, a drag, two glides and a scroll, at
   three zooms: one piece, ends on the ring, or on an arrow at the edge the spot lies behind. red: draw it in `requestAnimationFrame` on a move
+- `$K chat [folder for shots]` — **an open comment as a chat**, about 10 s: his words at the right, an agent's at the left, one size, a name where the speaker changes, the time on hover, what an agent would take and his tick in their bubbles, the chip, at 1440 and 390
+  - red: `src/comments/chat.tsx` `isHis ? 'items-end' : 'items-start'` → `'items-start'` → `🐞 1440 his words stand at the right`; `words[ index - 1 ]?.by !== word.by` → `true` → `🐞 1440 the name stands once`
 - `$K tie` — **what ties an open comment to its spot**, about 50 s: line and corners on three kinds of art, away after 5 s, off and on by the number and `esc`
   - red: `src/shell/tie.ts` `root.dataset.rests = '';` taken out → `🐞 the view stood still`; `src/keys/who-takes.ts` `now.tie?.isOn ? [ 'tie', 'hide' ] : undefined;` → `undefined;` → `🐞 \`esc\` turns them off`;
     `src/screen/bubble.tsx` `props.onTie();` taken out → `🐞 its number on the screen`

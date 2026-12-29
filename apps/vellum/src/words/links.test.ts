@@ -10,42 +10,32 @@ it.each([
     [ 'open ', { 'http://localhost:5181/speak': 'try' }, ' now' ],
   ],
   [ `see [the band](${ WIKI }).`, [ 'see ', { [ WIKI ]: 'the band' }, '.' ]],
-  [
-    `a band (${ WIKI }), old`,
-    [ 'a band (', { [ WIKI ]: 'en.wikipedia.org/wiki/Reef_(band)' }, '), old' ],
-  ],
+  [ `a band (${ WIKI }), old`, [ 'a band (', { [ WIKI ]: 'Reef_(band)' }, '), old' ]],
   [
     'it is at https://x.dev/a.html.',
-    [ 'it is at ', { 'https://x.dev/a.html': 'x.dev/a.html' }, '.' ],
+    [ 'it is at ', { 'https://x.dev/a.html': 'a' }, '.' ],
   ],
   [
     'https://www.x.dev, or «https://y.dev/?q=1»?',
     [
       { 'https://www.x.dev/': 'x.dev' },
       ', or «',
-      { 'https://y.dev/?q=1': 'y.dev/?q=1' },
+      { 'https://y.dev/?q=1': 'y.dev' },
       '»?',
     ],
   ],
   [
     'try it at localhost:5181/screens/cv/try.html.',
-    [
-      'try it at ',
-      {
-        'http://localhost:5181/screens/cv/try.html':
-          'localhost:5181/…/cv/try.html',
-      },
-      '.',
-    ],
+    [ 'try it at ', { 'http://localhost:5181/screens/cv/try.html': 'try' }, '.' ],
   ],
   [
     '[it](localhost:5181/speak) or t.me/shining1477, claude.ai/code',
     [
       { 'http://localhost:5181/speak': 'it' },
       ' or ',
-      { 'http://t.me/shining1477': 't.me/shining1477' },
+      { 'http://t.me/shining1477': 'shining1477' },
       ', ',
-      { 'http://claude.ai/code': 'claude.ai/code' },
+      { 'http://claude.ai/code': 'code' },
     ],
   ],
   [
@@ -53,18 +43,21 @@ it.each([
     [
       {
         'https://github.com/dvakatsiienko/bytes/pull/262#issuecomment-12345678901234567890':
-          'github.com/…/262#issuecom…8901234567890',
+          '262',
       },
     ],
   ],
   [
     'open `localhost:5181/screens/a.html` now',
+    [ 'open `', { 'http://localhost:5181/screens/a.html': 'a' }, '` now' ],
+  ],
+  // a page can be named like another site
+  [
+    'https://evil.dev/github.com and https://evil.dev/a/github.com.html',
     [
-      'open `',
-      {
-        'http://localhost:5181/screens/a.html': 'localhost:5181/screens/a.html',
-      },
-      '` now',
+      { 'https://evil.dev/github.com': '(evil.dev) github.com' },
+      ' and ',
+      { 'https://evil.dev/a/github.com.html': '(evil.dev) github.com' },
     ],
   ],
   // a word that names another site would mislead: the real one stands beside it
@@ -80,8 +73,7 @@ it.each([
     'https://uk.wikipedia.org/wiki/%D0%A0%D0%B8%D1%84',
     [
       {
-        'https://uk.wikipedia.org/wiki/%D0%A0%D0%B8%D1%84':
-          'uk.wikipedia.org/wiki/Риф',
+        'https://uk.wikipedia.org/wiki/%D0%A0%D0%B8%D1%84': 'Риф',
       },
     ],
   ],
@@ -171,10 +163,7 @@ it.each([
   ]);
 });
 
-const [ A, B ] = [
-  { 'https://x.dev/a': 'x.dev/a' },
-  { 'https://x.dev/b': 'x.dev/b' },
-];
+const [ A, B ] = [{ 'https://x.dev/a': 'a' }, { 'https://x.dev/b': 'b' }];
 it.each([
   [ 'https://x.dev/a,https://x.dev/b', [ A, ',', B ]],
   [ 'https://x.dev/a;https://x.dev/b|', [ A, ';', B, '|' ]],
@@ -185,8 +174,7 @@ it.each([
     'https://en.wikipedia.org/wiki/Bose–Einstein – so',
     [
       {
-        'https://en.wikipedia.org/wiki/Bose%E2%80%93Einstein':
-          'en.wikipedia.org/wiki/Bose–Einstein',
+        'https://en.wikipedia.org/wiki/Bose%E2%80%93Einstein': 'Bose–Einstein',
       },
       ' – so',
     ],
@@ -208,17 +196,17 @@ it.each([
   [
     'https://x.dev/a_ https://x.dev/a,b?u=https://y.dev',
     [
-      { 'https://x.dev/a_': 'x.dev/a_' },
+      { 'https://x.dev/a_': 'a_' },
       ' ',
-      { 'https://x.dev/a,b?u=https://y.dev': 'x.dev/a,b?u=https://y.dev' },
+      { 'https://x.dev/a,b?u=https://y.dev': 'a,b' },
     ],
   ],
   [
     'my-app.vercel.app/x, 192.168.1.5:5181/x but 192.168.1.5',
     [
-      { 'http://my-app.vercel.app/x': 'my-app.vercel.app/x' },
+      { 'http://my-app.vercel.app/x': 'x' },
       ', ',
-      { 'http://192.168.1.5:5181/x': '192.168.1.5:5181/x' },
+      { 'http://192.168.1.5:5181/x': 'x' },
       ' but 192.168.1.5',
     ],
   ],

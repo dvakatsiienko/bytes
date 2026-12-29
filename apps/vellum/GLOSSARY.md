@@ -179,9 +179,9 @@ _Avoid_: online, connected
 The comments whose turn is dima's, first in the list, and counted on its tab.
 _Avoid_: inbox, waiting (alone)
 
-**Resolved, new**:
-A comment an agent resolved that dima has not looked at. It keeps its place and its bubble until he opened it and left it, or pressed «seen all».
-_Avoid_: unread, done
+**New answer**:
+A comment an agent resolved that dima has not looked at. It keeps its place and its bubble until he opened it and left it, or pressed «mark all read».
+_Avoid_: resolved and new, seen, done
 
 **Bubble**:
 A comment's number, drawn at the corner of its element, the same size at every zoom. A screen zoomed far out shows one mark with their count instead.

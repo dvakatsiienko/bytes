@@ -95,12 +95,11 @@ const Tab = (props: TabProps) => {
       ) : null }
       { props.news ? (
         <span
-          className = 'size-1.5 rounded-full bg-current'
+          className = 'min-w-4.5 rounded-full border border-current/45 px-1.5 text-center text-xs/4 tabular-nums'
           data-news = { props.news }
-          title = { `${ props.news } resolved since you looked` }>
-          <span className = 'sr-only'>
-            , { props.news } resolved since you looked
-          </span>
+          title = { newsOf(props.news) }>
+          <span aria-hidden>{ props.news }</span>
+          <span className = 'sr-only'>, { newsOf(props.news) }</span>
         </span>
       ) : null }
       <span aria-hidden className = 'contents'>
@@ -109,6 +108,9 @@ const Tab = (props: TabProps) => {
     </a>
   );
 };
+
+const newsOf = (count: number) =>
+  count === 1 ? '1 new answer' : `${ count } new answers`;
 
 interface TabProps {
   act:       'comments' | 'decisions';

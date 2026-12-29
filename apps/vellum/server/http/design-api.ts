@@ -7,6 +7,7 @@ import {
   claimBody,
   commentsBody,
   deliveredBody,
+  DESIGNER,
   handedOverBody,
   markBody,
   readCommentsBody,
@@ -26,6 +27,7 @@ import {
   readHandedOver,
   reopenAsk,
   sendToDesigner,
+  spendCalls,
   writeAnswer,
   writeDesignComments,
 } from '../store/index.ts';
@@ -110,16 +112,18 @@ export const routeDesign = async (
     case 'POST comments/claim': {
       const { by } = asked(claimBody, await readBody(req));
 
-      return send(res, 200, await designCommentsToAgents(design.dir).claim(by));
+      const read = await designCommentsToAgents(design.dir).claim(by);
+      if (by === DESIGNER) await spendCalls(design.dir);
+
+      return send(res, 200, read);
     }
     case 'POST comments/read': {
       const { by, comments } = asked(readCommentsBody, await readBody(req));
 
-      return send(
-        res,
-        200,
-        await designCommentsToAgents(design.dir).read(by, comments),
-      );
+      const read = await designCommentsToAgents(design.dir).read(by, comments);
+      if (by === DESIGNER) await spendCalls(design.dir);
+
+      return send(res, 200, read);
     }
     case 'POST comments/handed-over': {
       const { handover, isAgain } = asked(handedOverBody, await readBody(req));

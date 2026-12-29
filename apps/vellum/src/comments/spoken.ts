@@ -1,4 +1,4 @@
-import type { Address } from '../../wire/index.ts';
+import type { Address, CommentWord } from '../../wire/index.ts';
 import { plainWords } from '@/words';
 
 /** an element as he would call it: «stop button in header», never «header › svg» */
@@ -62,6 +62,28 @@ export const agentName = (by: string) =>
 
 export const agentNames = (all: readonly string[]) =>
   [ ...new Set(all) ].map(agentName).join(' and ');
+
+/** who said it, to him */
+export const nameOf = (by: string) => (by === 'dima' ? 'you' : agentName(by));
+
+/** what he or an agent did with that word, beside what it says; empty when it only says something */
+export const didOf = ({ isAnswer, kind, mark }: CommentWord) => {
+  if (mark === 'tick' && isAnswer) return 'answered';
+
+  return mark ? MARKED[ mark ] : DID[ kind ];
+};
+const MARKED = {
+  off:    'took the answer back',
+  replay: 'asked for another round',
+  tick:   'ticked it',
+} as const;
+const DID = {
+  open:    '',
+  remove:  'took it back',
+  reopen:  'opened it again',
+  reply:   '',
+  resolve: 'resolved it',
+} as const;
 
 /** what an agent reads when he added a picture and typed nothing */
 export const PICTURE_ALONE = 'see the picture';

@@ -272,9 +272,9 @@ export const CommentPanel = (props: CommentPanelProps) => {
                   size = 'sm'
                   variant = 'ghost'
                   onClick = { () =>
-                    write.write('seen all', comments.map(lookedOf))
+                    write.write('mark all read', comments.map(lookedOf))
                   }>
-                  seen all
+                  mark all read
                 </Button>
               ) : null }
             </div>
@@ -300,7 +300,7 @@ export const CommentPanel = (props: CommentPanelProps) => {
 
 const GROUPS = [
   { id: 'needsYou', title: 'needs you' },
-  { id: 'resolvedNew', title: 'resolved, new' },
+  { id: 'resolvedNew', title: 'new answers' },
   { id: 'waiting', title: 'with an agent' },
   { id: 'resolved', title: 'resolved' },
 ] as const;

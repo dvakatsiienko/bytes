@@ -110,17 +110,17 @@ and its own folders, never `server/` or `cli/`, and inside `src/` only downwards
 
 1. write `asks.json` in the design: `round`, `screens` (the take's project folder, relative to the
    design, never outside the designs folder), and the asks — `id` (`ask-N`), `screen`, `kind`, `question`, `options`, `recommend`, `why`.
-   A web link in a question, its `why` or a comment is written `[one word](https://…)`: he sees the word and it opens in a new tab; a bare address, `localhost:5181/x` too, is shortened. In an option it is short text and no link.
+   A web link in a question, its `why` or a comment is written `[one word](https://…)`: he sees the word and it opens in a new tab; a bare address, `localhost:5181/x` too, shows its page's name, «x». In an option it is short text and no link.
    Mark each pin in its screen's markup as `id="ask-N"` — that a spot is gone is read from the file's
    text, so a pin the runtime adds later reads as moved.
 2. `bun run vellum round <design>` — checks the file, stamps the round, prints one line with one link. Write that line to dima in your
    chat, once. It goes out with your comments alone too, and a second call for the same round tells of your comments no link told of yet; with none it exits 1. It writes a hidden number, `data-vellum`, into every
    element of the screens: read a screen again before you edit it, leave the numbers as they are, add none yourself.
 3. `bun run vellum wait <design>` under `Monitor` — one block each time dima wakes you (his
-   «wake the designer» or a held tick, «send to designer» in the block), with all he ticked since the last one; an ask not ticked stays. A tick alone wakes nobody: at a pause of yours, step 5 reads those. A Monitor ends after 30 minutes at most and says so: start the same one again,
+   «wake the designer» or a held tick, «send to designer» in the block), with all he ticked since the last one; an ask not ticked stays. A tick or a comment alone wakes nobody: at a pause of yours, step 5 reads those. A Monitor ends after 30 minutes at most and says so: start the same one again,
    every time, as long as the round is open. dima's page shows whether a `wait` runs. A handover made while no `wait` ran is printed at the
    next start; two waits at once both print, and a new one says again what a forgotten one took.
-   A `wait` that starts says in one line what was given before and is not applied or answered yet, and the calls that print it.
+   A `wait` that starts says in one line what was given before and is not applied or answered yet, and the calls that print it; one line more names what he ticked or said with no call.
 4. once the screen changed, mark what you applied, many asks in one call, with the line the block ends on:
    `bun run vellum mark <design> ask-1@2 ask-4@1 applied v1.20`. What `wait` printed counts as read by itself. `ask-1@2` is the second
    version of ask-1 you were given; a bare `ask-1` means the last one. An ask dima ticked anew since is named and not
@@ -130,7 +130,7 @@ and its own folders, never `server/` or `cli/`, and inside `src/` only downwards
    «taken back» means: do not build that answer, the ask is open again. What he picks anew and does not tick is told nowhere.
    A long one comes as «part 1 of 6»: read them all before you start. A `\` at a line's end means the next line goes on with it, four spaces further in. If a part is missing, or the last one says «too long for here», run its last line.
 5. `bun run vellum replies <design>` — what dima said in this round, one short block an ask, each time all of it: the way back when a session died with
-   answers it had read. `--new` prints what nobody read yet and marks it read, once: run it at a pause, he ticks while you work. `--round <n>`,
+   answers it had read. `--new` prints what nobody read yet and marks it read, once: at a pause run it, and `bun run vellum comments <design> --as designer` too, he ticks and comments while you work. `--round <n>`,
    `--ask <ask-id>` and `--search <text>` look through every round, `--all` prints them all (for a retro).
 6. comments, dima's and yours: a handover's block brings the ones he said since, whole, and ends on the call that answers them. Any agent may read
    or answer them, each by its own name: `bun run vellum comments <design> --as <name>` lists all that is open, `claim` takes on every one that waits for an

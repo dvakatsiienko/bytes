@@ -95,14 +95,14 @@
   - given an open ask
   - when dima selects or drags across its question
   - then it shows whole, however long, and selects as text, ready to copy or have read aloud
-  - and a click anywhere on a closed ask or comment opens it, a click on the head of the open one folds it, its mark, its question or a comment's first words, and the view stays; a drag over the words only selects them, a double click folds nothing; the head shows it on hover, and an arrow says which way
+  - and a click anywhere on a closed ask or comment opens it, a click on the head of the open one folds it, its mark or its question, and the view stays; a drag over the words only selects them, a double click folds nothing; the head shows it on hover, and an arrow says which way
   - and with the focus in the list, by a press in it or by Tab, `↑` `↓` walk the rows and open none, `→` unfolds the one he is on and `←` folds it; in a line they are the line's, on the page they do nothing
   - and the first ask he opens after a reload opens once, by a press or a key, as every later one does
   - decision: a link never wraps a sentence (dima, 2026-10-02; x:guide-ui-ux)
 - ✅ a link opens beside vellum
   - given `[try](https://…)`, a bare web address or one with no `http` in front, `localhost:5181/screens/cv/try.html`, `192.168.1.5:5181/x`, `my-app.vercel.app`, in a question, its why, a note he gave, a comment, an answer or a resolve line, on a screen or on a drawing
-  - then the first shows as the one word, the others as the site and the end of the way, the middle left out; under a resting mouse, or with the focus, the whole address shows
-  - and a word that names another site has the real one before it, «(evil.dev) github.com»; every other word stands alone, as the agent wrote it
+  - then the first shows as the one word, the others as their page's own name, the last step of the way with no `.html`, «try», «x», or as the site when there is no way, whole and never cut; under a resting mouse, or with the focus, the whole address shows
+  - and a word or a page that is named like another site has the real one before it, «(evil.dev) github.com»; every other word stands alone, as the agent wrote it
   - when dima presses it, or Enter on it
   - then it opens in a new tab that knows nothing of vellum, and nothing is picked, ticked or opened; words he half typed on a comment stay in their line, however long he reads there
   - and a file's name stays text, `ask.tsx:136` or `try.html`, and so does an address that is not http or https; an agent reads the words as they were written
@@ -308,16 +308,17 @@
 - ✅ the comment list
   - given comments on a design
   - when dima opens `/<design>/comments`, or one by its link `/<design>/comment/<n>`
-  - then «needs you» stands first with its count, then «resolved, new», then the ones «with the designer», or with whoever has them; the link frames the element
+  - then «needs you» stands first with its count, then «new answers», the ones an agent resolved since he looked, with «mark all read», then the ones «with the designer», or with whoever has them; the link frames the element
   - and he answers, resolves or reopens any of them, one an agent opened too; an answer on a resolved one opens it again
   - and `r` resolves the open one
   - and after Enter on an answer to one that waited for him, or a resolve, the next one that waits for him opens by itself
-  - and one an agent resolved stays until he opened it and left it, or pressed «seen all»; the resolved ones show again on demand
+  - and one an agent resolved stays until he opened it and left it, or pressed «mark all read»; the resolved ones show again on demand
   - and one with a word of his says where that is, in a word or two: sent, or on a drawing not read yet; the designer has it; read by clio; clio is on it; waiting for clio; and not saved yet, while the server has not got it. On one that asks «ticked» or «replay» stands before it, or «not ticked» with words of his alone
-  - and a comment begins with its topic, the words that opened it, in the largest letters of the list, three lines of them until it is open; its number stands in its mark, drawn as on the screen, and on a blueprint it is the same
-  - and what it is on stands last, small, as the link to it: the element as he would name it, «reset button in footer», or «your answer to ask-2» for words he wrote on an ask, its screen where the design has several, «moved» or «gone», and where his word is; a name too long loses its middle in the window, and is copied and read aloud whole
+  - and a comment begins with its topic, the words that opened it, in the largest letters of the list, three lines of them, while it is folded; its number stands in its mark, drawn as on the screen, and on a blueprint it is the same
+  - and one chip says where it is, a link to it: its screen, last in the row, and once it is open in the head beside its number; the element, «reset button in footer», or «your answer to ask-2» for words he wrote on an ask, is on its hover and read aloud. On a drawing the chip names the part. «moved» or «gone», and where his word is, stand beside it; a name too long loses its middle in the window, and is copied and read aloud whole
   - decision: the number in the mark and the mark in the first line, so nothing stands empty under it; no line of help under the answer, under the last open one neither; tick and replay side by side under the line, one look (dima, 2026-12-23)
-  - decision: the topic first and the element last, since the element's line hid the question (dima, 2026-12-23)
+  - and an open one is a chat: all entries in one size, the words that opened it too, each in a bubble of its own, his at the right, an agent's at the left, a name once where the speaker changes, the whole time on a bubble's hover; what an agent would take, the pictures, «ticked it» and «not saved yet» stand in the bubble they belong to
+  - decision: the topic first and the element last, since the element's line hid the question (dima, 2026-12-23); the element left the row for one chip (dima, W71)
   - and his own comment with no answer yet offers «add to it», «settle» and «take back», «reword» till an agent read it, and «copy link», nothing to answer; its key, `r`, `⇧R` on a drawing, stands in the hint
   - given his answer to a question clio opened
   - then it waits for clio until she has read it, whoever else was given it: it is nothing to wake for, no call takes it, and `comments --as clio` has it first; one that owes the designer an answer too, or that the designer opened or spoke in, still goes
@@ -760,7 +761,7 @@
   - given no `wait` runs
   - then «called 13:20, waits for the designer» stands in the button's place, the next `wait` that starts prints it, once, and then the line is gone; once he ticks or says more the button is back
   - and beside it the bar has one line, how many wait for him under this tab, and how many wait for their pin; with none, nothing
-  - and a read by the designer's own look, `replies --new` or its list of comments, takes the button away as a call does
+  - and a read by the designer's own look, `replies --new` or its list of comments, takes the button away as a call does; a call that has nothing else unread is spent by it, so «waits for the designer» goes and no `wait` prints it
   - decision: a dedicated button wakes the designer; the UI describes itself by its looks (dima, 2026-12-26)
 - ✅ who listens
   - given the page open and no `vellum wait` on the design

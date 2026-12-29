@@ -67,7 +67,7 @@ ab('wait', '[data-comment]');
 await rest(900);
 js(() =>
   [ ...document.querySelectorAll('button') ]
-    .find((one) => /seen all|mark all read/u.test(one.innerText))
+    .find((one) => one.innerText.trim() === 'mark all read')
     ?.click(),
 );
 await rest(600);
