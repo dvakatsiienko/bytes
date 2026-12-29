@@ -117,6 +117,13 @@ const hands = async () => {
     return all;
   };
   const allAre = (all, cursor) => all.every((one) => one === cursor);
+  /** a closed level alone shows that a press opens it */
+  const isPlain = (all) =>
+    all.every(
+      (one, index) =>
+        one ===
+        (Object.keys(spots)[ index ] === 'the store' ? 'pointer' : 'default'),
+    );
   // the mouse stands still from here on: the key alone changes it
   await hand.mouse('mouseMoved', spots[ 'where you are now' ]);
   const opened = await cursors();
@@ -129,11 +136,11 @@ const hands = async () => {
   await pressTool('select');
   const plainAgain = await cursors();
   check(
-    'h is an open hand over the desk and every kind of part, v the plain arrow, by the key and by the button; the rim of a section keeps its own with v',
+    'h is an open hand over the desk and every kind of part, v the plain arrow, but a finger over a closed level, by the key and by the button; the rim of a section keeps its own with v',
     allAre(opened, 'grab') &&
-      allAre(plain, 'default') &&
+      isPlain(plain) &&
       allAre(byButton, 'grab') &&
-      allAre(plainAgain, 'default') &&
+      isPlain(plainAgain) &&
       rim === 'move' &&
       rimInHand === 'grab',
     Object.keys(spots),

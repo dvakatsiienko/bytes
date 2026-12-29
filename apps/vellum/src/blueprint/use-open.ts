@@ -70,6 +70,13 @@ export const useOpen = ({
   };
 };
 
+/** a level opens or closes: its ground turns and what it holds fades in for a moment (`theme.css`) */
+export const fadeIn = (desk: HTMLElement | null) => {
+  if (!desk) return;
+  desk.dataset.opens = '';
+  setTimeout(() => delete desk.dataset.opens, 250);
+};
+
 interface Given {
   drawing:   number;
   file:      Parts;

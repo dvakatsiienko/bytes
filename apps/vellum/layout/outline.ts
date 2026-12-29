@@ -6,11 +6,15 @@ import { groundsIn, layersIn } from './grounds.ts';
 import { seenWith } from './levels.ts';
 import { routesOf } from './routes.ts';
 
-/** a drawing with its levels closed, as shapes with no words: enough to know it by, small, in a list */
+/** a drawing with its levels closed, or what one of them holds, as shapes with no words: enough to know it by, small */
 export const outlineOf = (
   file: ReadonlyMap<string, BlueprintPart>,
+  level?: string,
 ): BlueprintOutline => {
-  const { parts } = seenWith(file, new Set());
+  const { parts } = seenWith(
+    level === undefined ? file : insideOf(file, level),
+    new Set(),
+  );
   const rects = rectsOf(parts);
   const layers = layersIn(parts, rects, groundsIn(parts, rects));
   const shapes = [ ...rects ]
@@ -52,4 +56,24 @@ export const outlineOf = (
   });
 
   return { shapes, ways };
+};
+
+/** all that sits in a level as a drawing of its own */
+const insideOf = (file: ReadonlyMap<string, BlueprintPart>, level: string) => {
+  const isInside = (id: string): boolean => {
+    const part = file.get(id);
+    if (!isPlaced(part) || part.in === undefined) return false;
+
+    return part.in === level || isInside(part.in);
+  };
+
+  return new Map(
+    [ ...file ].flatMap(([ id, part ]): (readonly [string, BlueprintPart])[] => {
+      if (isArrow(part))
+        return isInside(part.from) && isInside(part.to) ? [[ id, part ]] : [];
+      if (!isInside(id)) return [];
+
+      return [[ id, part.in === level ? { ...part, in: undefined } : part ]];
+    }),
+  );
 };

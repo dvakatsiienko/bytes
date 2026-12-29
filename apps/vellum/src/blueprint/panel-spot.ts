@@ -70,9 +70,47 @@ const besideOf = (anchor: Rect, size: Size, middle: Point) => {
   ]);
 };
 
+/** a rect round each piece of a line, with room for its heads and its grips */
+export const piecesOf = (corners: readonly Point[]): Rect[] =>
+  corners.slice(1).map((to, index) => {
+    const from = corners[ index ] ?? to;
+
+    return {
+      h: Math.abs(to.y - from.y),
+      w: Math.abs(to.x - from.x),
+      x: Math.min(from.x, to.x),
+      y: Math.min(from.y, to.y),
+    };
+  });
+/** what of it lies in the other; one with no width is a line and still something */
+export const within = (one: Rect, room: Rect): Rect | undefined => {
+  const [ x, y ] = [ Math.max(one.x, room.x), Math.max(one.y, room.y) ];
+  const [ w, h ] = [
+    Math.min(one.x + one.w, room.x + room.w) - x,
+    Math.min(one.y + one.h, room.y + room.h) - y,
+  ];
+
+  return w >= 0 && h >= 0 ? { h, w, x, y } : undefined;
+};
+
+/** a part with the handles round it: round a tiny one they stand further off (`size-handles.tsx`) */
+export const withHandles = ({ h, w, x, y }: Rect): Rect => {
+  const [ wide, high ] = [ w, h ].map((one) => Math.max(one + 2 * HANDLES, TINY));
+
+  return {
+    h: high ?? h,
+    w: wide ?? w,
+    x: x + (w - (wide ?? w)) / 2,
+    y: y + (h - (high ?? h)) / 2,
+  };
+};
+const HANDLES = 13;
+const TINY = 62;
+
 const clamp = (value: number, least: number, most: number) =>
   Math.min(most, Math.max(least, value));
-const overlap = (one: Rect, other: Rect, air: number) =>
+/** how much of the one the other covers, with so much air round it */
+export const overlap = (one: Rect, other: Rect, air: number) =>
   Math.max(
     0,
     Math.min(one.x + one.w, other.x + other.w + air) -

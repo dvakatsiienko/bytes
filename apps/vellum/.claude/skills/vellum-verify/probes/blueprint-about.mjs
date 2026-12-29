@@ -143,8 +143,11 @@ try {
     ),
   );
   check(
-    'with a card up the whole stands beside it too',
-    wide.picked?.id === idOf.holds && right <= wide.card?.box[ 0 ],
+    'with a card up the whole has all of the window, and the card stands beside its part',
+    wide.picked?.id === idOf.holds &&
+      right > 1024 - 320 &&
+      right <= 1024 &&
+      isApart(wide),
     right,
     wide,
   );

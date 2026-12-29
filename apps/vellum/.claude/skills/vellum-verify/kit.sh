@@ -769,6 +769,8 @@ gone
 old-names
 levels
 about
+card
+peek
 keys two
 keys moves
 keys frame

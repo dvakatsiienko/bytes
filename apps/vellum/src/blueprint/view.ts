@@ -383,8 +383,10 @@ const heldView = (
 export const freeIn = ({ h, w }: Size, isCovered = false): Size => {
   if (!isCovered) return { h, w };
 
-  return w < NARROW ? { h: h * 0.53, w } : { h, w: w - ABOUT_PX };
+  return isNarrow({ w }) ? { h: h * 0.53, w } : { h, w: w - ABOUT_PX };
 };
+/** the card stands below there */
+export const isNarrow = ({ w }: Pick<Size, 'w'>) => w < NARROW;
 /** with its air, in window px */
 const ABOUT_PX = 336;
 const NARROW = 768;
