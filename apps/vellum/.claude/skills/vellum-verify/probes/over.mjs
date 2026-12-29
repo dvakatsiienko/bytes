@@ -58,9 +58,13 @@ const PAGES = {
 };
 const SIZES = [
   [ 1440, 900 ],
-  [ 1030, 800 ],
-  [ 800, 800 ],
-  [ 700, 800 ],
+  [ 1080, 800 ],
+  [ 896, 800 ],
+  [ 895, 800 ],
+  [ 768, 800 ],
+  [ 672, 800 ],
+  [ 671, 800 ],
+  [ 480, 844 ],
   [ 390, 844 ],
 ];
 const go = async (path) => {
@@ -116,7 +120,7 @@ try {
   const stand = {};
   const names = [];
 
-  for (const [ width, height ] of [ ...SIZES, [ 1151, 800 ], [ 1152, 800 ]]) {
+  for (const [ width, height ] of SIZES) {
     ab('set', 'viewport', String(width), String(height));
     const seenAt = {};
 
@@ -157,7 +161,7 @@ try {
     if (new Set(Object.values(seenAt)).size > 1) stand[ width ] = seenAt;
   }
   check(
-    'the mark, the two modes, their key, `?` and the gear stand on one spot of every page, to the pixel, at seven widths, with a short name, a long one, a round and none; the name goes last, on one line',
+    'the mark, the two modes, their key, `?` and the gear stand on one spot of every page, to the pixel, at nine widths, with a short name, a long one, a round and none; the name goes last, on one line',
     Object.keys(stand).length === 0 && names.length === 0,
     stand,
     names,
@@ -177,8 +181,25 @@ try {
       return read(...given);
     };
     const look = () => {
-      const box = document.querySelector('header nav')?.getBoundingClientRect();
-      window.heads.push(box ? `${ box.x } ${ box.width }` : 'none');
+      const boxes = [
+        ...document.querySelectorAll(
+          [
+            ' > a',
+            ' nav',
+            ' nav a',
+            ' nav kbd',
+            ' [aria-label=keys]',
+            ' [aria-label=settings]',
+          ]
+            .map((one) => `header[data-over]${ one }`)
+            .join(),
+        ),
+      ].map((one) => {
+        const { width, x, y } = one.getBoundingClientRect();
+
+        return `${ x } ${ y } ${ width }`;
+      });
+      window.heads.push(boxes.join(' | '));
       requestAnimationFrame(look);
     };
     look();
@@ -264,6 +285,26 @@ try {
     over,
   );
 
+  await go(`/${ LONG }`);
+  const live = () =>
+    js(() => document.querySelector('.lens-screen-live') !== null);
+  await until(
+    () => js(() => document.querySelector('[data-screen] > button') !== null),
+    Boolean,
+  );
+  await rest(700);
+  press(spotOf('[data-screen] > button'));
+  const isLive = await until(live, Boolean);
+  await rest(500);
+  keyDown('b');
+  const fromLive = await until(now, ({ at }) => at === '/blueprint');
+  check(
+    '`b` goes over from inside a screen that runs',
+    isLive && fromLive.at === '/blueprint',
+    isLive,
+    fromLive,
+  );
+
   const typedB = {};
 
   for (const [ name, path, selector, opens ] of [
@@ -314,10 +355,16 @@ try {
         )?.[ 0 ],
       Boolean,
     );
+    await rest(300);
+    const log = readFileSync(
+      join(root, 'data', 'blueprints', 'frame', name, 'edits.jsonl'),
+      'utf8',
+    );
+    leftBy[ way ] += `, ${ log.split('"part":"a1","set"').length - 1 } sent`;
   }
   check(
     'an end of an arrow he moved by keys and had not kept is kept as he goes over, by `b` as by a press on the switch',
-    leftBy.key !== undefined && leftBy.key === leftBy.mouse,
+    /^"fromAt.*, 1 sent$/u.test(leftBy.key) && leftBy.key === leftBy.mouse,
     leftBy,
   );
 

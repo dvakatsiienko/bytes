@@ -1,6 +1,7 @@
 import { useRef } from 'react';
 import { cn } from 'cn';
 import { DraftingCompassIcon } from 'lucide-react';
+import { flushSync } from 'react-dom';
 
 import { blueprintsPath } from '../../wire/index.ts';
 import type { KeyPage } from '@/keys';
@@ -19,8 +20,8 @@ export const Head = (props: HeadProps) => {
   useKeys('modes', {
     does: {
       goOver: () => {
-        // as his mouse does: whatever had the focus is left first, then the link is followed
-        otherRef.current?.focus({ preventScroll: true });
+        // as his mouse does: whatever had the focus is left and drawn so, and the link is followed only then, or an end he had not kept is sent twice
+        flushSync(() => otherRef.current?.focus({ preventScroll: true }));
         otherRef.current?.click();
       },
     },
@@ -45,9 +46,14 @@ export const Head = (props: HeadProps) => {
           isCurrent ? 'tile text-foreground' : 'text-muted-foreground',
         ) }
         onClick = { handleLinkClick }>
-        { /* by the window alone: the room beside the panel is another one on a list */ }
-        <ModeIcon aria-hidden className = 'size-4 min-[72rem]:hidden' />
-        <span className = 'max-[72rem]:hidden'>{ name }</span>
+        { /* words wherever the name still fits beside them with the panel there, or put away and the pointer's hint there. By the window, for a list has more room and is to look the same */ }
+        <ModeIcon
+          aria-hidden
+          className = 'size-4 min-[56rem]:hidden [@media(30rem<=width<42rem)]:hidden'
+        />
+        <span className = 'max-[30rem]:hidden [@media(42rem<=width<56rem)]:hidden'>
+          { name }
+        </span>
       </a>
     );
   });
@@ -62,7 +68,9 @@ export const Head = (props: HeadProps) => {
         // beside what stands at the right: over a drawing the pointer's hint and the way back to the list; over a design «comment» too, once the desk has room for it up there
         open &&
           (props.mode === 'blueprints'
-            ? '@2xl:max-w-[calc(100%-18.5rem)]'
+            ? props.isPanelAway
+              ? '@2xl:max-w-[calc(100%-20.5rem)]'
+              : '@2xl:max-w-[calc(100%-12.5rem)]'
             : props.isPanelAway
               ? '@5xl:max-w-[calc(100%-34.5rem)]'
               : '@5xl:max-w-[calc(100%-27rem)]'),
@@ -99,7 +107,7 @@ export const Head = (props: HeadProps) => {
         <h1 className = 'sr-only'>{ props.mode }</h1>
       ) }
       { open?.round === undefined ? null : (
-        <span className = 'shrink-0 text-sm text-muted-foreground tabular-nums'>
+        <span className = 'shrink-0 text-sm text-muted-foreground tabular-nums @max-sm:hidden'>
           round { open.round }
         </span>
       ) }

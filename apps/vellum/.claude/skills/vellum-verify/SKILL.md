@@ -144,17 +144,17 @@ them, needs a fresh `start`.
     `src/keys/who-takes.ts` `if (press.isAgain || !comments?.open) return undefined;` → `return undefined;` → `🐞 Enter on a comment of a closed level`;
     `src/nav/keys.ts` `else currentTarget.blur();` taken out → `🐞 after «zoom in» by mouse`;
     `src/nav/history.ts` `window.addEventListener('popstate', renamePath);` taken out → `🐞 Back onto an old address`
-- `$K head` — **the one head**, under a minute: all four pages at five widths with a long name, the panel put away or back, the way back to a drawing, the comment pointer and the list of keys; an element that lies under it, in three narrow windows too; the other mode and Back; `?` on the two lists; `,` on all four pages, and in a line; `d` and `m`; the key on a button against the button (`probes/head.mjs`).
-  - red: `src/shell/head.tsx` `? '@5xl:max-w-[calc(100%-34.5rem)]'` → `? ''` → `🐞 the head stands in one corner`; `src/surface/surface.tsx` `header[data-over]` → `header[data-none]` → `🐞 an element that lies under the head`;
+- `$K head` — **the one head**, under a minute: all four pages at eight widths with a long name, the panel put away or back, the way back to a drawing, the comment pointer and the list of keys; an element that lies under it, in three narrow windows too; the other mode and Back; `?` on the two lists; `,` on all four pages, and in a line; `d` and `m`; the key on a button against the button (`probes/head.mjs`).
+  - red: `src/shell/head.tsx` `? '@5xl:max-w-[calc(100%-34.5rem)]'` → `? ''` → `🐞 the head stands in one corner`; `src/shell/head.tsx` `100%-20.5rem` → `100%-18.5rem` → the same; `src/surface/surface.tsx` `header[data-over]` → `header[data-none]` → `🐞 an element that lies under the head`;
     `src/geometry/view.ts` `[{ x: 0, y: 0 }, ...steps ]` → `[{ x: 0, y: 0 } ]` → `🐞 in a narrow window an element`;
     `src/keys/who-takes.ts` `if (isKey(press, 'comments') && now.tabs) return [ 'tabs', 'openComments' ];` taken out → both `🐞` with `m`;
     `src/shell/fold.tsx` `hide the panel (${ hintOf('panel') })` → `hide the panel (${ hintOf('comment') })` → `🐞 the key that stands on a button`;
     `src/shell/settings.tsx` `finalFocus = { focusAfter }` taken out → `` 🐞 `,` opens the settings ``
-- `$K over` — **in and out, and over to the other mode**, about 45 s: all of the head but the name to the pixel on six pages at seven widths, and in every frame between a list and what he opens; `b` from each page and whatever is open on it, on two layouts, held down and with a sign, in a line, just after an edit and on an end he has not kept (`probes/over.mjs`).
-  - red: `src/shell/head.tsx` `<span className = 'max-[72rem]:hidden'>` → `<span className = { open ? 'max-[72rem]:hidden' : '' }>` → `🐞 the mark, the two modes`;
+- `$K over` — **in and out, and over to the other mode**, about 45 s: all of the head but the name to the pixel on six pages at nine widths, and in every frame between a list and what he opens; `b` from each page and whatever is open on it, on two layouts, held down and with a sign, in a line, just after an edit and on an end he has not kept (`probes/over.mjs`).
+  - red: `src/shell/head.tsx` `[@media(42rem<=width<56rem)]:hidden'>` → `'>` → `🐞 the mark, the two modes`;
     `src/shell/lens.tsx` `<Head keys = 'list' mode = 'designs' />` taken out → `🐞 in no frame on his way`;
     `src/keys/who-takes.ts` `return modes && press.on !== 'line' && isKey(press, 'otherMode')` → `return modes && press.on === 'line' && isKey(press, 'otherMode')` → `` 🐞 `b` goes over ``;
-    `src/keys/who-takes.ts` `if (modes && isKey(press, 'otherMode'))` → `if (false)` → `🐞 an end of an arrow`
+    `src/keys/who-takes.ts` `if (modes && isKey(press, 'otherMode'))` → `if (false)` → `🐞 an end of an arrow`; `src/shell/head.tsx` `flushSync(() => otherRef.current?.focus({ preventScroll: true }));` → `otherRef.current?.focus({ preventScroll: true });` → the same
 - `$K theme` — **light and dark**, half a minute: the gear in the head of each page, wide and narrow, his choice over two tabs and a screen's picture, the first paint with no script of the page, «system» both ways, in a browser that kept its old word «by the Mac» too, all by keys too (`probes/theme.mjs`).
   - red: `index.html` `? theme === 'dark'` → `? false` → `🐞 the first paint after a reload`
 - `$K hand` — **his hand on a drawing**, part by part side by side, about a minute, by chrome's own input (`probes/hand.mjs`: a drag in steps, a double press, a held key): each kind of part by the mouse and by

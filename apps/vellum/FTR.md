@@ -251,7 +251,7 @@
 - ✅ a screen made interactive
   - when dima clicks a screen
   - then it takes hover and play; Esc returns to panning
-  - and `c`, `d`, `j`, `k`, `m`, `n`, `p`, `s`, `,` and `?` still work, unless he types in the screen or has half a line typed beside it; what answers in his name, the digits, Enter, `r` and `a`, does so once the screen let go of them, after a press on the page, Tab or Esc there, or a second with no key (dima, 2026-12-23)
+  - and `b`, `c`, `d`, `j`, `k`, `m`, `n`, `p`, `s`, `,` and `?` still work, unless he types in the screen or has half a line typed beside it; what answers in his name, the digits, Enter, `r` and `a`, does so once the screen let go of them, after a press on the page, Tab or Esc there, or a second with no key (dima, 2026-12-23)
 - ✅ a design opened in a tab
   - given a link to a file of the screens folder, `localhost:5181/screens/cv/try.html`, in an ask or typed
   - then it opens at `screens.localhost:5181`, drawn, with its query, and a page that shows other screens of that folder in frames works
@@ -273,7 +273,7 @@
   - given a design, a drawing, or the list of either
   - then at the top left stands the sign of the mode he is in, which leads to its list; «designs» and «blueprints» side by side, the one he is in marked, with their key; `?` and the gear; last the name of what is open, a design's to its overview, and a design's round
   - and as he goes into one and out of it, nothing before the name moves by a pixel, in no frame of the way, whatever the name's length
-  - and it stands there with the panel put away too; at 1,440 × 900 and at 390 × 844 no button lies under another, with the longest name, which is cut, and with «back to morning»; in a window under 1,152 px the two modes are their signs, on every page alike
+  - and it stands there with the panel put away too; at 1,440 × 900 and at 390 × 844 no button lies under another, with the longest name, which is cut, and with «back to morning»; in a window too narrow for their words beside the name and the panel, under 480 px and from 672 to 895, the two modes are their signs, on every page alike
   - when he presses the other mode, then its list is there, and Back brings him to what was open, as it was; `b` does the same from every page, with the gear's window or the list of keys open too, and once more brings him to the list of the first; on a Ukrainian layout the same key does it; in a line it is a letter, and with `⌘`, `⌥` or `⌃` the browser's
   - and with the comment pointer on, a press on the head is the head's and starts no comment; an element that lies under the head is brought out from there once he asks for it
 - ✅ he sets the theme, for every page at once

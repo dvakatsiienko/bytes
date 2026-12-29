@@ -55,9 +55,12 @@ const PAGES = {
 const BACK = 'back to a drawing';
 const SIZES = [
   [ 1440, 900 ],
+  [ 1100, 800 ],
   [ 1030, 800 ],
+  [ 896, 800 ],
   [ 800, 800 ],
   [ 700, 800 ],
+  [ 672, 800 ],
   [ 390, 844 ],
 ];
 /** the head as he sees it, and each button in sight that something else lies over at its middle */
@@ -202,6 +205,18 @@ try {
   const parts = 'box one: One\nbox two: Two\none -> two: goes\n';
   const drawn = await vellum([ 'blueprint', LONG, 'draw', 'frame', '-' ], parts);
   if (drawn.code !== 0) throw new Error(drawn.err || drawn.out);
+  // «list» has a number then
+  const asked = await vellum([
+    'blueprint',
+    LONG,
+    'comments',
+    'open',
+    '--as',
+    'kit',
+    'b1',
+    'why here',
+  ]);
+  if (asked.code !== 0) throw new Error(asked.err || asked.out);
 
   const seen = [];
 
@@ -257,7 +272,7 @@ try {
     }
   }
   check(
-    'the head stands in one corner of all four pages, whole and under nothing, at five widths, with a long name, the panel put away or back, the way back to a drawing, and the comment pointer on; the list of keys lies over the panel, and «comment» off the map',
+    'the head stands in one corner of all four pages, whole and under nothing, at eight widths, with a long name, the panel put away or back, the way back to a drawing, and the comment pointer on; the list of keys lies over the panel, and «comment» off the map',
     seen.length === 0,
     seen,
   );

@@ -206,6 +206,7 @@ const Desk = (props: DeskProps) => {
     <main className = 'lens-desk relative flex h-dvh min-h-0 overflow-clip max-md:flex-col'>
       <div className = '@container relative min-w-0 flex-1 max-md:min-h-0'>
         <Head
+          isPanelAway = { isFolded }
           keys = 'blueprint'
           mode = 'blueprints'
           open = {{ name: props.name, path: blueprintPath(props.name) }}
