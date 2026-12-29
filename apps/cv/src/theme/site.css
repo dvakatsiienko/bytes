@@ -164,6 +164,13 @@
     background: CanvasText;
   }
 
+  .part-address[data-copy='refused']:not([data-look='red'])
+    .part-address-words {
+    color: HighlightText;
+    background: Highlight;
+    forced-color-adjust: none;
+  }
+
   /* a name is no key before the script; chrome goes on painting that state's grey after it */
   .part-ruler button:disabled {
     color: ButtonText;

@@ -1,7 +1,7 @@
 'use client';
 
 import type { ReactNode } from 'react';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 
 import { CopiedIcon } from './CopiedIcon';
@@ -23,6 +23,19 @@ export const Address = (props: AddressProps) => {
     const address = addressRef.current ?? wordsRef.current;
     if (address) getSelection()?.selectAllChildren(address);
   };
+  // once it is selected no more it goes, or a copy of the whole page would hold it beside the name
+  useEffect(() => {
+    if (!isRefused) return;
+    const handleChange = () => {
+      const address = addressRef.current;
+      if (address && !getSelection()?.containsNode(address, true))
+        setIsRefused(false);
+    };
+    document.addEventListener('selectionchange', handleChange);
+
+    return () => document.removeEventListener('selectionchange', handleChange);
+  }, [ isRefused ]);
+
   const said = {
     copied:  `${ props.label } address copied`,
     refused: `Copy failed, the ${ props.label } address is selected`,
