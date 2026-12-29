@@ -1,7 +1,7 @@
 import { queryOptions, useQueries, useQuery } from '@tanstack/react-query';
 
 import type { AskView } from '../../wire/index.ts';
-import { designApi, viewInOurs } from '../../wire/index.ts';
+import { askKeyOf, designApi, viewInOurs } from '../../wire/index.ts';
 import { nextLapse } from '@/clock';
 import {
   api,
@@ -111,7 +111,7 @@ export const useUnsavedAsks = (design: string) => {
     asks: new Set(
       unsaved.flatMap((press) =>
         press.call === 'answer' || press.call === 'reopen'
-          ? [ press.body.id ]
+          ? [ askKeyOf(press.body.id) ]
           : [],
       ),
     ),

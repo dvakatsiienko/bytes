@@ -10,6 +10,13 @@ export const askNumberOf = (id: string) => {
   return number === undefined ? undefined : Number(number);
 };
 
+/** what a map or a set holds it under: the same for both forms, and what the stores hold already */
+export const askKeyOf = (id: string) => {
+  const number = askNumberOf(id);
+
+  return number === undefined ? id : `ask-${ number }`;
+};
+
 export const isSameAsk = (one: string, other: string) => {
   const number = askNumberOf(one);
 

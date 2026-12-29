@@ -40,12 +40,38 @@ const asksSchema = z.object({
   round:   z.number().int().positive(),
 });
 
+/** its text in the names of today; a list under each name would leave one of them unread, and nobody would hear of it */
+const oneListIn = (text: string) => {
+  const isBoth =
+    text.includes('"asks"') &&
+    text.includes('"decisions"') &&
+    bothLists.safeParse(jsonOf(text)).success;
+  if (isBoth)
+    throw new InputError(
+      'the list stands under `asks` and under `decisions` in one file: put all of it under one of them',
+    );
+
+  return inOurNames(text);
+};
+const bothLists = z.object({
+  asks:      z.array(z.unknown()),
+  decisions: z.array(z.unknown()),
+});
+/** what is no json is told of by its reader */
+const jsonOf = (text: string): unknown => {
+  try {
+    return JSON.parse(text);
+  } catch {
+    return undefined;
+  }
+};
+
 export const readAsks = async (designDir: string) =>
   asksSchema.parse(
     await readJson(
       inDesigns(designDir, asksPathOf(designDir)),
       undefined,
-      inOurNames,
+      oneListIn,
     ),
   );
 
@@ -87,7 +113,7 @@ export const stampAsks = async (
     }
     const file = parseJson(path, text) as RawAsks;
     const { asks, pushed } = await stamp(
-      asksSchema.parse(parseJson(path, inOurNames(text))),
+      asksSchema.parse(parseJson(path, oneListIn(text))),
     );
     if (pushed !== undefined) file.pushed = pushed;
 
@@ -96,7 +122,10 @@ export const stampAsks = async (
       if (ask && round !== undefined) ask.round = round;
     }
     const next = `${ JSON.stringify(file, null, 2) }\n`;
-    const isStill = () => textNow(inDesigns(designDir, path)) === text;
+    // nor stamped once another one counts
+    const isStill = () =>
+      asksPathOf(designDir) === path &&
+      textNow(inDesigns(designDir, path)) === text;
     const beside = `${ path }.${ process.pid }.tmp`;
     if (await swapIf(path, next, isStill, () => {}, beside)) return;
   }

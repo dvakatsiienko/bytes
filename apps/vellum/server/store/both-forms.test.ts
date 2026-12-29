@@ -8,15 +8,20 @@ import {
 } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 
+import { findElements } from '../numbers/find-elements.ts';
 import {
   claimPush,
   markAsks,
   readAsks,
   readDesign,
   readDesignLog,
+  reopenAsk,
+  sendToDesigner,
+  writeAnswer,
 } from './index.ts';
+import { versionsOf } from './log.ts';
 
 /** a design of a build before, as it lies in `old-names/`, and the same as a later build leaves it: the list's file and its key, the log's key, a pin */
 const designIn = (isLater: boolean) => {
@@ -122,4 +127,121 @@ it('refuses one number in both forms', async () => {
   await expect(claimPush(design)).rejects.toThrow(
     /ask-1 and decision-1 are one number/u,
   );
+});
+
+describe('one number asked in the other form', () => {
+  const ID = 'decision-60';
+  /** `ask-60`, ticked by him; then the designer writes the same number anew */
+  const design60 = async (
+    next: { id?: string; question?: string; round?: number } = {},
+  ) => {
+    const design = designIn(false);
+    const path = join(design, 'asks.json');
+    const list = () => JSON.parse(readFileSync(path, 'utf8'));
+    const old = {
+      id:       'ask-60',
+      kind:     'open',
+      question: 'this one?',
+      round:    1,
+      screen:   'Front.dc.html',
+    };
+    const write = (one: { round: number }) =>
+      writeFileSync(
+        path,
+        JSON.stringify({ ...list(), asks: [ one ], round: one.round }),
+      );
+    const screen = join(design, 'takes', old.screen);
+    const pinAs = (id: string) => {
+      const html = readFileSync(screen, 'utf8');
+      writeFileSync(
+        screen,
+        html.replace(/id="(?:ask|decision)-\d+"/u, `id="${ id }"`),
+      );
+    };
+    write(old);
+    pinAs('ask-60');
+    await writeAnswer(design, {
+      id:       'ask-60',
+      isReady:  true,
+      key:      'first',
+      note:     'a',
+      pick:     null,
+      question: old.question,
+    });
+    write({ ...old, ...next });
+
+    return { design, pinAs, question: next.question ?? old.question };
+  };
+
+  it('two questions that go in one handover get two versions', async () => {
+    const { design, question } = await design60({
+      id:       ID,
+      question: 'and that one?',
+      round:    2,
+    });
+    await writeAnswer(design, {
+      id:      ID,
+      isReady: true,
+      key:     'second',
+      note:    'b',
+      pick:    null,
+      question,
+    });
+    await sendToDesigner(design, 'sent');
+    const log = await readDesignLog(design);
+    expect(
+      versionsOf(log, ID)
+        .map(({ version }) => version)
+        .toSorted(),
+    ).toEqual([ 1, 2 ]);
+  });
+
+  it('a press in the old form goes to it, and is written in today’s words', async () => {
+    const { design, pinAs, question } = await design60({ id: ID });
+    pinAs(ID);
+    await writeAnswer(design, {
+      id:      'ask-60',
+      isReady: true,
+      key:     'later',
+      note:    'b',
+      pick:    null,
+      question,
+    });
+    const {
+      asks: [ ask ],
+    } = await readDesign(design);
+    expect(ask).toMatchObject({ id: ID, isMoved: false, state: 'answered' });
+    expect(ask?.answer?.notes.map(({ text }) => text)).toEqual([ 'a', 'b' ]);
+    const said = readFileSync(join(design, 'replies/round-1.jsonl'), 'utf8');
+    expect(said).toContain('"ask":"decision-60"');
+    expect(said).not.toContain('"decision"');
+  });
+
+  it('its spot is gone: an answer and a reopening in the old form are refused too', async () => {
+    const { design, pinAs, question } = await design60({ id: ID });
+    pinAs('ask-61');
+    const press = { id: 'ask-60', key: 'late', question };
+    await expect(
+      writeAnswer(design, { ...press, note: 'b', pick: null }),
+    ).rejects.toThrow(/spot is gone/u);
+    await expect(reopenAsk(design, press)).rejects.toThrow(/spot is gone/u);
+  });
+});
+
+it('refuses a file with a list under each name, and touches nothing in it', async () => {
+  const design = designIn(false);
+  change(design, 'asks.json', (text) =>
+    text.replace('"asks":', '"decisions": [], "asks":'),
+  );
+  const before = readFileSync(join(design, 'asks.json'), 'utf8');
+  await expect(readAsks(design)).rejects.toThrow(/under `asks` and under/u);
+  await expect(claimPush(design)).rejects.toThrow(/under `asks` and under/u);
+  expect(readFileSync(join(design, 'asks.json'), 'utf8')).toBe(before);
+});
+
+it('an agent finds a pin by its number in either form', () => {
+  const html = '<main><p id="decision-3">here</p><p>of ask-3</p></main>';
+  expect(
+    findElements(html, 'ask-3').map(({ address }) => address.text),
+  ).toEqual([ 'here' ]);
 });

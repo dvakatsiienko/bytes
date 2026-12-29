@@ -858,7 +858,7 @@
   - given a design whose list is `decisions.json` with the key `decisions`, whose log says `decision` and whose pins are `decision-<n>`, or any mix of these with today's
   - then the page, `round`, `wait`, `replies` and `mark` read it alike, by the number: `ask-3` and `decision-3` are one, and `mark` and `replies` take `3` too, or `replies --decision`; `/speak/decision/3` leads to `/speak/ask/3`
   - and nothing is renamed by it: a round is stamped into the file that is there, under its own key, and new lines are in today's words
-  - and with both files in one design `decisions.json` counts, the page, `round` and `wait` name the other, and `round` announces nothing; one number in both forms, in the list or on a screen, is refused by `round`
+  - and with both files in one design `decisions.json` counts, the page, `round` and `wait` name the other, and `round` announces nothing; one number in both forms, in the list or on a screen, is refused by `round`, and one file with a list under each name by all of them
   - decision: reading comes a build before writing, so the way back from the new names needs no command (clio, 2026-12-29)
 - ✅ `asks.json` stays the designer's
   - given a save of his in the very moment that `vellum round` or `vellum clear` writes there

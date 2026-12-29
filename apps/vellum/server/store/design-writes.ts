@@ -10,7 +10,13 @@ import type {
   NumberedScreens,
   ReopenInput,
 } from '../../wire/index.ts';
-import { afterPress, backTo, isAskSaid, isSameAsk } from '../../wire/index.ts';
+import {
+  afterPress,
+  askKeyOf,
+  backTo,
+  isAskSaid,
+  isSameAsk,
+} from '../../wire/index.ts';
 import { InputError } from '../errors.ts';
 import { noteLastRound, numberDesign } from '../numbers/index.ts';
 import {
@@ -99,7 +105,7 @@ const writeAnswerNow = async (designDir: string, input: AnswerInput) => {
   if (askStateOf(ask, asks, before) === 'cleared')
     throw new InputError(`${ input.id } belongs to a round that was cleared`);
   const moved = await movedOnDisk(designDir, asks, before);
-  if (moved.has(input.id))
+  if (moved.has(ask.id))
     throw new InputError(
       `${ input.id }'s spot is gone: it is locked until the designer marks it anew`,
     );
@@ -414,9 +420,9 @@ const numbersOf = (log: DesignLog, threads: readonly Thread[]) => {
 
   for (const { ask, replies } of threads) {
     const version =
-      (last.get(ask) ??
+      (last.get(askKeyOf(ask)) ??
         Math.max(0, ...versionsOf(log, ask).map((one) => one.version))) + 1;
-    last.set(ask, version);
+    last.set(askKeyOf(ask), version);
     const reply = replies.at(-1);
     if (reply) numbers.set(reply.id, version);
   }
@@ -442,11 +448,11 @@ export const reopenAsk = (designDir: string, input: ReopenInput) =>
     const asks = await readAsks(designDir);
     const log = await readDesignLog(designDir);
     if (heardIn(log, key)) return;
-    if ((await movedOnDisk(designDir, asks, log)).has(id))
+    const ask = asks.asks.find((candidate) => isSameAsk(candidate.id, id));
+    if (ask && (await movedOnDisk(designDir, asks, log)).has(ask.id))
       throw new InputError(
         `${ id }'s spot is gone: it is locked until the designer marks it anew`,
       );
-    const ask = asks.asks.find((candidate) => isSameAsk(candidate.id, id));
     if (!ask || [ 'cleared', 'open' ].includes(askStateOf(ask, asks, log)))
       throw new InputError(`${ id } has no answer to reopen`);
     checkApplied(threadOf(log, ask, asks.round), input);
@@ -648,12 +654,16 @@ const lineOf = (author: 'designer' | 'dima', round: number) => ({
 export const claimPush = (designDir: string) =>
   inTurn(() => claimNow(designDir));
 
-const claimNow = async (designDir: string): Promise<Announced> => {
+const checkOneList = (designDir: string) => {
   const left = leftFileOf(designDir);
   if (left)
     throw new InputError(
       `there are two lists in the design, and ${ left } is not read: move what is only in it over, then move it away`,
     );
+};
+
+const claimNow = async (designDir: string): Promise<Announced> => {
+  checkOneList(designDir);
   const { pushed, round } = await readAsks(designDir);
   if (pushed === round) {
     const comments = await linkDesignComments(designDir);
@@ -702,6 +712,7 @@ const twinIn = (ids: readonly string[]) => {
 
 /** throws why the round of these asks can't be announced */
 const checkClaim = async (designDir: string, asks: Asks) => {
+  checkOneList(designDir);
   if (asks.pushed === asks.round)
     throw new InputError(
       `round ${ asks.round } was pushed already, and no comment of yours waits for dima since`,

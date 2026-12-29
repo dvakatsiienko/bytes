@@ -3,7 +3,7 @@ import { cn } from 'cn';
 import { CheckCheckIcon, CheckIcon } from 'lucide-react';
 
 import type { AskView, DesignView } from '../../wire/index.ts';
-import { answeredIn, askPath, designPath } from '../../wire/index.ts';
+import { answeredIn, askKeyOf, askPath, designPath } from '../../wire/index.ts';
 import { Ask } from '@/asks/ask';
 import { AskLink } from '@/asks/ask-link';
 import {
@@ -144,7 +144,7 @@ export const AskList = (props: AskListProps) => {
             { word ? <span className = 'ml-auto'>{ word }</span> : null }
             { isActive ? null : (
               <UnsavedMark
-                hasError = { unsaved.asks.has(ask.id) }
+                hasError = { unsaved.asks.has(askKeyOf(ask.id)) }
                 hasWords = { isUnticked(ask, draft) }
               />
             ) }
@@ -198,7 +198,7 @@ export const AskList = (props: AskListProps) => {
             ask = { ask }
             design = { design.name }
             edited = { editedIn(ask, draft) }
-            isUnsaved = { unsaved.asks.has(ask.id) }
+            isUnsaved = { unsaved.asks.has(askKeyOf(ask.id)) }
             isUnticked = { isUnticked(ask, draft) }
             line = { line }
             notes = { notesBeside(ask, draft) }
