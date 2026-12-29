@@ -20,6 +20,9 @@ export const giveKeysToScreen = (screen?: Used) => {
   used = screen;
 };
 
+/** a step may be the screen's and not his: nothing counts as looked at till he presses or rests on the page */
+export const hasScreenKeys = () => held !== undefined;
+
 interface Used {
   frame: HTMLIFrameElement;
   leave: () => void;

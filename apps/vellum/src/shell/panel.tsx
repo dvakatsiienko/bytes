@@ -103,7 +103,9 @@ const Tab = (props: TabProps) => {
           </span>
         </span>
       ) : null }
-      <KeyCaps of = { props.act } />
+      <span aria-hidden className = 'contents'>
+        <KeyCaps of = { props.act } />
+      </span>
     </a>
   );
 };

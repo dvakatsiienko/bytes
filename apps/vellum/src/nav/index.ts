@@ -1,5 +1,6 @@
 export {
   giveKeysToScreen,
+  hasScreenKeys,
   holdPresses,
   guardAnswers,
   onceLeft,

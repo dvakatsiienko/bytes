@@ -188,7 +188,7 @@
   - then the tab reads `(3) speak · vellum` and the favicon carries 3
   - and it counts the comments that wait for him too; when none of either waits, then the count is gone
   - and a press on «decisions» or «comments», or `d` and `m`, opens the first that waits for him there; with nothing waiting the view stays where he looks; both keys bring back a panel put away and work from inside a live screen; on a drawing `m` opens the comments and `d` does nothing
-  - and the counts on «decisions» and «comments» hold only what waits for him, and are gone at zero; a quiet dot on «comments» says that an agent resolved some since he looked
+  - and the counts on «decisions» and «comments» hold only what waits for him, and are gone at zero; a quiet dot on «comments» says that an agent resolved some since he looked; a step that a live screen made is no look of his
   - and «2 wait for you» at the foot is a link to the next one after the open one, round and round, on both tabs
   - and a tab in the background follows within 15 s, or a minute once the browser slows it down; on the list of designs the tab carries no count
 - ✅ what is new since the last round

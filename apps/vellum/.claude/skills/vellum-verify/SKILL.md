@@ -43,8 +43,8 @@ Done when every line the change touched prints `✅`, and the report quotes the 
 
 Each prints one `✅` or `🐞` line and exits 1 on any 🐞. Each `red:` line is the planted defect that
 turned it red once — swap that line, run the check, put the line back. `$K red-anchors` tells which of them are gone from the code. A change to a check is
-proven the same way. `broken` and `parallel` write to the design, so `walk` runs first; a walk after
-them needs a fresh `start`.
+proven the same way. `broken` and `parallel` write to the design: each of them, and a walk after
+them, needs a fresh `start`.
 
 - `$K typed <port> <design> <pid>` — **typed words**: a half-typed line through a reload, another ask, a press on
   the desk, Enter, a dead server the tick outlives, and a reused ask id, and an open page through a restart. It stops the server `<pid>` and starts its own, whose
@@ -59,7 +59,7 @@ them needs a fresh `start`.
   answered, «needs you» and «resolved, new», the handover with picks and comments in one block, words changed and taken
   back, forty on one screen, an element that goes and comes back, an answer typed to a dead server, words cut off with their page. It starts and stops
   two servers of its own, and drives the real command.
-  - red: `src/comments/comment-panel.tsx` `if (left?.isNew)` → `if (!left)` → `🐞 10c opened by its link`; `isInLine || ` taken out → `🐞 an agent resolves`;
+  - red: `src/comments/comment-panel.tsx` `if (left?.isNew && !hasScreenKeys())` → `if (!left)` → `🐞 10c opened by its link`; `isInLine || ` taken out → `🐞 an agent resolves`;
     `src/screen/bubble.tsx` `openInPlace(event);` → `handleLinkClick(event);` → `🐞 10f forty on one screen`
 - `$K asking` — **a comment that asks him**, on a design and on a drawing side by side, about 45 s: tick, replay, a hold, words
   with no tick, a next round with words half typed for the one before, keys alone, a key while a screen has the focus, a dead server with a second tab, a tick on the round before
@@ -90,6 +90,7 @@ them needs a fresh `start`.
     `took: [ idOf(there) ]` → `took: []` → `🐞 ticked, they come back in no tab`
 - `$K locked` — **a screen can't act as vellum**, about 40 s: its own script tries to read and to write in the lens, in the list of designs and in a tab, tells false
   keys and places, leads its frame away, and four screens stand over a restart. A check looks into a screen with `inScreen` (`probes/drive.mjs`), never from the page.
+  - red: `src/comments/comment-panel.tsx` `left?.isNew && !hasScreenKeys()` → `left?.isNew` → `🐞 a live screen that steps through`
 - `$K two-hands` — **his words between two hands**, about 50 s: a double press on the last tick, a second tab on
   his half sentence, a cut line of his answers, a tick and the button with the server away, another agent's question, a refused tick with an answer behind it
   - red: `src/asks/use-save-answer.ts` `if (!isResting(tickOf(ask))) save(ask, { isReady: false })` with no `if` → `🐞 a double click on the last tick`; `src/comments/client.ts` `isTypedHere(name) && saveLine(name, kind)`

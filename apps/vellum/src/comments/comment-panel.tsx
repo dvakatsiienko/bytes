@@ -27,7 +27,7 @@ import { agentNames } from '@/comments/spoken.ts';
 import { ANY_AGENT, isSent, waitsFor } from '@/comments/standing.ts';
 import { Refusals } from '@/comments/word-line';
 import { KeyCaps, useKeys, useRowKeys } from '@/keys';
-import { handleLinkClick, navigate } from '@/nav';
+import { handleLinkClick, hasScreenKeys, navigate } from '@/nav';
 import { isPressed } from '@/outbox';
 import { AddedPictures } from '@/pictures';
 import { useJustPressed, useLateWords } from '@/tick';
@@ -81,7 +81,7 @@ export const CommentPanel = (props: CommentPanelProps) => {
   const leftRef = useRef(openComment);
   const lookedAt = useEffectEvent((number: number | undefined) => {
     const left = design.comments.find((comment) => comment.number === number);
-    if (left?.isNew)
+    if (left?.isNew && !hasScreenKeys())
       write.write(`look at #${ left.number }`, [ lookedOf(left) ], true);
   });
   useEffect(() => {

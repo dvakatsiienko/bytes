@@ -743,7 +743,7 @@ case "${1:-}" in
       "$0" stop "${again:-${pid}}" "${design}" >/dev/null
       return "${code}"
     }
-    case "${probe}" in asking) parts=(design blueprint) ;; comments) parts=(talk screens) ;; comment-pictures) parts=(line lost late) ;; presses) parts=(gone hung) ;; way) parts=(asks comments) ;; locked) parts=(tells takes leaves rings) ;; sitting) parts=(sitting); [ -z "${3:-}" ] || parts+=(build) ;; two-hands) parts=(tick tabs lines others later) ;; told) parts=(heard away hands tabs back) ;; edit) parts=(given late) ;; rows) parts=(wide phone) ;; full) parts=(room old) ;; *) parts=(all) ;; esac
+    case "${probe}" in asking) parts=(design blueprint) ;; comments) parts=(talk screens) ;; comment-pictures) parts=(line lost late) ;; presses) parts=(gone hung) ;; way) parts=(asks comments) ;; locked) parts=(tells takes leaves rings news) ;; sitting) parts=(sitting); [ -z "${3:-}" ] || parts+=(build) ;; two-hands) parts=(tick tabs lines others later) ;; told) parts=(heard away hands tabs back) ;; edit) parts=(given late) ;; rows) parts=(wide phone) ;; full) parts=(room old) ;; *) parts=(all) ;; esac
     runs=()
     for index in "${!parts[@]}"; do part "${parts[${index}]}" $((port + index)) & runs+=($!); done
     for run in "${runs[@]}"; do wait "${run}" || fails=1; done

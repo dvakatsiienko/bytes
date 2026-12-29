@@ -1,7 +1,9 @@
-// locked.mjs tells|takes|leaves|rings <port> <design> <pid> <session> — a design's screen is a page with somebody's script in it, so this plays that script:
+// locked.mjs tells|takes|leaves|rings|news <port> <design> <pid> <session> — a design's screen is a page with somebody's script in it, so this plays that script:
 // tells: it tells the page false places and keys; takes: it takes the focus out of his line, and puts a button under his hand; leaves: it leads its frame away, lives over a restart, and tries to read and to write in the
 // list of designs and in a tab. rings: and with all of that shut, ring and bubble still sit on every ask and comment.
+// news: it steps through what an agent resolved, which he has not looked at.
 import { execFileSync } from 'node:child_process';
+import { randomUUID } from 'node:crypto';
 import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 
@@ -12,6 +14,7 @@ const { design, part, pid, port, session } = fromKit(
   'takes',
   'leaves',
   'rings',
+  'news',
 );
 const {
   ab,
@@ -27,6 +30,7 @@ const {
   type,
   until,
   view,
+  write,
 } = drive(port, design, session);
 const url = dirname(page);
 const MAIN = '[data-screen="Main"] iframe';
@@ -414,6 +418,94 @@ if (part === 'tells') {
       js(() => !document.querySelector('.lens-screen-live')),
     isHeld,
     await path(),
+  );
+}
+
+if (part === 'news') {
+  const say = (by, writes) =>
+    write('comments', {
+      by,
+      writes: writes.map((one) => ({ id: randomUUID(), ...one })),
+    });
+  const address = {
+    alike:   0,
+    around:  '',
+    beside:  { tag: '', words: '' },
+    isAlone: false,
+    kind:    'button',
+    label:   '',
+    name:    'the button',
+    path:    { id: '', name: '', tags: '', words: '' },
+    place:   0,
+    rival:   0,
+    shared:  0,
+    steps:   '',
+    text:    'save',
+    twins:   0,
+  };
+  await say(
+    'dima',
+    [ 'one', 'two' ].map((text) => ({
+      address,
+      kind:   'open',
+      screen: 'Main.dc.html',
+      text,
+    })),
+  );
+  await write('comments/read', { by: 'clio' });
+  await say(
+    'clio',
+    [ 1, 2 ].map((comment) => ({ comment, kind: 'resolve', text: 'fixed' })),
+  );
+  const news = async () =>
+    (await view()).comments
+      .filter(({ isNew }) => isNew)
+      .map(({ number }) => number)
+      .join(' ');
+  const tell = async (key, code) => {
+    inScreen(MAIN, (one) => parent.postMessage(one, '*'), keyOf(key, code));
+    await rest(700);
+  };
+  await arrive();
+  press(
+    js((frame) => {
+      const { height, width, x, y } = document
+        .querySelector(frame)
+        .getBoundingClientRect();
+
+      return [ x + width / 2, y + height / 3 ];
+    }, MAIN),
+  );
+  await rest(500);
+  await tell('m', 'KeyM');
+  const walked = [];
+
+  for (let time = 0; time < 3; time += 1) {
+    await tell('j', 'KeyJ');
+    walked.push(await path());
+  }
+  const newAfterScreen = await news();
+  press(
+    js(() => {
+      const { height, width, x, y } = [ ...document.querySelectorAll('aside a') ]
+        .find((tab) => tab.textContent.startsWith('comments'))
+        .getBoundingClientRect();
+
+      return [ x + width / 2, y + height / 2 ];
+    }),
+  );
+  await rest(1200);
+  ab('press', 'j');
+  const newAfterHim = await until(news, (left) => left !== '1 2');
+  check(
+    'a live screen that steps through what is resolved leaves it new; his own step takes the mark off',
+    new Set(walked).size === 2 &&
+      walked.every((one) => one.includes('/comment/')) &&
+      newAfterScreen === '1 2' &&
+      [ '1', '2' ].includes(newAfterHim),
+    walked,
+    newAfterScreen,
+    newAfterHim,
   );
 }
 
