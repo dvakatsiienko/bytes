@@ -229,7 +229,7 @@
   - given an open comment on white, on black or on violet art
   - then its line and four thin corners round the element are seen on each, and nothing lies over the element
   - when the view stood still for 5 s
-  - then both are away, and a drag or a zoom shows them again
+  - then both are away, also over a drawing that moves by itself, and a drag or a zoom shows them again
   - when dima presses the comment's number, in the list or on the screen, or `esc`
   - then both are off till he presses the number, whatever he moves; the comment stays open, and the next one starts with its own; while they are only at rest a press on the number shows them
   - and `esc` is first for the list of keys, the comment pointer and a live screen

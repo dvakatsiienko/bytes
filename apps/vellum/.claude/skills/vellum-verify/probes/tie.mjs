@@ -16,15 +16,22 @@ const { screens: folder } = JSON.parse(
 const main = join(design, folder, 'Main.dc.html');
 writeFileSync(
   main,
-  readFileSync(main, 'utf8').replace(
-    '</x-dc>',
-    `${ Object.entries(ART)
-      .map(
-        ([ name, color ], index) =>
-          `<div style="position:absolute;top:120px;left:${ 160 + index * 240 }px;width:240px;height:220px;background:${ color };z-index:9"><button style="position:absolute;left:70px;top:80px;width:100px;height:50px;color:#888">${ name } one</button></div>`,
-      )
-      .join('') }</x-dc>`,
-  ),
+  readFileSync(main, 'utf8')
+    .replace(
+      '</x-dc>',
+      `${ Object.entries(ART)
+        .map(
+          ([ name, color ], index) =>
+            `<div style="position:absolute;top:120px;left:${ 160 + index * 240 }px;width:240px;height:220px;background:${ color };z-index:9"><button style="position:absolute;left:70px;top:80px;width:100px;height:50px;color:#888">${ name } one</button></div>`,
+        )
+        .join(
+          '',
+        ) }<button id="walks" style="position:absolute;left:300px;top:420px;width:100px;height:50px">the walker</button></x-dc>`,
+    )
+    .replace(
+      '</body>',
+      `<script>setInterval(() => document.getElementById('walks')?.style.setProperty('margin-left', (Date.now() / 50) % 60 + 'px'), 50)</script></body>`,
+    ),
 );
 await until(view, ({ screens }) => screens?.length > 0);
 
@@ -39,8 +46,19 @@ for (const name of Object.keys(ART))
     `${ name } one`,
     `on ${ name }?`,
   ]);
+vellumOrThrow([
+  'comments',
+  design,
+  'open',
+  '--as',
+  'clio',
+  'Main',
+  'the walker',
+  'does it walk?',
+]);
 const { comments } = await view();
-const numbers = comments.map(({ number }) => number);
+const walker = comments.at(-1).number;
+const numbers = comments.slice(0, -1).map(({ number }) => number);
 const [ one, two ] = numbers;
 
 /** what he sees of it: away it is still there, with no ink */
@@ -201,6 +219,34 @@ check(
   stays,
   other,
 );
+
+// a screen that moves the element by itself is no move of the view
+await open(walker);
+const walks = await tie();
+const leftOf = () =>
+  js(() => document.querySelector('[data-ring]')?.getBoundingClientRect().left);
+const from = await leftOf();
+await rest(500);
+const to = await leftOf();
+const walked = await until(tie, isAway, 8000);
+await rest(700);
+const staysAway = await tie();
+await drag();
+const backAgain = await tie();
+check(
+  'the element walks by itself: the ring goes with it, and both are away after 5 s all the same, till the view moves',
+  from !== to &&
+    isSeen(walks) &&
+    isAway(walked) &&
+    isAway(staysAway) &&
+    isSeen(backAgain),
+  { from, to },
+  walks,
+  walked,
+  staysAway,
+  backAgain,
+);
+await open(two);
 
 // a list of keys, the pointer and a live screen each take Esc first
 const kept = [];

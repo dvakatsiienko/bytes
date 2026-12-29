@@ -16,7 +16,7 @@ import { MiddleCut } from '@/middle-cut';
 import { isTyping } from '@/nav';
 import { Bubbles } from '@/screen/bubbles';
 import { useScreenFrame } from '@/screen/frame.ts';
-import { MOVED_EVENT } from '@/screen/moved.ts';
+import { MOVED_EVENT, RING_MOVED_EVENT } from '@/screen/moved.ts';
 
 /**
  * One screen at its canvas place. It is a live frame only while it is in view
@@ -60,8 +60,12 @@ export const Screen = (props: ScreenProps) => {
 
   // the line from the panel ends on the ring
   useEffect(() => {
-    window.dispatchEvent(new Event(MOVED_EVENT));
+    window.dispatchEvent(new Event(RING_MOVED_EVENT));
   }, [ ring ]);
+  const hasRing = !!ring;
+  useEffect(() => {
+    window.dispatchEvent(new Event(MOVED_EVENT));
+  }, [ hasRing ]);
 
   const tellDrawn = useEffectEvent(props.onDrawn);
   useEffect(() => {

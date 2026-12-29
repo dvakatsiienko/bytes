@@ -89,7 +89,8 @@ them, needs a fresh `start`.
   - red: `src/comments/chat.tsx` `isHis ? 'items-end' : 'items-start'` → `'items-start'` → `🐞 1440 his words stand at the right`; `words[ index - 1 ]?.by !== word.by` → `true` → `🐞 1440 the name stands once`
 - `$K tie` — **what ties an open comment to its spot**, about 50 s: line and corners on three kinds of art, away after 5 s, off and on by the number and `esc`
   - red: `src/shell/tie.ts` `root.dataset.rests = '';` taken out → `🐞 the view stood still`; `src/keys/who-takes.ts` `now.tie?.isOn ? [ 'tie', 'hide' ] : undefined;` → `undefined;` → `🐞 \`esc\` turns them off`;
-    `src/screen/bubble.tsx` `props.onTie();` taken out → `🐞 its number on the screen`
+    `src/screen/bubble.tsx` `props.onTie();` taken out → `🐞 its number on the screen`;
+    `src/screen/screen.tsx` `new Event(RING_MOVED_EVENT)` → `new Event(MOVED_EVENT)` → `🐞 the element walks by itself`
 - `$K full` — **a browser with no room left**, about 30 s: what the page says then, and words an older build left in its other store: alone, beside other words of that line, thrown away, with no room for them
   - red: `src/drafts/index.ts` `const whole = texts.find((one) => hasAll(one.draft, draft));` → `const whole = texts[ 0 ];` → `🐞 the line is ticked` and `🐞 two tabs with words of their own`;
     `took: [ idOf(there) ]` → `took: []` → `🐞 ticked, they come back in no tab`

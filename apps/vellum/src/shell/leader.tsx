@@ -2,7 +2,7 @@ import { useEffect, useRef } from 'react';
 
 import type { Rect } from '@/geometry';
 import { leaderTo } from '@/geometry';
-import { MOVED_EVENT } from '@/screen';
+import { MOVED_EVENT, RING_MOVED_EVENT } from '@/screen';
 
 /**
  * The hairline from what is open in the panel to its spot: it ends on the ring,
@@ -67,6 +67,7 @@ export const Leader = (props: {
     ask();
     // a glide moves the view inside a frame of its own: asking for the next one would come a frame late
     window.addEventListener(MOVED_EVENT, draw);
+    window.addEventListener(RING_MOVED_EVENT, draw);
     window.addEventListener('scroll', ask, true);
     // an ask that opens rises a little on its way
     window.addEventListener('animationend', ask, true);
@@ -76,6 +77,7 @@ export const Leader = (props: {
       clearTimeout(again);
       panel.disconnect();
       window.removeEventListener(MOVED_EVENT, draw);
+      window.removeEventListener(RING_MOVED_EVENT, draw);
       window.removeEventListener('scroll', ask, true);
       window.removeEventListener('animationend', ask, true);
     };
