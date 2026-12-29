@@ -460,7 +460,7 @@ it('knows which parts his hand put where they stand', async () => {
   const good = now();
   writeFileSync(
     file,
-    good.replace('[80,80]', '[84,80]').replace('"version": 2', '"version": 5'),
+    good.replace('[80,80]', '[84,80]').replace('"version": 2', '"version": 6'),
   );
   expect(await placed()).toEqual([]);
   writeFileSync(file, good);

@@ -1,4 +1,11 @@
-import { EDGES, isLevel, isPlaced, kindOf, readPlace } from '../wire/index.ts';
+import {
+  EDGES,
+  isLevel,
+  isLoose,
+  isPlaced,
+  kindOf,
+  readPlace,
+} from '../wire/index.ts';
 import type { BlueprintPart, Edge, EndPlace } from '../wire/index.ts';
 import type { Point, Rect } from './arrows.ts';
 
@@ -15,6 +22,7 @@ export const roundnessOf = (
   const part = parts.get(id);
   const kind = kindOf(id);
   if (kind === 'circle') return 'ellipse';
+  if (isLoose(id)) return 0;
   if (part && 'look' in part && part.look)
     return part.look === 'pill' ? Infinity : 18;
   if (kind === 'section') return isLevel(part) && !isOpen(parts, id) ? 14 : 22;

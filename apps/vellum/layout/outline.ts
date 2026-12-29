@@ -1,4 +1,11 @@
-import { isArrow, isLevel, isPlaced, kindOf } from '../wire/index.ts';
+import {
+  isArrow,
+  isLevel,
+  isLoose,
+  isPlaced,
+  kindOf,
+  leansOn,
+} from '../wire/index.ts';
 import type { BlueprintOutline, BlueprintPart } from '../wire/index.ts';
 import { roundnessOf } from './arrow-places.ts';
 import { rectsOf } from './arrows.ts';
@@ -69,8 +76,21 @@ const insideOf = (file: ReadonlyMap<string, BlueprintPart>, level: string) => {
 
   return new Map(
     [ ...file ].flatMap(([ id, part ]): (readonly [string, BlueprintPart])[] => {
-      if (isArrow(part))
-        return isInside(part.from) && isInside(part.to) ? [[ id, part ]] : [];
+      if (isArrow(part)) {
+        const isHere = (end: string) =>
+          isLoose(end)
+            ? leansOn(end) === level || isInside(leansOn(end) ?? '')
+            : isInside(end);
+        // counted from the level's own corner, which is the drawing's here
+        const own = (end: string) =>
+          isLoose(end) && leansOn(end) === level
+            ? end.slice(0, end.indexOf(' '))
+            : end;
+
+        return isHere(part.from) && isHere(part.to)
+          ? [[ id, { ...part, from: own(part.from), to: own(part.to) }]]
+          : [];
+      }
       if (!isInside(id)) return [];
 
       return [[ id, part.in === level ? { ...part, in: undefined } : part ]];

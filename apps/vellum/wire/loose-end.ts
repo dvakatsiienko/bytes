@@ -23,8 +23,46 @@ export const isLoose = (end: string) => readLoose(end) !== undefined;
 export const looseWord = ({ at, in: section }: LooseEnd) =>
   `${ at.map((one) => String(Math.round(one))).join() }${ section === undefined ? '' : ` in ${ section }` }`;
 
-/** the section it is counted from, none on the drawing's own ground and for a part */
-export const looseIn = (end: string) => readLoose(end)?.in;
+/** what has to be there for an end: the part, or the section a loose one is counted from; none on the drawing's own ground */
+export const leansOn = (end: string): string | undefined => {
+  const loose = readLoose(end);
+
+  return loose ? loose.in : end;
+};
+/** the same for both ends of an arrow */
+export const endsOn = ({ from, to }: { from: string; to: string }) =>
+  [ from, to ].flatMap((end) => leansOn(end) ?? []);
+
+/** the same spot, once the corner it is counted from went out by so much, or as far away */
+export const looseMoved = (
+  end: string,
+  [ x, y ]: readonly [number, number],
+  /** the section it is counted from then */
+  into = leansOn(end),
+) => {
+  const loose = readLoose(end);
+
+  return loose
+    ? looseWord({ at: [ loose.at[ 0 ] + x, loose.at[ 1 ] + y ], in: into })
+    : end;
+};
+
+/** a place is on a part, so an end that goes nowhere has none */
+export const placeSlip = (arrow: {
+  from:    string;
+  fromAt?: unknown;
+  to:      string;
+  toAt?:   unknown;
+}) => {
+  const end = (
+    [
+      [ arrow.from, arrow.fromAt ],
+      [ arrow.to, arrow.toAt ],
+    ] as const
+  ).find(([ one, at ]) => at !== undefined && isLoose(one));
+
+  return end && `has a place on a part for ${ end[ 0 ] }, where there is none`;
+};
 
 export interface LooseEnd {
   at:  readonly [number, number];

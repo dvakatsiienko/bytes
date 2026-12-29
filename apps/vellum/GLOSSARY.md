@@ -287,6 +287,10 @@ _Avoid_: group, frame, container
 One change to a blueprint by one command, with an id of its own, so it lands once however often it is sent.
 _Avoid_: press (that is dima's), operation
 
+**Loose end**:
+An end of an arrow on no part: a spot in a section or on the desk, `40,80 in s1`. It goes nowhere yet, until dima or an agent joins it.
+_Avoid_: stray arrow, dangling arrow, free end (that one is on a part, and the layout picks where)
+
 **Place of an end**:
 Where on its part an arrow ends: a side and how far along it, `right 25`, or the `centre`. An end with none is picked by the layout, anew each time.
 _Avoid_: anchor, port, connection point

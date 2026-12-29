@@ -10,7 +10,13 @@ import {
   restMark,
 } from '../../layout/index.ts';
 import type { Change, NewWork } from '../../layout/index.ts';
-import { DIMA, isArrow, MARK_LETTERS, oneLine } from '../../wire/index.ts';
+import {
+  DIMA,
+  endsOn,
+  isArrow,
+  MARK_LETTERS,
+  oneLine,
+} from '../../wire/index.ts';
 import type {
   Blueprint,
   BlueprintEdit,
@@ -230,7 +236,7 @@ const restAsSeen = (
         [ after, before ].some(
           (part) =>
             part &&
-            (isArrow(part) ? [ part.from, part.to ] : [ part.in ]).some(
+            (isArrow(part) ? endsOn(part) : [ part.in ]).some(
               (other) => other !== undefined && around.has(other),
             ),
         ),

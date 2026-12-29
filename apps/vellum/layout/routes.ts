@@ -2,6 +2,7 @@
 import {
   isArrow,
   isLevel,
+  isLoose,
   isPlaced,
   kindOf,
   readPlace,
@@ -20,6 +21,7 @@ import type { PlacedEnd, PlainPort } from './arrow-places.ts';
 import {
   CORNER,
   cornersOf,
+  endRect,
   endsOf,
   GAP,
   isRound,
@@ -54,8 +56,8 @@ export const routesOf = (
       .length;
   const arrows = [ ...parts ].flatMap(([ id, arrow ]): Asked[] => {
     if (!isArrow(arrow)) return [];
-    const from = rects.get(arrow.from);
-    const to = rects.get(arrow.to);
+    const from = endRect(rects, arrow.from);
+    const to = endRect(rects, arrow.to);
     if (!from || !to) return [];
     const [ a, b ] = [
       {
@@ -171,8 +173,8 @@ export const routesAfter = (
   const changed = new Set(
     [ ...parts.keys() ].filter(
       (id) =>
-        signOf(id, was.parts.get(id), was.rects.get(id)) !==
-        signOf(id, parts.get(id), rects.get(id)),
+        signOf(id, was.parts.get(id), was.rects) !==
+        signOf(id, parts.get(id), rects),
     ),
   );
   if (changed.size === 0 && parts.size === was.parts.size) return was.routes;
@@ -188,10 +190,9 @@ export const routesAfter = (
 
     for (const end of joined) {
       if (few.has(end)) continue;
-      const [ its, rect ] = [ partAlone(parts, end), rects.get(end) ];
-      if (!its || !rect) continue;
-      few.set(end, its);
-      ends.set(end, rect);
+      const [ its, rect ] = [ partAlone(parts, end), endRect(rects, end) ];
+      if (rect) ends.set(end, rect);
+      if (its) few.set(end, its);
     }
   }
   const direct = routesOf(few, ends, true, was.routes);
@@ -208,7 +209,7 @@ export const routesAfter = (
 const signOf = (
   id: string,
   part: BlueprintPart | undefined,
-  rect: Rect | undefined,
+  rects: ReadonlyMap<string, Rect>,
 ) => {
   if (!part) return '';
   if (isArrow(part))
@@ -219,8 +220,10 @@ const signOf = (
       part.toAt,
       part.line,
       part.text,
+      // a spot goes where its section goes
+      ...[ part.from, part.to ].filter(isLoose).map((end) => endRect(rects, end)),
     ]);
-  const { h, w, x, y } = rect ?? { h: 0, w: 0, x: 0, y: 0 };
+  const { h, w, x, y } = rects.get(id) ?? { h: 0, w: 0, x: 0, y: 0 };
 
   return JSON.stringify([
     x,
@@ -397,13 +400,11 @@ const isClear = (desk: Desk, asked: Asked, corners: readonly Point[]) => {
 
   return linesIn(offBox(corners, asked)).every((line) => {
     const { from, id: _, to } = asked;
-    const isEnd = ({ id }: Solid) =>
-      id === asked.arrow.from || id === asked.arrow.to;
 
     return (
       desk.solids
         .near(line, NEAR)
-        .every((solid) => isEnd(solid) || !isOn(line, solid, NEAR)) &&
+        .every((solid) => isJoined(solid, asked) || !isOn(line, solid, NEAR)) &&
       [ from, to ].every((end) => holds(end, from, to) || !isOn(line, end, 0)) &&
       desk.words
         .near(line, WORDS_CLEAR)
@@ -426,6 +427,18 @@ const isSame = (one: Rect, other: Rect) =>
   one.y === other.y &&
   one.w === other.w &&
   one.h === other.h;
+
+/** a part the arrow ends on, or one that lies under an end that goes nowhere yet */
+const isJoined = (
+  { id, ...rect }: Solid,
+  { arrow, from, to }: Pick<Asked, 'arrow' | 'from' | 'to'>,
+) =>
+  (
+    [
+      [ arrow.from, from ],
+      [ arrow.to, to ],
+    ] as const
+  ).some(([ end, its ]) => id === end || (isLoose(end) && isWithin(its, rect)));
 
 /** one of the two ends lies in the other, so the arrow runs inside it */
 const holds = (end: Rect, from: Rect, to: Rect) => {
@@ -560,7 +573,7 @@ const searchIn = (
   if (starts.length === 0 || goals.length === 0) return undefined;
   const solids = desk.solids
     .near(area, 0)
-    .filter(({ id }) => id !== arrow.from && id !== arrow.to);
+    .filter((solid) => !isJoined(solid, asked));
   const walls = [ from, to ].filter((end) => !holds(end, from, to));
   const sections = desk.sections.near(area, 0);
   const foreign = sections.filter(
@@ -836,7 +849,10 @@ const portsOf = (end: End, other: End, stub: number, only?: number): Port[] => {
 
 /** how far in from its box a round edge lies there */
 const curveAt = (off: number, long: number, deep: number) =>
-  (deep / 2) * (1 - Math.sqrt(Math.max(0, 1 - (off / (long / 2)) ** 2)));
+  // a spot has no edge
+  deep === 0
+    ? 0
+    : (deep / 2) * (1 - Math.sqrt(Math.max(0, 1 - (off / (long / 2)) ** 2)));
 
 /** the words stand beside their line and on nothing; where no such place is, by its middle all the same */
 const wordsBeside = (

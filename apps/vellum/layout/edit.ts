@@ -1,18 +1,23 @@
 import {
   DIMA,
+  endsOn,
   isArrow,
   isLevel,
+  isLoose,
   isPlaced,
   isWithin,
   jsonOf,
   kindOf,
+  leansOn,
   LETTER_SIZES,
   letterOf,
+  looseMoved,
   numberOf,
   oneLine,
   partId,
   partShapes,
   placeOf,
+  placeSlip,
   sectionsAround,
   slipOf,
 } from '../wire/index.ts';
@@ -50,8 +55,8 @@ export const applyEdit = (
   highest: Highest,
   shapes: Shapes = new Map(),
 ): Applied => {
-  const long = longWords(blueprint, edit);
-  if (long !== undefined) return refused(long);
+  const slip = longWords(blueprint, edit) ?? strayEnd(blueprint, edit);
+  if (slip !== undefined) return refused(slip);
   const made = applyOne(blueprint, edit, highest, shapes);
   // he may fill a level as far as he likes, and is told
   if ('refused' in made || edit.by === DIMA || !made.part) return made;
@@ -75,6 +80,28 @@ export const applyEdit = (
 const heldIn = (blueprint: Blueprint, level: string) =>
   [ ...blueprint.values() ].filter((part) => isPlaced(part) && part.in === level)
     .length;
+
+/** he alone leaves an arrow that goes nowhere yet, in the middle of a thought; an agent knows what it joins */
+const strayEnd = (blueprint: Blueprint, edit: NewWork) => {
+  if (edit.by === DIMA) return undefined;
+  if (edit.does !== 'change' && !(edit.does === 'add' && edit.kind === 'arrow'))
+    return undefined;
+  const [ before, asked ] =
+    edit.does === 'change'
+      ? [ blueprint.get(edit.part), edit.set ]
+      : [ undefined, edit.part ];
+  const { from, to }: { from?: unknown; to?: unknown } = asked;
+  const stray = [ from, to ].find(
+    (end, index) =>
+      typeof end === 'string' &&
+      isLoose(end) &&
+      !(before && isArrow(before) && [ before.from, before.to ][ index ] === end),
+  );
+
+  return stray === undefined
+    ? undefined
+    : `${ String(stray) } is no part: an arrow ends on one, and only dima leaves one that goes nowhere yet`;
+};
 
 /** a title an agent gives a section, or a word it gives an arrow, new or anew; his own hand writes what it likes, as in a box */
 const longWords = (blueprint: Blueprint, edit: NewWork) => {
@@ -280,7 +307,7 @@ const applyOne = (
           const before = blueprint.get(id);
           const lost =
             before && isArrow(before)
-              ? [ before.from, before.to ].filter((end) => !blueprint.has(end))
+              ? endsOn(before).filter((end) => !blueprint.has(end))
               : [];
 
           return { before, id, ...(lost.length > 0 ? { lost } : {}) };
@@ -505,7 +532,7 @@ export const applyUndo = (
 
   for (const [ id, one ] of next) {
     if (gone.has(id)) continue;
-    const needs = isArrow(one) ? [ one.from, one.to ] : [ one.in ];
+    const needs = isArrow(one) ? endsOn(one) : [ one.in ];
     const lost = needs.find((need) => need !== undefined && gone.has(need));
     if (lost)
       return refused(
@@ -517,14 +544,14 @@ export const applyUndo = (
     if (isArrow(one) && one.from === one.to)
       return refused(`${ id } would run from ${ one.from } to itself`);
     const now = blueprint.get(id);
-    const needs = isArrow(one) ? [ one.from, one.to ] : [ one.in ];
+    const needs = isArrow(one) ? endsOn(one) : [ one.in ];
     const lost = needs.find(
       (need) =>
         need !== undefined &&
         !next.has(need) &&
         !wasLost.has(need) &&
         // it runs there now too
-        !(now && isArrow(now) && [ now.from, now.to ].includes(need)),
+        !(now && isArrow(now) && endsOn(now).includes(need)),
     );
     if (lost) return refused(`${ lost } is gone, and ${ id } needs it`);
   }
@@ -686,20 +713,28 @@ const sizedTo = (blueprint: Blueprint, id: string, after: Placed): Change[] => {
     { after, before, id, isResize: true },
     ...(moved[ 0 ] === 0 && moved[ 1 ] === 0
       ? []
-      : [ ...blueprint ].flatMap(([ one, part ]) =>
-          isPlaced(part) && part.in === id
-            ? [
-                {
-                  after: {
-                    ...part,
-                    at: [ part.at[ 0 ] + moved[ 0 ], part.at[ 1 ] + moved[ 1 ] ],
-                  } as Part,
-                  before: part,
-                  id:     one,
-                },
-              ]
-            : [],
-        )),
+      : [ ...blueprint ].flatMap(([ one, part ]): Change[] => {
+          if (isPlaced(part))
+            return part.in === id
+              ? [
+                  {
+                    after: {
+                      ...part,
+                      at: [ part.at[ 0 ] + moved[ 0 ], part.at[ 1 ] + moved[ 1 ] ],
+                    },
+                    before: part,
+                    id:     one,
+                  },
+                ]
+              : [];
+          const [ from, to ] = [ part.from, part.to ].map((end) =>
+            isLoose(end) && leansOn(end) === id ? looseMoved(end, moved) : end,
+          ) as [string, string];
+
+          return from === part.from && to === part.to
+            ? []
+            : [{ after: { ...part, from, to }, before: part, id: one }];
+        })),
   ];
 };
 
@@ -856,7 +891,7 @@ export const isIn = (blueprint: Blueprint, changes: readonly Change[]) =>
 export const looseArrows = (blueprint: Blueprint) =>
   [ ...blueprint ].flatMap(([ id, part ]) => {
     const lost =
-      isArrow(part) && [ part.from, part.to ].find((end) => !blueprint.has(end));
+      isArrow(part) && endsOn(part).find((end) => !blueprint.has(end));
 
     return lost ? [{ id, lost }] : [];
   });
@@ -902,7 +937,7 @@ const nextNumber = (blueprint: Blueprint, kind: Kind, highest: Highest) =>
 const everGiven = (blueprint: Blueprint, highest: Highest) =>
   highestOf(
     [ ...blueprint ].flatMap(([ id, part ]) =>
-      isArrow(part) ? [ id, part.from, part.to ] : [ id ],
+      isArrow(part) ? [ id, ...endsOn(part) ] : [ id ],
     ),
     highest,
   );
@@ -1093,8 +1128,12 @@ const readPart = (
       if (kindOf(end) === 'arrow')
         return refused(`${ end } is an arrow, and an arrow ends on a part`);
       // one that lost its end earlier may still get other words
-      if (!blueprint.has(end) && old[ index ] !== end) return missing(end);
+      const on = leansOn(end);
+      if (on !== undefined && !blueprint.has(on) && old[ index ] !== end)
+        return missing(on);
     }
+    const slip = placeSlip(part);
+    if (slip) return refused(`${ id } ${ slip }`);
     if (part.from === part.to)
       return refused(`an arrow from ${ part.from } to itself shows nothing`);
   } else if (part.in !== undefined && !blueprint.has(part.in))

@@ -4,6 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 import {
+  endRect,
   lettersOf,
   levelsFor,
   linesIn,
@@ -104,7 +105,7 @@ const areaOf = (parts: Parts, id: string | undefined): Rect => {
     return grown(
       around([
         ...way,
-        ...[ part.from, part.to ].flatMap((end) => rects.get(end) ?? []),
+        ...[ part.from, part.to ].flatMap((end) => endRect(rects, end) ?? []),
       ]),
       AIR,
     );

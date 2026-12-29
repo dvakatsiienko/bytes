@@ -1,9 +1,12 @@
 import { mkdir } from 'node:fs/promises';
 import { dirname } from 'node:path';
 
+import { NOWHERE } from '../../layout/index.ts';
 import {
   DIMA,
+  endsOn,
   isArrow,
+  isLoose,
   isPlaced,
   kindOf,
   nearTo,
@@ -228,8 +231,7 @@ export const openBlueprintComments = (
           known.set(id, part);
           // its words name its ends, and they may have gone together
           if (isArrow(part)) {
-            await lookUp(part.from);
-            await lookUp(part.to);
+            for (const end of endsOn(part)) await lookUp(end);
           }
         };
         /** in the order of the writes: one to put down, or why not */
@@ -448,7 +450,7 @@ const addressOn = (
   const words = part?.text ?? '';
   const named = part
     ? isArrow(part)
-      ? `arrow from ${ part.from } to ${ part.to }${ words && `: ${ words }` }`
+      ? `arrow from ${ part.from } to ${ part.to }${ isLoose(part.from) || isLoose(part.to) ? `, which ${ NOWHERE }` : '' }${ words && `: ${ words }` }`
       : `${ kindOf(id ?? '') }${ words && `: ${ words }` }`
     : 'the blueprint';
 

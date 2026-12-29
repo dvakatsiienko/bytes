@@ -1,4 +1,12 @@
-import { isArrow, isLevel, isPlaced, kindOf } from '../wire/index.ts';
+import {
+  endsOn,
+  isArrow,
+  isLevel,
+  isLoose,
+  isPlaced,
+  kindOf,
+  leansOn,
+} from '../wire/index.ts';
 import type { Arrow, BlueprintPart, Placed } from '../wire/index.ts';
 import { inBestGaps } from './best-gaps.ts';
 import { isByPlace, sayFault } from './check.ts';
@@ -54,7 +62,15 @@ export const digParts = (
   // one that ends on a part of the level is named in the answer, so it can be taken away here too
   const arrowsHere = new Set(
     [ ...blueprint ].flatMap(([ id, part ]) =>
-      isArrow(part) && (own.has(part.from) || own.has(part.to)) ? [ id ] : [],
+      isArrow(part) &&
+      [ part.from, part.to ].some(
+        (end) =>
+          own.has(leansOn(end) ?? '') ||
+          // a spot in the level itself
+          (isLoose(end) && leansOn(end) === level),
+      )
+        ? [ id ]
+        : [],
     ),
   );
   const wrong = [
@@ -88,7 +104,7 @@ export const digParts = (
   for (const [ id, part ] of blueprint)
     if (
       gone.has(id) ||
-      (isArrow(part) && (gone.has(part.from) || gone.has(part.to)))
+      (isArrow(part) && endsOn(part).some((end) => gone.has(end)))
     )
       next.delete(id);
 

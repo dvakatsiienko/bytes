@@ -387,6 +387,8 @@
   - when it adds, changes, moves, connects or deletes one with `vellum blueprint <name> …`
   - then the command is one line, and so is the answer, with the part's id and the edit's
   - and an arrow nobody can follow is told of in the answer to any edit that touches it, and in the list: «runs behind b4», «lies on a2»
+  - and an arrow with an end that goes nowhere yet is no fault: the list prints that end as `40,80 in s1 (goes nowhere yet)`, `check` names it and is content, and a call on it says so; `--to b4` joins it, and an agent draws none, only dima does
+  - and such an end stands still: when the part at its other end moves, through a tidy, and while its section grows by its left or top; it goes with its section, and comes back with it
   - and a name taken in the other repo, an arrow to a part that is not there, an unknown kind, a part inside itself or a flag the verb has no use for is refused with the reason, and the file stays
   - and an `add` with no place finds a free spot, after all that sit there: parts added one by one, or by a `dig` into a section, read in the order they came; it may stick out of a full section, but not over a neighbour while there is another way, and never out at its left or top
   - and a `dig` into one section of a level leaves the rows of the others, unless the rows as the agent wrote them need the room

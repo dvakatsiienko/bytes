@@ -2,6 +2,7 @@ import {
   inOurNames,
   isArrow,
   isLevel,
+  isLoose,
   isPlaced,
   jsonOf,
   kindOf,
@@ -9,6 +10,7 @@ import {
   oneLine,
   partId,
   partShapes,
+  placeSlip,
   slipOf,
   stringEnd,
 } from '../../wire/index.ts';
@@ -21,10 +23,16 @@ import { slipIn } from '../json-slip.ts';
  * too, changes that line alone. No disk in here.
  */
 
-const VERSION = 4;
+const VERSION = 5;
 /** a drawing with nothing newer in it keeps the version it had, and so its bytes */
 const versionOf = (blueprint: Blueprint) => {
   const parts = [ ...blueprint.values() ];
+  if (
+    parts.some(
+      (part) => isArrow(part) && (isLoose(part.from) || isLoose(part.to)),
+    )
+  )
+    return VERSION;
   if (
     parts.some(
       (part) =>
@@ -32,7 +40,7 @@ const versionOf = (blueprint: Blueprint) => {
         ('letters' in part && part.letters),
     )
   )
-    return VERSION;
+    return 4;
   if (parts.some((part) => isArrow(part) && (part.fromAt || part.toAt)))
     return 3;
 
@@ -151,8 +159,9 @@ const DEEPEST = 100;
 const nestingSlip = (blueprint: Blueprint, id: string, part: Part) => {
   if (isArrow(part)) {
     const end = [ part.from, part.to ].find((one) => kindOf(one) === 'arrow');
+    if (end) return `ends on ${ end }, which is an arrow`;
 
-    return end && `ends on ${ end }, which is an arrow`;
+    return placeSlip(part);
   }
   const around = new Set([ id ]);
 

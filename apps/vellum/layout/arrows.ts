@@ -1,4 +1,11 @@
-import { isArrow, isPlaced, kindOf, placeOf } from '../wire/index.ts';
+import {
+  isArrow,
+  isLoose,
+  isPlaced,
+  kindOf,
+  placeOf,
+  readLoose,
+} from '../wire/index.ts';
 import type { BlueprintPart as Part } from '../wire/index.ts';
 
 /** where the parts of a drawing stand, and the way an arrow takes with nothing between its two ends */
@@ -15,11 +22,32 @@ export const rectsOf = (parts: Parts): ReadonlyMap<string, Rect> =>
     }),
   );
 
-/** a circle's side has one point on its edge, and so has a pill's end */
+/** where an arrow ends: the part, or for an end that goes nowhere yet a spot of no size. None once the part or its section is gone */
+export const endRect = (
+  rects: ReadonlyMap<string, Rect>,
+  end: string,
+): Rect | undefined => {
+  const loose = readLoose(end);
+  // a few of them alone, for a way in his hand, bring that spot along
+  if (!loose || rects.has(end)) return rects.get(end);
+  const around = loose.in === undefined ? { x: 0, y: 0 } : rects.get(loose.in);
+
+  return (
+    around && {
+      h: 0,
+      w: 0,
+      x: around.x + loose.at[ 0 ],
+      y: around.y + loose.at[ 1 ],
+    }
+  );
+};
+
+/** a circle's side has one point on its edge, and so has a pill's end and a spot */
 export const isRound = (parts: Parts, id: string) => {
   const part = parts.get(id);
 
   return (
+    isLoose(id) ||
     kindOf(id) === 'circle' ||
     (part !== undefined && 'look' in part && part.look === 'pill')
   );

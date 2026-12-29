@@ -1,4 +1,5 @@
 import {
+  endRect,
   levelsAround,
   levelsFor,
   linesIn,
@@ -9,8 +10,10 @@ import type { BlueprintPart, BlueprintSpot } from '../../wire/index.ts';
 import {
   isArrow,
   isLevel,
+  isLoose,
   isPlaced,
   kindOf,
+  leansOn,
   placeOf,
   sectionsAround,
 } from '../../wire/index.ts';
@@ -201,9 +204,13 @@ export const neededFor = (
 export const levelsHolding = (parts: Parts, id: string) => {
   const part = parts.get(id);
   if (!part || !isArrow(part)) return levelsAround(parts, id);
-  const others = levelsAround(parts, part.to);
+  const around = (end: string) =>
+    isLoose(end)
+      ? levelsFor(parts, leansOn(end) ?? '')
+      : levelsAround(parts, end);
+  const others = around(part.to);
 
-  return levelsAround(parts, part.from).filter((one) => others.includes(one));
+  return around(part.from).filter((one) => others.includes(one));
 };
 
 /** an edit gave it another place in the file: he is meant to see that */
@@ -366,7 +373,7 @@ export const boxOf = (
     route &&
     boundsOf([
       ...linesIn(route.corners),
-      ...[ part.from, part.to ].flatMap((end) => rects.get(end) ?? []),
+      ...[ part.from, part.to ].flatMap((end) => endRect(rects, end) ?? []),
     ])
   );
 };
@@ -379,9 +386,12 @@ export const nameOf = (parts: Parts, id: string) => {
   const colour = 'colour' in part && part.colour ? `${ part.colour } ` : '';
 
   return isArrow(part)
-    ? `${ id }, ${ colour }arrow from ${ part.from } to ${ part.to }${ part.text ? `: ${ part.text }` : '' }`
+    ? `${ id }, ${ colour }arrow from ${ endNamed(part.from) } to ${ endNamed(part.to) }${ part.text ? `: ${ part.text }` : '' }`
     : `${ id }, ${ colour }${ kindOf(id) }: ${ part.text }`;
 };
+
+/** he sees where it ends, and no numbers */
+const endNamed = (end: string) => (isLoose(end) ? 'nowhere yet' : end);
 
 export type Parts = ReadonlyMap<string, BlueprintPart>;
 

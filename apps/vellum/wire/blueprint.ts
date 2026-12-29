@@ -2,6 +2,7 @@ import { z } from 'zod';
 
 import { endPlace } from './arrow-end.ts';
 import type { BlueprintComments } from './comments.ts';
+import { isLoose } from './loose-end.ts';
 
 /** a blueprint: parts with an id each, drawn from one file in a repo */
 
@@ -21,6 +22,16 @@ export const partId = z
 export const sectionId = z
   .string()
   .regex(/^s[1-9]\d{0,8}$/u, 'is no section id, like s1');
+
+/** where an arrow ends: a part, or a spot where it goes nowhere yet */
+const arrowEnd = z
+  .string()
+  .refine((end) => partId.safeParse(end).success || isLoose(end), {
+    error: ({ input }) =>
+      String(input).includes(',')
+        ? 'is no spot to end on, like 40,80 or 40,80 in s1'
+        : 'is no part id, like b4',
+  });
 
 const FAR = 1_000_000;
 const length = z.number().int().min(-FAR).max(FAR);
@@ -67,13 +78,13 @@ const placed = {
 export const partShapes = {
   arrow: z.strictObject({
     colour,
-    from:   partId,
+    from:   arrowEnd,
     /** where on that part a hand or an agent put the end; none leaves it to the layout */
     fromAt: endPlace.optional(),
     /** none is one-way */
     line:   z.enum([ 'dashed', 'plain', 'two-way' ]).optional(),
     text:   words.optional(),
-    to:     partId,
+    to:     arrowEnd,
     toAt:   endPlace.optional(),
   }),
   screen: z.strictObject({
