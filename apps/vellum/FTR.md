@@ -12,7 +12,7 @@
 > pages: `/` every design · `/<design>` its screens, with the asks at the side · `/<design>/ask/<n>` one ask at its pin · `/<design>/screen/<name>` one screen · `/<design>/comments` the comments at the side · `/<design>/comment/<n>` one at its element · no page of «not found»: any other address under a design, and `/<design>` opened anew, leads to the first ask or comment that waits, or with none to the overview; a wrong ask number or screen name is the overview
 > states of every page: light or dark, wide or a narrow window with the side below · «a new version is here» · a part of the page that «stopped drawing», with «try again», or the whole page, with «reload vellum» · the bare desk while it loads
 > states of the list of designs: the designs, those that wait first · a design being read, «reading it», or that «cannot be read» · none yet · «no design named …» over it, for a link to one that is not there · a design with presses the server has not got, «3 not saved yet» · presses and words of a design it can't show, «not saved», with a way to throw them away · «the local server does not answer», with no design
-> states of a design: an ask opened by link · an ask with no options, for his own words · an ask whose spot is gone, with a line for his words, or whose screen is gone, with none · an ask number or a screen that never was: the overview, no word of it · a screen made interactive · every ask answered · no asks in this round yet · in the list, an ask not ticked, not saved, ready, sent, with the designer, applied or cleared · settled asks away, or all in the list · the panel put away · words left on a question that is gone, «not sent: the question is gone from this round» · «a line of what was said cannot be read» · no comments yet · a comment open, or being pointed or written · «there is no comment 9» · presses and words not saved yet, the server gone or a press refused · «showing the last good version» over a page it can't read any more, or «vellum cannot read the design» with none before, with no screens folder too
+> states of a design: an ask opened by link · an ask with no options, for his own words · an ask whose spot is gone, with a line for his words, or whose screen is gone, with none · an ask number or a screen that never was: the overview, no word of it · a screen made interactive · every ask answered · no asks in this round yet · in the list, an ask that waits for you, not ticked, not saved, sent, read, built or cleared · settled asks away, or all in the list · the panel put away · words left on a question that is gone, «not sent: the question is gone from this round» · «a line of what was said cannot be read» · no comments yet · a comment open, or being pointed or written · «there is no comment 9» · presses and words not saved yet, the server gone or a press refused · «showing the last good version» over a page it can't read any more, or «vellum cannot read the design» with none before, with no screens folder too
 
 - ✅ a deep link opens an ask at its pin
   - given a design's screens and asks.json with 3 asks
@@ -188,7 +188,7 @@
   - then the tab reads `(3) speak · vellum` and the favicon carries 3
   - and it counts the comments that wait for him too; when none of either waits, then the count is gone
   - and a press on «decisions» or «comments», or `d` and `m`, opens the first that waits for him there; with nothing waiting the view stays where he looks; both keys bring back a panel put away and work from inside a live screen; on a drawing `m` opens the comments and `d` does nothing
-  - and the counts on «decisions» and «comments» hold only what waits for him, and are gone at zero; a quiet dot on «comments» says that an agent resolved some since he looked; a step that a live screen made is no look of his
+  - and the counts on «decisions» and «comments» hold only what waits for him, and are gone at zero; beside «comments» stands the number of new answers, the ones an agent resolved since he looked, and nothing at zero; a step that a live screen made is no look of his
   - and «2 wait for you» at the foot is a link to the next one after the open one, round and round, on both tabs
   - and a tab in the background follows within 15 s, or a minute once the browser slows it down; on the list of designs the tab carries no count
 - ✅ what is new since the last round
@@ -221,7 +221,7 @@
 - ✅ a line ties the open ask or comment to its spot
   - given an open ask or comment
   - when dima drags or zooms the screens, clicks the minimap, or scrolls the list
-  - then the line ends on the ring in every frame, never loose; a screen between is gone round where there is room, and crossed thin and quiet where there is none
+  - then the line ends on the ring in every frame, never loose; a screen between is gone round where there is room, and crossed where there is none: a decision's line goes thin and quiet over it, a comment's keeps its width and its edges
   - and with the spot out of sight it ends at the window's edge on that side, in a small arrow
   - and in a window under 768 px it is not drawn
   - decision: it shows where the thing is, even over the art (dima, 2026-12-22, after a drag left it «kind of disconnected»)
@@ -251,7 +251,7 @@
 - ✅ a screen made interactive
   - when dima clicks a screen
   - then it takes hover and play; Esc returns to panning
-  - and `c`, `d`, `j`, `k`, `m`, `p`, `s` and `?` still work, unless he types in the screen or has half a line typed beside it; what answers in his name, the digits, Enter, `r` and `a`, does so once the screen let go of them, after a press on the page, Tab or Esc there, or a second with no key (dima, 2026-12-23)
+  - and `c`, `d`, `j`, `k`, `m`, `n`, `p`, `s` and `?` still work, unless he types in the screen or has half a line typed beside it; what answers in his name, the digits, Enter, `r` and `a`, does so once the screen let go of them, after a press on the page, Tab or Esc there, or a second with no key (dima, 2026-12-23)
 - ✅ a design opened in a tab
   - given a link to a file of the screens folder, `localhost:5181/screens/cv/try.html`, in an ask or typed
   - then it opens at `screens.localhost:5181`, drawn, with its query, and a page that shows other screens of that folder in frames works

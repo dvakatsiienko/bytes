@@ -224,7 +224,7 @@ warm stone and warm ink; the two hues are signals, never decoration.
 **Body Font:** Hanken Grotesk Variable (with system-ui)
 **Label/Mono Font:** kit mono, only for error text
 
-**Character:** one plain grotesk. the open question is the one large thing in the panel; the rest is told apart by weight and muted ink.
+**Character:** one plain grotesk. of the asks, the open question is the one large thing in the panel; the rest is told apart by weight and muted ink.
 
 ### Hierarchy
 - **Headline** (600, 20px): the headings of the full-page errors.
@@ -255,7 +255,7 @@ the designs page is a centred column up to 896px, with cards at least 250px wide
 ### Named Rules
 **The One Line When Answered Rule.** an answered ask has its mark and its question on one line, cut short at the end, and under it his answer whole: the pick in ink, then his notes. its id and its version are on hover alone.
 
-**The One Line Foot Rule.** the foot is a dot for who listens, its name on hover, one link, «2 wait for you», and «wake the designer» while there is something to wake for. a call nobody heard has a line of its own under the link. with nothing pending all of it but the dot is away. a server that is gone is one line, «the local server does not answer».
+**The One Line Foot Rule.** the foot is a dot for who listens, its name on hover, one link, «2 wait for you», and «wake the designer» while there is something to wake for. a call nobody heard has a line of its own under the link, and so have answers that can't go yet, «1 waits for its pin». with nothing pending all of it but the dot is away. a server that is gone is one line, «the local server does not answer».
 
 ## Elevation & Depth
 
@@ -293,7 +293,7 @@ motion is short and one-shot: a press 120ms, what opens rises 4px in 160ms, the 
 ### Named Rules
 **The Short Motion Rule.** motion takes at most 200ms. under reduced motion there is none but the tick's hold fill, because that fill shows time.
 
-**The Always Tied Rule.** the line from the panel always ends on its ring, in every frame of a drag, a glide or a zoom. it goes round a screen that lies between, through the free gap; with no gap in the window it goes over it. over any screen, its own too, it is thin and quiet, and takes the shortest side. a ring out of sight has a small arrow at the edge it lies behind. a comment's line and corners rest once the view stood still for 5 seconds, and a move brings them back.
+**The Always Tied Rule.** the line from the panel always ends on its ring, in every frame of a drag, a glide or a zoom. it goes round a screen that lies between, through the free gap; with no gap in the window it goes over it. over any screen, its own too, it takes the shortest side: a decision's line is thin and quiet there, a comment's keeps its width and its edges. a ring out of sight has a small arrow at the edge it lies behind. a comment's line and corners rest once the view stood still for 5 seconds, and a move brings them back.
 
 ### The Lamp (signature)
 - an 8px purple dot with a 3px glow at 20%; for a comment, its number's mark instead. one in the panel at a time: on what is open, or on what is next. on the designs page, one on each design that waits.
@@ -335,7 +335,7 @@ motion is short and one-shot: a press 120ms, what opens rises 4px in 160ms, the 
 
 ### Head
 - one small slab, the same on every page: 48px high with 18px corners. it holds the mode's sign, which leads to its list, the name of what is open, cut at 320px, a design's round, «designs» and «blueprints» in a well with the current one a tile, the `?` key and the gear. with something open and the desk under 768px wide, the two modes show as their signs alone.
-- **Keys list:** a tile 8px under the head, 336px wide; a drawing's takes two columns in 688px from 768px of desk, and three in 992px from 1024px. its rows are 28px high, 26px in a window up to 760px high, and what still does not fit scrolls.
+- **Keys list:** a tile 8px under the head, 336px wide; a drawing's takes two columns in 688px from 768px of desk, and three in 992px from 1024px. its rows are 28px high, 25px in a window up to 760px high, and what still does not fit scrolls.
 
 ### Design Card
 - a tile with a well for its picture: the screen that waits, in front of the next one. under it the name, then a lamp and what waits, or «nothing waits for you».

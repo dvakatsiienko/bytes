@@ -484,7 +484,7 @@
       },
       {
         "name": "The One Line Foot Rule",
-        "body": "the foot is a dot for who listens, its name on hover, one link, «2 wait for you», and «wake the designer» while there is something to wake for. a call nobody heard has a line of its own under the link. with nothing pending all of it but the dot is away. a server that is gone is one line, «the local server does not answer».",
+        "body": "the foot is a dot for who listens, its name on hover, one link, «2 wait for you», and «wake the designer» while there is something to wake for. a call nobody heard has a line of its own under the link, and so have answers that can't go yet, «1 waits for its pin». with nothing pending all of it but the dot is away. a server that is gone is one line, «the local server does not answer».",
         "section": "layout"
       },
       {
@@ -509,7 +509,7 @@
       },
       {
         "name": "The Always Tied Rule",
-        "body": "the line from the panel always ends on its ring, in every frame of a drag, a glide or a zoom. it goes round a screen that lies between, through the free gap; with no gap in the window it goes over it. over any screen, its own too, it is thin and quiet, and takes the shortest side. a ring out of sight has a small arrow at the edge it lies behind. a comment's line and corners rest once the view stood still for 5 seconds, and a move brings them back.",
+        "body": "the line from the panel always ends on its ring, in every frame of a drag, a glide or a zoom. it goes round a screen that lies between, through the free gap; with no gap in the window it goes over it. over any screen, its own too, it takes the shortest side: a decision's line is thin and quiet there, a comment's keeps its width and its edges. a ring out of sight has a small arrow at the edge it lies behind. a comment's line and corners rest once the view stood still for 5 seconds, and a move brings them back.",
         "section": "components"
       }
     ],
