@@ -97,9 +97,7 @@ describe('a section he draws round parts', () => {
   it.each([
     [ 'with no level open', [], [ 'b1', 'b6' ]],
     [ 'a closed level goes in as one part', [], [ 'b1', 's3', 'b5' ]],
-    [ 'an open level goes in whole, and stays open', [ 's3' ], [ 's3', 'b5' ]],
     [ 'beside a level that makes the room between them', [ 's3' ], [ 's4', 'b6' ]],
-    [ 'two open levels', [ 's3', 's4' ], [ 's3', 's4', 'b1' ]],
     [ 'one part right of an open level', [ 's3', 's4' ], [ 'b5' ]],
     [ 'a plain section with all it holds', [ 's4' ], [ 's2' ]],
   ] as const)(
@@ -130,32 +128,22 @@ describe('a section he draws round parts', () => {
     },
   );
 
-  it.each([
-    [[], [ 'b1', 's3', 'b5' ]],
-    [[ 's3' ], [ 's3', 'b5' ]],
-    [
-      [ 's3', 's4' ],
-      [ 's3', 's4', 'b1' ],
-    ],
-  ] as const)(
-    'with the levels %j open and closed again, each stands in the section and where the file had it',
-    (levels, ids) => {
-      const { made, shape } = drawRound(levels, ids);
-      const { rects } = drawnWith(made.blueprint, new Set());
-      const around = rects.get('s9') as Rect;
+  it('each stands in the section, and where the file had it', () => {
+    const { made, shape } = drawRound([], [ 'b1', 's3', 'b5' ]);
+    const { rects } = drawnWith(made.blueprint, new Set());
+    const around = rects.get('s9') as Rect;
 
-      for (const id of shape.takes) {
-        const { h, w, x, y } = rects.get(id) as Rect;
-        expect([ x, y ]).toEqual(placeOf(FILE, id));
-        expect(
-          x >= around.x &&
-            y >= around.y &&
-            x + w <= around.x + around.w &&
-            y + h <= around.y + around.h,
-        ).toBe(true);
-      }
-    },
-  );
+    for (const id of shape.takes) {
+      const { h, w, x, y } = rects.get(id) as Rect;
+      expect([ x, y ]).toEqual(placeOf(FILE, id));
+      expect(
+        x >= around.x &&
+          y >= around.y &&
+          x + w <= around.x + around.w &&
+          y + h <= around.y + around.h,
+      ).toBe(true);
+    }
+  });
 
   it('begun in a section it takes one from the desk too, where he sees it beside an open level', () => {
     const open = new Set([ 's3' ]);

@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 
 import type { BlueprintPart } from '../../wire/index.ts';
 import { wayBetween } from '@/blueprint/draw-arrow.ts';
+import { partsWithin } from '@/blueprint/draw.ts';
+import { allBeside } from '@/blueprint/group.ts';
 import { NONE, sectionAt } from '@/blueprint/hand.ts';
 import { chainOf } from '@/blueprint/place.ts';
 import { sheetAt } from '@/blueprint/sheets.ts';
@@ -97,6 +99,22 @@ it('what an open level covers takes nothing at that spot', () => {
   expect(sectionAt(drawn, NONE, at)).toBe('s5');
   expect(sheetAt(drawn, at)).toBe(1);
   expect(sheetAt(drawn, { x: 10, y: 10 })).toBe(0);
+});
+
+it('a section he draws in an open level takes in nothing that the level covers', () => {
+  const drawn = drawnWith(FILE, new Set([ 's5' ]));
+  // round `s3` under it
+  const round = { h: 100, w: 260, x: 790, y: 190 };
+  expect(partsWithin(CLOSED, FILE, round, undefined)).toEqual([ 's3' ]);
+  expect(partsWithin(drawn, FILE, round, 's5')).toEqual([]);
+});
+
+it('⌘A right after a level opened picks what stands in it', () => {
+  expect(allBeside(drawnWith(FILE, new Set([ 's5' ])), FILE)).toEqual([
+    'b11',
+    'b12',
+    's6',
+  ]);
 });
 
 it('an arrow he draws in an open level runs straight over what the level covers', () => {

@@ -107,9 +107,10 @@ export const useFlow = (given: Given) => {
         const isTop = hasLevels && part.in === undefined;
         const level = isLevel(part)
           ? {
-              isOpen: open.has(id),
-              said:   sayingOf(name, said.get(id)),
-              says:   saysHeld(holds.get(id) ?? 0),
+              isOpen:  open.has(id),
+              isUnder: sheetOf(id) < sheets.length - 1,
+              said:    sayingOf(name, said.get(id)),
+              says:    saysHeld(holds.get(id) ?? 0),
             }
           : undefined;
         const zIndex =
@@ -180,6 +181,7 @@ export const useFlow = (given: Given) => {
       rects,
       said,
       sheetOf,
+      sheets.length,
       theme,
       unsaved,
       written,

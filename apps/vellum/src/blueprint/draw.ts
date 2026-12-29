@@ -107,15 +107,19 @@ export const shapeIn = (
 };
 /** the parts that he sees whole in a rect, and that a section there in `into` would take */
 export const partsWithin = (
-  { rects }: Pick<Drawn, 'rects'>,
+  { rects, sheetOf }: Pick<Drawn, 'rects' | 'sheetOf'>,
   file: Parts,
   { h, w, x, y }: Rect,
   into: string | undefined,
-) =>
-  [ ...rects ].flatMap(([ id, rect ]) => {
+) => {
+  const sheet = into === undefined ? 0 : sheetOf(into);
+
+  return [ ...rects ].flatMap(([ id, rect ]) => {
     const part = file.get(id);
 
-    return rect.x >= x &&
+    // what an open level covers there is none of it
+    return sheetOf(id) === sheet &&
+      rect.x >= x &&
       rect.y >= y &&
       rect.x + rect.w <= x + w &&
       rect.y + rect.h <= y + h &&
@@ -124,6 +128,7 @@ export const partsWithin = (
       ? [ id ]
       : [];
   });
+};
 const DESK: Rect = { h: 0, w: 0, x: 0, y: 0 };
 /** the file has no smaller one */
 const LEAST = 4;

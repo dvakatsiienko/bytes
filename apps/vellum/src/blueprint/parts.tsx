@@ -270,6 +270,8 @@ const Section = memo((props: NodeProps<PartNode>) => {
                   className = 'pointer-events-auto rounded-sm underline-offset-2 outline-none hover:text-foreground hover:underline focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-solid'
                   draggable = { false }
                   href = { level.said.path }
+                  // what an open level lies over is in no way of the Tab key
+                  tabIndex = { level.isUnder ? -1 : undefined }
                   title = 'open the first one'
                   onClick = { handleLinkClick }>
                   { level.said.says }
@@ -523,10 +525,12 @@ export type PartNode = Node<{
   /** a section that opens and closes, and how much it holds */
   level?:
     | {
-        isOpen: boolean;
+        isOpen:  boolean;
+        /** another one that is open lies over it */
+        isUnder: boolean;
         /** the comments in it while it is closed */
-        said:   { path: string; says: string } | undefined;
-        says:   string;
+        said:    { path: string; says: string } | undefined;
+        says:    string;
       }
     | undefined;
   part: Placed;

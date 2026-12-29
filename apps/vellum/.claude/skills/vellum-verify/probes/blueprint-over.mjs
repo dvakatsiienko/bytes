@@ -302,8 +302,8 @@ try {
     hisEdits() - edits,
   );
 
-  // by keys he stays in it
-  await open(`/${ ids.one }`);
+  // by keys he stays in it, from the level itself too, as right after he opened it
+  await open(`/${ ids.stash }`);
   await tap('a', 4);
   const all = await hand.js(() =>
     [ ...document.querySelectorAll('.react-flow__node [data-selected]') ].map(
@@ -326,7 +326,8 @@ try {
   const now = await filed();
   check(
     'the arrow keys and ⌘A stay in the open level',
-    [ ...walked, ...all ].every((one) => now[ one ]?.in === ids.stash),
+    all.length === 6 &&
+      [ ...walked, ...all ].every((one) => now[ one ]?.in === ids.stash),
     walked,
     all,
   );

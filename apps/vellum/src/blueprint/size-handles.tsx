@@ -3,7 +3,7 @@ import { useViewportStore, ViewportPortal } from '@xyflow/react';
 import { SIDES } from '../../wire/index.ts';
 import type { Side } from '../../wire/index.ts';
 import type { Held } from '@/blueprint/hand.ts';
-import { OVER_SHEETS } from '@/blueprint/heights.ts';
+import { onTop } from '@/blueprint/heights.ts';
 import type { Rect } from '@/geometry';
 import { capsOf } from '@/keys';
 
@@ -67,4 +67,4 @@ const CURSORS = {
 const HANDLE_PX = 24;
 /** the middle of one is so far out of the part */
 const OUT = 6;
-const OVER_PARTS = OVER_SHEETS + 3500;
+const OVER_PARTS = onTop(3500);

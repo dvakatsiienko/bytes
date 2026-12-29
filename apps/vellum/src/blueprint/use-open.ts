@@ -30,8 +30,13 @@ export const useOpen = ({
   const openIds = (
     only ??
     chainOf(file, [
-      // what the path leads to is not left lying under one
-      ...stored.filter((id) => !target || isLevelOf(file, id, target)),
+      // what the path leads to is not left lying under one; one that another tab opens since is open here too
+      ...stored.filter(
+        (id) =>
+          (neededBy === kept && !isComment) ||
+          !target ||
+          isLevelOf(file, id, target),
+      ),
       ...(neededBy === kept && !isComment ? [] : needed.split(' ')),
       // never closed over a line he writes
       ...written.flatMap((spot) => neededFor(file, spot, false)),

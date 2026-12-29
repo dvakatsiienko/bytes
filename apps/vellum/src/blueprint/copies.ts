@@ -5,6 +5,7 @@ import { DIMA, isLevel } from '../../wire/index.ts';
 import { rootsOf, roundAll } from '@/blueprint/group.ts';
 import { sectionAt } from '@/blueprint/hand.ts';
 import type { Parts, Point } from '@/blueprint/place.ts';
+import { sheetAt } from '@/blueprint/sheets.ts';
 import type { Drawn } from '@/blueprint/view.ts';
 import type { Rect } from '@/geometry';
 
@@ -107,7 +108,8 @@ export const pastedAt = (
     x: Math.round(x - round.x - round.w / 2),
     y: Math.round(y - round.y - round.h / 2),
   });
-  if (mouse) {
+  // over what an open level dims it is as if off the drawing
+  if (mouse && sheetAt(drawn, mouse) === drawn.sheets.length - 1) {
     const over = sectionAt(drawn, own, mouse);
     if (over !== undefined && isLevel(file.get(over)) && !open.has(over))
       return { closed: over };
