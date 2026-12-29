@@ -1,0 +1,287 @@
+import { randomUUID } from 'node:crypto';
+import {
+  cpSync,
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  renameSync,
+  rmSync,
+  statSync,
+  unlinkSync,
+  utimesSync,
+  writeFileSync,
+} from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+
+import { openBlueprints } from './index.ts';
+
+/** what a death leaves at each step of a delete, of a recover and of the first start over what the build before had deleted: each on a disk of its own, looked at by a server that starts there */
+const root = mkdtempSync(join(tmpdir(), 'vellum-archive-'));
+const model = join(root, 'model');
+const KEY = '0123456789abcdef';
+const LONG_AGO = new Date('2026-12-20T10:00:00.000Z');
+
+const at = (base: string) => ({
+  file: (name: string) =>
+    join(base, 'frame', 'vellum', `${ name }.blueprint.json`),
+  store: (name: string) => join(base, 'data', 'blueprints', 'frame', name),
+});
+const serverOn = async (base: string) => {
+  const blueprints = openBlueprints({
+    data:  join(base, 'data'),
+    repos: [ join(base, 'frame') ],
+  });
+  await blueprints.start();
+
+  return blueprints;
+};
+const told = async (
+  blueprints: Awaited<ReturnType<typeof serverOn>>,
+  name: string,
+) => {
+  const found = await blueprints.find(name);
+  if ('why' in found) return found.why;
+  const read = await found.store.read();
+  const { comments } = await found.comments.view(read);
+
+  return {
+    comments: comments.length,
+    id:       found.storeId(),
+    says:     Object.values(Object.fromEntries(read.drawn ?? [])).map((part) =>
+      'text' in part ? part.text : '',
+    ),
+    steps: read.steps,
+  };
+};
+
+let text = '';
+let id = '';
+beforeAll(async () => {
+  mkdirSync(join(model, 'frame', 'vellum'), { recursive: true });
+  const blueprints = await serverOn(model);
+  await blueprints.create('test', 'frame', 'box one: One\nbox two: Two');
+  const made = await blueprints.find('test');
+  if ('why' in made) throw new Error(made.why);
+  await made.store.edit({
+    by:   'dima',
+    does: 'change',
+    id:   randomUUID(),
+    part: 'b1',
+    set:  { text: 'his' },
+  });
+  await made.comments.write('dima', [
+    { id: 'c', kind: 'open', spot: { part: 'b1' }, text: 'why' },
+  ]);
+  text = readFileSync(at(model).file('test'), 'utf8');
+  id = made.storeId() ?? '';
+});
+afterAll(() => rmSync(root, { force: true, recursive: true }));
+
+const HIS = { comments: 1, says: [ 'his', 'Two' ], steps: { undo: true } };
+const noteOf = (store: string) => {
+  writeFileSync(
+    join(store, 'deleted'),
+    JSON.stringify({ storeId: id, text, undoes: 'his-undo' }),
+  );
+  utimesSync(join(store, 'deleted'), LONG_AGO, LONG_AGO);
+};
+const nameOn = (store: string, name = 'test') =>
+  writeFileSync(
+    join(store, 'deleted-name'),
+    JSON.stringify({ key: KEY, name }),
+  );
+const mark = (store: string) => writeFileSync(join(store, 'on-its-way'), '');
+
+let count = 0;
+/** a disk of its own, with the drawing on it */
+const disk = () => {
+  count += 1;
+  const base = join(root, String(count));
+  cpSync(model, base, { recursive: true });
+
+  return { base, ...at(base) };
+};
+type Disk = ReturnType<typeof disk>;
+const archived = `test-${ KEY }`;
+const toArchive = ({ store }: Disk) =>
+  renameSync(store('test'), store(archived));
+
+/** started twice: the second start finds nothing left to do */
+const startedOn = async (base: string) => {
+  await serverOn(base);
+  const once = readdirSync(
+    join(base, 'data', 'blueprints', 'frame'),
+  ).toSorted();
+  const blueprints = await serverOn(base);
+  expect(
+    readdirSync(join(base, 'data', 'blueprints', 'frame')).toSorted(),
+  ).toEqual(once);
+
+  return blueprints;
+};
+const HAND = (was: string) => was.replace('Two', 'by a hand');
+
+describe('a delete or a recover that was cut off while the file is there leaves the drawing live', () => {
+  it.each<[string, (one: Disk) => void]>([
+    [ 'the mark alone', ({ store }) => mark(store('test')) ],
+    [
+      'the note, before the file goes',
+      ({ store }) => {
+        mark(store('test'));
+        noteOf(store('test'));
+      },
+    ],
+    [
+      'a recover, after the file is there',
+      ({ store }) => {
+        mark(store('test'));
+        noteOf(store('test'));
+        nameOn(store('test'));
+      },
+    ],
+  ])('%s; a hand that changed the file since, too', async (_says, cut) => {
+    for (const isChanged of [ false, true ]) {
+      const one = disk();
+      cut(one);
+      if (isChanged) writeFileSync(one.file('test'), HAND(text));
+      const blueprints = await startedOn(one.base);
+      expect(blueprints.deleted()).toEqual([]);
+      expect(await told(blueprints, 'test')).toMatchObject({
+        ...HIS,
+        id,
+        says: [ 'his', isChanged ? 'by a hand' : 'Two' ],
+      });
+    }
+  });
+});
+
+describe('cut off with the file gone, or deleted by the build before, it lies in the archive and comes back whole', () => {
+  it.each<[string, (one: Disk) => void]>([
+    [
+      'the file went, and no more',
+      ({ store }) => {
+        mark(store('test'));
+        noteOf(store('test'));
+      },
+    ],
+    [
+      'it has its name in the archive, and lies where it was',
+      ({ store }) => {
+        mark(store('test'));
+        noteOf(store('test'));
+        nameOn(store('test'));
+      },
+    ],
+    [
+      'it lies in the archive, marked still',
+      (one) => {
+        mark(one.store('test'));
+        noteOf(one.store('test'));
+        nameOn(one.store('test'));
+        toArchive(one);
+      },
+    ],
+    [ 'the build before deleted it', ({ store }) => noteOf(store('test')) ],
+    [
+      'the first start was cut off',
+      ({ store }) => {
+        noteOf(store('test'));
+        nameOn(store('test'));
+      },
+    ],
+  ])('%s', async (_says, cut) => {
+    const one = disk();
+    cut(one);
+    unlinkSync(one.file('test'));
+    const blueprints = await startedOn(one.base);
+    expect(blueprints.deleted()).toMatchObject([
+      { at: LONG_AGO.toISOString(), name: 'test', undoes: 'his-undo' },
+    ]);
+    expect(existsSync(one.store('test'))).toBe(false);
+    // its name is free, and what is made there is not touched
+    await blueprints.create('test', 'frame', 'box one: new');
+    const live = await told(blueprints, 'test');
+    expect(live).toMatchObject({ comments: 0, says: [ 'new' ] });
+    expect(
+      await blueprints.recover('test', 'last', {
+        to:     'test-2',
+        undoes: 'his-undo',
+      }),
+    ).toMatchObject({ name: 'test-2' });
+    expect(readFileSync(one.file('test-2'), 'utf8')).toBe(text);
+    expect(await told(await startedOn(one.base), 'test-2')).toMatchObject({
+      ...HIS,
+      id,
+    });
+    expect(await told(blueprints, 'test')).toEqual(live);
+  });
+});
+
+it('a recover under another name that was cut off before the file keeps the name it had', async () => {
+  const one = disk();
+  noteOf(one.store('test'));
+  nameOn(one.store('test'));
+  mark(one.store('test'));
+  unlinkSync(one.file('test'));
+  renameSync(one.store('test'), one.store('test-2'));
+  const blueprints = await startedOn(one.base);
+  expect(blueprints.deleted()).toMatchObject([{ name: 'test' }]);
+});
+
+it('git’s own drawing over one the build before deleted gets a store for itself, and keeps its id', async () => {
+  const one = disk();
+  noteOf(one.store('test'));
+  const gits = randomUUID();
+  writeFileSync(join(one.store('test'), 'store-id'), gits);
+  writeFileSync(one.file('test'), HAND(text));
+  const blueprints = await startedOn(one.base);
+  expect(await told(blueprints, 'test')).toMatchObject({
+    comments: 0,
+    id:       gits,
+    says:     [ 'his', 'by a hand' ],
+  });
+  expect(blueprints.deleted()).toMatchObject([{ name: 'test' }]);
+  await blueprints.recover('test', 'last', { to: 'old', undoes: 'his-undo' });
+  expect(await told(blueprints, 'old')).toMatchObject({ ...HIS, id });
+});
+
+it('git’s file with the text of the deleted one, from the build before, is the deleted one', async () => {
+  const one = disk();
+  noteOf(one.store('test'));
+  const blueprints = await startedOn(one.base);
+  expect(blueprints.deleted()).toEqual([]);
+  expect(await told(blueprints, 'test')).toMatchObject({ ...HIS, id });
+});
+
+it('one with a damaged note is found by its folder alone, and comes back as it was last known', async () => {
+  const one = disk();
+  noteOf(one.store('test'));
+  writeFileSync(join(one.store('test'), 'deleted'), '{ "text"');
+  unlinkSync(one.file('test'));
+  const blueprints = await startedOn(one.base);
+  const [ { folder, undoes } = { folder: '', undoes: '?' } ] =
+    blueprints.deleted();
+  expect(undoes).toBe('');
+  expect(await blueprints.recover(folder, 'last', { undoes })).toMatchObject({
+    name: 'test',
+  });
+  expect(await told(blueprints, 'test')).toMatchObject(HIS);
+  expect(blueprints.deleted()).toEqual([]);
+});
+
+it('a build that knows no archive gives one back, or renames it, under the name of its folder, and that is its name then', async () => {
+  const one = disk();
+  noteOf(one.store('test'));
+  nameOn(one.store('test'));
+  unlinkSync(one.file('test'));
+  toArchive(one);
+  // as that build renames a deleted one
+  renameSync(one.store(archived), one.store('later'));
+  const blueprints = await startedOn(one.base);
+  expect(blueprints.deleted()).toMatchObject([{ name: 'later' }]);
+  expect(statSync(one.store(`later-${ KEY }`)).isDirectory()).toBe(true);
+});

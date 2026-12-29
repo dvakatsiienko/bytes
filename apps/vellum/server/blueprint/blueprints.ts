@@ -136,14 +136,13 @@ export const openBlueprints = ({
       return { why: `${ name } is no blueprint name` };
     const found = inRepos(name);
     if (found.length > 1) return { why: twice(name, found) };
-    // its file went with a branch: what it was is still here
+    // its file went with a branch: what it was is still here. One he deleted since is not to turn into an older one of another repo
     const [ place ] =
       found.length > 0
         ? found
-        : places.filter(
-            (place) =>
-              isStore(dirOf(place.repo, name)) && !isDeletedAt(place, name),
-          );
+        : findDeleted(name)
+          ? []
+          : places.filter(({ repo }) => isStore(dirOf(repo, name)));
     if (place) return open(place, name);
     const deleted = deletedAt(name);
 
@@ -152,8 +151,6 @@ export const openBlueprints = ({
       why:    deleted ? sayArchived(deleted) : noBlueprint(name),
     };
   };
-  const isDeletedAt = (place: Repo, folder: string) =>
-    idIn(place, folder).deletedAt() !== undefined;
   /** every one he deleted, the last one first. Each is a whole store in a folder nothing else can have, so its name is free */
   const allDeleted = () =>
     places
