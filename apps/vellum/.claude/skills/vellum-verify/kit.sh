@@ -6,7 +6,7 @@
 #                               on that same server; typed stops it and prints the pid of its own
 #   essentials <port> [/path…] · probe <port> <name> [/path] · loads <port> [/path…] · screens <port>
 #   stop <pid> <design>            ends that server and trashes the copy
-#   agents, asking, bar, chat, comment-pictures, comments, edit, first-pick, full, line, links, locked, long, notes, numbers, pins, presses, rows, server,
+#   agents, asking, bar, chat, comment-pictures, comments, design-cards, edit, first-pick, full, line, links, locked, long, notes, numbers, pins, presses, rows, server,
 #   settled, still, tie, told, two-hands, undo, way, words, sitting [old app] [design]
 #                               on servers of their own
 #   blueprint, hand, head, theme   the drawings, and what is on every page, in throwaway repos
@@ -726,7 +726,7 @@ case "${1:-}" in
     exit $((fails > 0))
     ;;
 
-  settled | asking | comments | comment-pictures | presses | pins | long | bar | chat | links | way | line | undo | edit | full | words | locked | two-hands | told | agents | sitting | still | first-pick | notes | numbers | rows | tie)
+  settled | asking | comments | comment-pictures | design-cards | presses | pins | long | bar | chat | links | way | line | undo | edit | full | words | locked | two-hands | told | agents | sitting | still | first-pick | notes | numbers | rows | tie)
     port=${2:?port}
     probe=$1
     more=("${@:3}")

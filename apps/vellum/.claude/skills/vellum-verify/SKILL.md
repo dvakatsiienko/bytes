@@ -91,6 +91,8 @@ them, needs a fresh `start`.
   - red: `src/shell/tie.ts` `root.dataset.rests = '';` taken out → `🐞 the view stood still`; `src/keys/who-takes.ts` `now.tie?.isOn ? [ 'tie', 'hide' ] : undefined;` → `undefined;` → `🐞 \`esc\` turns them off`;
     `src/screen/bubble.tsx` `tie();` taken out → `🐞 its number on the screen`;
     `src/screen/screen.tsx` `new Event(RING_MOVED_EVENT)` → `new Event(MOVED_EVENT)` → `🐞 the element walks by itself`
+- `$K design-cards` — **the list of designs**, about 25 s: five made-up designs, wide and narrow, light and dark: a quiet one says nothing, one that waits says its first question or comment and bare numbers
+  - red: `src/shell/design-list.tsx` `const first = decisions[ 0 ]?.question ??` → `const first =` → `🐞 one that waits`
 - `$K full` — **a browser with no room left**, about 30 s: what the page says then, and words an older build left in its other store: alone, beside other words of that line, thrown away, with no room for them
   - red: `src/drafts/index.ts` `const whole = texts.find((one) => hasAll(one.draft, draft));` → `const whole = texts[ 0 ];` → `🐞 the line is ticked` and `🐞 two tabs with words of their own`;
     `took: [ idOf(there) ]` → `took: []` → `🐞 ticked, they come back in no tab`

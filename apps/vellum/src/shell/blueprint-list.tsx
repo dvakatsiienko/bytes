@@ -38,7 +38,6 @@ export const BlueprintList = (props: { missing?: string }) => {
             <LinkedWords>{ says }</LinkedWords>
           </span>
         ) : null }
-        <span className = 'text-sm text-muted-foreground'>in { repo }</span>
         { why ? <span className = 'text-sm text-destructive'>{ why }</span> : null }
       </li>
     );
@@ -64,7 +63,7 @@ export const BlueprintList = (props: { missing?: string }) => {
             { readError }
           </p>
         ) : null }
-        <ul className = 'grid grid-cols-[repeat(auto-fill,minmax(250px,1fr))] gap-4'>
+        <ul className = 'grid grid-cols-[repeat(auto-fill,minmax(250px,1fr))] gap-6'>
           { blueprints.data ? (
             <NewBlueprint blueprints = { blueprints.data } />
           ) : null }

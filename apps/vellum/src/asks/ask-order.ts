@@ -33,9 +33,11 @@ export const nextOpenAsk = (
 };
 
 /** a locked moved ask is not dima's to answer, so it is left out */
+export const isOpenToHim = (ask: Pick<AskView, 'isMoved' | 'state'>) =>
+  ask.state === 'open' && !ask.isMoved;
 export const openCountOf = (
   asks: readonly Pick<AskView, 'isMoved' | 'state'>[],
-) => asks.filter((ask) => ask.state === 'open' && !ask.isMoved).length;
+) => asks.filter(isOpenToHim).length;
 
 /** no answer goes here: its pin is gone, or its round is cleared */
 export const isLocked = (ask: AskView) =>

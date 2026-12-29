@@ -265,7 +265,7 @@
   - given the server's designs folder holds two designs
   - when dima opens `/`, or a link to a design that is not there
   - then every design shows by name and round, one click from the first ask or comment in it that waits for his answer, and the missing one is named
-  - and each shows its screen that waits for him, small and drawn for real, what waits there («5 decisions, 3 comments») and when it last changed
+  - and each shows its screen that waits for him, small and drawn for real, and when it last changed; one that waits says the first question in its own words, or with comments alone the first words of the first of them, on two lines at most, and how many wait as bare numbers, «5 decisions, 3 comments» on hover; one where nothing waits says nothing of it
   - and the ones that wait come first, the newest first, and they alone carry the lamp
   - and a design's bare link, `/<design>`, opens the first ask that waits, else the first comment that waits for his answer, else the overview; inside the design the same path is the overview
   - decision: the server holds every design, so no design is picked at its start
