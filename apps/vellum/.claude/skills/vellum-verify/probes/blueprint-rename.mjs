@@ -584,10 +584,11 @@ try {
     now.undo.some((one) => one.includes('keeps its name')),
   );
   check(
-    'two of one name say their repos; one takes another name alone, the focus stays on it, and the other comes back; an undo of that name is refused now, with why',
+    'two of one name say their hour and their repos; one takes another name alone, the focus stays on it, and the other comes back; an undo of that name is refused now, with why',
     twins
       .map(({ says }) => /, in (?<repo>\w+)/u.exec(says)?.groups.repo)
       .join() === 'bytes,frame' &&
+      twins.every(({ says }) => /, \d{1,2}:\d\d/u.test(says)) &&
       apart.filter(({ says }) => says.startsWith('twin ')).length === 1 &&
       onKey.field === 'rename deleted twin-b' &&
       alone.join() === 'true,false' &&
