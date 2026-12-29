@@ -34,7 +34,8 @@
   - decision: motion.dev does all of it; a key's press and the bar under a scroll are css, since they must answer before a script and without one
 - ⬜ a move between two of the site's pages, by a link or a hotkey, fades the page's content, about 200 ms in all
   - then the bar, the plate and the strip above it never fade: each frame shows them as on the old page or as on the new one, and no word shows over them
-  - when a key in the bar is pressed during the fade, then the press counts, and the site ends on the page asked for last
+  - when something is pressed during the fade, in the bar or on the new page, then the press counts once, and the site ends on the page asked for last
+  - given the key of the open page, then the page goes to its top and nothing fades
   - given the browser's back or forward, less motion asked for, or a browser without page transitions, then the page changes at once
   - decision: React's own `<ViewTransition>` (dima, 28 Dec); the browser's back never animates with it, and no second tool comes in for that
 - ✅ a screen reader hears each page in the order it reads: the name, who he is, the work, then the rest

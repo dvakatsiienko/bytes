@@ -13,7 +13,13 @@ export const PageKeys = () => {
         aria-current = { pathname === page.href ? 'page' : undefined }
         aria-keyshortcuts = { page.hotkey }
         className = 'part-page'
-        href = { page.href }>
+        href = { page.href }
+        onNavigate = { (event) => {
+          if (pathname !== page.href) return;
+          // the page he is on would fade into itself
+          event.preventDefault();
+          scrollTo(0, 0);
+        } }>
         <kbd aria-hidden className = 'part-cap'>
           { page.hotkey }
         </kbd>

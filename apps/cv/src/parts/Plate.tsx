@@ -1,6 +1,6 @@
 import { PDF_PATH } from '@/lib/links';
 
-import { BarPress } from './BarPress';
+import { FadePress } from './FadePress';
 import { FirstMoment } from './FirstMoment';
 import { Hotkeys } from './Hotkeys';
 import { PageKeys } from './PageKeys';
@@ -31,7 +31,7 @@ export const Plate = (props: React.PropsWithChildren) => {
         </header>
         { props.children }
         <FirstMoment />
-        <BarPress />
+        <FadePress />
       </div>
     </div>
   );
