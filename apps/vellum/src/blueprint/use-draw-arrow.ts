@@ -102,7 +102,8 @@ export const useDrawArrow = (given: Given) => {
         const joins = joinedBy(drawn, stroke);
         // what he began on is gone
         if (!joins) return sayNone('start');
-        if (joins === 'own') return sayNone('own');
+        if (joins === 'own')
+          return part === undefined ? undefined : sayNone('own');
 
         return make(
           inFile(drawn, joins.from),

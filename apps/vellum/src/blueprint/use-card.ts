@@ -1,7 +1,7 @@
 import type { RefObject } from 'react';
 import { useEffect, useEffectEvent, useRef, useState } from 'react';
 
-import { cardSpot, isStillGood } from '@/blueprint/card-spot.ts';
+import { cardSpot, isRound, isStillGood } from '@/blueprint/card-spot.ts';
 import type { CardSpot } from '@/blueprint/card-spot.ts';
 import { markRect, marksAt } from '@/blueprint/marks';
 import type { MarksProps } from '@/blueprint/marks';
@@ -89,11 +89,6 @@ export const useCard = (given: Given) => {
   };
 };
 
-const isRound = (one: Rect, box: Rect) =>
-  one.x <= box.x &&
-  one.y <= box.y &&
-  one.x + one.w >= box.x + box.w &&
-  one.y + one.h >= box.y + box.h;
 /** the keys of a picked screen, once the view is there: `ScreenBar` places them so */
 const underPart = (box: Rect, bar: HTMLElement, room: Size): Rect => {
   const { offsetHeight: h, offsetWidth: w } = bar;

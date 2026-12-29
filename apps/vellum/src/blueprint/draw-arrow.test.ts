@@ -115,6 +115,14 @@ interface Spot {
   y: number;
 }
 
+it('a drag over empty room that comes back to where it began leaves nothing', () => {
+  const from = { x: 700, y: 700 };
+  const dragTo = (x: number, y: number) =>
+    endsOfDrag(drawn, undefined, { from, slack: 8, to: { x, y } });
+  expect(dragTo(702, 701)).toBeUndefined();
+  expect(dragTo(740, 700)).toEqual({ from: '700,700', to: '740,700' });
+});
+
 it.each([
   [ 'a box', 'b4', [ 1080, 440 ], [ 1160, 440 ]],
   [ 'a page others stand on', 'b2', [ 400, 200 ], [ 500, 300 ]],

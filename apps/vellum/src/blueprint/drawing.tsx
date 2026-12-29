@@ -1108,7 +1108,8 @@ export const Drawing = (props: DrawingProps) => {
           { canPeek && peeked !== undefined && peekRect ? (
             <LevelPeek
               box = { peekRect }
-              card = { props.card && peeked === selected ? card.place : undefined }
+              card = { props.card ? card.place : undefined }
+              cardBox = { rectsNow.get(lit ?? '') }
               file = { file }
               id = { peeked }
               rects = { rectsNow }
