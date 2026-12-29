@@ -138,16 +138,20 @@ export const openBlueprints = ({
     if (found.length > 1) return { why: twice(name, found) };
     // its file went with a branch: what it was is still here. One he deleted is not to turn into an older one of another repo; in its own a delete leaves none, so what stands there is a later one
     const gone = allDeleted().filter((one) => one.name === name);
+    const isLater = ({ repo }: Repo) =>
+      gone.length === 0 ||
+      gone.some((one) => one.place.repo === repo) ||
+      workedOnAt(dirOf(repo, name)) > (gone[ 0 ]?.at ?? 0);
     const [ place ] =
       found.length > 0
         ? found
         : places.filter(
-            ({ repo }) =>
-              isStore(dirOf(repo, name)) &&
+            (one) =>
+              isStore(dirOf(one.repo, name)) &&
               !deletedAt(name) &&
-              (gone.length === 0 ||
-                gone.some((one) => one.place.repo === repo)),
+              isLater(one),
           );
+    if (found[ 0 ]) endRecover(found[ 0 ], name);
     if (place) return open(place, name);
     const deleted = deletedAt(name);
 
@@ -155,6 +159,16 @@ export const openBlueprints = ({
       isGone: true,
       why:    deleted ? sayArchived(deleted) : noBlueprint(name),
     };
+  };
+  /** its file is back, and a full disk kept the notes of that from going: they would say later that he deleted it */
+  const endRecover = (place: Repo, name: string) => {
+    const ids = idIn(place, name);
+    if (!ids.isOnItsWay()) return;
+    try {
+      ids.takeBack();
+    } catch {
+      // still full: the next look tries again
+    }
   };
   /** every one he deleted, the last one first. Each is a whole store in a folder nothing else can have, so its name is free */
   const allDeleted = () =>
@@ -205,11 +219,17 @@ export const openBlueprints = ({
     );
   };
   /** why no drawing of that repo can have this name; a store with no file is one a branch took */
-  const whyTaken = ({ path, repo }: Repo, name: string) => {
+  const whyTaken = (
+    { path, repo }: Repo,
+    name: string,
+    /** its store lies there already */
+    isOwn = false,
+  ) => {
     const [ there ] = inRepos(name);
     if (there) return `${ name } is in ${ there.repo } already`;
     if (isHidden(fileIn(path, name)) || isLinked(path, fileIn(path, name)))
       return `${ name } is in ${ repo } already`;
+    if (isOwn) return undefined;
     const deleted = deletedAt(name);
     if (deleted) return sayArchived(deleted);
 
@@ -392,7 +412,7 @@ export const openBlueprints = ({
       await open(place, folder)
     ).goes(() => {
       // one whose folder could not be moved lies under its own name still
-      const taken = next === folder ? undefined : whyTaken(place, next);
+      const taken = whyTaken(place, next, next === folder);
       if (taken !== undefined) {
         isTaken = true;
 
@@ -488,7 +508,9 @@ export const openBlueprints = ({
     if (
       deleted &&
       kept === 'last' &&
-      !(await there.store.versions()).some((one) => one.name === kept)
+      // of one a branch took it would put a drawing here that git has elsewhere
+      (inRepos(name).length === 0 ||
+        !(await there.store.versions()).some((one) => one.name === kept))
     )
       return { why: sayBoth(name, deleted.folder) };
     const given = await there.store.giveBack(kept);
@@ -669,12 +691,20 @@ const textIn = (repo: string, file: string) => {
 };
 
 /** a drawing was read or edited there; a picture taken late can leave the folder alone */
-const isStore = (dir: string) =>
-  [
-    ...DRAWING_ENDINGS.map((ending) => `last${ ending }`),
-    'edits.jsonl',
-    'comments.jsonl',
-  ].some((name) => existsSync(join(dir, name)));
+const isStore = (dir: string) => workedOnAt(dir) > 0;
+/** the last time a drawing was read, edited or talked about there */
+const workedOnAt = (dir: string) =>
+  Math.max(
+    0,
+    ...[
+      ...DRAWING_ENDINGS.map((ending) => `last${ ending }`),
+      'edits.jsonl',
+      'comments.jsonl',
+    ].map(
+      (name) =>
+        lstatSync(join(dir, name), { throwIfNoEntry: false })?.mtimeMs ?? 0,
+    ),
+  );
 
 /** nothing for a file git takes away or links this moment, or one that holds no drawing: its own page says why */
 const looksIn = (

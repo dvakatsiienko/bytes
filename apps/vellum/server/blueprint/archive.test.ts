@@ -33,7 +33,7 @@ const at = (base: string) => ({
 const serverOn = async (base: string) => {
   const blueprints = openBlueprints({
     data:  join(base, 'data'),
-    repos: [ join(base, 'frame') ],
+    repos: [ join(base, 'frame'), join(base, 'bytes') ],
   });
   await blueprints.start();
 
@@ -310,6 +310,11 @@ describe('a disk that takes one note and not the next', () => {
     await expect(blueprints.recover('test', 'last')).rejects.toThrow();
     expect(await told(blueprints, 'test')).toMatchObject({ ...HIS, id });
     rmSync(join(one.store('test'), 'returned.new'), { recursive: true });
+    // with room again the next look ends it, so a branch that takes the file deletes nothing
+    await blueprints.find('test');
+    unlinkSync(one.file('test'));
+    expect(blueprints.deleted()).toEqual([]);
+    writeFileSync(one.file('test'), text);
     expect(await told(await startedOn(one.base), 'test')).toMatchObject({
       ...HIS,
       id,
@@ -340,6 +345,13 @@ it('one whose folder could not be moved after its file went comes back under its
   noteOf(one.store('test'));
   nameOn(one.store('test'));
   unlinkSync(one.file('test'));
+  const inOther = join(one.base, 'bytes', 'vellum', 'test.blueprint.json');
+  mkdirSync(join(one.base, 'bytes', 'vellum'), { recursive: true });
+  writeFileSync(inOther, text);
+  expect(
+    await blueprints.recover('test', 'last', { undoes: 'his-undo' }),
+  ).toMatchObject({ isTaken: true });
+  unlinkSync(inOther);
   expect(
     await blueprints.recover('test', 'last', { undoes: 'his-undo' }),
   ).toMatchObject({ name: 'test' });

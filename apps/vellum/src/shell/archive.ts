@@ -57,6 +57,8 @@ export const standsHere = () => {
 
   return () => {
     lists -= 1;
+    // no line opens by itself when he comes back
+    if (lists === 0) endAsking();
   };
 };
 

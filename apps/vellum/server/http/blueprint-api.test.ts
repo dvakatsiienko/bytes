@@ -1056,6 +1056,35 @@ it('finds a later drawing of a deleted one’s name once a branch took its file,
   expect(
     await call(blueprintApi('reused', 'recover'), { name: 'last', undoes }),
   ).toMatchObject({ said: { isTaken: true }, status: 400 });
+  // the bare command may mean either, so it writes neither
+  await expect(vellum('reused', 'recover', 'last')).rejects.toMatchObject({
+    stderr: expect.stringContaining('recover last <new name>') as string,
+  });
+  expect(existsSync(fileOf('reused'))).toBe(false);
+});
+
+it('finds a later one in the other repo too, and there no older one', async () => {
+  for (const [ name, isLater ] of [
+    [ 'later-there', true ],
+    [ 'older-there', false ],
+  ] as const) {
+    const other = async () => {
+      await make(name, 'bytes');
+      await call(blueprintApi(name));
+      unlinkSync(fileOf(name, 'bytes'));
+    };
+    if (!isLater) {
+      await other();
+      const then = new Date(Date.now() - 60_000);
+
+      for (const one of globSync('*', { cwd: storeOf(name, 'bytes') }))
+        utimesSync(join(storeOf(name, 'bytes'), one), then, then);
+    }
+    await make(name, 'frame');
+    await remove(name);
+    if (isLater) await other();
+    expect((await call(blueprintApi(name))).status).toBe(isLater ? 200 : 404);
+  }
 });
 
 it('recovers nothing for a kept drawing there is none of', async () => {
