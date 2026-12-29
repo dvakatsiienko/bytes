@@ -62,6 +62,12 @@ export const GamePanel = (props: GamePanelProps) => {
 
   const hasPlatinum = props.game.earned.platinum > 0;
   const share = countShare(props.game);
+  // PSN has no trophy record before a first launch, so its zeros mean «unknown».
+  const isNeverStarted =
+    props.game.source === 'psn-purchased' &&
+    !props.game.isPlaytimeMissing &&
+    !props.game.playSeconds &&
+    !props.game.playedAt;
 
   return (
     <section className = 'panel flex min-h-0 min-w-0 flex-col'>
@@ -95,8 +101,9 @@ export const GamePanel = (props: GamePanelProps) => {
               </span>
             ) }
             <span>
-              { countTotal(props.game.earned) }/{ countTotal(props.game.defined) }{ ' ' }
-              trophies
+              { isNeverStarted
+                ? 'no trophies yet'
+                : `${ countTotal(props.game.earned) }/${ countTotal(props.game.defined) } trophies` }
             </span>
           </p>
         </div>

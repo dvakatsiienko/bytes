@@ -48,7 +48,7 @@ const trophied = (name: string, platform = 'PS4'): Game =>
 const names = (games: Game[]) => games.map((game) => game.name);
 
 test('a purchased title already in the trophy list is not added again', () => {
-  const merged = unplayedBuild(
+  const { unplayed: merged } = unplayedBuild(
     [ purchased('Hollow Knight') ],
     [ trophied('Hollow Knight') ],
     NO_PLAY,
@@ -57,7 +57,7 @@ test('a purchased title already in the trophy list is not added again', () => {
 });
 
 test('a bundle in the alias table joins the trophy row it contains', () => {
-  const merged = unplayedBuild(
+  const { unplayed: merged } = unplayedBuild(
     [ purchased('METAL GEAR SOLID V: THE DEFINITIVE EXPERIENCE', 'PS4') ],
     [ trophied('METAL GEAR SOLID V: THE PHANTOM PAIN') ],
     NO_PLAY,
@@ -66,7 +66,7 @@ test('a bundle in the alias table joins the trophy row it contains', () => {
 });
 
 test('a purchased title with no trophy record is added', () => {
-  const merged = unplayedBuild(
+  const { unplayed: merged } = unplayedBuild(
     [ purchased('Rogue Legacy 2') ],
     [ trophied('Hollow Knight') ],
     NO_PLAY,
@@ -75,7 +75,7 @@ test('a purchased title with no trophy record is added', () => {
 });
 
 test('an added title carries the purchased identity, not a trophy one', () => {
-  const [ game ] = unplayedBuild([ purchased('Sifu') ], [], NO_PLAY);
+  const [ game ] = unplayedBuild([ purchased('Sifu') ], [], NO_PLAY).unplayed;
   // assert.ok, not expect: only the assertion signature narrows `game` for the
   // property reads below.
   assert.ok(game);
@@ -103,7 +103,7 @@ test('an added title carries the purchased identity, not a trophy one', () => {
  * PS4 is one game. Qualifying by platform here would print it twice.
  */
 test('a cross-gen title owned on PS5 with PS4 trophies stays one row', () => {
-  const merged = unplayedBuild(
+  const { unplayed: merged } = unplayedBuild(
     [ purchased('Ghost of Tsushima', 'PS5') ],
     [ trophied('Ghost of Tsushima', 'PS4') ],
     NO_PLAY,
@@ -123,7 +123,8 @@ test('the loose name pass catches the editions the two lists disagree about', ()
   for (const [ owned, withTrophies ] of cases)
     expect(
       names(
-        unplayedBuild([ purchased(owned) ], [ trophied(withTrophies) ], NO_PLAY),
+        unplayedBuild([ purchased(owned) ], [ trophied(withTrophies) ], NO_PLAY)
+          .unplayed,
       ),
       `${ owned } should match ${ withTrophies }`,
     ).toStrictEqual([]);
@@ -132,7 +133,7 @@ test('the loose name pass catches the editions the two lists disagree about', ()
 test('a subtitle naming a different game is not merged away', () => {
   // The edition strips are deliberately a fixed list, so this pair must stay
   // two games — collapsing them is the failure mode that list exists to avoid.
-  const merged = unplayedBuild(
+  const { unplayed: merged } = unplayedBuild(
     [ purchased('Metal Gear Solid V: The Phantom Pain') ],
     [ trophied('Metal Gear Solid V: Ground Zeroes') ],
     NO_PLAY,
@@ -146,7 +147,7 @@ test('a subtitle naming a different game is not merged away', () => {
  * trophy record. The merge has to guard the owned list against itself.
  */
 test('two entitlements of the same game yield one row', () => {
-  const merged = unplayedBuild(
+  const { unplayed: merged } = unplayedBuild(
     [
       purchased('Returnal', 'PS4', 'CUSA00001_00'),
       purchased('Returnal', 'PS5', 'PPSA00001_00'),
@@ -164,13 +165,21 @@ test('playtime is joined onto an added title when the feed has it', () => {
     byNamePlatform: new Map([[ 'stray|PS5', record ]]),
   };
 
-  const [ game ] = unplayedBuild([ purchased('Stray', 'PS5') ], [], played);
+  const [ game ] = unplayedBuild(
+    [ purchased('Stray', 'PS5') ],
+    [],
+    played,
+  ).unplayed;
   expect(game?.playSeconds).toBe(7200);
   expect(game?.playedAt).toBe(record.playedAt);
 });
 
 test('a missed playtime join is null, never zero', () => {
-  const [ game ] = unplayedBuild([ purchased('Stray', 'PS5') ], [], NO_PLAY);
+  const [ game ] = unplayedBuild(
+    [ purchased('Stray', 'PS5') ],
+    [],
+    NO_PLAY,
+  ).unplayed;
   // Zero would print as "0m played" for a game the feed simply has no row for.
   expect(game?.playSeconds).toBe(null);
   expect(game?.playedAt).toBe(null);

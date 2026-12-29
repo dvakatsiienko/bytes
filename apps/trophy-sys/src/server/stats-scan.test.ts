@@ -30,6 +30,7 @@ const store = vi.hoisted(() => ({
 vi.mock('./state.ts', () => ({
   hiddenLoad:      async () => [],
   isAutoWriteSafe: true,
+  shownLoad:       async () => [],
   statsLoad:       async () => store.archive,
   statsSave:       async (archive: StoredArchive) => {
     if (store.isFull) throw new Error('quota');

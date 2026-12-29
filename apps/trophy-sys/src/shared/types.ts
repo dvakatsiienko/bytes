@@ -82,8 +82,10 @@ export interface TrophyGroup {
 }
 
 export interface GameDetail extends Game {
-  groups:   TrophyGroup[];
-  trophies: Trophy[];
+  groups:             TrophyGroup[];
+  /** PSN did not give the hours, so having none does not say «never played». */
+  isPlaytimeMissing?: boolean;
+  trophies:           Trophy[];
 }
 
 /** A trophy lifted out of its title, for the cross-library feeds. */
@@ -255,6 +257,9 @@ export interface TrophyArchive {
  * "get a new code" step as a link instead of printing the blob at the user.
  */
 export const NPSSO_INVALID = 'NPSSO_INVALID';
+
+/** The 404 of a game link, in the words the page shows. */
+export const GAME_UNKNOWN = 'game not found';
 
 /** Where a fresh NPSSO code is minted, while signed in to PSN. */
 export const NPSSO_URL = 'https://ca.account.sony.com/api/v1/ssocookie';
