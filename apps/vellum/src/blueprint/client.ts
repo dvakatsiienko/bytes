@@ -27,10 +27,10 @@ import { nextLapse } from '@/clock';
 import { setDraftsAside } from '@/drafts';
 import {
   api,
-  HIDDEN_MS,
   homeKey,
   isMissing,
   isUnreachable,
+  nextLook,
   numbered,
   post,
   queryClient,
@@ -104,7 +104,7 @@ export const useBlueprint = (name: string) => {
       };
     },
     refetchInterval: ({ state }) =>
-      isHidden ? HIDDEN_MS : nextLapse(state.data?.comments ?? []),
+      nextLook(state.error, isHidden, nextLapse(state.data?.comments ?? [])),
   });
 };
 

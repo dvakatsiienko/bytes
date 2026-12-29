@@ -5,10 +5,10 @@ import { designApi } from '../../wire/index.ts';
 import { nextLapse } from '@/clock';
 import {
   api,
-  HIDDEN_MS,
   homeKey,
   isMissing,
   isUnreachable,
+  nextLook,
   numbered,
   queryClient,
   useFollow,
@@ -48,7 +48,7 @@ export const useDesign = (design: string) => {
     ...designOptions(design),
     // a tab in the background has no channel, and its title still counts the open asks
     refetchInterval: ({ state }) =>
-      isHidden ? HIDDEN_MS : nextLapse(state.data?.comments ?? []),
+      nextLook(state.error, isHidden, nextLapse(state.data?.comments ?? [])),
     select: (view) => designInForce(view, outbox),
   });
 };
