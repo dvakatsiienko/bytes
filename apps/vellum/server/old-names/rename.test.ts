@@ -73,6 +73,8 @@ const opened = async (root: string) => {
 it('moves every file once, whole, and back again to the letter', async () => {
   const root = copied();
   const before = filesOf(root);
+  // the page says when a design last changed by the time of its list, to the millisecond
+  utimesSync(join(root, 'jobs/shop/asks.json'), 1000, 2000.0186);
   const { copy = '', files, left, moved } = await move(root);
   expect({ files, left, moved }).toEqual({ files: 10, left: [], moved: 6 });
   expect(
@@ -95,6 +97,8 @@ it('moves every file once, whole, and back again to the letter', async () => {
   const { 'jobs/shop/asks.json': list = '', ...drawings } = before;
   const turned = list.replace('"asks"', '"decisions"');
   expect(filesOf(root)[ 'jobs/shop/decisions.json' ]).toBe(turned);
+  const { mtimeMs } = statSync(join(root, 'jobs/shop/decisions.json'));
+  expect(Math.floor(mtimeMs)).toBe(2_000_018);
   expect(await move(root)).toEqual({
     kept:   [],
     left:   [],

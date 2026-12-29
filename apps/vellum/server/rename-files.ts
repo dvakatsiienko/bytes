@@ -8,7 +8,6 @@ import {
   readFileSync,
   renameSync,
   rmdirSync,
-  utimesSync,
 } from 'node:fs';
 import { basename, dirname, join } from 'node:path';
 
@@ -96,9 +95,8 @@ export const renameFiles = async (
     for (const path of turns) {
       onStep();
       // the time of a kept drawing says when it was put away
-      const { atime, mtime } = lstatSync(path);
-      await writeWhole(path, oldTextOf(readFileSync(path, 'utf8')));
-      utimesSync(path, atime, mtime);
+      const text = oldTextOf(readFileSync(path, 'utf8'));
+      await writeWhole(path, text, lstatSync(path));
     }
 
     for (const [ from, to ] of moves) {
@@ -115,9 +113,7 @@ export const renameFiles = async (
           continue;
         }
         if (next !== text) {
-          const { atime, mtime } = lstatSync(from);
-          await writeWhole(from, next);
-          utimesSync(from, atime, mtime);
+          await writeWhole(from, next, lstatSync(from));
           onStep();
         }
       }
