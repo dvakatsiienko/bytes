@@ -81,6 +81,8 @@ it('leaves his own words and everybody else’s names alone', () => {
     '{"text":"empty spot of the canvas"}',
     '{"asks":{"pick":"decision"},"text":"decision","title":"/shop/decision/3"}',
     '{"decisions":{"pick":"ask"},"path":"/decision/3"}',
+    '{"address":{"path":{"id":"ask-3"},"name":"button: ask"},"id":"decision-4"}',
+    '{"b1":{"at":[0,0],"text":"see ask-2, or /shop/ask/2 and \\"asks\\": [1]"}}',
     '{"text":"\\"fields\\":[\\"board\\"]"}',
     '{"board',
   ];
