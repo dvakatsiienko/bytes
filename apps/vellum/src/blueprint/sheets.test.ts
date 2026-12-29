@@ -260,3 +260,21 @@ it.each([
   });
   expect([ held?.in, held?.others?.[ 0 ]?.in ]).toEqual([ into, into ]);
 });
+
+it('one whose middle is still in the open level goes out of it with the one in his hand', () => {
+  const open = new Set([ 's5' ]);
+  const drawn = drawnWith(FILE, open);
+  const rect = drawn.rects.get('b11');
+  if (!rect) throw new Error('b11 is not drawn');
+  const held = heldIn(drawn, FILE, open, {
+    corner:  { x: rect.x - 60, y: rect.y },
+    drawing: 0,
+    id:      'b11',
+    mouse:   { x: 390, y: rect.y + 10 },
+    others:  [ 'b12' ],
+  });
+  const [ other ] = held?.others ?? [];
+  expect([ held?.in, other?.in ]).toEqual([ null, null ]);
+  // where he sees it as he lets go
+  expect(other?.at[ 0 ]).toBe((drawn.rects.get('b12')?.x ?? 0) - 60);
+});
