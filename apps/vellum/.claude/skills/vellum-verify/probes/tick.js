@@ -1,7 +1,6 @@
-// the open ask's tick: its words, on or off, and the hint under it
+// the open ask's tick: its words, on or off
 (() => {
   const button = document.querySelector('aside form button');
-  const hint = document.getElementById(button.getAttribute('aria-describedby'));
 
   return [
     // the key drawn on it is none of its words
@@ -10,6 +9,5 @@
       .map(({ textContent }) => textContent)
       .join('') + (button.ariaPressed === 'true' ? ' pressed' : ''),
     button.disabled ? 'off' : 'on',
-    hint.textContent,
   ].join(', ');
 })();

@@ -78,6 +78,16 @@ const foot = () =>
       document.querySelector('[data-called]')?.innerText ?? '',
     ].join('|');
   });
+const command = (name) =>
+  js((pressed) => {
+    (document.activeElement ?? document.body).dispatchEvent(
+      new KeyboardEvent('keydown', {
+        bubbles: true,
+        key:     pressed,
+        metaKey: true,
+      }),
+    );
+  }, name);
 const WAKE = 'wake the designer';
 const CALLED = /^\|unlit\|called \d\d:\d\d$/;
 const UNHEARD = /^\|unlit\|called \d\d:\d\d, waits for the designer$/;
@@ -469,19 +479,73 @@ check(
   said,
 );
 
+// an answer the designer has, and a comment nobody read: both ways of the tick wake for the comment
+const late = [];
+
+for (const way of [ 'keys', 'hold' ]) {
+  await say('dima', comment(`by ${ way }`));
+  await at('/ask/2');
+  late.push(await until(foot, (now) => now.startsWith(WAKE)));
+  await rest(700);
+  if (way === 'keys') command('Enter');
+  else {
+    const [ x, y ] = js(() => {
+      const { height, width, x, y } = document
+        .querySelector('[data-tick]')
+        .getBoundingClientRect();
+
+      return [ x + width / 2, y + height / 2 ];
+    });
+    ab('mouse', 'move', String(x), String(y));
+    ab('mouse', 'down');
+    await rest(1300);
+    ab('mouse', 'up');
+  }
+  late.push(await until(foot, (now) => UNHEARD.test(now)), isTicked());
+}
+check(
+  '⌘Enter and a held tick on an answer the designer has: it stays ticked, and they wake for the comment nobody read',
+  late.every((one, index) =>
+    index % 3 === 0
+      ? one === `${ WAKE }|unlit|`
+      : index % 3 === 1
+        ? UNHEARD.test(one)
+        : one,
+  ),
+  late,
+);
+
 // the server dies
 process.kill(server, 'SIGTERM');
 const dead = await heard('gone');
 const other = js(() => document.querySelectorAll('[role=alert]').length);
 const count = js(() => document.body.innerText).includes('last good version');
+const told = () =>
+  js(
+    () =>
+      document.body.innerText.split('the local server does not answer').length -
+      1,
+  );
+const once = [ told() ];
+await at('/comments');
+once.push(told());
+await at('/ask/1');
+await pickAt(0);
+await until(words, (text) => text.includes('not saved'));
+once.push(told());
 server = serve();
 const back = await until(listens, (word) => word !== 'gone');
 check(
-  'a dead server: the bar alone says so within 5 s, and it is gone once the server is back, with no «nobody listens» in its first seconds',
-  dead < 5000 && other === 1 && !count && back === '',
+  'a dead server: the page says so within 5 s and once, on the comments and beside a press that waits too, and it is gone once the server is back, with no «nobody listens» in its first seconds',
+  dead < 5000 &&
+    other === 1 &&
+    !count &&
+    once.join() === '1,1,1' &&
+    back === '',
   dead,
   other,
   count,
+  once,
   back,
 );
 ab('close');

@@ -161,7 +161,8 @@ const gone = async () => {
   check(
     'four presses to a dead server: the page counts them; closed and opened again, all four land once, in his order, with no press',
     count === 4 &&
-      said.includes('also when you close this page') &&
+      said.split('the local server does not answer').length === 2 &&
+      !said.includes('leave this page') &&
       drawn[ 1 ] === 'true' &&
       before.join() === '0,6' &&
       round().length === 2 &&
@@ -325,6 +326,7 @@ const gone = async () => {
     'a browser with no room: the page says to stay open, the designs page says it too, and the press lands from there',
     full.includes('leave this page open') &&
       home.includes('1 of yours not saved in ') &&
+      home.split('the local server does not answer').length === 2 &&
       now === had + 1,
     full.slice(-400),
     home,

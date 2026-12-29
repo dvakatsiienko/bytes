@@ -1,5 +1,5 @@
 import type { MouseEvent } from 'react';
-import { useEffect, useId, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Button } from '@ui/kit/components/button';
 import { cn } from 'cn';
 import {
@@ -53,7 +53,7 @@ import {
   UNREAD,
 } from '@/comments/standing.ts';
 import { WordLine } from '@/comments/word-line';
-import { focusFolded, hintOf, KeyCaps, spokenOf } from '@/keys';
+import { focusFolded, hintOf, KeyCaps } from '@/keys';
 import { MiddleCut } from '@/middle-cut';
 import {
   dropFocus,
@@ -68,7 +68,7 @@ import {
 import { isPressed, pressSend, WAKE } from '@/outbox';
 import { AddedPictures, PictureCount } from '@/pictures';
 import { FOLDING, FoldMark, ROW } from '@/rows';
-import { ignoreRepeat, TickButton } from '@/tick';
+import { ignoreRepeat, TickButton, wakeForRest } from '@/tick';
 import { offerUndo } from '@/undo';
 import { LinkedWords, plainWords } from '@/words';
 
@@ -410,7 +410,6 @@ const Answer = (
   // an agent read it before his new words landed: they go under it instead of nowhere
   const { canReword } = comment;
   const [ opening ] = comment.words;
-  const hintId = useId();
   const drafts = useDrafts();
   useEffect(() => {
     const draft = draftOf(reword);
@@ -452,9 +451,7 @@ const Answer = (
       <div className = 'flex flex-col gap-1.5'>
         <WordLine
           isFocused
-          isHintQuiet
           about = {{ ...about, kind: 'reword' }}
-          hint = { `${ spokenOf('save') } saves the new words` }
           label = { `new words for comment ${ number }` }
           name = { reword }
           placeholder = 'your comment'
@@ -502,17 +499,10 @@ const Answer = (
   return (
     <div className = 'flex flex-col gap-2'>
       <WordLine
-        isHintQuiet
         about = { about }
-        hintId = { hintId }
         label = { `answer comment ${ number }` }
         name = { reply }
         placeholder = { isAsking ? 'add a note' : placeholderOf(comment) }
-        hint = {
-          isAsking
-            ? askingHintOf(comment, asks, isLineEmpty)
-            : lineHintOf(comment)
-        }
         // more words on one that waits for an agent end nothing
         onEnter = { () => {
           if (comment.turn === 'dima' && !isAsking) props.onDone();
@@ -526,8 +516,11 @@ const Answer = (
                 if (
                   isLineEmpty &&
                   (sendNow ? isSent(comment) : asks.is === 'ticked')
-                )
+                ) {
+                  if (sendNow) wakeForRest();
+
                   return true;
+                }
 
                 return props.onMark(
                   comment,
@@ -551,7 +544,6 @@ const Answer = (
             <TickButton
               canTick
               className = 'h-9 min-w-20 rounded-r-md px-3'
-              hintId = { hintId }
               holding = { JSON.stringify([ number, asks.is, saw ]) }
               isTicked = { asks.is === 'ticked' && isLineEmpty }
               isHandedOver = {
@@ -565,11 +557,6 @@ const Answer = (
               aria-pressed = { asks.is === 'replay' && isLineEmpty }
               className = 'key h-9 rounded-l-md rounded-r-xl px-3'
               variant = 'ghost'
-              title = {
-                asks.pick === undefined
-                  ? 'the agent asks again another way, with your words in mind when there are some'
-                  : 'the agent makes another proposal, with your words in mind when there are some'
-              }
               onClick = { () =>
                 answer(asks.is === 'replay' && isLineEmpty ? 'off' : 'replay')
               }
@@ -730,37 +717,8 @@ const CopyLink = (props: { path: string }) => {
   );
 };
 
-const placeholderOf = ({ canRemove, state }: CommentView) => {
-  if (state !== 'open') return 'your answer opens it again';
-
-  return canRemove ? 'add to it' : 'your answer';
-};
-
-const lineHintOf = ({ canRemove, state }: CommentView) => {
-  if (state !== 'open')
-    return `${ spokenOf('save') } saves your answer and opens it again`;
-
-  return canRemove
-    ? `${ spokenOf('save') } saves it under your comment`
-    : `${ spokenOf('save') } saves your answer`;
-};
-
-const askingHintOf = (
-  comment: CommentView,
-  asks: NonNullable<CommentView[ 'asks' ]>,
-  isLineEmpty: boolean,
-) => {
-  const { is, pick } = asks;
-  if (!isLineEmpty)
-    return `${ spokenOf('save') } ticks it with these words, «replay» asks for another proposal with them in mind`;
-  if (is === 'open')
-    return `${ spokenOf('answer') } or the tick says yes${ pick === undefined ? '' : ' to what is proposed' }, «replay» asks for ${ pick === undefined ? 'the question another way' : 'another proposal' }`;
-  const standing = standingOf(comment);
-  if (comment.spot && standing === UNREAD)
-    return `${ is === 'ticked' ? 'ticked' : 'asked for another round' }, not read yet`;
-
-  return standing;
-};
+const placeholderOf = ({ canRemove, state }: CommentView) =>
+  state === 'open' && canRemove ? 'add to it' : 'your answer';
 
 const countIn = (words: readonly (CommentWord | undefined)[]) =>
   words.reduce((count, word) => count + (word?.pictures?.length ?? 0), 0);

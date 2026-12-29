@@ -31,7 +31,7 @@ import { KeyCaps, useKeys, useRowKeys } from '@/keys';
 import { handleLinkClick, hasScreenKeys, navigate } from '@/nav';
 import { isPressed } from '@/outbox';
 import { AddedPictures } from '@/pictures';
-import { useJustPressed, useLateWords } from '@/tick';
+import { useJustPressed, useLateWords, wakeForRest } from '@/tick';
 import { offerUndo } from '@/undo';
 import { LinkedWords } from '@/words';
 
@@ -167,6 +167,7 @@ export const CommentPanel = (props: CommentPanelProps) => {
           asks.is === 'replay' && !hasWords ? 'replay' : 'tick',
           true,
         );
+      else wakeForRest();
     } else if (asks.is !== 'ticked' || hasWords) answerAsk(open, 'tick', false);
     else if (!isSent(now)) answerAsk(open, 'off', false);
   };

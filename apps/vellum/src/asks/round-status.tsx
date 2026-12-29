@@ -5,6 +5,7 @@ import { UnplugIcon } from 'lucide-react';
 import type { DesignView } from '../../wire/index.ts';
 import { Called } from '@/arrival';
 import { sendToDesigner } from '@/asks/client.ts';
+import { SERVER_AWAY } from '@/http';
 import { dropFocus, handleLinkClick } from '@/nav';
 import type { DesignInForce } from '@/outbox';
 import { isStopped, unsavedOf, useOutbox, WAKE_DESIGNER } from '@/outbox';
@@ -119,13 +120,7 @@ const ServerGone = () => {
       data-listens = 'gone'
       role = 'alert'>
       <UnplugIcon aria-hidden className = 'mt-0.5 size-3.5 shrink-0' />
-      <span>
-        vellum's server is gone; any agent's vellum command starts it again.
-        <span className = 'max-md:hidden'>
-          { ' ' }
-          What you press or type is kept here
-        </span>
-      </span>
+      { SERVER_AWAY }
     </p>
   );
 };

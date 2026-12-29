@@ -2,7 +2,6 @@ import type { useWriteComment } from '@/comments/client.ts';
 import type { NewPlace } from '@/comments/drafts.ts';
 import { calledIn, lineName } from '@/comments/drafts.ts';
 import { WordLine } from '@/comments/word-line';
-import { spokenOf } from '@/keys';
 
 /** the line a click with the comment pointer opens, beside what was clicked */
 export const NewLine = (props: NewLineProps) => {
@@ -20,7 +19,6 @@ export const NewLine = (props: NewLineProps) => {
       <WordLine
         isFocused
         about = {{ design: props.design, kind: 'open', to: props.to }}
-        hint = { `${ spokenOf('save') } saves it, ${ spokenOf('newLine') } starts a new line` }
         label = { `comment on ${ called }` }
         name = { name }
         placeholder = 'your comment'

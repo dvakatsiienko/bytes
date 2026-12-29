@@ -65,9 +65,12 @@ const reach = (path: string, init?: RequestInit) =>
 /** a server that hangs is as good as a dead one */
 const ANSWER_MS = 10_000;
 
+/** said once on a page */
+export const SERVER_AWAY = 'the local server does not answer';
+
 /** nobody there, or gone in the middle of its answer */
 const notHeard = (error: unknown): never => {
-  throw new UnreachableError('the local server does not answer', {
+  throw new UnreachableError(SERVER_AWAY, {
     cause: error,
   });
 };

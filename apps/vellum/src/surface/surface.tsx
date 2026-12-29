@@ -618,7 +618,7 @@ interface SurfaceProps {
   onPress:       () => void;
   onSpot:        (spot: Spot) => void;
   /** a press on the number of the open comment */
-  onTie:         () => void;
+  onTie:         (() => void) | undefined;
   /** each comment by its number, however far out */
   hasAllNumbers: boolean;
   openComment:   number | undefined;

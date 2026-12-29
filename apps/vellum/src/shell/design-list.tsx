@@ -5,6 +5,7 @@ import { designPath } from '../../wire/index.ts';
 import { openCountOf, useDesignGlances, useDesigns } from '@/asks';
 import { timeOf } from '@/clock';
 import { needsYou } from '@/comments';
+import { SERVER_AWAY } from '@/http';
 import { handleLinkClick } from '@/nav';
 import { unsavedOf, UnsavedPresses, useOutbox } from '@/outbox';
 import { ScreenPicture } from '@/screen';
@@ -140,7 +141,14 @@ export const DesignList = (props: { missing?: string }) => {
         </ul>
         <UndoLines />
         { [ ...unlistedDesigns ].map((design) => {
-          return <UnsavedPresses key = { design } isNamed design = { design } />;
+          return (
+            <UnsavedPresses
+              key = { design }
+              isNamed
+              design = { design }
+              isServerTold = { why === SERVER_AWAY }
+            />
+          );
         }) }
       </div>
     </main>

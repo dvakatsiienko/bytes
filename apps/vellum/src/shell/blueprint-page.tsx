@@ -23,7 +23,7 @@ import {
   useLeftLines,
   useWriteComment,
 } from '@/comments';
-import { isMissing, isUnreachable } from '@/http';
+import { isMissing, isUnreachable, SERVER_AWAY } from '@/http';
 import type { Mode } from '@/keys';
 import { useKeys } from '@/keys';
 import { forgetDrawing, leadOn } from '@/nav';
@@ -372,8 +372,11 @@ const Notices = (props: NoticesProps) => {
         'pointer-events-none absolute inset-x-3 top-18 z-10 flex flex-col items-center gap-2 *:pointer-events-auto *:max-w-xl',
         props.isBesideCard && 'md:right-86',
       ) }>
-      { why ? (
+      { isUnreachable(error) ? (
+        <Notice says = { SERVER_AWAY } />
+      ) : why ? (
         <Notice
+          why = { why }
           says = {
             !view?.parts
               ? 'nothing to show'
@@ -381,24 +384,15 @@ const Notices = (props: NoticesProps) => {
                 ? 'showing the last good drawing'
                 : 'no edit goes in'
           }
-          why = {
-            isUnreachable(error)
-              ? 'the local server does not answer; the page goes on by itself when it is back'
-              : why
-          }
         />
       ) : null }
       { waiting.length > 0 ? (
         <Notice
+          why = { isKept ? undefined : LEAVE_OPEN }
           says = {
             waiting.length === 1
               ? 'your last change is not saved yet'
               : `your last ${ waiting.length } changes are not saved yet`
-          }
-          why = {
-            isKept
-              ? 'kept, and it goes by itself once that is over'
-              : `${ LEAVE_OPEN }: it goes once that is over`
           }
         />
       ) : null }
@@ -469,8 +463,10 @@ const Notice = (props: NoticeProps) => {
 
   return (
     <p className = 'slab rounded-xl px-3.5 py-2.5 text-sm wrap-anywhere'>
-      <span className = 'font-medium'>{ props.says }</span>{ ' ' }
-      <span className = 'text-muted-foreground'>{ props.why }</span>
+      <span className = 'font-medium'>{ props.says }</span>
+      { props.why ? (
+        <span className = 'text-muted-foreground'> { props.why }</span>
+      ) : null }
       { props.onClose ? (
         <Button
           className = 'key -my-1.5 ml-2 rounded-lg'
@@ -491,7 +487,7 @@ interface NoticeProps {
   /** once it was read */
   onLate?:  () => void;
   says:     string;
-  why:      string;
+  why?:     string | undefined;
 }
 
 interface BlueprintPageProps {

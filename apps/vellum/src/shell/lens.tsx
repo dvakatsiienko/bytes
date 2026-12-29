@@ -255,7 +255,8 @@ const Design = (props: DesignProps) => {
               }
               onPress = { leaveLine }
               onSpot = { pointer.point }
-              onTie = { tie.toggle }
+              // with the panel away the press on its number brings that back first
+              onTie = { isFolded ? undefined : tie.toggle }
             />
           ) : null }
         </Section>

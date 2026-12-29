@@ -62,7 +62,7 @@
   - when dima picks another option, or takes the tick off, and then brings back what he had sent, words included
   - then it stands as it did before, in both tabs and after a reload: there is nothing to wake for, and no `wait` hears of it; words typed and rubbed out are nothing new, words that stay in the line wait for the tick
   - decision: «If I bring it back when I tweak around the peaks, it should bring the settled state back as well» (dima, 2026-12-24)
-  - and with nothing picked or written the tick is off and says why, while Enter takes the recommendation and ticks it
+  - and with nothing picked or written the tick is off, while Enter takes the recommendation and ticks it
   - and the next ask that waits for him opens by itself, its element in sight; with none left the ticked one stays open
   - and what he presses in the first 0.4 s there answers nothing: he has not read it; where none opens, a second press that soon after the tick takes nothing back
   - given the tick is held for 1.1 s, or ⌘Enter
@@ -127,7 +127,7 @@
   - and with no room in the browser for them the line says so in red, «a reload loses them», and the page asks before a reload
   - and with one design open in two tabs, each shows the words last typed in the other, and the newest stay whatever is typed or closed after; words that two tabs hold for one line with no room to keep them are both there once there is room, the newer in the line and the others beside it, as soon as he is back in that tab
   - and words that an older build kept in its other store stand in their line; where the line has other words already, the newer ones stand in it and the others beside it, next in the line once it is empty; a known limit: with not one letter of room left in the browser, those he saved can stand in the line again after a reload
-  - and a note he gave stands as text, whole, with its links, and «edit» puts it in the line; the old words stand until he ticks the new ones, «keep the old words» leaves them with an undo, and the page says which of the two counts; Esc before he changed a word closes it
+  - and a note he gave stands as text, whole, with its links, and «edit» puts it in the line; the old words stand until he ticks the new ones, «keep the old words» leaves them with an undo; Esc before he changed a word closes it
   - and «edit» and «delete» stand at one spot, at the right end of its time's line, however long the note; the time says the full date on hover
   - and «delete» takes it away in one press, with an undo; the pick stays ticked, and an answer that was this note alone is open again
   - and an ask that opens, or gets a note, comes to rest with its last note above the line where he types; one with no note shows its question, and no choice is cut by the line, at 390 px too
@@ -141,7 +141,7 @@
 - ✅ a press is never lost
   - given a server that is down or hangs, or a page closed or reloaded in the middle
   - when dima picks, ticks, holds, reopens, sends, resolves, takes back or writes
-  - then the page says «4 of yours not saved» and names each with its time; the list of designs says it too
+  - then the page says «4 of yours not saved», with «the local server does not answer», once on the page, and names each with its time; the list of designs says it too
   - and once the server is back they go by themselves, in the order he pressed over all tabs, each taken once; with the page closed they go when any page of vellum opens
   - given one that no longer fits: the options changed, the answer was applied, an agent said more, the question is gone
   - then it stands on the page with the reason, and so does each later press that leans on it, a call among them but no plain tick of another ask, until he presses them again, saves the words alone (what he did on other asks goes too, the send does not), makes them a comment when their question is gone, or throws them away; plain words are never held back
@@ -152,7 +152,7 @@
   - then a press waits, as with a dead server, and nothing is refused
   - and each press that waits can be thrown away by itself, and «undo» puts it back where it stood
   - given a browser with no room to keep them
-  - then the page says to stay open, and the words stay in their line too until they land
+  - then the page says «leave this page open», and the words stay in their line too until they land
   - known limit: a press the server got and the page did not hear of is taken, also when he throws it away in between
 - ✅ what he throws away or takes back has an undo
   - given words, a press or a comment of his own
@@ -294,7 +294,7 @@
 - ✅ a comment on any element
   - given a screen in the window
   - when dima presses `c` or «comment» and clicks an element
-  - then the element is framed as he points, a line opens beside it, and Enter or leaving the line saves the words, which the line says under it; an empty line leaves nothing
+  - then the element is framed as he points, a line opens beside it, and Enter or leaving the line saves the words; an empty line leaves nothing
   - and `c`, `j` and `k` work on a Ukrainian layout and with Caps Lock too
   - and what he picked stays framed until he is done with the words, also with an ask open
   - and its bubble sits on the element, also after a reload; the pointer stays on for the next one until Esc, `c` or its button
@@ -375,7 +375,7 @@
 > purpose: a picture of how something works, drawn by an agent with short commands and looked at by dima while it grows
 > pages: `/blueprint` every drawing, and the line for a new one · `/blueprint/<name>` a drawing · `/blueprint/<name>/<part>` with a part picked · `/blueprint/<name>/comments` the comments at the side · `/blueprint/<name>/comment/<n>` one at its place
 > states of the list of blueprints: every drawing by its name and its line, with no line for one whose file is broken, «nothing drawn yet» for an empty one · a name that two files have, no link, with «… rename one of the two files» · the line for a new one, open or shut · none yet: the new one alone · «there is no blueprint …» over it, for a link to one that is not there · «the local server does not answer», with none
-> states of a drawing: a part of it picked, with its handles and its panel, or an arrow with its two grips · a card about the picked part · a part, an end or a new shape in his hand · words being typed in a part · a tool taken · a line at the foot of the drawing on what his hand did or could not, as «no smaller: its words need this room» · a level open or closed · a design's screen as its picture, awake, or gone · the comments at the side or put away, none yet, one open, or being pointed or written · nothing drawn yet · «showing the last good drawing», once its file is gone or broken, or «nothing to show» with none before · «the local server does not answer» beside either of them · «no edit goes in», with the reason, over one of a newer vellum · «there is no b9 here» · changes not saved yet, or refused with the reason · an arrow with an end that is not there: named, not drawn, and nothing to press · a small link of the drawing library, «React Flow», in the corner
+> states of a drawing: a part of it picked, with its handles and its panel, or an arrow with its two grips · a card about the picked part · a part, an end or a new shape in his hand · words being typed in a part · a tool taken · a line at the foot of the drawing on what his hand did or could not, as «no smaller: its words need this room» · a level open or closed · a design's screen as its picture, awake, or gone · the comments at the side or put away, none yet, one open, or being pointed or written · nothing drawn yet · «showing the last good drawing», once its file is gone or broken, or «nothing to show» with none before · «the local server does not answer» alone in place of either of them · «no edit goes in», with the reason, over one of a newer vellum · «there is no b9 here» · changes not saved yet, or refused with the reason · an arrow with an end that is not there: named, not drawn, and nothing to press · a small link of the drawing library, «React Flow», in the corner
 
 - ✅ an agent draws with one short command a change
   - makes: `<repo>/vellum/<name>.blueprint.json` in frame or bytes, a part a line, for the agent to commit
@@ -756,7 +756,7 @@
 - ✅ one button wakes the designer
   - given an answer he ticked, or took back, or a comment of his, that is in no call and that the designer has not read
   - then «wake the designer» stands at the foot of the panel, under the decisions and the comments, through a reload too, lit while one of them is a ticked answer; with nothing of that it is not there
-  - when dima presses it, or `⌘⏎`, or holds a tick
+  - when dima presses it, or `⌘⏎`, or holds a tick, on an answer that is called or read already too
   - then a `wait` that runs prints one block with all of it, and the button is gone
   - given no `wait` runs
   - then «called 13:20, waits for the designer» stands under how many wait for him, each whole on a line of its own, with its day once that is over, the next `wait` that starts prints it, once, and then the line is gone; once he ticks or says more the button is back
@@ -767,7 +767,7 @@
   - given the page open and no `vellum wait` on the design
   - then a hollow dot stands at the foot, a full one within seconds of a `wait`, its name on hover and for a screen reader: «nobody listens», «the designer is listening»; another page never counts, and a server just started says neither for 5 s
   - given the server dies
-  - then the bar says so within 5 s, and who starts it again: any agent's vellum command; the screens and the words stay
+  - then «the local server does not answer» stands in the bar within 5 s; the screens and the words stay
   - and with something not saved, the block that names it says it instead, so it is said in one place
 - ✅ the designer marks many answers in one call
   - given ten answers handed over

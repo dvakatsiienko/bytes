@@ -92,6 +92,6 @@ interface BubblesProps {
   openComment:   number | undefined;
   /** near the zoom of the moment: it decides which bubbles would touch */
   zoom:          number;
-  onTie:         () => void;
+  onTie:         (() => void) | undefined;
   hasAllNumbers: boolean;
 }

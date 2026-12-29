@@ -407,7 +407,7 @@ interface ScreenProps {
   onReveal:      (screen: string) => void;
   onSpot:        (spot: Spot) => void;
   /** a press on the number of the open comment */
-  onTie:         () => void;
+  onTie:         (() => void) | undefined;
   /** each comment by its number, however far out */
   hasAllNumbers: boolean;
   /** where the open ask's pin or the open comment's element is, in the screen's own px, each time that changes */

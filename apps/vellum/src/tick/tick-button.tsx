@@ -10,22 +10,19 @@ import { CheckIcon } from 'lucide-react';
 import { Caps, KeyCaps } from '@/keys';
 import { ignoreRepeat } from '@/tick/ignore-repeat.ts';
 import { useHold } from '@/tick/use-hold.ts';
+import { wakeForRest } from '@/tick/wake-for-rest.ts';
 
 /** the tick beside the line of a question: a tap ticks its answer or takes that back, a hold ticks and wakes */
 export const TickButton = (props: TickButtonProps) => {
   const { isTicked } = props;
   const press = () => (isTicked ? props.onUntick() : props.onTick(false));
   const { fillRef, handlePointerDown } = useHold({
-    // one in a call already has nothing to wake for
-    hold: () => {
-      if (!props.isHandedOver) props.onTick(true);
-    },
-    tap: press,
+    hold: () => (props.isHandedOver ? wakeForRest() : props.onTick(true)),
+    tap:  press,
   });
   const buttonJSX = (
     <Button
       data-tick
-      aria-describedby = { props.hintId }
       aria-pressed = { isTicked }
       disabled = { !props.canTick }
       type = 'button'
@@ -90,8 +87,6 @@ export interface TickButtonProps {
   /** there is something to say yes to */
   canTick:      boolean;
   className?:   string;
-  /** the line that says why the tick is off */
-  hintId:       string;
   /** what a hold is about: once it changes, the hold ends */
   holding:      string;
   /** ticked, and in a call or read */

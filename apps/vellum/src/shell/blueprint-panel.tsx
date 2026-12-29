@@ -1,4 +1,3 @@
-import { useId } from 'react';
 import { Button } from '@ui/kit/components/button';
 
 import type { BlueprintView } from '../../wire/index.ts';
@@ -32,7 +31,7 @@ export const BlueprintPanel = (props: BlueprintPanelProps) => {
       <UnsavedPresses
         isBesideDrawing
         design = { home.name }
-        isServerGone = { props.isServerGone }
+        isServerTold = { props.isServerGone }
       />
       <CallBar
         arrival = { props.arrival }
@@ -56,9 +55,6 @@ const CallBar = (
   const { comments, name } = props.home;
   const waiting = needsYou(comments);
   const worded = useUntickedWords(props.home);
-  const hintId = useId();
-  const hint =
-    'wakes the agent that listens, with all you said and drew since the last call; any agent can read it without';
 
   const arrivedJSX = (() => {
     const { arrival } = props;
@@ -123,17 +119,13 @@ const CallBar = (
         </output>
       </div>
       <Button
-        aria-describedby = { hintId }
+        data-wake
         className = 'key h-10 rounded-xl px-4 text-foreground'
         disabled = { props.unsent === 0 && !props.unsentDrawn }
-        title = { hint }
         variant = 'ghost'
         onClick = { () => pressSend(name) }>
         { WAKE }
       </Button>
-      <span className = 'sr-only' id = { hintId }>
-        { hint }
-      </span>
     </div>
   );
 };

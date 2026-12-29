@@ -2,6 +2,7 @@ import { Button } from '@ui/kit/components/button';
 
 import { addedPicture } from '../../wire/index.ts';
 import { timeOf } from '@/clock';
+import { SERVER_AWAY } from '@/http';
 import { isStopped } from '@/outbox/in-force.ts';
 import { noteAsComment } from '@/outbox/note-as-comment.ts';
 import {
@@ -31,6 +32,8 @@ export const unsavedOf = ({ held, presses }: Outbox, design: string) =>
 /** they stand here until they land, or until he throws them away */
 export const UnsavedPresses = (props: {
   isServerGone?:    boolean;
+  /** the page says it in another place already */
+  isServerTold?:    boolean;
   /** the drawing beside it says what became of his edits */
   isBesideDrawing?: boolean;
   /** on a page that is not the design's own */
@@ -49,6 +52,13 @@ export const UnsavedPresses = (props: {
   );
   if (unsaved.length === 0) return null;
   const waiting = unsaved.filter((press) => !isStopped(press));
+  const reason = props.isServerGone ? SERVER_AWAY : now.held.get(props.design);
+  const why = [
+    reason === SERVER_AWAY && props.isServerTold ? undefined : reason,
+    now.isKept ? undefined : LEAVE_OPEN,
+  ]
+    .filter(Boolean)
+    .join('; ');
   const refused = unsaved.filter((press) => press.refused !== undefined);
 
   const groupListJSX = refused.map((press) => {
@@ -155,19 +165,15 @@ export const UnsavedPresses = (props: {
       </h2>
       { waiting.length > 0 ? (
         <>
-          <p className = 'text-muted-foreground' role = 'alert'>
-            { props.isServerGone
-              ? "vellum's server is gone; any agent's vellum command starts it again"
-              : now.held.get(props.design) }
-            .{ ' ' }
-            { now.isKept
-              ? 'What you did is kept, also when you close this page, and goes by itself once that is over'
-              : `${ LEAVE_OPEN }: it goes once that is over` }
-          </p>
+          { why ? (
+            <p className = 'text-muted-foreground' role = 'alert'>
+              { why }
+            </p>
+          ) : null }
           <Presses isWaiting presses = { waiting } />
         </>
       ) : now.isKept ? null : (
-        <p className = 'text-muted-foreground'>{ LEAVE_OPEN }.</p>
+        <p className = 'text-muted-foreground'>{ LEAVE_OPEN }</p>
       ) }
       { groupListJSX.length > 0 ? (
         <ul className = 'flex flex-col gap-3'>{ groupListJSX }</ul>
@@ -176,8 +182,8 @@ export const UnsavedPresses = (props: {
   );
 };
 
-export const LEAVE_OPEN =
-  'The browser does not have all of it, so leave this page open';
+/** the browser has no room for all of it, and a closed page would lose it */
+export const LEAVE_OPEN = 'leave this page open';
 
 /** a tick is a yes to what he read: refused, the question changed, and he ticks the new one himself; not so when a picture was all that failed */
 /** it says how he saw each part, which is over: he does it anew on the drawing */

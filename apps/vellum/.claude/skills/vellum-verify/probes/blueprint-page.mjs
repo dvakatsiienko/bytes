@@ -793,7 +793,7 @@ const gitPart = async () => {
   );
   check(
     'a dead server: said over the drawing, and gone by itself when it is back',
-    dead.notice.includes('does not answer') &&
+    dead.notice === 'the local server does not answer' &&
       dead.parts.b1 !== undefined &&
       !alive.notice.includes('does not answer') &&
       alive.view === start.view,
