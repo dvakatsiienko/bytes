@@ -552,7 +552,7 @@ export interface KeyParts {
     does: { close: () => void; toggle: () => void };
     is:   { isOpen: boolean };
   };
-  /** the number of every comment, also where one mark counts them, and of a resolved one */
+  /** the numbers of the comments, on or off */
   numbers: {
     does: { toggle: () => void };
     is:   { isThere: true };

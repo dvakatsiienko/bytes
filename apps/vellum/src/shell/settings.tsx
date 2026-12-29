@@ -36,7 +36,8 @@ export const Settings = () => {
     const from = cameFromRef.current;
     if (!from) return true;
 
-    return closedBy === 'keyboard' &&
+    // a press goes where it is; closed by our key it says nothing
+    return ![ 'mouse', 'pen', 'touch' ].includes(closedBy) &&
       from instanceof HTMLElement &&
       from !== document.body
       ? from

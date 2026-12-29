@@ -252,9 +252,7 @@ export const openBlueprints = ({
         dirname(file),
         to + basename(file).slice(name.length),
       );
-      // what no list shows: this mac's disk takes Map for map, and a move would write over it
-      if (lstatSync(nextFile, { throwIfNoEntry: false }))
-        return `${ to } is in ${ repo } already`;
+      if (isHidden(nextFile)) return `${ to } is in ${ repo } already`;
       // the drawing that goes on is another than the one he deleted
       ids.goesOn();
       writeFileSync(join(dir, RENAMING), name);
@@ -265,6 +263,7 @@ export const openBlueprints = ({
         for (const one of [ dir, next ]) settleRename(place, one);
       }
       noteRename(next, { text, undoes: id });
+      stores.delete(nextFile);
 
       return undefined;
     });
@@ -328,8 +327,12 @@ export const openBlueprints = ({
       // git may have brought its file this moment, and that one needs the store
       if (namesIn(join(place.path, FOLDER)).includes(name))
         return `${ name } is in ${ place.repo } already`;
+      const nextFile = fileIn(place.path, to);
+      if (isHidden(nextFile)) return `${ to } is in ${ place.repo } already`;
       const dir = dirOf(place.repo, name);
       renameSync(dir, join(dirname(dir), to));
+      // one opened for a drawing that was never made looks in a folder of its own
+      stores.delete(nextFile);
 
       return undefined;
     }, false);
@@ -358,6 +361,8 @@ export const openBlueprints = ({
     if ('why' in blueprint) return blueprint;
     const place = places.find(({ repo }) => repo === blueprint.repo);
     if (!place) return { why: noBlueprint(name) };
+    if (!there && isHidden(fileIn(place.path, name)))
+      return { why: `${ name } is in ${ place.repo } already` };
     const ids = idIn(place, name);
     // asked for by the command it takes the place of git's too, which is kept then
     let his: ReturnType<typeof ids.deleted>;
@@ -508,6 +513,10 @@ export const openBlueprints = ({
     },
   };
 };
+
+/** something no list shows stands there: this mac's disk takes Map for map, and what is written would go over it */
+const isHidden = (file: string) =>
+  lstatSync(file, { throwIfNoEntry: false }) !== undefined;
 
 /** git can hold a link as well as a file, and a drawing is never written through one */
 const isLinked = (repo: string, file: string) =>

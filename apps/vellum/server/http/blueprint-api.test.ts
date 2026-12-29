@@ -8,6 +8,7 @@ import {
   readdirSync,
   readFileSync,
   renameSync,
+  rmdirSync,
   symlinkSync,
   unlinkSync,
   utimesSync,
@@ -1101,6 +1102,15 @@ it('renames no deleted one to a name that is taken, and no drawing that is there
     'no deleted blueprint',
   );
   expect(await why('there', 'free')).toContain('no deleted blueprint');
+  // no list shows it, and it is in the way all the same
+  mkdirSync(fileOf('free'));
+  expect(await why('lost', 'free')).toBe('free is in frame already');
+  rmdirSync(fileOf('free'));
+  mkdirSync(fileOf('lost'));
+  expect(
+    (await call(blueprintApi('lost', 'give-back'), { name: 'last' })).said,
+  ).toEqual({ error: 'lost is in frame already' });
+  rmdirSync(fileOf('lost'));
   // git has another one there now, which needs the store
   cpSync(fileOf('map'), fileOf('lost'));
   expect(await why('lost', 'free', { undoes })).toContain(

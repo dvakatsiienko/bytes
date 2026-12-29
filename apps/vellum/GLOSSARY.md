@@ -184,7 +184,7 @@ A comment an agent resolved that dima has not looked at. It keeps its place and 
 _Avoid_: resolved and new, seen, done
 
 **Bubble**:
-A comment's number, drawn at the corner of its element, the same size at every zoom. A screen zoomed far out shows one mark with their count instead.
+A comment's number, drawn at the corner of its element, the same size at every zoom. `n` takes them all away and puts them back.
 _Avoid_: pin (that is an ask's), marker, badge
 
 **Moved comment**:

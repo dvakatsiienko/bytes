@@ -325,7 +325,11 @@ export const renameDeleted = async (
   await changing(() =>
     post(blueprintApi(name, 'rename-deleted'), { to, undoes }),
   );
-  moveOpenLevels(name, to);
+  // the other repo may have one of that name, and they are its own then
+  const isThere = queryClient
+    .getQueryData(blueprintsOptions.queryKey)
+    ?.some((one) => one.name === name);
+  if (!isThere) moveOpenLevels(name, to);
 };
 /** the one whose card he sees */
 const asListed = (name: string) => {

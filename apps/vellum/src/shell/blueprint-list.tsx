@@ -30,7 +30,18 @@ export const BlueprintList = (props: { missing?: string }) => {
 
   const [ archive, setArchive ] = useState<Archive>({ isOpen: false });
   const renameOld: OnRenameOld = (one, line) =>
-    setArchive({ isOpen: true, line, renaming: keyOf(one) });
+    setArchive(({ asked = 0 }) => ({
+      asked:    asked + 1,
+      isOpen:   true,
+      line,
+      renaming: keyOf(one),
+    }));
+  // it went, and its line with it: should it come back, no line opens by itself
+  if (
+    archive.renaming !== undefined &&
+    !deleted.some((one) => keyOf(one) === archive.renaming)
+  )
+    setArchive({ isOpen: archive.isOpen });
 
   const all = blueprints.data ?? [];
   const focusedName =

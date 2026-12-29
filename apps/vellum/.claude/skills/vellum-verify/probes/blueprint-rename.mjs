@@ -539,6 +539,33 @@ try {
     oldOne,
   );
 
+  // a name that lands late, and a line that stands open already
+  await list();
+  await openArchive();
+  await does('rename', 'p1');
+  type('p1-late');
+  js(() => {
+    document.activeElement.form.requestSubmit();
+    document.querySelector('[aria-label="rename p3"]').click();
+  });
+  await until(archive, (all) =>
+    all.some(({ says }) => says.startsWith('p1-late')),
+  );
+  await rest(300);
+  const onNext = await seen();
+  newLine();
+  type('p3');
+  await until(seen, ({ why }) => why.includes('p3 is deleted'));
+  pressOn('rename the old one');
+  await rest(200);
+  const openAnew = await seen();
+  check(
+    'a rename that lands late takes him out of no other line, and «rename the old one» leads to a line that stands open',
+    onNext.field === 'new name of p3' && openAnew.field === 'new name of p3',
+    { onNext, openAnew },
+  );
+  ab('press', 'Escape');
+
   // one of each repo under one name
   put('twin', { b1: box(0) });
   await call('/twin/delete', {});

@@ -653,13 +653,18 @@ try {
     await until(look, ({ focus }) => focus?.includes('/open/'));
     type(words);
   };
-  const whys = async (count) =>
-    (
-      await until(
-        () => view('swap'),
-        (seen) => seen.comments.length === count,
-      )
-    ).comments.map(({ place }) => place.why ?? place.is);
+  /** what landed on the one that is there, and what the list keeps of the one before */
+  const saidOf = async (words) => {
+    await rest(1200);
+    const landed = (await view('swap')).comments.length;
+    ab('open', `${ url }/blueprint`);
+    const list = await until(
+      () => js(() => document.body.innerText),
+      (text) => text.includes(words),
+    );
+
+    return { landed, list };
+  };
   await drawSwap();
   await startLine('typed on the first');
   await redraw();
@@ -668,7 +673,7 @@ try {
     Boolean,
   );
   ab('press', 'Enter');
-  const [ typed ] = await whys(1);
+  const typed = await saidOf('typed on the first');
 
   await startLine('kept on the second');
   await kill();
@@ -679,10 +684,16 @@ try {
   await serve();
   await redraw();
   await open('/blueprint/swap');
-  const [ , late ] = await whys(2);
+  const late = await saidOf('kept on the second');
   check(
-    'words on an empty spot stay with the drawing he said them on, when another takes its name before they land',
-    [ typed, late ].every((why) => why === 'its drawing is gone'),
+    'words on an empty spot land on no other drawing that took the name meanwhile, and the list keeps them as of the one before',
+    typed.landed === 0 &&
+      late.landed === 0 &&
+      typed.list.includes('typed on the first') &&
+      late.list.includes('kept on the second') &&
+      [ typed, late ].every(({ list }) =>
+        list.includes('blueprint/swap (before)'),
+      ),
     typed,
     late,
   );

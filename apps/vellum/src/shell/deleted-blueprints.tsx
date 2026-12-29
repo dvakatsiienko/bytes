@@ -1,4 +1,5 @@
-import { useRef, useState } from 'react';
+import type { Dispatch, SetStateAction } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Button } from '@ui/kit/components/button';
 import { ChevronDownIcon } from 'lucide-react';
 
@@ -18,7 +19,7 @@ export const DeletedBlueprints = (props: {
   archive:    Archive;
   blueprints: readonly BlueprintEntry[];
   deleted:    readonly DeletedBlueprint[];
-  onArchive:  (archive: Archive) => void;
+  onArchive:  Dispatch<SetStateAction<Archive>>;
   onBack:     (name: string) => void;
 }) => {
   const { archive, deleted } = props;
@@ -36,21 +37,22 @@ export const DeletedBlueprints = (props: {
     return (
       <DeletedCard
         key = { key }
+        asked = { archive.asked }
         blueprints = { props.blueprints }
         deleted = { one }
         isRenaming = { key === archive.renaming }
+        line = { archive.line }
         others = { deleted }
         hasTwin = { shown.some(
           ({ name, repo }) => name === one.name && repo !== one.repo,
         ) }
         onBack = { props.onBack }
         onRename = { () => props.onArchive({ isOpen: true, renaming: key }) }
-        onRenamed = { () => {
-          props.onArchive({ isOpen: true });
-          archive.line?.focus();
-
-          return archive.line?.isConnected === true;
-        } }
+        onRenamed = { () =>
+          props.onArchive((now) =>
+            now.renaming === key ? { isOpen: now.isOpen } : now,
+          )
+        }
       />
     );
   });
@@ -83,6 +85,7 @@ export const DeletedBlueprints = (props: {
 
 /** one of the archive: it opens nowhere, and comes back or takes another name */
 const DeletedCard = (props: {
+  asked:      number | undefined;
   blueprints: readonly BlueprintEntry[];
   deleted:    DeletedBlueprint;
   /** another repo has a deleted one of this name too */
@@ -90,23 +93,33 @@ const DeletedCard = (props: {
   isRenaming: boolean;
   onBack:     (name: string) => void;
   onRename:   () => void;
-  /** the line is over; true when he goes on somewhere else */
-  onRenamed:  () => boolean;
+  /** where he came from for its line, and goes back to */
+  line:       HTMLElement | null | undefined;
+  onRenamed:  () => void;
   others:     readonly DeletedBlueprint[];
 }) => {
   const { at, name, outline, repo, undoes } = props.deleted;
   const renameRef = useRef<HTMLButtonElement>(null);
   const day = `deleted ${ dayOf(Date.parse(at)) }`;
+  const cardRef = useRef<HTMLLIElement>(null);
   const close = () => {
-    if (!props.onRenamed()) renameRef.current?.focus();
+    // a name that lands late takes him from nothing he went on to
+    const isHere = cardRef.current?.contains(document.activeElement);
+    props.onRenamed();
+    if (!isHere) return;
+    const back = props.line?.isConnected ? props.line : renameRef.current;
+    back?.focus();
   };
 
   return (
-    <li className = 'tile flex flex-col gap-4 rounded-3xl p-4 text-foreground'>
+    <li
+      ref = { cardRef }
+      className = 'tile flex flex-col gap-4 rounded-3xl p-4 text-foreground'>
       { outline ? <DrawingPicture outline = { outline } /> : null }
       <div className = 'flex flex-col gap-1 px-2 pb-2'>
         { props.isRenaming ? (
           <RenameLine
+            key = { props.asked }
             blueprints = { props.blueprints }
             deleted = { props.deleted }
             others = { props.others }
@@ -151,6 +164,15 @@ const RenameLine = (props: {
   const [ typed, setTyped ] = useState(name);
   const [ failed, setFailed ] = useState<{ name: string; why: string }>();
   const isBusyRef = useRef(false);
+  /** he may shut it, or open another, while the name is on its way */
+  const isThereRef = useRef(true);
+  useEffect(() => {
+    isThereRef.current = true;
+
+    return () => {
+      isThereRef.current = false;
+    };
+  }, []);
   const slip =
     typed === name
       ? undefined
@@ -164,14 +186,16 @@ const RenameLine = (props: {
     try {
       await renameDeleted(name, typed, undoes);
     } catch (error) {
-      setFailed({ name: typed, why: errorText(error) });
+      const why = errorText(error);
+      if (isThereRef.current) setFailed({ name: typed, why });
+      else offerUndo(`the deleted ${ name } keeps its name: ${ why }`);
       isBusyRef.current = false;
 
       return;
     }
     // it would give back a name that is no more
     endOfferAbout(undoes);
-    props.onClose();
+    if (isThereRef.current) props.onClose();
     offerUndo(`the deleted ${ name } is ${ typed } now`, () =>
       orSay(`the deleted ${ typed } keeps its name`, () =>
         renameDeleted(typed, name, undoes),
@@ -205,6 +229,8 @@ export const keyOf = ({ name, repo, undoes }: DeletedBlueprint) =>
 
 /** how the archive stands: `renaming` is the one whose name is a line now, and `line` where he came from for it */
 export interface Archive {
+  /** each «rename the old one» opens the line anew, also where it stood open */
+  asked?:    number;
   isOpen:    boolean;
   line?:     HTMLElement | null;
   renaming?: string;

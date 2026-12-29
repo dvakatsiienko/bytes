@@ -351,6 +351,7 @@ try {
 
   for (const path of Object.keys(PAGES)) {
     await go(path);
+    js(() => document.querySelector('header nav a').focus());
     const before = gear();
     keyDown(',');
     const byKey = await until(gear, isGearOpen);

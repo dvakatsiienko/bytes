@@ -14,7 +14,7 @@ import {
   TransformWrapper,
 } from 'react-zoom-pan-pinch';
 
-import type { CommentView, ScreenView } from '../../wire/index.ts';
+import type { CommentView, ElementBox, ScreenView } from '../../wire/index.ts';
 import type { Rect, Size, View, WheelRun } from '@/geometry';
 import {
   boundsOf,
@@ -31,7 +31,13 @@ import { useKeys } from '@/keys';
 import type { Reframe } from '@/nav';
 import { isInPlace, REFRAME_EVENT } from '@/nav';
 import type { Spot } from '@/screen';
-import { MOVED_EVENT, Screen, shortTitles } from '@/screen';
+import {
+  BUBBLE_PX,
+  bubbleSpots,
+  MOVED_EVENT,
+  Screen,
+  shortTitles,
+} from '@/screen';
 import { keepView, takeView } from '@/surface/kept-view.ts';
 
 /**
@@ -50,6 +56,14 @@ export const Surface = (props: SurfaceProps) => {
   const [ liveScreen, setLiveScreen ] = useState<string | null>(null);
   // the zoom in steps of a fifth: enough to say which bubbles touch, and no render for every wheel event
   const [ zoomStep, setZoomStep ] = useState(0);
+  /** where the comments' elements are, as each screen says it */
+  const [ boxes, setBoxes ] = useState<
+    ReadonlyMap<string, ReadonlyMap<number, ElementBox>>
+  >(new Map());
+  const handleBoxes = (screen: string, now: ReadonlyMap<number, ElementBox>) =>
+    setBoxes((all) =>
+      now.size === 0 && !all.has(screen) ? all : new Map(all).set(screen, now),
+    );
   const bounds = useMemo(() => boundsOf(props.screens), [ props.screens ]);
 
   const shorts = useMemo(
@@ -409,6 +423,28 @@ export const Surface = (props: SurfaceProps) => {
     is:   { isLive: liveScreen !== null },
   });
 
+  const zoom = 2 ** (zoomStep / 4);
+  const spots = useMemo(
+    () =>
+      bubbleSpots({
+        boxes,
+        // with them off he sees the one he opened from the list
+        comments: props.comments.filter(
+          ({ number }) => props.hasNumbers || number === props.openComment,
+        ),
+        screens: props.screens,
+        size:    BUBBLE_PX,
+        zoom,
+      }),
+    [
+      boxes,
+      props.comments,
+      props.hasNumbers,
+      props.openComment,
+      props.screens,
+      zoom,
+    ],
+  );
   const screenListJSX = props.screens.map((screen, index) => {
     return (
       <Screen
@@ -416,7 +452,6 @@ export const Surface = (props: SurfaceProps) => {
         comments = { props.comments.filter((one) => one.screen === screen.file) }
         design = { props.design }
         files = { props.screenFiles }
-        hasNumbers = { props.hasNumbers }
         isLive = { liveScreen === screen.name }
         isPointing = { isPointing }
         isTied = { props.isTied }
@@ -426,8 +461,10 @@ export const Surface = (props: SurfaceProps) => {
         pinId = { props.pin?.screen === screen.file ? props.pin.id : undefined }
         screen = { screen }
         shortTitle = { shorts[ index ] }
+        spots = { spots }
         top = { screen.y - bounds.y }
-        zoom = { 2 ** (zoomStep / 4) }
+        zoom = { zoom }
+        onBoxes = { handleBoxes }
         onDrawn = { props.onDrawn }
         onLive = { setLiveScreen }
         onReveal = { revealScreen }
@@ -619,7 +656,7 @@ interface SurfaceProps {
   onSpot:      (spot: Spot) => void;
   /** a press on the number of the open comment */
   onTie:       (() => void) | undefined;
-  /** each comment by its number, however far out */
+  /** off, the screens have the open one's alone */
   hasNumbers:  boolean;
   openComment: number | undefined;
   /** the element to ring, and the file of its screen */
