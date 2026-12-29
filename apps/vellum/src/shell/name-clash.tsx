@@ -43,7 +43,9 @@ export const GiveBack = (props: {
       type = 'button'
       variant = 'ghost'
       // it is off the list at once, and this button with it
-      onClick = { () => void giveBack(name, undoes, () => props.onBack(name)) }>
+      onClick = { () =>
+        void giveBack(name, undoes, () => props.onBack(name), true)
+      }>
       give back
     </Button>
   );

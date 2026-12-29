@@ -122,7 +122,8 @@ export const BlueprintCard = (props: BlueprintCardProps) => {
         href = { blueprintPath(name) }
         className = { cn(
           NAME,
-          'self-start rounded-sm outline-none after:absolute after:inset-0 after:rounded-3xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring focus-visible:outline-solid',
+          // the whole card comes into sight with it, under the head and over the undo line
+          'scroll-mt-72 scroll-mb-32 self-start rounded-sm outline-none after:absolute after:inset-0 after:rounded-3xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring focus-visible:outline-solid',
         ) }
         onClick = { handleLinkClick }>
         { name }

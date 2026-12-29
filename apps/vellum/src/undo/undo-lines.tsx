@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useRef } from 'react';
 import { Button } from '@ui/kit/components/button';
 import { cn } from 'cn';
 
+import { navigate } from '@/nav';
 import type { Offer } from '@/undo/offers.ts';
 import {
   endOffer,
@@ -30,7 +31,8 @@ export const UndoLines = () => {
 };
 
 const UndoLine = (props: { offer: Offer }) => {
-  const { id, says, undo } = props.offer;
+  const { id, path, says, undo } = props.offer;
+  const does = undo ? 'undo' : path === undefined ? 'ok' : 'open';
   const buttonRef = useRef<HTMLButtonElement>(null);
   const isGivenRef = useRef(false);
   // taken away under his pointer, it says nothing of having been left
@@ -57,17 +59,16 @@ const UndoLine = (props: { offer: Offer }) => {
       </span>
       <Button
         ref = { buttonRef }
+        aria-label = { `${ does }: ${ plainWords(says) }` }
         className = 'key h-8 rounded-xl px-3'
         size = 'sm'
         variant = 'ghost'
-        aria-label = {
-          undo ? `undo: ${ plainWords(says) }` : `ok: ${ plainWords(says) }`
-        }
         onBlur = { () => runOut(id) }
         onClick = { () => {
           // first, so that what it brings back is off its own list before this line goes
           undo?.();
           endOffer(id);
+          if (path !== undefined) navigate(path);
         } }
         onFocus = { () => {
           // it was put here, he did not come: the line runs out as any other
@@ -75,7 +76,7 @@ const UndoLine = (props: { offer: Offer }) => {
         } }
         onPointerEnter = { () => holdOffer(id) }
         onPointerLeave = { () => runOut(id) }>
-        { undo ? 'undo' : 'ok' }
+        { does }
       </Button>
     </li>
   );

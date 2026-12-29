@@ -440,7 +440,11 @@ try {
       const one = document.querySelector('[data-said]');
       const { height, width, x, y } = one.getBoundingClientRect();
 
-      return { at: [ x + width / 2, y + height / 2 ], path: one.pathname };
+      return {
+        at:    [ x + width / 2, y + height / 2 ],
+        level: one.closest('[data-id]').dataset.id,
+        path:  one.pathname,
+      };
     });
   const opened = async (path) => {
     await until(
@@ -469,6 +473,15 @@ try {
     await settled();
   };
   const wayIn = firstSaid();
+  const isIn = (id) =>
+    id !== undefined && (id === wayIn.level || isIn(parts[ id ]?.in));
+  const firstIn = Math.min(
+    ...(await call('/mods')).comments
+      .filter(
+        ({ spot, state }) => state === 'open' && isIn(parts[ spot.part ].in),
+      )
+      .map(({ number }) => number),
+  );
   press(wayIn.at);
   const byHand = await opened(wayIn.path);
   await closeAll();
@@ -480,9 +493,9 @@ try {
     'a press on the count of a closed level, or `⏎` on it, opens the level at its first open comment',
     [ byHand, byKeys ].every(
       ({ at, isSeen, number }) =>
-        at === wayIn.path && isSeen && at.endsWith(`/${ number }`),
+        at === wayIn.path && isSeen && number === String(firstIn),
     ),
-    { byHand, byKeys, wayIn },
+    { byHand, byKeys, firstIn, wayIn },
   );
   await inkey('n');
   const none = marksNow();

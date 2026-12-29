@@ -440,6 +440,14 @@ try {
   const cards = await openArchive();
   js(() => document.querySelector('[aria-label="give back p2"]').click());
   const three = await until(seen, ({ field }) => field === 'p2');
+  const isSeen = js(() => {
+    const card = document.activeElement.closest('li').getBoundingClientRect();
+    const [ head, line ] = [ 'header', '[data-undo]' ].map((one) =>
+      document.querySelector(one).getBoundingClientRect(),
+    );
+
+    return card.top >= head.bottom && card.bottom <= line.top;
+  });
   check(
     'the deleted ones are one line with their number, that opens to each with its picture and its day, the last first, however long ago; «give back» there brings one',
     four.deleted.join() === '4 deleted' &&
@@ -448,9 +456,17 @@ try {
       cards.at(-1).says.includes(year) &&
       !cards[ 0 ].says.includes(year) &&
       three.deleted[ 0 ].startsWith('3 deleted') &&
+      three.undo.some((one) => one.startsWith('p2 is back')) &&
+      isSeen &&
       existsSync(fileOf('p2')),
-    { cards, four, three },
+    { cards, four, isSeen, three },
   );
+  js(() => document.querySelector('[aria-label="open: p2 is back"]').click());
+  const led = await until(
+    () => js(() => location.pathname),
+    (path) => path !== '/',
+  );
+  check('and its line opens it', led === '/blueprint/p2', led);
 
   // the name of the oldest one, for a new drawing
   const newLine = () =>
@@ -565,6 +581,22 @@ try {
     { onNext, openAnew },
   );
   ab('press', 'Escape');
+  await does('rename', 'p1-late');
+  type('p1-last');
+  js(() => {
+    document.activeElement.form.requestSubmit();
+    document.querySelector('a[href="/blueprint/p2"]').focus();
+  });
+  await until(seen, (now) =>
+    now.undo.some((one) => one.includes('is p1-last now')),
+  );
+  await rest(300);
+  const onCard = await seen();
+  check(
+    'and out of nothing else he went on to while his line stood open',
+    onCard.field === 'p2',
+    onCard,
+  );
 
   // one of each repo under one name
   put('twin', { b1: box(0) });
@@ -588,7 +620,11 @@ try {
   const alone = [ fileOf('twin'), fileOf('twin', 'bytes') ].map((path) =>
     existsSync(path),
   );
-  undo();
+  js(() =>
+    document
+      .querySelector('[aria-label="undo: the deleted twin is twin-b now"]')
+      .click(),
+  );
   const refused = await until(seen, (now) =>
     now.undo.some((one) => one.includes('keeps its name')),
   );
