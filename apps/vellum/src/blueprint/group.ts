@@ -1,7 +1,6 @@
 import { isOn, levelsAround } from '../../layout/index.ts';
 import { isLevel, isPlaced, kindOf } from '../../wire/index.ts';
 import { isCarried } from '@/blueprint/hand.ts';
-import { levelsHolding } from '@/blueprint/place.ts';
 import type { Parts } from '@/blueprint/place.ts';
 import type { Drawn } from '@/blueprint/view.ts';
 import type { Rect } from '@/geometry';
@@ -38,18 +37,11 @@ export const touchedBy = (
     return isOn(frame, rect, 0) && !(isRoom && isInside) ? [ id ] : [];
   });
 
-/** all parts of the level he is in: the one round what he picked, else the whole; what a level in it holds is that one's */
+/** all parts of the open level, or of the whole; what a level in it holds is that one's */
 export const allBeside = (
-  { near, rects }: Pick<Drawn, 'near' | 'rects'>,
+  { near: { level, rects } }: Pick<Drawn, 'near'>,
   file: Parts,
-  picked: string | undefined,
-) => {
-  const levelOf = (id: string) => levelsAround(file, id).at(-1);
-  const level =
-    picked === undefined ? near.level : levelsHolding(file, picked).at(-1);
-
-  return [ ...rects.keys() ].filter((id) => levelOf(id) === level);
-};
+) => [ ...rects.keys() ].filter((id) => levelsAround(file, id).at(-1) === level);
 
 /** round all of them */
 export const roundAll = (

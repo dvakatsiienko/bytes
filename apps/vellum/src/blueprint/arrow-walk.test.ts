@@ -55,11 +55,9 @@ it('goes past an arrow with no number yet', () => {
 });
 
 it('goes from a part to an arrow that leaves it, else to one that comes, never to one with no number yet', () => {
-  expect([ 'b2', 'b3', 'b4' ].map((id) => arrowAt(drawn, id))).toEqual([
-    'a2',
-    'a3',
-    'a4',
-  ]);
-  expect(arrowAt(drawn, 'b2', [ 'a2' ])).toBe('a3');
-  expect(arrowAt(drawn, 'b4', [ 'a4' ])).toBeUndefined();
+  expect(
+    [ 'b2', 'b3', 'b4' ].map((id) => arrowAt(drawn.parts, drawn.near.routes, id)),
+  ).toEqual([ 'a2', 'a3', 'a4' ]);
+  expect(arrowAt(drawn.parts, drawn.near.routes, 'b2', [ 'a2' ])).toBe('a3');
+  expect(arrowAt(drawn.parts, drawn.near.routes, 'b4', [ 'a4' ])).toBeUndefined();
 });

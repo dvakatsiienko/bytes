@@ -302,8 +302,8 @@ try {
     hisEdits() - edits,
   );
 
-  // by keys he stays in it
-  await open(`/${ ids.one }`);
+  // by keys he stays in it, from the level itself too, as right after he opened it
+  await open(`/${ ids.stash }`);
   await tap('a', 4);
   const all = await hand.js(() =>
     [ ...document.querySelectorAll('.react-flow__node [data-selected]') ].map(
@@ -326,9 +326,64 @@ try {
   const now = await filed();
   check(
     'the arrow keys and ⌘A stay in the open level',
-    [ ...walked, ...all ].every((one) => now[ one ]?.in === ids.stash),
+    all.length === 6 &&
+      [ ...walked, ...all ].every((one) => now[ one ]?.in === ids.stash),
     walked,
     all,
+  );
+
+  // a step back takes the picked part away, and he is still in the level
+  await open(`/${ ids.stash }`);
+  await tap('r');
+  const spare = await spotOf(ids.stash, 44, 24);
+  await hand.drag(spare, [ spare[ 0 ] + 44, spare[ 1 ] + 24 ]);
+  await tap('v');
+  const withNew = (await settled()).path;
+  const many = Object.keys(await filed()).length;
+  await tap('z', 4);
+  await settled();
+  await rest(300);
+  check(
+    'a step back of what he drew in the open level leaves it open',
+    Object.keys(await filed()).length === many - 1 &&
+      (await openNow()).join() === ids.stash,
+    withNew,
+    await openNow(),
+  );
+
+  // `esc` on the level itself, by its motion: its ground goes small step by step
+  await open(`/${ ids.stash }`);
+  const highNow = () =>
+    hand.js((one) => {
+      window.highs = [];
+      const read = () => {
+        window.highs.push(
+          Math.round(
+            document.querySelector(`.react-flow__node [data-id="${ one }"]`)
+              .offsetHeight,
+          ),
+        );
+        if (window.highs.length < 40) requestAnimationFrame(read);
+      };
+      read();
+    }, ids.stash);
+  await highNow();
+  await tap('Escape');
+  await settled();
+  await rest(700);
+  const byEsc = await hand.js(() => [ ...new Set(window.highs) ]);
+  const isClosed = (await openNow()).length === 0;
+  await highNow();
+  await press(middle((await settled()).parts[ ids.stash ]));
+  await settled();
+  await rest(700);
+  const byPress = await hand.js(() => [ ...new Set(window.highs) ]);
+  check(
+    '`esc` on the open level closes it, and it goes small and large again by steps',
+    isClosed && byEsc.length > 3 && byPress.length > 3,
+    isClosed,
+    byEsc,
+    byPress,
   );
 
   // one in the other

@@ -282,7 +282,8 @@ export const usePress = ({
 
       return pick(press.id);
     }
-    if (press.isOutside) return pressOutside(at);
+    if (press.isOutside)
+      return awake === undefined ? pressOutside(at) : letScreenGo();
     pointAt(press);
   };
 

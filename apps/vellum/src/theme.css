@@ -636,8 +636,7 @@
 }
 /* the screen he is in: over all parts, under the marks */
 .awake {
-  /* over every open level: `heights.ts` */
-  z-index: 1003500;
+  z-index: calc(var(--top-sheet) + 3500);
   /* never hidden: that can be scrolled, and the screen tries */
   overflow: clip;
   pointer-events: all;

@@ -35,6 +35,7 @@ import { DrawnShape } from '@/blueprint/drawn-shape';
 import { EndGrips } from '@/blueprint/end-grips';
 import type { Along, Hand, Held } from '@/blueprint/hand.ts';
 import { withMoved } from '@/blueprint/hand.ts';
+import { SHEET } from '@/blueprint/heights.ts';
 import { HeldPlace } from '@/blueprint/held-place';
 import { levelMovesOf } from '@/blueprint/level-moves.ts';
 import { LevelPeek } from '@/blueprint/level-peek';
@@ -203,7 +204,6 @@ export const Drawing = (props: DrawingProps) => {
     open,
     pick,
     picked: lit === selected && isPlaced(file.get(lit ?? '')) ? lit : undefined,
-    selected,
     setIds: setSeveralIds,
   });
   const toDesk = () => deskRef.current?.focus({ preventScroll: true });
@@ -248,6 +248,7 @@ export const Drawing = (props: DrawingProps) => {
   const {
     closeLevel,
     closeLevels,
+    landIn,
     openLevel,
     openLevels,
     pressOutside,
@@ -421,6 +422,7 @@ export const Drawing = (props: DrawingProps) => {
           : { at: held.at, does: 'move', in: held.in, part: held.id },
         { hold: endWith() },
       );
+      if (!held.resize) landIn(held.in);
     }
     putRef.current = held.id;
     pick(held.id, true);
@@ -600,7 +602,10 @@ export const Drawing = (props: DrawingProps) => {
   const placeShape = () => {
     if (viewNow()) pen.place(sightNow());
   };
-  const arrowOn = lit === undefined ? undefined : arrowAt(drawn, lit, coming);
+  const arrowOn =
+    lit === undefined
+      ? undefined
+      : arrowAt(parts, drawn.near.routes, lit, coming);
   /** a level is as large as its title closed, and as what it holds open */
   const canSize =
     isPlaced(chosen) &&
@@ -979,7 +984,10 @@ export const Drawing = (props: DrawingProps) => {
       // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex
       tabIndex = { 0 }
       style = {
-        held ? ({ '--in-hand': cursorOf(held) } as CSSProperties) : undefined
+        {
+          '--in-hand':   held && cursorOf(held),
+          '--top-sheet': (drawn.sheets.length - 1) * SHEET,
+        } as CSSProperties
       }
       onBlur = { (event) => {
         if (event.target === event.currentTarget) ends.goTo(undefined);

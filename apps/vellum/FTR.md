@@ -477,7 +477,8 @@
   - and a dig is not taken back while a later part sits in one it drew, or a later arrow ends on one: the answer names that part or arrow; a later part that only stands in the same level stays, and the dig goes
   - when he presses a closed level, or `⏎` on it
   - then it opens over the drawing and grows out of its tile; the rest stands where it stood, to the px and at every frame, dimmed, and the file is not changed by a byte
-  - and it closes into its tile by its key, by `x`, or by a press beside it, which does nothing else there: with a tool on it draws nothing, and a drag takes no part along; one level is open at a time, and what is open in it, which a press in the room round that closes alone and `⇧ x` with all of them
+  - and it closes into its tile by its key, by `x`, by `esc` with the level itself picked, or by a press beside it, which does nothing else there: with a tool on it draws nothing, and a drag takes no part along; one level is open at a time, and what is open in it, which a press in the room round that closes alone and `⇧ x` with all of them
+  - and a step back, or an agent who deletes the picked part or takes it out of the level, leaves it open; a part he drags out of it himself lies where he let go, and the level closes so that he sees it there; by keys none leaves it; with a comment open or half written in it, it stays open and says why, also when he presses another level beside it
   - and a press on another closed level that stands dimmed beside it opens that one, and the first closes with all he did in it (dima, 2026-12-29); so does a link that leads out of it; of several that an older page left open the last one is
   - and inside it he works as anywhere: he draws, moves and writes there, and the arrow keys and `⌘A` stay in it
   - and with the last one closed he is back at the whole, with nothing picked; had he moved to a place of his own before he opened the first, that place stays; a hand that shakes at a press, the second of two quick ones too, moved nowhere
@@ -547,7 +548,7 @@
   - given a drawing open, with `v` on
   - when he drags over empty room, on the desk, on an arrow or in the room of a section
   - then a frame follows the mouse, under an arrow cursor, the view stands still, and each part it touches is lit, and picked once he lets go; a section he sees into counts once the frame goes over its edge, `⇧` adds to what was picked, `esc` drops the frame, and one that touches nothing lets go of all
-  - and `⇧` with a press adds a part or drops one, and opens no level; `⌘A` picks all parts of the level he is in, the one round what he picked, else the whole; a press alone picks that one, `esc` lets go of all; an arrow is never one of them, it goes with its ends
+  - and `⇧` with a press adds a part or drops one, and opens no level; `⌘A` picks all parts of the open level, or of the whole with none open; a press alone picks that one, `esc` lets go of all; an arrow is never one of them, it goes with its ends
   - and a drag from one of them, or `⌥` with an arrow key, moves them all, a section and a part inside it once; each goes into the section its middle comes to, the one he holds into the one under his mouse; one press in the panel beside them, colours alone, colours them all, screens of designs left out; `⌘D` copies them; `⌫` deletes them and says so, with the undo to press; one `⌘Z` gives all of it back
   - and when an agent changed or deleted one of them meanwhile none is changed, a line names that part, they stay picked and he can press again; an undo after an agent's later edit leaves what the agent said
   - and a reload lets go of them, for the path names one part; beside a design's screen that runs a drag still moves the view
@@ -604,7 +605,7 @@
   - and what is said on a part stays with the first one; the copy of a level is closed
   - and with the server away it shows at once, and lands once it is back; held down the key makes one, and in a line of words it is the browser's
   - and `⌘C`, then `⌘V`, puts such a copy of what he picked, as it was then, with its middle under his mouse, in the section or open level there; several keep their shape; a closed level takes nothing, which a line says, and a section never goes into itself
-  - and while his mouse rests where it was, or is off the drawing, each `⌘V` goes 20 px beside the one before, and into the middle of what he sees once that is out of sight
+  - and while his mouse rests where it was, or is off the drawing or beside an open level, each `⌘V` goes 20 px beside the one before, and into the middle of what he sees once that is out of sight, or under a level he opened since: then into that level
   - and a drag with `⌥` leaves what he drags where it is, with its arrows, and takes a copy along to where he lets go; `⌥` counts at once, taken or let go of on the way too, `esc` drops the copy, and one brought back onto the first makes none
   - and `⌘X`, then `⌘V`, moves the part itself, as one edit: what is said on it and its arrows stay, also into another level; until then it stands dimmed where it is and nothing is changed, `esc` ends that, and with a resting mouse it stays where it was; one more `⌘V` makes a copy of it
   - and in a line, and with words selected, `⌘C`, `⌘X` and `⌘V` are for the words; words copied since are never taken for parts; after a reload, or in another window, a line says to copy the part there

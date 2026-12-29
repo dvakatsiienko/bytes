@@ -1,6 +1,6 @@
 import { seenOver } from '../../layout/index.ts';
 import type { BlueprintSpot } from '../../wire/index.ts';
-import { blueprintPath } from '../../wire/index.ts';
+import { blueprintPath, isWithin } from '../../wire/index.ts';
 import { NONE, sectionAt } from '@/blueprint/hand.ts';
 import { keepOpenLevels } from '@/blueprint/open-levels.ts';
 import { chainOf, closedOver } from '@/blueprint/place.ts';
@@ -26,16 +26,22 @@ export const levelMovesOf = (given: Given) => {
     return levels;
   };
   const openLevel = (id: string) => openLevels([ id ]);
+  /** the open ones that this spot of the file is not in */
+  const beside = (into: string | undefined) =>
+    [ ...open ].filter(
+      (id) => into === undefined || (into !== id && !isWithin(file, into, id)),
+    );
+  /** he has a comment open in it, or writes one */
+  const isHeld = (id: string) => {
+    const left = new Set([ ...open ].filter((one) => one !== id));
+    const then = seenOver(file, left);
+
+    return given.held.some(
+      (spot) => spot && closedOver(file, then, left, spot) !== undefined,
+    );
+  };
   /** closes these, but none over a comment he has open or writes: which one that is */
   const closeLevels = (ids: readonly string[], level?: string) => {
-    const isHeld = (id: string) => {
-      const left = new Set([ ...open ].filter((one) => one !== id));
-      const then = seenOver(file, left);
-
-      return given.held.some(
-        (spot) => spot && closedOver(file, then, left, spot) !== undefined,
-      );
-    };
     const held = ids.filter((id) => isHeld(id));
     const left = new Set(
       [ ...open ].filter((id) => !ids.includes(id) || held.includes(id)),
@@ -72,8 +78,19 @@ export const levelMovesOf = (given: Given) => {
   };
 
   return {
-    closeLevel:   (id: string) => closeLevels([ id ], id),
+    closeLevel: (id: string) => closeLevels([ id ], id),
     closeLevels,
+    /** he put a part there himself: a level that would lie over it closes */
+    landIn:     (into: string | null) => {
+      const over = beside(into ?? undefined);
+      if (over.length === 0) return;
+      fade('closes');
+      keepOpenLevels(
+        name,
+        drawing,
+        [ ...open ].filter((id) => !over.includes(id)),
+      );
+    },
     openLevel,
     openLevels,
     /** a press on what an open level lies over closes it, and opens the closed one he pressed there; nothing else hears of it */
@@ -81,6 +98,8 @@ export const levelMovesOf = (given: Given) => {
       if (!at) return;
       const other = shutAt(at);
       if (other !== undefined) {
+        const held = beside(other).find(isHeld);
+        if (held !== undefined) return given.onHeld(held);
         openLevel(other);
 
         return given.pick(other);

@@ -8,7 +8,7 @@ import {
   openLevelsNow,
   useOpenLevels,
 } from '@/blueprint/open-levels.ts';
-import { chainOf, isLevelOf, neededFor } from '@/blueprint/place.ts';
+import { chainOf, neededFor, staysOpen } from '@/blueprint/place.ts';
 import type { Parts } from '@/blueprint/place.ts';
 import { isByLink, isSeenBefore } from '@/nav';
 
@@ -24,15 +24,20 @@ export const useOpen = ({
 }: Given) => {
   const stored = useOpenLevels(name, drawing);
   const needed = neededFor(file, target, isByLink()).join(' ');
+  const leadsTo = JSON.stringify(target) ?? '';
+  const [ kept, setKept ] = useState(
+    isSeenBefore() ? { leadsTo, needed } : undefined,
+  );
+  /** the path leads elsewhere; what a step back or an agent does to that very part closes no level */
+  const isLed = isComment || kept?.leadsTo !== leadsTo;
   /** what the path needed is stored by now: from then on it is open or closed as his other tabs say, but never over a comment */
-  const neededBy = `${ needed } for ${ JSON.stringify(target) }`;
-  const [ kept, setKept ] = useState(isSeenBefore() ? neededBy : '');
+  const isKept = !isLed && kept?.needed === needed;
   const openIds = (
     only ??
     chainOf(file, [
-      // what the path leads to is not left lying under one
-      ...stored.filter((id) => !target || isLevelOf(file, id, target)),
-      ...(neededBy === kept && !isComment ? [] : needed.split(' ')),
+      // what the path leads to is not left lying under one; one that another tab opens since is open here too
+      ...stored.filter((id) => !isLed || staysOpen(file, id, target)),
+      ...(isKept ? [] : needed.split(' ')),
       // never closed over a line he writes
       ...written.flatMap((spot) => neededFor(file, spot, false)),
     ])
@@ -50,12 +55,12 @@ export const useOpen = ({
   if (still && still.openIds !== openIds) setStill(undefined);
 
   const keepNeeded = useEffectEvent(() => {
-    if (neededBy === kept && !isComment) return;
+    if (isKept) return;
     if (!only && target && openLevelsNow(name, drawing).join(' ') !== openIds)
       keepOpenLevels(name, drawing, openIds.split(' ').filter(Boolean));
-    setKept(neededBy);
+    setKept({ leadsTo, needed });
   });
-  useEffect(() => keepNeeded(), [ neededBy ]);
+  useEffect(() => keepNeeded(), [ leadsTo, needed ]);
 
   return {
     hold:      still?.openIds === openIds ? still.hold : undefined,

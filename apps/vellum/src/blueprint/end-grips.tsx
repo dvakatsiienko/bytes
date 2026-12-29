@@ -2,7 +2,7 @@ import { useViewportStore, ViewportPortal } from '@xyflow/react';
 import { cn } from 'cn';
 
 import type { End, HeldEnd } from '@/blueprint/arrow-ends.ts';
-import { OVER_SHEETS } from '@/blueprint/heights.ts';
+import { onTop } from '@/blueprint/heights.ts';
 import type { Point } from '@/blueprint/place.ts';
 import type { Rect } from '@/geometry';
 
@@ -112,4 +112,4 @@ const apart = (
 
 /** the side of one, in window px */
 const GRIP_PX = 24;
-const OVER_PARTS = OVER_SHEETS + 3500;
+const OVER_PARTS = onTop(3500);

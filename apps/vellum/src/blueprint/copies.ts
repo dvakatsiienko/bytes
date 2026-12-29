@@ -1,10 +1,11 @@
 import { applyEdit, copyOf } from '../../layout/index.ts';
 import type { Highest, Hold } from '../../layout/index.ts';
 import type { CopyEdit } from '../../wire/index.ts';
-import { DIMA, isLevel } from '../../wire/index.ts';
+import { DIMA, isLevel, isWithin } from '../../wire/index.ts';
 import { rootsOf, roundAll } from '@/blueprint/group.ts';
-import { sectionAt } from '@/blueprint/hand.ts';
+import { isCarried, sectionAt } from '@/blueprint/hand.ts';
 import type { Parts, Point } from '@/blueprint/place.ts';
+import { sheetAt } from '@/blueprint/sheets.ts';
 import type { Drawn } from '@/blueprint/view.ts';
 import type { Rect } from '@/geometry';
 
@@ -107,28 +108,41 @@ export const pastedAt = (
     x: Math.round(x - round.x - round.w / 2),
     y: Math.round(y - round.y - round.h / 2),
   });
-  if (mouse) {
+  // over what an open level dims it is as if off the drawing
+  if (mouse && sheetAt(drawn, mouse) === drawn.sheets.length - 1) {
     const over = sectionAt(drawn, own, mouse);
     if (over !== undefined && isLevel(file.get(over)) && !open.has(over))
       return { closed: over };
 
     return { by: middleTo(mouse), into: over ?? null };
   }
+  // nor under the open level, unless it is that one he copied
+  const { level } = drawn.near;
+  const top =
+    level !== undefined && !isCarried(file, level, own) ? level : undefined;
+  const goesTo = (root: Copied[ 'roots' ][ number ]) =>
+    resting.into === undefined ? root.in : (resting.into ?? undefined);
+  const isUnder =
+    top !== undefined &&
+    roots.some((root) => {
+      const into = goesTo(root);
+
+      return into !== top && (into === undefined || !isWithin(file, into, top));
+    });
   const isSeen =
+    !isUnder &&
     isHalfSeen(round.x + resting.by.x, round.w, sight.x, sight.w) &&
     isHalfSeen(round.y + resting.by.y, round.h, sight.y, sight.h);
   // what he cut stays where it is
   if (isSeen && resting === HERE) return HERE;
   if (isSeen) {
     const closed = roots
-      .map((root) =>
-        resting.into === undefined ? root.in : (resting.into ?? undefined),
-      )
+      .map(goesTo)
       .find((id) => id !== undefined && isLevel(file.get(id)) && !open.has(id));
 
     return closed === undefined ? resting : { closed };
   }
-  const middle = { x: sight.x + sight.w / 2, y: sight.y + sight.h / 2 };
+  const middle = middleSeen(sight, drawn.rects.get(top ?? ''));
   const closed = [ ...file ].flatMap(([ id, part ]) =>
     isLevel(part) && !open.has(id) ? [ id ] : [],
   );
@@ -136,6 +150,20 @@ export const pastedAt = (
   return {
     by:   middleTo(middle),
     into: sectionAt(drawn, new Set([ ...own, ...closed ]), middle) ?? null,
+  };
+};
+/** the middle of what he sees of the open level; of the level where he sees none of it */
+const middleSeen = (sight: Rect, level: Rect | undefined): Point => {
+  const along = (from: number, long: number, at: number, room: number) => {
+    const [ start, end ] = [ Math.max(from, at), Math.min(from + long, at + room) ];
+
+    return start < end ? (start + end) / 2 : at + room / 2;
+  };
+  const { h, w, x, y } = level ?? sight;
+
+  return {
+    x: along(sight.x, sight.w, x, w),
+    y: along(sight.y, sight.h, y, h),
   };
 };
 /** half of it is in his sight, or it takes half of that */
