@@ -13,8 +13,10 @@ import {
   newBlueprintBody,
   printedBody,
   readCommentsBody,
+  renameBody,
   sendBody,
   sleepBody,
+  STORE_ID,
   themeName,
   wakeBody,
 } from '../../wire/index.ts';
@@ -25,7 +27,9 @@ import type {
 } from '../../wire/index.ts';
 import { findScreen, pathOf } from '../awake/index.ts';
 import type { openAwake, openPictures } from '../awake/index.ts';
+import { isAnother } from '../blueprint/index.ts';
 import type { openBlueprints } from '../blueprint/index.ts';
+import { GoneError } from '../errors.ts';
 import { InputError } from '../store/index.ts';
 import { routeAddedPicture } from './added-picture.ts';
 import { screensOn } from './awake-api.ts';
@@ -54,9 +58,61 @@ export const routeBlueprint = async (
   }
   // git may move the drawing while the words are on their way, and they go where it is then
   if (req.method === 'POST') await readBody(req);
+  const isAsked = (what: string, method = 'POST') =>
+    req.method === method && rest.join('/') === what;
+  // the one place for every write: it was pressed on an earlier drawing of that name
+  const meant = req.headers[ STORE_ID ]?.toString();
+  const mustBeMeant = (there: { storeId: () => string | undefined }) => {
+    if (meant !== undefined && there.storeId() !== meant)
+      throw new GoneError(isAnother(name));
+  };
+  if (meant !== undefined) {
+    const there = await blueprints.find(name);
+    if (!('why' in there)) mustBeMeant(there);
+  }
+  /** both are heard on the pages and by every `wait`, of the old name and of the new one */
+  if (isAsked('rename')) {
+    const { to, undoes } = asked(renameBody, await readBody(req));
+    const done = await blueprints.rename(name, to, undoes, meant);
+    if ('why' in done) throw new InputError(done.why);
+    news.tell(name);
+    news.tell(to);
+
+    return send(res, 200, done);
+  }
+  if (isAsked('delete')) {
+    const done = await blueprints.delete(name, meant);
+    if ('why' in done) throw new InputError(done.why);
+    news.tell(name);
+
+    return send(res, 200, done);
+  }
+  if (isAsked('give-back')) {
+    const { name: kept, undoes } = asked(giveBackBody, await readBody(req));
+    const back = await blueprints.giveBack(name, kept, undoes);
+    if ('why' in back) return sendNone(res, back);
+    if ('refused' in back) throw new InputError(back.refused);
+    news.tell(name);
+
+    return send(res, 200, back);
+  }
+  if (isAsked('kept', 'GET')) {
+    const all = await blueprints.kept(name);
+    if ('why' in all) return sendNone(res, all);
+
+    return send(
+      res,
+      200,
+      all.kept.map(({ at, name: kept, parts }): KeptDrawing => ({
+        at,
+        name: kept,
+        parts,
+      })),
+    );
+  }
   const blueprint = await blueprints.find(name);
-  if ('why' in blueprint) return send(res, 404, { error: blueprint.why });
-  const { comments, picturesDir, repo, store } = blueprint;
+  if ('why' in blueprint) return sendNone(res, blueprint);
+  const { comments, picturesDir, repo, store, storeId } = blueprint;
   /** every page and every `wait` on it reads it again */
   const told = <T>(said: T) => {
     news.tell(name);
@@ -115,6 +171,7 @@ export const routeBlueprint = async (
         parts:   drawn && Object.fromEntries(drawn),
         placedByDima,
         repo,
+        storeId: storeId(),
         steps,
         why,
       } satisfies BlueprintView);
@@ -122,7 +179,9 @@ export const routeBlueprint = async (
     case 'POST edit': {
       const body = await readBody(req);
       const { hold } = asked(endsHold, body);
-      const landed = await store.edit(asked(blueprintEdit, body));
+      const landed = await store.edit(asked(blueprintEdit, body), () =>
+        mustBeMeant(blueprint),
+      );
       if (hold !== undefined)
         store[ landed.is === 'not now' ? 'holdOn' : 'letGo' ](hold);
 
@@ -182,30 +241,15 @@ export const routeBlueprint = async (
       awake.sleep(asked(sleepBody, await readBody(req)).key);
 
       return send(res, 200, { ok: true });
-    case 'GET kept':
-      return send(
-        res,
-        200,
-        (await store.versions()).map(
-          ({ at, name: kept, parts }): KeptDrawing => ({
-            at,
-            name: kept,
-            parts,
-          }),
-        ),
-      );
-    case 'POST give-back': {
-      const back = await store.giveBack(
-        asked(giveBackBody, await readBody(req)).name,
-      );
-      if ('refused' in back) throw new InputError(back.refused);
-
-      return send(res, 200, back);
-    }
     case 'POST comments': {
       const { by, writes } = asked(blueprintCommentsBody, await readBody(req));
 
-      return send(res, 200, told(await comments.write(by, writes)));
+      const written = await comments.write(by, writes, () =>
+        mustBeMeant(blueprint),
+      );
+      if (written.some((one) => !('why' in one))) blueprint.goesOn();
+
+      return send(res, 200, told(written));
     }
     case 'POST comments/claim': {
       const { by } = asked(claimBody, await readBody(req));
@@ -245,6 +289,14 @@ export const routeBlueprint = async (
         error: `a blueprint has no ${ req.method } ${ rest.join('/') }`,
       });
   }
+};
+
+const sendNone = (
+  res: ServerResponse,
+  { isGone, why }: { isGone?: true; why: string },
+) => {
+  if (isGone) throw new GoneError(why);
+  send(res, 404, { error: why });
 };
 
 interface Rooms {

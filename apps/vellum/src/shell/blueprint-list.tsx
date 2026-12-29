@@ -1,46 +1,56 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 
-import { blueprintPath } from '../../wire/index.ts';
-import { useBlueprints } from '@/blueprint';
-import { handleLinkClick } from '@/nav';
+import type { BlueprintEntry } from '../../wire/index.ts';
+import { blueprintHome, isBlueprintHome } from '../../wire/index.ts';
+import { useBlueprints, useDeletedBlueprints } from '@/blueprint';
+import { UnsavedPresses, useOutbox } from '@/outbox';
+import { BlueprintCard } from '@/shell/blueprint-card';
+import { DeletedBlueprints } from '@/shell/deleted-blueprints';
 import { Head } from '@/shell/head';
+import { LeftBehind } from '@/shell/left-behind';
 import { NewBlueprint } from '@/shell/new-blueprint';
 import { useReadError } from '@/shell/new-build';
 import { setTab } from '@/shell/tab.ts';
-import { LinkedWords } from '@/words';
+import { UndoLines } from '@/undo';
 
 /** every drawing in the repos this server knows, also where a link to one that is not there lands */
 export const BlueprintList = (props: { missing?: string }) => {
   const blueprints = useBlueprints();
+  const deleted = useDeletedBlueprints() ?? [];
   const readError = useReadError(blueprints.error);
   useEffect(() => setTab('blueprints · vellum', 0), []);
 
-  const blueprintListJSX = blueprints.data?.map(({ name, repo, says, why }) => {
+  const { presses } = useOutbox();
+  /** the card he was on went, so another one has the focus */
+  const [ focused, setFocused ] = useState<{ after: string } | { on: string }>();
+  const focusOn = (name: string | undefined) =>
+    setFocused(name === undefined ? undefined : { on: name });
+
+  const all = blueprints.data ?? [];
+  const focusedName =
+    focused && ('on' in focused ? focused.on : nextTo(focused.after, all));
+  // of one that has another name by now, or is gone: no page is left to say it on
+  const homes = new Set(all.map(({ name }) => blueprintHome(name)));
+  const goneHomes = new Set(
+    presses.flatMap(({ design }) =>
+      blueprints.data && isBlueprintHome(design) && !homes.has(design)
+        ? [ design ]
+        : [],
+    ),
+  );
+  const blueprintListJSX = all.map((blueprint) => {
+    const { name, repo } = blueprint;
+
     return (
-      <li
+      <BlueprintCard
         key = { `${ repo }/${ name }` }
-        className = 'tile relative flex flex-col gap-0.5 rounded-3xl px-5 py-4 transition-[translate] duration-150 ease-out has-[a]:hover:-translate-y-0.5'>
-        { why ? (
-          <span className = 'text-[17px]/6 font-semibold tracking-[-0.01em]'>
-            { name }
-          </span>
-        ) : (
-          <a
-            className = 'self-start rounded-sm text-[17px]/6 font-semibold tracking-[-0.01em] outline-none after:absolute after:inset-0 after:rounded-3xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring focus-visible:outline-solid'
-            href = { blueprintPath(name) }
-            onClick = { handleLinkClick }>
-            { name }
-          </a>
-        ) }
-        { says ? (
-          // over the link that covers the whole tile
-          <span className = 'text-sm wrap-anywhere [&_a]:relative [&_a]:z-1'>
-            <LinkedWords>{ says }</LinkedWords>
-          </span>
-        ) : null }
-        <span className = 'text-sm text-muted-foreground'>in { repo }</span>
-        { why ? <span className = 'text-sm text-destructive'>{ why }</span> : null }
-      </li>
+        blueprint = { blueprint }
+        blueprints = { all }
+        deleted = { deleted }
+        isFocused = { focusedName === name }
+        onFocus = { focusOn }
+        onFocusNear = { (after) => setFocused({ after }) }
+      />
     );
   });
 
@@ -64,13 +74,37 @@ export const BlueprintList = (props: { missing?: string }) => {
             { readError }
           </p>
         ) : null }
-        <ul className = 'grid grid-cols-[repeat(auto-fill,minmax(250px,1fr))] gap-4'>
+        { /* over the cards: under a long list nobody finds them */ }
+        { [ ...goneHomes ].map((home) => {
+          return <UnsavedPresses key = { home } isNamed design = { home } />;
+        }) }
+        { blueprints.data ? <LeftBehind listed = { homes } /> : null }
+        <ul className = 'grid grid-cols-[repeat(auto-fill,minmax(250px,1fr))] gap-6'>
           { blueprints.data ? (
-            <NewBlueprint blueprints = { blueprints.data } />
+            <NewBlueprint
+              blueprints = { blueprints.data }
+              deleted = { deleted }
+              // no card is left to have it
+              isFocused = { focused !== undefined && focusedName === undefined }
+              onBack = { focusOn }
+              onFocused = { () => focusOn(undefined) }
+            />
           ) : null }
           { blueprintListJSX }
         </ul>
+        <DeletedBlueprints deleted = { deleted } onBack = { focusOn } />
+        { /* ten seconds are short, so it stands in the window however long the list is */ }
+        <div className = 'slab sticky bottom-6 z-10 w-full max-w-md self-center rounded-3xl pt-2 not-has-[li]:invisible'>
+          <UndoLines />
+        </div>
       </div>
     </main>
   );
+};
+
+/** they stand by their names; one whose name is taken twice opens nowhere, and takes no focus */
+const nextTo = (name: string, all: readonly BlueprintEntry[]) => {
+  const others = all.filter((one) => one.name !== name && !one.why);
+
+  return (others.find((one) => one.name > name) ?? others.at(-1))?.name;
 };

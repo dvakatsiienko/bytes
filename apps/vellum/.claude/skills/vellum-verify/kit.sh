@@ -6,7 +6,7 @@
 #                               on that same server; typed stops it and prints the pid of its own
 #   essentials <port> [/path…] · probe <port> <name> [/path] · loads <port> [/path…] · screens <port>
 #   stop <pid> <design>            ends that server and trashes the copy
-#   agents, asking, bar, chat, comment-pictures, comments, edit, first-pick, full, line, links, locked, long, notes, numbers, pins, presses, rows, server,
+#   agents, asking, bar, chat, comment-pictures, comments, design-cards, edit, first-pick, full, line, links, locked, long, notes, numbers, pins, presses, rows, server,
 #   settled, still, tie, told, two-hands, undo, way, words, sitting [old app] [design]
 #                               on servers of their own
 #   blueprint, hand, head, theme   the drawings, and what is on every page, in throwaway repos
@@ -451,6 +451,7 @@ case "${1:-}" in
         --allow 'tab=button «use T1 .*: jumps back up.* from button «use T1' \
         --allow 'covered=^a «comment [0-9]+: .* covered by (?!a «comment |button[^ ]* «use )' \
         --allow 'tab=a «(waits for you|sent|read|built|ask-[0-9]+|comment [0-9]+|#?[0-9]+).*: no visible focus ring' \
+        --allow 'truncation=^span .* cut with no title$' \
         --allow 'axe=target-size' 2>&1) || status=1
       AGENT_BROWSER_SESSION="${session}" agent-browser close >/dev/null 2>&1
       # the summary line, plus what a red view names
@@ -726,7 +727,7 @@ case "${1:-}" in
     exit $((fails > 0))
     ;;
 
-  settled | asking | comments | comment-pictures | presses | pins | long | bar | chat | links | way | line | undo | edit | full | words | locked | two-hands | told | agents | sitting | still | first-pick | notes | numbers | rows | tie)
+  settled | asking | comments | comment-pictures | design-cards | presses | pins | long | bar | chat | links | way | line | undo | edit | full | words | locked | two-hands | told | agents | sitting | still | first-pick | notes | numbers | rows | tie)
     port=${2:?port}
     probe=$1
     more=("${@:3}")
@@ -836,6 +837,8 @@ modes frame
 modes several
 after
 new
+rename
+list
 into
 sheet
 back

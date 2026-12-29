@@ -20,6 +20,7 @@ import {
 } from '@/asks';
 import {
   CommentPanel,
+  firstNeedsYou,
   lineName,
   needsYou,
   NewLine,
@@ -135,7 +136,7 @@ const Design = (props: DesignProps) => {
     // a refresh of the overview stays there
     if (target.kind !== 'overview' || isSeenBefore()) return;
     const firstAsk = nextOpenAsk(design.asks);
-    const firstComment = nextNeedsYou(design.comments);
+    const firstComment = firstNeedsYou(design.comments)?.number;
     if (firstAsk) leadOn(askPath(design.name, firstAsk));
     else if (firstComment !== undefined)
       leadOn(commentPath(design.name, firstComment));

@@ -22,12 +22,12 @@ export const api = async <T>(path: string): Promise<T> => {
 export const post = async <T = unknown>(
   path: string,
   body: unknown,
-  init?: Pick<RequestInit, 'keepalive'>,
+  init?: { headers?: Record<string, string>; keepalive?: boolean },
 ): Promise<T> => {
   const response = await reach(path, {
     ...init,
     body:    JSON.stringify(body),
-    headers: { 'content-type': 'application/json' },
+    headers: { 'content-type': 'application/json', ...init?.headers },
     method:  'POST',
   });
 
@@ -35,10 +35,14 @@ export const post = async <T = unknown>(
 };
 
 /** a file as it is, by its own type */
-export const put = async (path: string, body: Blob) => {
+export const put = async (
+  path: string,
+  body: Blob,
+  headers?: Record<string, string>,
+) => {
   const response = await reach(path, {
     body,
-    headers: { 'content-type': body.type },
+    headers: { 'content-type': body.type, ...headers },
     method:  'PUT',
   });
   // it has the design and can't keep this one, a full disk perhaps: what waits behind it must not wait for that

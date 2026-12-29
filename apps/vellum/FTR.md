@@ -265,7 +265,7 @@
   - given the server's designs folder holds two designs
   - when dima opens `/`, or a link to a design that is not there
   - then every design shows by name and round, one click from the first ask or comment in it that waits for his answer, and the missing one is named
-  - and each shows its screen that waits for him, small and drawn for real, what waits there («5 decisions, 3 comments») and when it last changed
+  - and each shows its screen that waits for him, small and drawn for real, and when it last changed; one that waits says the first question in its own words, or with comments alone the first words of the first of them, on two lines at most, and how many wait as bare numbers, the comments' in the small drop they have on a screen, «5 decisions, 3 comments» on hover; one where nothing waits says nothing of it
   - and the ones that wait come first, the newest first, and they alone carry the lamp
   - and a design's bare link, `/<design>`, opens the first ask that waits, else the first comment that waits for his answer, else the overview; inside the design the same path is the overview
   - decision: the server holds every design, so no design is picked at its start
@@ -375,7 +375,7 @@
 
 > purpose: a picture of how something works, drawn by an agent with short commands and looked at by dima while it grows
 > pages: `/blueprint` every drawing, and the line for a new one · `/blueprint/<name>` a drawing · `/blueprint/<name>/<part>` with a part picked · `/blueprint/<name>/comments` the comments at the side · `/blueprint/<name>/comment/<n>` one at its place
-> states of the list of blueprints: every drawing by its name and its line, with no line for one whose file is broken, «nothing drawn yet» for an empty one · a name that two files have, no link, with «… rename one of the two files» · the line for a new one, open or shut · none yet: the new one alone · «there is no blueprint …» over it, for a link to one that is not there · «the local server does not answer», with none
+> states of the list of blueprints: every drawing by its name and a small picture of its shapes, an empty well for one with nothing in it, the name alone for one whose file is broken · a name that two files have, no link, with «… rename one of the two files» · the line for a new one, open or shut · a card with a line for its new name, or with why it can't be renamed or deleted · «map is deleted» or «map is plan now», with an undo · «map is deleted» or «3 deleted» under the list, with «give back» · none yet: the new one alone · «there is no blueprint …» over it, for a link to one that is not there · «the local server does not answer», with none
 > states of a drawing: a part of it picked, with its handles and its panel, or an arrow with its two grips · a card about the picked part · a part, an end or a new shape in his hand · words being typed in a part · a tool taken · a line at the foot of the drawing on what his hand did or could not, as «no smaller: its words need this room» · a level open or closed · a design's screen as its picture, awake, or gone · the comments at the side or put away, none yet, one open, or being pointed or written · nothing drawn yet · «showing the last good drawing», once its file is gone or broken, or «nothing to show» with none before · «the local server does not answer» alone in place of either of them · «no edit goes in», with the reason, over one of a newer vellum · «there is no b9 here» · changes not saved yet, or refused with the reason · an arrow with an end that is not there: named, not drawn, and nothing to press · a small link of the drawing library, «React Flow», in the corner
 
 - ✅ an agent draws with one short command a change
@@ -639,7 +639,7 @@
   - and a mark, `p` or «list» opens the list beside the drawing, with a design's own turns; its keys too, but `⇧A` asks for a replay and `⇧R` settles, for the letters alone are the tools'; opened by its link or from the list a comment's place is framed, opened by its mark his zoom stays; `esc` or a press on the bare desk lets go of it
   - and a mark hides no words of an arrow while they are large enough to be read: it takes the nearest free spot, one on another part only where nothing else is free, for an arrow's words come first
   - and many comments on one part stand over that part, never over the one beside it; those with no room there are counted by one mark, «+6», which opens the first of them; `n`, or the button beside «comment», shows each of them, and those of a closed level stay counted on its tile
-  - and a drawing that is renamed, or moved to the other repo, has its comments, its undos and its numbers under the new name once its folder was moved along with its file, by the two `mv` of `AGENTS.md`; with the file moved alone they stay under the old name
+  - and a drawing that is renamed, or moved to the other repo, has its comments, its undos and its numbers under the new name: a rename by its card or by `blueprint <name> rename <new>`, a move by the two `mv` of `AGENTS.md`; with the file moved by hand alone they stay under the old name
   - and one whose part or section was deleted stays in the list, marked «gone», with no mark on the drawing, until an undo brings it back
   - and words the server does not have open the list by themselves, are named there and land once it is back
   - and a comment on an empty spot holds to the part it stood nearest to in the same section: a move, a resize, a tidy or a dig takes it along at the same distance from that part's edge, and an agent reads which part that is; with that part deleted the mark stays where it was last, whatever size of its section git brought back before, and he and any agent read that the drawing changed since and what is gone, until it is back
@@ -695,9 +695,24 @@
 - ✅ what went comes back
   - when an agent runs `undo`, or `give-back` with a name that `kept` lists
   - then a deleted part is back with its insides, its arrows and their old ids, or it is refused with the reason and nothing is; and any of the last 20 drawings that git or a hand replaced can be given back
+  - and a whole blueprint that was deleted is back by `give-back last`, byte for byte, with its comments and its undo, one git never saw too; once another has its name only the undo is refused, and `give-back last` takes the place of that one, which is kept
+- ✅ he renames a blueprint, or deletes it
+  - makes: the drawing's file under its new name, or gone from `<repo>/vellum/`, for him or an agent to commit
+  - given the list of blueprints, his pointer or the keys on a card, or a finger
+  - when he presses the pencil, types a name and presses `⏎`; `esc` leaves all as it was; or an agent runs `blueprint <name> rename <new>`
+  - then it opens under the new name with its comments, edits, pictures and the levels he has open, and the old name says there is none, to a page or a `wait` still on it too; what was on its way there makes nothing anew
+  - when he presses the bin
+  - then its file goes from the repo and its card from the list, and a page or a `wait` on it says that there is none; what was said and done on it stays in vellum
+  - and for ten seconds a line in the window has an «undo» for either; it brings the old name, or the very same file, back with all of that; after a delete by keys the focus is on that «undo», and on the next card once the line goes
+  - and after it a quiet line under the list names what he deleted in the last 7 days, over a reload too, with «give back»; two or more are one line with their number, that opens to the names. an older one is on no line, and `give-back last` brings it as any other; nothing deletes one for good; one that a branch brings under that name for a while leaves the line and «give back» as they were, until somebody works on it
+  - and no other drawing takes the name of a deleted one, unless git brings it: «map is deleted» stands beside the name he types, for a new one and for a rename, with «give back», and the command says its own way back
+  - and an edit or a comment that was on its way to the old name is not done and says so where it was made, over a reload too; words typed there and not sent stand over the cards, «typed and not saved in blueprint/map», to be copied or thrown away; and none of it lands on a later drawing of that name, or stands in it: the list has it, as «blueprint/map (before)»; a write that names no drawing goes to whatever has the name now: an agent's command, a page of the build before, a card of a drawing nobody opened yet; and an edit that a server's death cut off lands at the next start on what git put there meanwhile
+  - and a taken name, a bad one, a file that is a link, broken or newer, a part in his hand, and, on the card, words or edits this browser has not saved are refused with the reason, and nothing on the disk changed
+  - given the server killed between the two moves
+  - then its next start has the blueprint under one name, whole
 - ✅ all blueprints
   - given `/blueprint`, one press in the head from any page
-  - then every blueprint of both repos is there by its name, with a line that says what it is: its title, the text over the whole drawing, or else the names of what it shows; one with no words in it, or with a broken file, has no such line; a name both repos have is said and opens nowhere
+  - then every blueprint of both repos is there by its name and a small picture of itself: its shapes with their colours and its arrows, its levels closed, whole in its frame at 1,440 and 390 px, light and dark; only one with a title, the text over the whole drawing, says it under its name; an empty one has an empty frame, one with a broken file its name alone; a name both repos have is said and opens nowhere
 - ✅ he makes a new blueprint
   - makes: an empty drawing's file, `<repo>/vellum/<name>.blueprint.json`, for him or an agent to commit
   - given the list of blueprints

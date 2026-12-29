@@ -22,6 +22,7 @@ import {
   noPlace,
   readEndWord,
   readMarked,
+  sayDeleted,
 } from '../wire/index.ts';
 import type {
   BlueprintEntry,
@@ -112,7 +113,8 @@ export const blueprintUsage = `  ${ BLUEPRINT }                        the drawi
                                    first, --ask or --pick when he can tick it, as with comments <design>
   ${ BLUEPRINT } <name> wait --as <name>   a block each time dima calls an agent, until stopped; run it under Monitor
   ${ BLUEPRINT } <name> kept            the drawings a checkout or a hand replaced, and what gives one back
-  ${ BLUEPRINT } <name> give-back <n>   that one again
+  ${ BLUEPRINT } <name> give-back <n>   that one again; «last» brings back a deleted blueprint, with all that was said on it
+  ${ BLUEPRINT } <name> rename <new>    with all that was said and done on it; old links to it lead nowhere
                                    an edit prints one line with the part's id and the edit's own. what reads
                                    badly now stands behind it, like «a1 runs behind b4»: move a part. «unknown» means the
                                    server went away under it: the same command with --edit <id> is safe to run again.
@@ -142,10 +144,11 @@ export const blueprint = async (args: string[]) => {
     case undefined:
       return show(name);
     case 'new': {
-      const { repo } = await call<{ repo: string }>('/api/blueprints', {
+      const { repo } = await callNamed<{ repo: string }>(
         name,
-        repo: rest[ 0 ] ?? '',
-      });
+        '/api/blueprints',
+        { name, repo: rest[ 0 ] ?? '' },
+      );
       console.log(`${ name } is new in ${ repo }: ${ linkTo(name) }`);
 
       return;
@@ -190,6 +193,13 @@ export const blueprint = async (args: string[]) => {
         { name: rest[ 0 ] ?? '' },
       );
       console.log(`${ name } is back, ${ countOf(parts) }: ${ linkTo(name) }`);
+
+      return;
+    }
+    case 'rename': {
+      const to = rest[ 0 ] ?? '';
+      await callNamed(to, blueprintApi(name, 'rename'), { to });
+      console.log(`${ name } is ${ to } now: ${ linkTo(to) }`);
 
       return;
     }
@@ -353,10 +363,10 @@ const draw = async (name: string, repo: string, file: string | undefined) => {
       `draw: which parts file? ${ BLUEPRINT } <name> draw <repo> <file>`,
     );
   const text = textIn(file);
-  const { ids, repo: where } = await call<{
+  const { ids, repo: where } = await callNamed<{
     ids:  Record<string, string>;
     repo: string;
-  }>('/api/blueprints', { draw: text, name, repo });
+  }>(name, '/api/blueprints', { draw: text, name, repo });
   const named = Object.entries(ids);
   console.log(
     [
@@ -365,6 +375,17 @@ const draw = async (name: string, repo: string, file: string | undefined) => {
     ].join('\n'),
   );
 };
+
+/** a call that gives something this name; when a deleted drawing has it still, the refusal says the way back too */
+const callNamed = <T>(name: string, path: string, body: object) =>
+  call<T>(path, body).catch((error: unknown): never => {
+    const why = sayDeleted(name);
+    throw error instanceof InputError && error.message === why
+      ? new InputError(
+          `${ why }. to have it back:\nbun run vellum ${ BLUEPRINT } ${ name } give-back last`,
+        )
+      : error;
+  });
 
 const textIn = (file: string) => {
   try {
@@ -844,6 +865,7 @@ const TAKEN: Record<
   move:        { flags: [ 'as', 'edit', 'in' ], words: 2 },
   new:         { flags: [], words: 1 },
   redo:        { flags: [ 'as', 'edit' ], words: 0 },
+  rename:      { flags: [], words: 1 },
   tidy:        { flags: [ 'as', 'edit' ], words: 1 },
   undo:        { flags: [ 'as', 'edit' ], words: 1 },
   wait:        { flags: [ 'as' ], words: 0 },

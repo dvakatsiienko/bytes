@@ -53,6 +53,13 @@ export const screenPath = (design: string, screen: string) =>
  * no folder can be called. What is typed and not saved goes by it too.
  */
 export const blueprintHome = (name: string) => `${ BLUEPRINT }/${ name }`;
+export const isBlueprintHome = (home: string) =>
+  blueprintIn(home) !== undefined;
+/** what he said and did on an earlier drawing of that name and never sent: a home of its own, for no later one is to have it */
+export const homeBefore = (home: string) => `${ home }${ BEFORE }`;
+export const isHomeBefore = (home: string) => home.endsWith(BEFORE);
+/** in no name of a drawing */
+const BEFORE = ' (before)';
 const blueprintIn = (home: string) =>
   home.startsWith(`${ BLUEPRINT }/`)
     ? home.slice(BLUEPRINT.length + 1)
@@ -145,3 +152,6 @@ export interface PictureView {
   x:     number;
   y:     number;
 }
+
+/** the header by which a page says which drawing it means: another can have its name by the time a press arrives */
+export const STORE_ID = 'vellum-store-id';

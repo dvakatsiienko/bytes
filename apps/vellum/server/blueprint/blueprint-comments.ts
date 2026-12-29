@@ -61,11 +61,24 @@ export const openBlueprintComments = (
   onceThere: (ids: readonly string[]) => Promise<ReadonlyMap<string, Once>>,
   /** what dima drew after one edit of his, up to another */
   drawnByHim: (between: Between) => Promise<HisDrawing>,
+  /** throws once the blueprint went from here, by a new name or his «delete» */
+  mustStand: () => void = () => {},
 ) => {
-  const inTurn = createTurns();
-  const pictures = openCommentPictures((name) =>
+  const turns = createTurns();
+  const inTurn = <T>(work: () => Promise<T>) =>
+    turns(() => {
+      mustStand();
+
+      return work();
+    });
+  const files = openCommentPictures((name) =>
     commentPictureIn(dirname(path), name),
   );
+  const pictures = {
+    ...files,
+    save: (name: string, bytes: Buffer) =>
+      inTurn(() => files.save(name, bytes)),
+  };
   /** what the empty spots of these held to, and is gone */
   const goneFrom = (
     comments: readonly { near?: Near | undefined }[],
@@ -91,6 +104,8 @@ export const openBlueprintComments = (
   });
 
   return {
+    /** nothing is said on it while this runs */
+    alone:     inTurn,
     claim:     agents.claim,
     /** the handovers an agent's `wait` has not printed: with none named as known, the ones that no `wait` did */
     handovers: async (
@@ -189,8 +204,11 @@ export const openBlueprintComments = (
     write: (
       author: string,
       writes: readonly BlueprintWrite[],
+      /** throws when they were meant for an earlier drawing */
+      mustBeMeant: () => void = () => {},
     ): Promise<Written[]> =>
       inTurn(async () => {
+        mustBeMeant();
         const { messages } = await readLog(path);
         const landed = landedIn(messages);
         const {
@@ -199,6 +217,8 @@ export const openBlueprintComments = (
           drawn: blueprint = new Map(),
           newest,
         } = await drawnNow();
+        // another one may have been made while this waited
+        mustBeMeant();
         /** with what went while he typed: his words are kept, and the list says that it is gone. An agent is told instead */
         const known = new Map(blueprint);
         const lookUp = async (id: string | undefined) => {

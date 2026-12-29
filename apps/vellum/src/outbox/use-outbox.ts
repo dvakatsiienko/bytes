@@ -1,13 +1,17 @@
 import { useSyncExternalStore } from 'react';
 
 import { blueprintHome } from '../../wire/index.ts';
+import { homeReads } from '@/http';
 import { isStopped } from '@/outbox/in-force.ts';
 import { createOutbox } from '@/outbox/outbox.ts';
+import type { NewPress } from '@/outbox/outbox.ts';
 
 /** this page's one outbox */
 export const outbox = createOutbox();
 
-export const addPress = outbox.add;
+export const addPress = (press: NewPress, onKept?: () => void) =>
+  outbox.add({ ...press, storeId: homeReads.storeId(press.design) }, onKept);
+export const setPressesAside = outbox.setAside;
 /** every page sends what any page left, for as long as it is open */
 export const startSending = outbox.start;
 /** what a send is called wherever it can be pressed: on a drawing, and on a design */

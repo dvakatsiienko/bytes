@@ -52,6 +52,10 @@ export const nextNeedsYou = (
   )?.number;
 };
 
+/** the one that waits longest, which a design begins with */
+export const firstNeedsYou = (comments: readonly CommentView[]) =>
+  comments.find(({ turn }) => turn === 'dima');
+
 export const needsYou = (comments: readonly CommentView[]) =>
   comments.filter(({ turn }) => turn === 'dima').length;
 

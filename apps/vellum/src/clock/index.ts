@@ -12,6 +12,10 @@ export const clockOf = (at: string) =>
 export const wholeTimeOf = (at: string) =>
   `${ new Date(at).toLocaleDateString('en-GB', { dateStyle: 'full' }) }, ${ clockOf(at) }`;
 
+/** in the last so many days */
+export const isWithinDays = (at: string, days: number) =>
+  Date.now() - Date.parse(at) < days * 86_400_000;
+
 /** its day, for what stays so for long */
 export const dayOf = (at: number) =>
   new Date(at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });

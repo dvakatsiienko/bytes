@@ -4,6 +4,7 @@ import { extname } from 'node:path';
 import { z } from 'zod';
 
 import { inOurNames } from '../../wire/index.ts';
+import { GoneError } from '../errors.ts';
 import { BrokenFileError, InputError } from '../store/index.ts';
 
 const types: Record<string, string> = {
@@ -73,16 +74,21 @@ export const sendFile = async (
 };
 
 /** a mistake in the request is a 400, a file nobody can read right now a 503, a bug a 500 */
-export const sendError = (res: ServerResponse, error: unknown) => {
+export const sendError = (
+  res: ServerResponse,
+  error: unknown,
+  method: string | undefined,
+) => {
   if (res.headersSent) res.end();
   else
-    send(res, statusOf(error), {
+    send(res, statusOf(error, method), {
       error: errorText(error),
     });
 };
 
-const statusOf = (error: unknown) => {
+const statusOf = (error: unknown, method: string | undefined) => {
   if (error instanceof InputError) return 400;
+  if (error instanceof GoneError) return method === 'GET' ? 404 : 410;
 
   // a body is checked before it gets here, so a wrong shape is a file's
   return error instanceof BrokenFileError || error instanceof z.ZodError

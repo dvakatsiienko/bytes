@@ -1,7 +1,7 @@
 import { createHash, randomUUID } from 'node:crypto';
 import { existsSync } from 'node:fs';
 import { mkdir, readFile, rename, rm, stat, writeFile } from 'node:fs/promises';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 
 import type { Theme } from '../../wire/index.ts';
 import { browse } from '../browser.ts';
@@ -32,7 +32,8 @@ export const openPictures = (awake: ReturnType<typeof openAwake>) => {
     let asked: Asked = new Map();
     const ask = (args: string[]) => browse(session, args, STEP_MS);
     try {
-      await mkdir(join(one.path, '..'), { recursive: true });
+      // never the blueprint's own folder: it may have a new name by now
+      await mkdir(dirname(one.path)).catch(unlessThere);
       const scale = Math.min(1, MOST_PX / Math.max(screen.w, screen.h));
       await ask([
         'set',
@@ -215,6 +216,10 @@ export const picturesOf = async (dir: string, says: string) =>
       )
     ).flat(),
   );
+
+const unlessThere = (error: NodeJS.ErrnoException) => {
+  if (error.code !== 'EEXIST') throw error;
+};
 
 /** a picture with no such file, or one nobody can read, is taken again */
 const readTaken = async (path: string): Promise<Taken | undefined> => {

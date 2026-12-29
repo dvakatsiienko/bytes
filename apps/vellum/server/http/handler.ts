@@ -54,12 +54,15 @@ import { sendScreen } from './screens-api.ts';
  *   POST /api/designs/<design>/clear       {} — the finished rounds go to the Trash
  *   GET  /api/blueprints               the blueprints, by name and repo
  *   PUT  /api/designs/<design>/pictures/<id>.<kind>   a picture dima adds to his words, before the words; GET hands it back
+ *   GET  /api/deleted-blueprints       the ones he deleted, the last one first; no name of a drawing can be in its way there
  *   POST /api/blueprints               {name, repo} — a new, empty one
  *   GET  /api/blueprints/<name>        its parts, and what is wrong with its file
  *   GET  /api/blueprints/<name>/events  a line each time its file changes, comes or goes
  *   POST /api/blueprints/<name>/edit   one change; says whether it is saved, refused or not known
  *   GET  /api/blueprints/<name>/kept   the drawings git or a hand replaced
- *   POST /api/blueprints/<name>/give-back  {name} — one of them again
+ *   POST /api/blueprints/<name>/give-back  {name} — one of them again; `last` brings back a deleted one
+ *   POST /api/blueprints/<name>/rename     {to} — with all that was said and done on it
+ *   POST /api/blueprints/<name>/delete     its file goes, and what was said and done stays
  *   POST /api/blueprints/<name>/comments, comments/claim, comments/read, PUT and GET pictures/<id>.<kind>   as a design's
  *   POST /api/blueprints/<name>/send           {key} — wakes the agent that waits
  *   POST /api/blueprints/<name>/handovers, printed   a `wait` asks for what it has not printed, and says that it did
@@ -138,6 +141,8 @@ export const createVellum = (options: VellumOptions) => {
         res,
       );
     }
+    if (area === 'api' && kind === 'deleted-blueprints' && req.method === 'GET')
+      return send(res, 200, blueprints.deleted());
     if (area === 'api' && kind === 'blueprints') {
       const blueprint = blueprintName.safeParse(decoded(name));
       if (
@@ -194,7 +199,9 @@ export const createVellum = (options: VellumOptions) => {
 
         return;
       }
-      route(req, res).catch((error: unknown) => sendError(res, error));
+      route(req, res).catch((error: unknown) =>
+        sendError(res, error, req.method),
+      );
     },
     /** once it listens: a second server finds the port taken, and must not have touched a drawing before */
     start: blueprints.start,

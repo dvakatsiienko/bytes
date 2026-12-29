@@ -338,7 +338,13 @@ motion is short and one-shot: a press 120ms, what opens rises 4px in 160ms, the 
 - **Keys list:** a tile 8px under the head, 336px wide; a drawing's takes two columns in 688px from 768px of desk, and three in 992px from 1024px. its rows are 28px high, 25px in a window up to 760px high, and what still does not fit scrolls.
 
 ### Design Card
-- a tile with a well for its picture: the screen that waits, in front of the next one. under it the name, then a lamp and what waits, or «nothing waits for you».
+- a tile with 22px corners and 16px inside, a well for its picture: the screen that waits, in front of the next one. under it the name, its round and its time; one that waits has a lamp and the first question's own words, two lines at most, or else the first comment's, and the bare numbers of both, named on hover, the comments' with the sharp corner of a comment's drop. one with nothing for him says nothing more. cards stand 24px apart.
+
+### Blueprint Card
+- the same tile and well; the picture is the drawing itself with its levels closed: its shapes in their colours, its arrows as thin lines, a bar where a shape has words, and no word. an empty drawing has an empty well, a broken one its name alone. under the name stands only a title.
+- **What he does to it:** a pencil and a bin at the top right, round keys of 32px, 44px for a finger. they show under the pointer and with the focus, always on a screen without hover. the pencil turns the name into a line of its own size, and nothing on the card moves; why it can't be stands under it in the red of a fault.
+- **Undo here:** a slab at the bottom of the window, in the middle, 24px from the edge, over a list that is longer; it is there for ten seconds.
+- **Deleted ones:** a plain line on the desk under the cards, 14px in the desk's ink, with «give back» as a small round key; two or more fold into their number with a chevron, and open to a column of names with the keys in one line. beside a name he types, the same key stands at the right of the red words.
 
 ### Map
 - a small slab; screens as muted blocks, the framed one darker, the view bordered in ink. never purple.

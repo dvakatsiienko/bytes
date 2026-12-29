@@ -289,7 +289,15 @@ export const newBlueprintBody = z.object({
   name: blueprintName,
   repo: z.string(),
 });
-export const giveBackBody = z.object({ name: z.string() });
+/** `undoes`: what his delete or rename answered, so its undo touches that very drawing and no later one of the name */
+export const giveBackBody = z.object({
+  name:   z.string(),
+  undoes: z.string().optional(),
+});
+export const renameBody = z.object({
+  to:     blueprintName,
+  undoes: z.string().optional(),
+});
 
 export type Kind = (typeof KINDS)[ keyof typeof KINDS ];
 export type BlueprintEdit = z.infer<typeof blueprintEdit>;
@@ -434,21 +442,53 @@ export interface BlueprintView extends BlueprintComments {
   /** the ones his hand put where they stand: pinned, so a tidy leaves them there */
   placedByDima: string[];
   repo:         string;
+  /** the same under every name the drawing gets, and no other's */
+  storeId?:     string | undefined;
   /** whether an edit of dima's is left to take back, and one to do again */
   steps:        { redo: boolean; undo: boolean };
   /** why the file holds no drawing now, so no edit goes in */
   why?:         string | undefined;
 }
 
-/** one line of the list of blueprints */
-export interface BlueprintEntry {
-  name:  string;
-  repo:  string;
-  /** what it is, in one line; none when its file can't be read now */
-  says?: string | undefined;
-  /** its name is taken twice, so it opens nowhere */
-  why?:  string | undefined;
+/** the shapes of a drawing in the order they are drawn, and the way of each arrow; no words */
+export interface BlueprintOutline {
+  shapes: {
+    /** its left, its top, how wide and how high */
+    at:     readonly [number, number, number, number];
+    colour: Colour | undefined;
+    kind:   Exclude<Kind, 'arrow'>;
+    /** of its corners; half of a side is a round one */
+    round:  number;
+  }[];
+  ways: {
+    colour:  Colour | undefined;
+    corners: (readonly [number, number])[];
+  }[];
 }
+
+export interface BlueprintEntry {
+  name:     string;
+  repo:     string;
+  /** none when its file can't be read now */
+  outline?: BlueprintOutline | undefined;
+  /** its title, the text that stands over all of it */
+  says?:    string | undefined;
+  /** as `BlueprintView` has it; none before anybody opened it */
+  storeId?: string | undefined;
+  /** its name is taken twice, so it opens nowhere */
+  why?:     string | undefined;
+}
+
+/** one he deleted: its store is kept, and so is its name */
+export interface DeletedBlueprint {
+  at:     string;
+  name:   string;
+  repo:   string;
+  /** what gives back this very one */
+  undoes: string;
+}
+/** why nothing can have that name; the page and the command put the way back beside it */
+export const sayDeleted = (name: string) => `${ name } is deleted`;
 
 /** a drawing that was replaced from outside, and can be given back */
 export interface KeptDrawing {
