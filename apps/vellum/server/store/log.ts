@@ -62,6 +62,8 @@ const messageSchema = z.discriminatedUnion('kind', [
     by:       z.enum([ 'all answered', 'send to designer' ]),
     /** shared by the parts of one press */
     handover: z.string(),
+    /** no wake: the designer read them by `replies --new`, so no `wait` prints it */
+    isRead:   z.boolean().optional(),
     kind:     z.literal('sent'),
     replies:  z.array(z.string()),
     /** an ask's last reply in here → the version number `wait` prints; written down, so a cleared round shifts none */
@@ -278,7 +280,8 @@ const readUpTo = (thread: Thread, id: string | undefined) => {
  */
 export const leftOf = (log: Log, { current }: Pick<ThreadsOfAsks, 'current'>) =>
   log.threads.flatMap((thread) => {
-    if (!current.has(thread) || stateOf(log, thread) !== 'read') return [];
+    if (!current.has(thread) || stateOf(log, heldOf(log, thread)) !== 'read')
+      return [];
     const version = versionsOf(log, thread.ask).at(-1);
 
     return version
@@ -286,14 +289,30 @@ export const leftOf = (log: Log, { current }: Pick<ThreadsOfAsks, 'current'>) =>
       : [];
   });
 
-/** sent, and no `wait` printed it: nobody was given it yet */
-export const unprintedOf = (
-  log: Log,
-  { current }: Pick<ThreadsOfAsks, 'current'>,
-) =>
-  log.threads.filter(
-    (thread) => current.has(thread) && standOf(log, thread) === 'sent',
+/** ticked or taken back, and nobody was given it yet, whether he woke the designer or not */
+export const unreadOf = (log: Log, asks: ThreadsOfAsks) => {
+  const waiting = new Set(waitingThreads(log, asks));
+
+  return log.threads.filter(
+    (thread) =>
+      waiting.has(thread) ||
+      (asks.current.has(thread) &&
+        stateOf(log, heldOf(log, thread)) === 'answered'),
   );
+};
+
+/** the ask as the designer has it: what he says over an answer it has, and does not tick, is not for it yet */
+export const heldOf = (log: Log, thread: Thread): Thread => {
+  if (standOf(log, thread) !== 'changed') return thread;
+  const last = thread.replies.findLastIndex(({ id }) =>
+    log.sentReplies.has(id),
+  );
+
+  // the answer it changes went with its round's file
+  return last === -1
+    ? thread
+    : { ...thread, replies: thread.replies.slice(0, last + 1) };
+};
 
 /** the open ask's thread, or undefined when nothing was said about this question */
 export const threadOf = (
@@ -474,7 +493,9 @@ export const handoversFor = (
 ) => {
   const isFirst = wait.before === undefined;
   const before = wait.before ?? new Set(log.delivered.keys());
-  const unprinted = log.handovers.filter(({ id }) => !wait.printed.has(id));
+  const unprinted = log.handovers.filter(
+    ({ id, isRead }) => !isRead && !wait.printed.has(id),
+  );
 
   return {
     before,

@@ -23,6 +23,7 @@ import { readAsks, stampAsks, stampRounds } from './asks-file.ts';
 import type { Ask, Asks } from './asks-file.ts';
 import {
   countUnsentComments,
+  hasComments,
   linkDesignComments,
   sendDesignComments,
 } from './design-comments.ts';
@@ -31,6 +32,7 @@ import type { DesignLog } from './design-log.ts';
 import { inTurn } from './in-turn.ts';
 import { appendLog, roundPath } from './log-file.ts';
 import {
+  heldOf,
   isLatest,
   notesIn,
   readReplyOf,
@@ -226,9 +228,23 @@ const handOver = async (
   const replies = threads.flatMap((thread) => stagedOf(log, thread));
   if (replies.length === 0 && (await countUnsentComments(designDir)) === 0)
     return;
-  const versions = numbersOf(log, threads);
   const name = handover ?? randomUUID();
+  await appendSent(designDir, asks, log, threads, { handover: name });
 
+  // after the round's line: cut short between the two, the comments stay unsent and can go again
+  await sendDesignComments(designDir, name);
+};
+
+/** the `sent` line of these answers, and a `delivered` one right behind it when they are read already */
+const appendSent = async (
+  designDir: string,
+  asks: Asks,
+  log: DesignLog,
+  threads: readonly Thread[],
+  { handover, readBy }: { handover: string; readBy?: number },
+) => {
+  const replies = threads.flatMap((thread) => stagedOf(log, thread));
+  const versions = numbersOf(log, threads);
   // a file holds what became of its own replies, so an older round can be cleared alone
   // with comments alone it is a line of this round, so a `wait` hears of it all the same
   const parts =
@@ -236,27 +252,103 @@ const handOver = async (
       ? Map.groupBy(replies, (reply) => reply.round)
       : new Map([[ asks.round, [] as typeof replies ]]);
 
-  for (const [ round, own ] of parts)
+  for (const [ round, own ] of parts) {
+    const sent = {
+      ...lineOf('dima', asks.round),
+      by:       'send to designer' as const,
+      handover,
+      ...(readBy !== undefined && { isRead: true }),
+      kind:     'sent' as const,
+      replies:  own.map((reply) => reply.id),
+      versions: Object.fromEntries(
+        own.flatMap(({ id }) => {
+          const version = versions.get(id);
+
+          return version === undefined ? [] : [[ id, version ]];
+        }),
+      ),
+    };
     await appendLog(designDir, round, [
-      {
-        ...lineOf('dima', asks.round),
-        by:       'send to designer',
-        handover: name,
-        kind:     'sent',
-        replies:  own.map((reply) => reply.id),
-        versions: Object.fromEntries(
-          own.flatMap(({ id }) => {
-            const version = versions.get(id);
-
-            return version === undefined ? [] : [[ id, version ]];
-          }),
-        ),
-      },
+      sent,
+      ...(readBy === undefined
+        ? []
+        : [ deliveredLine(sent.id, readBy, asks.round) ]),
     ]);
-
-  // after the round's line: cut short between the two, the comments stay unsent and can go again
-  await sendDesignComments(designDir, name);
+  }
 };
+
+const deliveredLine = (sent: string, pid: number, round: number) => ({
+  ...lineOf('designer', round),
+  kind: 'delivered' as const,
+  pid,
+  sent,
+});
+
+/**
+ * `replies --new` printed these asks, each by its last reply; one he touched meanwhile is new again. What no wake took is
+ * handed over and read in one step, and a wake with nothing left to say is spent.
+ */
+export const markRepliesRead = (
+  designDir: string,
+  { pid, replies }: { pid: number; replies: readonly string[] },
+) =>
+  inTurn(async () => {
+    const asks = await readAsks(designDir);
+    const log = await readDesignLog(designDir);
+    const moved = await movedOnDisk(designDir, asks, log);
+    const read = new Set(
+      log.threads.filter((thread) =>
+        replies.includes(heldOf(log, thread).replies.at(-1)?.id ?? ''),
+      ),
+    );
+    const news = waitingThreads(log, threadsOfAsks(asks, log, moved)).filter(
+      (thread) => read.has(thread),
+    );
+
+    // before the ticks: the marks of a thread only ever go on
+    for (const handover of log.handovers) {
+      if (log.delivered.has(handover.id) || handover.replies.length === 0)
+        continue;
+      const taken = log.threads.filter((thread) =>
+        thread.replies.some(({ id }) => handover.replies.includes(id)),
+      );
+      if (!taken.every((thread) => read.has(thread))) continue;
+      const round = roundOf(log, handover);
+      // it brings comments too, and those are not read: the next `wait` still prints it
+      const lines = (await hasComments(designDir, handover.handover))
+        ? taken.flatMap(({ ask, question, replies: all }) => {
+            const reply = all.findLast(({ id }) =>
+              handover.replies.includes(id),
+            );
+
+            return reply
+              ? [
+                  {
+                    ...lineOf('designer', asks.round),
+                    ask,
+                    kind:  'seen' as const,
+                    question,
+                    reply: reply.id,
+                  },
+                ]
+              : [];
+          })
+        : [ deliveredLine(handover.id, pid, asks.round) ];
+      await appendLog(designDir, round, lines);
+    }
+
+    if (news.length > 0)
+      await appendSent(designDir, asks, log, news, {
+        handover: randomUUID(),
+        readBy:   pid,
+      });
+  });
+
+/** the file its line stands in: that of its replies, or, with comments alone, of the round it was made in */
+const roundOf = (log: DesignLog, handover: DesignLog[ 'handovers' ][ number ]) =>
+  log.threads
+    .flatMap((thread) => thread.replies)
+    .find(({ id }) => id === handover.replies[ 0 ])?.round ?? handover.round;
 
 /** its press came again: whatever a server that died in the middle left behind goes now, under the same name */
 const finishHandOver = async (
@@ -401,18 +493,10 @@ const deliveredNow = async (
   const handover = log.handovers.find(({ id }) => id === sent);
   // its round was cleared by hand meanwhile
   if (!handover) return;
-  const [ first ] = handover.replies;
-  const reply = log.threads
-    .flatMap((thread) => thread.replies)
-    .find(({ id }) => id === first);
-  // the line goes beside its handover: in the file of its replies, or, with comments alone, of the round it was made in
-  await appendLog(designDir, reply?.round ?? handover.round, [
-    {
-      ...lineOf('designer', round),
-      kind,
-      pid,
-      sent,
-    },
+  await appendLog(designDir, roundOf(log, handover), [
+    kind === 'delivered'
+      ? deliveredLine(sent, pid, round)
+      : { ...lineOf('designer', round), kind, pid, sent },
   ]);
 };
 

@@ -25,7 +25,7 @@ Two things live in it, each defined in `GLOSSARY.md`: the lens, § the designer'
 ## The shape
 
 - the log, `replies/round-<n>.jsonl` in the design, is the one truth of what was said: a line per reply (`answer`,
-  `reopen`), `sent` (a handover, naming the replies it took), `delivered` (a `wait` printed it, so it is read), `seen` (read with no `wait`) and
+  `reopen`), `sent` (a handover, naming the replies it took; `isRead` when `replies --new` made it, with no wake), `delivered` (a `wait` printed it, so it is read), `seen` (read with no `wait`) and
   `applied`. Lines are only added; their order decides, never a time. A reply sits in the round it was said
   in, and what became of it sits in the same file, so a finished round's file can be deleted alone.
 - `vellum round` makes the round's file and stamps each new ask with its `round` in `asks.json`; keep that
@@ -115,20 +115,21 @@ and its own folders, never `server/` or `cli/`, and inside `src/` only downwards
 2. `bun run vellum round <design>` — checks the file, stamps the round, prints one line with one link. Write that line to dima in your
    chat, once. It goes out with your comments alone too, and a second call for the same round tells of your comments no link told of yet; with none it exits 1. It writes a hidden number, `data-vellum`, into every
    element of the screens: read a screen again before you edit it, leave the numbers as they are, add none yourself.
-3. `bun run vellum wait <design>` under `Monitor` — one block per handover (the last open ask ticked, or
-   dima's «send all» or a held tick, «send to designer» in the block), never one per answer; an ask not ticked stays. A Monitor ends after 30 minutes at most and says so: start the same one again,
+3. `bun run vellum wait <design>` under `Monitor` — one block each time dima wakes you (his
+   «send all» or a held tick, «send to designer» in the block), with all he ticked since the last one; an ask not ticked stays. A tick alone wakes nobody: at a pause of yours, step 5 reads those. A Monitor ends after 30 minutes at most and says so: start the same one again,
    every time, as long as the round is open. dima's page shows whether a `wait` runs. A handover made while no `wait` ran is printed at the
    next start; two waits at once both print, and a new one says again what a forgotten one took.
    A `wait` that starts says in one line what was given before and is not applied or answered yet, and the calls that print it.
 4. once the screen changed, mark what you applied, many asks in one call, with the line the block ends on:
    `bun run vellum mark <design> ask-1@2 ask-4@1 applied v1.20`. What `wait` printed counts as read by itself. `ask-1@2` is the second
-   version of ask-1 you were given; a bare `ask-1` means the last one. An ask dima changed since is named and not
-   marked: read the next handover, and leave its pin on the screen. Take a pin id off once its ask is applied.
+   version of ask-1 you were given; a bare `ask-1` means the last one. An ask dima ticked anew since is named and not
+   marked: read the new answer, and leave its pin on the screen. Take a pin id off once its ask is applied.
    «stuck» in a block, or from `vellum round`: he answered that ask and its pin or its screen is gone, so put `id="ask-N"` back on the element.
    «ask-3, answered in a comment since its pin was gone» in a block: that comment is his answer. Act on it, put the pin back, and resolve the comment.
-   «taken back» in a block means: do not build that answer, the ask is open again.
+   «taken back» means: do not build that answer, the ask is open again. What he picks anew and does not tick is told nowhere.
    A long one comes as «part 1 of 6»: read them all before you start. A `\` at a line's end means the next line goes on with it, four spaces further in. If a part is missing, or the last one says «too long for here», run its last line.
-5. `bun run vellum replies <design>` — what dima said in this round, one short block an ask. `--new`, `--round <n>`,
+5. `bun run vellum replies <design>` — what dima said in this round, one short block an ask, each time all of it: the way back when a session died with
+   answers it had read. `--new` prints what nobody read yet and marks it read, once: run it at a pause, he ticks while you work. `--round <n>`,
    `--ask <ask-id>` and `--search <text>` look through every round, `--all` prints them all (for a retro).
 6. comments, dima's and yours: a handover's block brings the ones he sent, whole, and ends on the call that answers them. Any agent may read
    or answer them, each by its own name: `bun run vellum comments <design> --as <name>` lists all that is open, `claim` takes on every one that waits for an

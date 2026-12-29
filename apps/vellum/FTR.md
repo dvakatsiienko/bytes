@@ -776,8 +776,12 @@
   - decision: an agent says its name in every call, dima reads it under the words
 - ✅ the designer finds what dima said
   - when it runs `vellum replies`
-  - then the asks of this round that something was said on show, each one short block: where it stands, its question, every version with its time, newest first; `--new`, `--round`, `--ask` and `--search` look through every round, `--all` prints them all; `--handover` prints one handover as `wait` did, its comments too
-  - and a pick or a note he did not tick reads «not ticked», here and in a handover, sent or not
+  - then the asks of this round that something was said on show, each one short block: where it stands, its question, every version with its time, newest first; `--round`, `--ask` and `--search` look through every round, `--all` prints them all; `--handover` prints one handover as `wait` did, its comments too
+  - and a pick or a note he did not tick reads «not ticked»; one over an answer the designer has is not told, and that answer stands as it was
+  - given answers he ticked, or took back, and no wake
+  - when it runs `vellum replies <design> --new`
+  - then it prints those alone and they read «read» on the page; the same call again prints none, no `wait` prints them, and one he touched in that moment is new again
+  - and a wake nobody heard is spent when all its answers are printed so; one that brings a comment is still printed by the next `wait`
   - and a call with one wrong number or name in it prints all the rest whole, through a slow pipe too, then the error
   - and nothing the command prints carries a terminal's control characters, whatever he pasted
   - decision: old rounds go stale for the designer, so the current one is the default (dima, 2026-12-22)

@@ -63,6 +63,12 @@ export const deliveredBody = z.object({
   sent: z.string(),
 });
 
+/** `replies --new` printed these asks, each named by its last reply */
+export const repliesReadBody = z.object({
+  pid:     z.number().int().positive(),
+  replies: z.array(z.string()),
+});
+
 export type AnswerInput = z.infer<typeof answerBody>;
 export type ReopenInput = z.infer<typeof reopenBody>;
 export type SendInput = z.infer<typeof sendBody>;

@@ -1,4 +1,5 @@
 import {
+  heldOf,
   isEdit,
   notesIn,
   standingOf,
@@ -176,13 +177,13 @@ export const shellWord = (text: string) =>
 /** the threads a question to the log picks out; every given filter must hold */
 export const findThreads = (log: Log, filter: RepliesFilter) =>
   log.threads.filter((thread) => {
-    if (filter.ask !== undefined && thread.ask !== filter.ask) return false;
+    if (filter.ask && !filter.ask.includes(thread.ask)) return false;
     if (
       filter.round !== undefined &&
       !thread.replies.some((reply) => reply.round === filter.round)
     )
       return false;
-    if (filter.left && !filter.left.has(thread)) return false;
+    if (filter.unread && !filter.unread.has(thread)) return false;
     if (filter.search === undefined) return true;
     const words = filter.search.toLowerCase();
 
@@ -197,7 +198,8 @@ export const findThreads = (log: Log, filter: RepliesFilter) =>
   });
 
 /** one ask as a short block: where it stands, then every version, newest first */
-export const describeThread = (log: Log, thread: Thread) => {
+export const describeThread = (log: Log, said: Thread) => {
+  const thread = heldOf(log, said);
   const state = stateOf(log, thread);
   const standing =
     state === 'applied' ? `applied in ${ thread.applied?.in }` : state;
@@ -213,7 +215,7 @@ export const describeThread = (log: Log, thread: Thread) => {
       .toReversed()
       .map(
         ({ hasNotes, isTicked, reply }) =>
-          `  ${ clockOf(reply.at) }  ${ describeReply(reply, hasNotes, isTicked) }${ log.sentReplies.has(reply.id) ? '' : ' (not sent yet)' }`,
+          `  ${ clockOf(reply.at) }  ${ describeReply(reply, hasNotes, isTicked) }`,
       ),
   ].join('\n');
 };
@@ -293,11 +295,11 @@ export const clockOf = (at: string) => {
 };
 
 export interface RepliesFilter {
-  ask:    string | undefined;
-  /** only these: what the designer was given and has not built */
-  left?:  ReadonlySet<Thread> | undefined;
-  round:  number | undefined;
-  search: string | undefined;
+  ask:     readonly string[] | undefined;
+  round:   number | undefined;
+  search:  string | undefined;
+  /** only these: what nobody was given yet */
+  unread?: ReadonlySet<Thread> | undefined;
 }
 
 export const warnBroken = (places: readonly string[]) => {
