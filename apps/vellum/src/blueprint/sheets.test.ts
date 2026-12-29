@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import type { BlueprintPart } from '../../wire/index.ts';
+import { wayBetween } from '@/blueprint/draw-arrow.ts';
 import { NONE, sectionAt } from '@/blueprint/hand.ts';
 import { chainOf } from '@/blueprint/place.ts';
 import { sheetAt } from '@/blueprint/sheets.ts';
@@ -96,6 +97,15 @@ it('what an open level covers takes nothing at that spot', () => {
   expect(sectionAt(drawn, NONE, at)).toBe('s5');
   expect(sheetAt(drawn, at)).toBe(1);
   expect(sheetAt(drawn, { x: 10, y: 10 })).toBe(0);
+});
+
+it('an arrow he draws in an open level runs straight over what the level covers', () => {
+  // the closed level `s3` lies under it between these two
+  const way = wayBetween(drawnWith(FILE, new Set([ 's5' ])), {
+    from: 'b11',
+    to:   'b12',
+  });
+  expect(way?.corners).toHaveLength(2);
 });
 
 it.each([

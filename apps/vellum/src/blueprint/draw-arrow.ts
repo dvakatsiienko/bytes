@@ -246,7 +246,7 @@ const isOver = (
 
 /** as it will run once it is in the file, as long as it has no words */
 export const wayBetween = (
-  { parts, rects, seen }: Drawn,
+  { parts, rects, seen, sheetOf, sheets }: Drawn,
   ends: NewArrow,
 ): Route | undefined => {
   const [ from, to ] = [ seen.drawnAs(ends.from), seen.drawnAs(ends.to) ];
@@ -259,9 +259,17 @@ export const wayBetween = (
     ...(to === ends.to && ends.toAt ? { toAt: ends.toAt } : {}),
   };
 
-  return from === to || !endRect(rects, from) || !endRect(rects, to)
-    ? undefined
-    : routesOf(new Map(parts).set(NEW, arrow), rects).get(NEW);
+  if (from === to || !endRect(rects, from) || !endRect(rects, to))
+    return undefined;
+  // what an open level covers is in no way of it
+  const isNear = ([ id ]: readonly [string, unknown]) =>
+    sheetOf(id) === sheets.length - 1 ||
+    [ from, to ].some((end) => id === leansOn(end));
+
+  return routesOf(
+    new Map([ ...parts ].filter(isNear)).set(NEW, arrow),
+    new Map([ ...rects ].filter(isNear)),
+  ).get(NEW);
 };
 /** no part ever has these numbers */
 const [ NEW, MOUSE ] = [ 'a0', 'b0' ];
