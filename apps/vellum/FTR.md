@@ -251,7 +251,7 @@
 - ✅ a screen made interactive
   - when dima clicks a screen
   - then it takes hover and play; Esc returns to panning
-  - and `c`, `d`, `j`, `k`, `m`, `n`, `p`, `s` and `?` still work, unless he types in the screen or has half a line typed beside it; what answers in his name, the digits, Enter, `r` and `a`, does so once the screen let go of them, after a press on the page, Tab or Esc there, or a second with no key (dima, 2026-12-23)
+  - and `c`, `d`, `j`, `k`, `m`, `n`, `p`, `s`, `,` and `?` still work, unless he types in the screen or has half a line typed beside it; what answers in his name, the digits, Enter, `r` and `a`, does so once the screen let go of them, after a press on the page, Tab or Esc there, or a second with no key (dima, 2026-12-23)
 - ✅ a design opened in a tab
   - given a link to a file of the screens folder, `localhost:5181/screens/cv/try.html`, in an ask or typed
   - then it opens at `screens.localhost:5181`, drawn, with its query, and a page that shows other screens of that folder in frames works
@@ -278,10 +278,11 @@
 - ✅ he sets the theme, for every page at once
   - makes: his choice, kept in this browser
   - given any page of vellum, with a gear in its head
-  - when he presses the gear and picks «light» or «dark», by mouse or by keys
+  - when he presses the gear, or `,`, and picks «light» or «dark», by mouse or by keys
   - then every page and every open tab is so at once, the pictures of the screens of designs on a drawing too, and a reload shows nothing of the other one first
   - and «system», as it is at the start and in a browser that kept the old word «by the Mac», follows the Mac again; in a browser that lets no page keep anything his choice holds till a reload
-  - and while its window is open no key goes to what lies behind it: `⌘ ⏎` sends no answer there, and does again once it is closed
+  - and `,` closes it again and leaves the focus where it was, so the next Enter is for what he was at; on a Ukrainian layout the same key does it; in a line it is a comma (his o1 tick, 2026-12-29)
+  - and while its window is open no other key goes to what lies behind it: `⌘ ⏎` sends no answer there, and does again once it is closed
   - decision: a design's screen that runs keeps its own theme; the switch for settled asks stays by their list (dima, 2026-12-24)
 - ✅ nothing outside the designs folder is served or written
   - given a design with a link that leads out of the designs folder, whatever the file is called and however many links it takes, a dead one too, or a design whose `asks.json` or comments name such a path

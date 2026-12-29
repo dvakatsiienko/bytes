@@ -52,6 +52,16 @@ const OF_PICKED = [
   'pickAll',
 ] as const satisfies readonly KeyAct[];
 
+/** its own key closes it, though the focus is in its window */
+const openSettings: Taker = (press, { settings }) =>
+  settings?.isOpen &&
+  isKey(press, 'settings') &&
+  !press.isAgain &&
+  !press.hasCommand &&
+  !press.hasAlt
+    ? [ 'settings', 'toggle' ]
+    : undefined;
+
 const dialog: Taker = ({ on }) => (on === 'dialog' ? 'its own' : undefined);
 
 /** Esc puts a hint away, which hears of it after us */
@@ -387,6 +397,7 @@ const ENTER = {
 const page: Taker = (press, now) => {
   if (press.isAgain) return undefined;
   if (isKey(press, 'comment') && now.pointer) return [ 'pointer', 'toggle' ];
+  if (isKey(press, 'settings') && now.settings) return [ 'settings', 'toggle' ];
   if (isKey(press, 'allComments') && now.numbers) return [ 'numbers', 'toggle' ];
   if (isKey(press, 'comments') && now.tabs) return [ 'tabs', 'openComments' ];
   if (isKey(press, 'decisions') && now.tabs?.hasDecisions)
@@ -398,6 +409,7 @@ const page: Taker = (press, now) => {
 /** what lies on top comes first */
 const TAKERS: readonly Taker[] = [
   ofPicked,
+  openSettings,
   dialog,
   hint,
   shownKeys,
@@ -566,6 +578,11 @@ export interface KeyParts {
     /** the one that runs in the lens */
     does: { letGo: () => void };
     is:   { isLive: boolean };
+  };
+  /** the gear in the head */
+  settings: {
+    does: { toggle: () => void };
+    is:   { isOpen: boolean };
   };
   /** what the panel can show: a press on a tab, also with the panel away */
   tabs: {
