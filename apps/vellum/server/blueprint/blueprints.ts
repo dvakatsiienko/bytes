@@ -210,10 +210,16 @@ export const openBlueprints = ({
     return undoes === undefined ? find(name) : { why: isAnother(name) };
   };
   /** why no drawing of that repo can have this name; a store with no file is one a branch took, unless he deleted it */
-  const whyTaken = (repo: string, name: string) => {
+  const whyTaken = (repo: string, name: string, isDeleted = false) => {
     const [ there ] = inRepos(name);
     if (there) return `${ name } is in ${ there.repo } already`;
-    if (deletedIn(name).length > 0) return sayDeleted(name);
+    if (
+      deletedIn(name).some(
+        // two deleted ones can have one name, each in its own repo; so an undo gives a twin its name again
+        ({ place }) => !isDeleted || place.repo === repo,
+      )
+    )
+      return sayDeleted(name);
 
     return existsSync(dirOf(repo, name)) ? wasBefore(name) : undefined;
   };
@@ -322,7 +328,7 @@ export const openBlueprints = ({
     const { place } = found;
     const blueprint = await open(place, name);
     const why = await blueprint.goes(() => {
-      const taken = whyTaken(place.repo, to);
+      const taken = whyTaken(place.repo, to, true);
       if (taken !== undefined) return taken;
       // git may have brought its file this moment, and that one needs the store
       if (namesIn(join(place.path, FOLDER)).includes(name))

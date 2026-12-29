@@ -30,6 +30,7 @@ import type { Route } from '../../layout/index.ts';
 import { COLOURS, kindOf } from '../../wire/index.ts';
 import type { Arrow, Placed } from '../../wire/index.ts';
 import { hintOf } from '@/keys';
+import { handleLinkClick } from '@/nav';
 
 /** how each kind of part looks. The library draws a part anew whenever anything moves, unless it is memo */
 
@@ -261,6 +262,20 @@ const Section = memo((props: NodeProps<PartNode>) => {
           />
           <span className = 'truncate text-xs/5 text-muted-foreground tabular-nums'>
             { level.says }
+            { level.said ? (
+              <>
+                ,{ ' ' }
+                <a
+                  data-said
+                  className = 'pointer-events-auto rounded-sm underline-offset-2 outline-none hover:text-foreground hover:underline focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-solid'
+                  draggable = { false }
+                  href = { level.said.path }
+                  title = 'open the first one'
+                  onClick = { handleLinkClick }>
+                  { level.said.says }
+                </a>
+              </>
+            ) : null }
           </span>
         </span>
         <ChevronRightIcon aria-hidden className = 'size-4 shrink-0' />
@@ -506,8 +521,15 @@ export type PartNode = Node<{
   /** an edit of his on it is held up */
   isUnsaved:  boolean;
   /** a section that opens and closes, and how much it holds */
-  level?:     { isOpen: boolean; says: string } | undefined;
-  part:       Placed;
+  level?:
+    | {
+        isOpen: boolean;
+        /** the comments in it while it is closed */
+        said:   { path: string; says: string } | undefined;
+        says:   string;
+      }
+    | undefined;
+  part: Placed;
 }>;
 export type ArrowEdge = Edge<{
   arrow:      Arrow;

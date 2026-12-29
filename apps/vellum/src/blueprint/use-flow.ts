@@ -8,7 +8,14 @@ import type {
   ScreenOnBlueprint,
   Theme,
 } from '../../wire/index.ts';
-import { isArrow, isLevel, isPlaced, kindOf } from '../../wire/index.ts';
+import {
+  blueprintHome,
+  commentPath,
+  isArrow,
+  isLevel,
+  isPlaced,
+  kindOf,
+} from '../../wire/index.ts';
 import { isCarried } from '@/blueprint/hand.ts';
 import type { Held, Moved } from '@/blueprint/hand.ts';
 import type { ArrowEdge, PartNode } from '@/blueprint/parts';
@@ -50,16 +57,18 @@ export const useFlow = (given: Given) => {
       ),
     );
   }, [ file ]);
-  /** the open comments that are away in each closed level */
+  /** the open comments that are away in each closed level: how many, and the first of them */
   const said = useMemo(() => {
-    const counts = new Map<string, number>();
+    const counts = new Map<string, Said>();
 
-    for (const { place, spot, state } of comments ?? []) {
+    for (const { number, place, spot, state } of comments ?? []) {
       const level =
         state === 'open' && place.is === 'here' && spot
           ? closedOver(file, seen, open, spot)
           : undefined;
-      if (level !== undefined) counts.set(level, (counts.get(level) ?? 0) + 1);
+      if (level === undefined) continue;
+      const { count = 0, first = number } = counts.get(level) ?? {};
+      counts.set(level, { count: count + 1, first });
     }
 
     return counts;
@@ -91,7 +100,8 @@ export const useFlow = (given: Given) => {
         const level = isLevel(part)
           ? {
               isOpen: open.has(id),
-              says:   saysHeld(holds.get(id) ?? 0, said.get(id) ?? 0),
+              said:   sayingOf(name, said.get(id)),
+              says:   saysHeld(holds.get(id) ?? 0),
             }
           : undefined;
         const zIndex = layers.get(id) ?? (isSelected ? OVER_ALL : OVER_ARROWS);
@@ -296,13 +306,14 @@ const sameNode = keepSame<PartNode>();
 const sameEdge = keepSame<ArrowEdge>();
 
 /** how much a closed level holds, on its tile */
-const saysHeld = (parts: number, comments: number) =>
-  [
-    parts === 0 ? 'empty' : `${ parts } ${ parts === 1 ? 'part' : 'parts' }`,
-    ...(comments === 0
-      ? []
-      : [ `${ comments } ${ comments === 1 ? 'comment' : 'comments' }` ]),
-  ].join(', ');
+const saysHeld = (parts: number) =>
+  parts === 0 ? 'empty' : `${ parts } ${ parts === 1 ? 'part' : 'parts' }`;
+/** the comments in it, and the way to the first */
+const sayingOf = (blueprint: string, said: Said | undefined) =>
+  said && {
+    path: commentPath(blueprintHome(blueprint), said.first),
+    says: `${ said.count } ${ said.count === 1 ? 'comment' : 'comments' }`,
+  };
 
 /** sections and what others stand on lie lowest, each over the one around it; then the arrows, then the parts */
 const ARROWS = 1000;
@@ -313,6 +324,11 @@ const OVER_ALL = 3000;
 const HANDLES = [
   { position: Position.Top, type: 'source' as const, x: 0, y: 0 },
 ];
+
+interface Said {
+  count: number;
+  first: number;
+}
 
 interface Given {
   /** the screen that runs over its own part */

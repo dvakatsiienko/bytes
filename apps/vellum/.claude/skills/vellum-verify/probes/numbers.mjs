@@ -40,7 +40,6 @@ vellumOrThrow(
 
 const seen = () =>
   js(() => ({
-    counted: document.querySelectorAll('[data-crowd]').length,
     numbers: [ ...document.querySelectorAll('[data-bubble]') ]
       .filter((one) => one.checkVisibility())
       .map((one) => one.dataset.bubble)
@@ -73,8 +72,8 @@ js(() =>
 );
 await rest(600);
 const [ , ...open4 ] = numbers;
-const shows = ({ counted, numbers: shown }, wanted) =>
-  counted === 0 && JSON.stringify(shown) === JSON.stringify(wanted);
+const shows = ({ numbers: shown }, wanted) =>
+  JSON.stringify(shown) === JSON.stringify(wanted);
 const go = async (path) => {
   ab('open', `${ page }${ path }`);
   ab('wait', '[data-comment]');

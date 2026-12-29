@@ -8,7 +8,7 @@ import type { BlueprintEntry, DeletedBlueprint } from '../../wire/index.ts';
 import { blueprintPath, sayDeleted } from '../../wire/index.ts';
 import { deleteBlueprint, renameBlueprint } from '@/blueprint';
 import { handleLinkClick } from '@/nav';
-import { whyNoName } from '@/shell/blueprint-name.ts';
+import { deletedInTheWay, whyNoName } from '@/shell/blueprint-name.ts';
 import { DrawingPicture } from '@/shell/drawing-picture';
 import { giveBack, orSay } from '@/shell/give-back.ts';
 import { WhyNoName } from '@/shell/name-clash';
@@ -34,7 +34,7 @@ export const BlueprintCard = (props: BlueprintCardProps) => {
       ? undefined
       : whyNoName(typed, props.blueprints, props.deleted);
   /** the name he types is that of a deleted one */
-  const gone = props.deleted.find((one) => one.name === typed);
+  const gone = deletedInTheWay(typed, props.blueprints, props.deleted);
   // what the server said of one name is not true of the next
   const wrong =
     slip ??

@@ -1064,6 +1064,15 @@ it('has a deleted one of each repo under one name, and each comes back or takes 
   });
   expect(renamed).toMatchObject({ said: { repo: 'frame' }, status: 200 });
   expect(await both()).toEqual([ 'bytes/both', 'frame/both-old' ]);
+  // and back: its twin keeps no name of the other repo
+  const again = (to: string) =>
+    call(blueprintApi(to === 'both' ? 'both-old' : 'both', 'rename-deleted'), {
+      to,
+      undoes: ofFrame,
+    });
+  expect((await again('both')).status).toBe(200);
+  expect(await both()).toEqual([ 'bytes/both', 'frame/both' ]);
+  expect((await again('both-old')).status).toBe(200);
 
   for (const name of [ 'both', 'both-old' ])
     expect(

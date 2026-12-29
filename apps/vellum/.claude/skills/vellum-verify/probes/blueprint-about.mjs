@@ -17,6 +17,7 @@ const {
   js,
   key,
   press,
+  until,
   rest,
   serve,
   tally,
@@ -433,6 +434,56 @@ try {
   await settled();
   const shown = marksNow();
   const over = marksOf();
+  // the count on a closed level is a way in
+  const firstSaid = () =>
+    js(() => {
+      const one = document.querySelector('[data-said]');
+      const { height, width, x, y } = one.getBoundingClientRect();
+
+      return { at: [ x + width / 2, y + height / 2 ], path: one.pathname };
+    });
+  const opened = async (path) => {
+    await until(
+      () => js(() => location.pathname),
+      (at) => at === path,
+    );
+    await settled();
+
+    return js(() => {
+      const mark = document.querySelector('[data-bubble][aria-current]');
+      const { bottom, right, x, y } = mark?.getBoundingClientRect() ?? {};
+
+      return {
+        at: location.pathname,
+        isSeen:
+          x >= 0 && y >= 0 && right <= innerWidth && bottom <= innerHeight,
+        number: mark?.dataset.bubble,
+      };
+    });
+  };
+  const closeAll = async () => {
+    await open('/blueprint/mods');
+    js(() =>
+      document.querySelector('[aria-label="close all that is open"]').click(),
+    );
+    await settled();
+  };
+  const wayIn = firstSaid();
+  press(wayIn.at);
+  const byHand = await opened(wayIn.path);
+  await closeAll();
+  js(() => document.querySelector('[data-said]').focus());
+  ab('press', 'Enter');
+  const byKeys = await opened(wayIn.path);
+  await closeAll();
+  check(
+    'a press on the count of a closed level, or `⏎` on it, opens the level at its first open comment',
+    [ byHand, byKeys ].every(
+      ({ at, isSeen, number }) =>
+        at === wayIn.path && isSeen && at.endsWith(`/${ number }`),
+    ),
+    { byHand, byKeys, wayIn },
+  );
   await inkey('n');
   const none = marksNow();
   await open('/blueprint/mods');

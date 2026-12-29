@@ -10,7 +10,7 @@ import { blueprintPath } from '../../wire/index.ts';
 import { makeBlueprint } from '@/blueprint';
 import { isKeyOf } from '@/keys';
 import { navigate } from '@/nav';
-import { whyNoName } from '@/shell/blueprint-name.ts';
+import { deletedInTheWay, whyNoName } from '@/shell/blueprint-name.ts';
 import { WhyNoName } from '@/shell/name-clash';
 import type { OnRenameOld } from '@/shell/name-clash';
 import { healthOptions } from '@/shell/new-build';
@@ -56,7 +56,7 @@ export const NewBlueprint = (props: {
     );
 
   const slip = whyNoName(name, props.blueprints, props.deleted);
-  const gone = props.deleted.find((one) => one.name === name);
+  const gone = deletedInTheWay(name, props.blueprints, props.deleted);
   // the server said no to this very name and repo; it may be asked again
   const why =
     slip ??
