@@ -314,6 +314,7 @@ const LOOKS = [
   [ 'pill', 'pill' ],
 ] as const;
 
+/** as the page draws each: corners tell them apart, and only a card has its words at the top */
 const LookDrawn = (props: { look: (typeof LOOKS)[ number ][ 0 ] }) => {
   const { look } = props;
 
@@ -323,8 +324,19 @@ const LookDrawn = (props: { look: (typeof LOOKS)[ number ][ 0 ] }) => {
       className = 'size-6 fill-none stroke-current'
       strokeWidth = '1.75'
       viewBox = '0 0 24 24'>
-      <rect height = '14' rx = { look === 'pill' ? 7 : 3 } width = '20' x = '2' y = '5' />
-      <path d = { look === 'card' ? 'M6 9.5H13M6 14H17' : 'M8 12H16' } />
+      <rect
+        height = '14'
+        rx = { look === 'pill' ? 7 : look === 'card' ? 4.5 : 2 }
+        width = '20'
+        x = '2'
+        y = '5'
+      />
+      { look === 'card' ? (
+        <>
+          <path d = 'M6 9.5H13' strokeWidth = '2.25' />
+          <path className = 'opacity-60' d = 'M6 13.5H16' strokeWidth = '1.25' />
+        </>
+      ) : null }
     </svg>
   );
 };
