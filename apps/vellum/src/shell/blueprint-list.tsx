@@ -1,14 +1,15 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 
-import { blueprintPath } from '../../wire/index.ts';
-import { useBlueprints } from '@/blueprint';
-import { handleLinkClick } from '@/nav';
-import { DrawingPicture } from '@/shell/drawing-picture';
+import { blueprintHome } from '../../wire/index.ts';
+import { useBlueprints, usePartDrafts } from '@/blueprint';
+import { isEmpty, useLineDrafts } from '@/comments';
+import { useOutbox } from '@/outbox';
+import { BlueprintCard } from '@/shell/blueprint-card';
 import { Head } from '@/shell/head';
 import { NewBlueprint } from '@/shell/new-blueprint';
 import { useReadError } from '@/shell/new-build';
 import { setTab } from '@/shell/tab.ts';
-import { LinkedWords } from '@/words';
+import { UndoLines } from '@/undo';
 
 /** every drawing in the repos this server knows, also where a link to one that is not there lands */
 export const BlueprintList = (props: { missing?: string }) => {
@@ -16,40 +17,26 @@ export const BlueprintList = (props: { missing?: string }) => {
   const readError = useReadError(blueprints.error);
   useEffect(() => setTab('blueprints · vellum', 0), []);
 
-  const blueprintListJSX = blueprints.data?.map(
-    ({ name, outline, repo, says, why }) => {
-      return (
-        <li
-          key = { `${ repo }/${ name }` }
-          className = 'tile relative flex flex-col gap-4 rounded-3xl p-4 transition-[translate] duration-150 ease-out has-[a]:hover:-translate-y-0.5'>
-          { outline ? <DrawingPicture outline = { outline } /> : null }
-          <div className = 'mt-auto flex flex-col gap-1 px-2 pb-2'>
-            { why ? (
-              <span className = 'text-[17px]/6 font-semibold tracking-[-0.01em]'>
-                { name }
-              </span>
-            ) : (
-              <a
-                className = 'self-start rounded-sm text-[17px]/6 font-semibold tracking-[-0.01em] outline-none after:absolute after:inset-0 after:rounded-3xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring focus-visible:outline-solid'
-                href = { blueprintPath(name) }
-                onClick = { handleLinkClick }>
-                { name }
-              </a>
-            ) }
-            { says ? (
-              // over the link that covers the whole tile
-              <span className = 'text-sm wrap-anywhere [&_a]:relative [&_a]:z-1'>
-                <LinkedWords>{ says }</LinkedWords>
-              </span>
-            ) : null }
-            { why ? (
-              <span className = 'text-sm text-destructive'>{ why }</span>
-            ) : null }
-          </div>
-        </li>
-      );
-    },
-  );
+  const hasUnsaved = useUnsavedWork();
+  /** the card he was on went, so another one has the focus */
+  const [ focused, setFocused ] = useState<string>();
+
+  const all = blueprints.data ?? [];
+  const blueprintListJSX = all.map((blueprint, index) => {
+    const { name, repo } = blueprint;
+
+    return (
+      <BlueprintCard
+        key = { `${ repo }/${ name }` }
+        blueprint = { blueprint }
+        blueprints = { all }
+        isFocused = { focused === name }
+        isUnsaved = { hasUnsaved(name) }
+        next = { (all[ index + 1 ] ?? all[ index - 1 ])?.name }
+        onFocus = { setFocused }
+      />
+    );
+  });
 
   return (
     <main
@@ -77,7 +64,30 @@ export const BlueprintList = (props: { missing?: string }) => {
           ) : null }
           { blueprintListJSX }
         </ul>
+        { /* ten seconds are short, so it stands in the window however long the list is */ }
+        <div className = 'slab sticky bottom-6 z-10 w-full max-w-md self-center rounded-3xl pt-2 not-has-[li]:invisible'>
+          <UndoLines />
+        </div>
       </div>
     </main>
   );
+};
+
+/** whether this browser has words or edits of a drawing that its server has not */
+const useUnsavedWork = () => {
+  const { presses } = useOutbox();
+  const lines = useLineDrafts();
+  const parts = usePartDrafts();
+
+  return (name: string) => {
+    const home = blueprintHome(name);
+
+    return (
+      presses.some(({ design }) => design === home) ||
+      Object.entries(lines).some(
+        ([ line, draft ]) => line.startsWith(`${ home }/`) && !isEmpty(draft),
+      ) ||
+      Object.values(parts).some((draft) => draft.home === home)
+    );
+  };
 };

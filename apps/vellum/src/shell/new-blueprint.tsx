@@ -6,10 +6,11 @@ import { Input } from '@ui/kit/components/input';
 import { PlusIcon } from 'lucide-react';
 
 import type { BlueprintEntry } from '../../wire/index.ts';
-import { blueprintName, blueprintPath } from '../../wire/index.ts';
+import { blueprintPath } from '../../wire/index.ts';
 import { makeBlueprint } from '@/blueprint';
 import { isKeyOf } from '@/keys';
 import { navigate } from '@/nav';
+import { whyNoName } from '@/shell/blueprint-name.ts';
 import { healthOptions } from '@/shell/new-build';
 import { errorText } from '@/shell/section';
 
@@ -44,7 +45,7 @@ export const NewBlueprint = (props: {
       </li>
     );
 
-  const slip = whyNot(name, props.blueprints);
+  const slip = whyNoName(name, props.blueprints);
   // the server said no to this very name and repo; it may be asked again
   const why =
     slip ??
@@ -121,14 +122,4 @@ export const NewBlueprint = (props: {
       </form>
     </li>
   );
-};
-
-/** as far as this page knows; the server looks once more as it makes it */
-const whyNot = (name: string, blueprints: readonly BlueprintEntry[]) => {
-  if (name === '') return undefined;
-  const taken = blueprints.find((one) => one.name === name);
-  if (taken) return `${ name } is in ${ taken.repo } already`;
-  const { error } = blueprintName.safeParse(name);
-
-  return error?.issues[ 0 ]?.message;
 };

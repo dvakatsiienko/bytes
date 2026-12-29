@@ -15,6 +15,7 @@ import { blueprintApi, blueprintHome, DIMA } from '../../wire/index.ts';
 import type { EndSet } from '@/blueprint/arrow-ends.ts';
 import type { NewArrow } from '@/blueprint/draw-arrow.ts';
 import type { ShapeTool } from '@/blueprint/draw.ts';
+import { moveOpenLevels } from '@/blueprint/open-levels.ts';
 import type { Wear } from '@/blueprint/wear.ts';
 import { nextLapse } from '@/clock';
 import {
@@ -212,3 +213,24 @@ export const useBlueprints = () => useQuery(blueprintsOptions);
 /** an empty one; what stops it is thrown, and then none is made */
 export const makeBlueprint = (name: string, repo: string) =>
   post('/api/blueprints', { name, repo });
+
+/** what stops any of these three is thrown, and then nothing changed */
+export const renameBlueprint = async (name: string, to: string) => {
+  await post(blueprintApi(name, 'rename'), { to });
+  moveOpenLevels(name, to);
+  await wentFrom(name);
+};
+export const deleteBlueprint = async (name: string) => {
+  await post(blueprintApi(name, 'delete'), {});
+  await wentFrom(name);
+};
+export const giveBackDeleted = async (name: string) => {
+  await post(blueprintApi(name, 'give-back'), { name: 'last' });
+  await queryClient.invalidateQueries(blueprintsOptions);
+};
+/** a link to the old name says that there is none, not what was there a moment ago */
+const wentFrom = (name: string) => {
+  queryClient.removeQueries({ queryKey: homeKey(blueprintHome(name)) });
+
+  return queryClient.invalidateQueries(blueprintsOptions);
+};

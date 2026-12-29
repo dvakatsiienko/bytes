@@ -24,6 +24,12 @@ export const keepOpenLevels = (
     JSON.stringify({ drawing, ids: [ ...new Set(ids) ] }),
   );
 
+/** the same drawing under a new name */
+export const moveOpenLevels = (from: string, to: string) => {
+  levels.remember(to, levels.read(from));
+  levels.remember(from, '');
+};
+
 export const openLevelsNow = (blueprint: string, drawing: number) =>
   idsIn(levels.read(blueprint), drawing);
 

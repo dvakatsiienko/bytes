@@ -836,6 +836,7 @@ modes frame
 modes several
 after
 new
+rename
 list
 into
 sheet

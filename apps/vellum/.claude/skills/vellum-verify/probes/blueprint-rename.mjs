@@ -1,0 +1,412 @@
+/**
+ * «rename» and «delete» on a drawing's card: `node blueprint-rename.mjs <port>`. With all that was said and done on it, by mouse and by
+ * keys, heard by a page and a `wait` on the old name, taken back by the undo line, and refused with the reason. In its own temp
+ * folder. Exit 1 on a miss.
+ */
+import { execFileSync, spawn } from 'node:child_process';
+import {
+  existsSync,
+  mkdirSync,
+  readFileSync,
+  renameSync,
+  symlinkSync,
+  writeFileSync,
+} from 'node:fs';
+import { join } from 'node:path';
+
+import { openRoom } from './blueprint-room.mjs';
+import { app } from './drive.mjs';
+
+const {
+  ab,
+  call,
+  check,
+  close,
+  env,
+  fileOf,
+  js,
+  port,
+  press,
+  rest,
+  root,
+  serve,
+  tally,
+  type,
+  until,
+  url,
+} = await openRoom({ repos: [ 'frame', 'bytes' ] });
+
+for (const repo of [ 'frame', 'bytes' ]) mkdirSync(join(root, repo, 'vellum'));
+const storeOf = (name) => join(root, 'data/blueprints/frame', name);
+const box = (x, more) => ({
+  at:   [ x, 0 ],
+  size: [ 160, 80 ],
+  text: 'one',
+  ...more,
+});
+const put = (name, parts, repo) =>
+  writeFileSync(
+    fileOf(name, repo),
+    typeof parts === 'string'
+      ? parts
+      : JSON.stringify({ ...parts, version: 4 }),
+  );
+const DRAWING = {
+  b1: box(0),
+  b2: box(32, { at: [ 32, 72 ], in: 's1', text: 'inside' }),
+  s1: { at: [ 400, 0 ], level: true, size: [ 240, 200 ], text: 'a level' },
+};
+/** another browser of his, with a store of its own */
+const other = (...args) =>
+  execFileSync(
+    'agent-browser',
+    [ '--session', `rename-other-${ port }`, ...args ],
+    { encoding: 'utf8' },
+  ).trim();
+const read = () => document.body.innerText;
+const otherSays = () => other('eval', `(${ read })()`);
+
+const seen = () =>
+  js(() => ({
+    field:
+      document.activeElement?.getAttribute('aria-label') ??
+      document.activeElement?.innerText ??
+      '',
+    missing: document.querySelector('[role=alert]')?.innerText ?? '',
+    names:   [ ...document.querySelectorAll('main li a') ].map(
+      (one) => one.innerText,
+    ),
+    undo: [ ...document.querySelectorAll('[data-undo] li') ].map((one) =>
+      one.innerText.replace(/\s+/gu, ' '),
+    ),
+    why: [ ...document.querySelectorAll('main li output') ]
+      .map((one) => one.innerText)
+      .join(''),
+  }));
+const list = async () => {
+  ab('open', `${ url }/blueprint`);
+  await until(seen, ({ names }) => names.length > 0);
+};
+/** by the mouse: over the card first, as the button shows then */
+const does = async (what, name) => {
+  const at = js((label) => {
+    const button = document.querySelector(`[aria-label="${ label }"]`);
+    button.scrollIntoView({ block: 'center' });
+    const { height, width, x, y } = button.getBoundingClientRect();
+
+    return [ x + width / 2, y + height / 2 ];
+  }, `${ what } ${ name }`);
+  press(at);
+  await rest(100);
+};
+const renameTo = async (name, to) => {
+  await does('rename', name);
+  type(to);
+  ab('press', 'Enter');
+};
+const undo = () =>
+  js(() => document.querySelector('[data-undo] li:last-child button').click());
+
+let wait;
+try {
+  await serve();
+  put('map', DRAWING);
+  put('here', { b1: box(0) }, 'bytes');
+  put('broken', '{"b1": ');
+  put('elsewhere', { b1: box(0) });
+  renameSync(fileOf('elsewhere'), join(root, 'elsewhere.json'));
+  symlinkSync(join(root, 'elsewhere.json'), fileOf('linked'));
+  put('zoo', { b1: box(0) });
+  await call('/map/edit', {
+    by:   'dima',
+    does: 'change',
+    id:   'r1',
+    part: 'b1',
+    set:  { text: 'his' },
+  });
+  await call('/map/comments', {
+    by:     'dima',
+    writes: [{ id: 'rc', kind: 'open', spot: { part: 'b1' }, text: 'why so' }],
+  });
+  wait = spawn(
+    process.execPath,
+    [ 'cli/vellum.ts', 'blueprint', 'map', 'wait', '--as', 'clio' ],
+    { cwd: app, env },
+  );
+  let waitSays = '';
+
+  for (const stream of [ wait.stdout, wait.stderr ])
+    stream.on('data', (data) => {
+      waitSays += data;
+    });
+
+  ab('set', 'viewport', '1440', '900');
+  // the level is open in this browser
+  ab('open', `${ url }/blueprint/map/s1`);
+  await until(
+    () => js(read),
+    (words) => words.includes('a level'),
+  );
+  js(
+    (ids) => {
+      localStorage.setItem(
+        'vellum-open:map',
+        JSON.stringify({ drawing: 0, ids }),
+      );
+    },
+    [ 's1' ],
+  );
+  // the other browser has it open, and an edit there finds no server
+  other('open', `${ url }/blueprint/map/b1`);
+  await until(otherSays, (words) => words.includes('his'));
+  other('network', 'route', '**/edit', '--abort');
+  other('press', 'Backspace');
+  await rest(500);
+
+  await list();
+  const hidden = js(() =>
+    [ ...document.querySelectorAll('[data-card-does]') ]
+      .map((one) => getComputedStyle(one).opacity)
+      .join(),
+  );
+  ab('hover', 'a[href="/blueprint/map"]');
+  await rest(300);
+  const shown = js(
+    () =>
+      [ ...document.querySelectorAll('[data-card-does]') ].filter(
+        (one) => getComputedStyle(one).opacity === '1',
+      ).length,
+  );
+  check(
+    'a card has its two buttons once the pointer is on it, and no other has',
+    !hidden.includes('1') && shown === 1,
+    { hidden, shown },
+  );
+
+  await does('rename', 'map');
+  const line = await seen();
+  type('here');
+  await rest(100);
+  const taken = await seen();
+  ab('press', 'Enter');
+  ab('press', 'Meta+a');
+  js(() => document.activeElement.select());
+  type('Map 2');
+  await rest(100);
+  const bad = await seen();
+  ab('press', 'Escape');
+  await rest(100);
+  const left = await seen();
+  check(
+    'a line with its name opens in the card; a taken name and a bad one are said beside it; `esc` leaves all as it was',
+    line.field === 'new name of map' &&
+      taken.why === 'here is in bytes already' &&
+      bad.why.includes('lower-case letters') &&
+      left.field === 'rename map' &&
+      left.why === '' &&
+      left.names.includes('map') &&
+      existsSync(fileOf('map')),
+    { bad, left, line, taken },
+  );
+
+  // git brings one in that this page has not heard of
+  await does('rename', 'map');
+  put('late', { b1: box(0) }, 'bytes');
+  type('late');
+  ab('press', 'Enter');
+  const late = await until(seen, ({ why }) => why !== '');
+  check(
+    'one that git brought in meanwhile is refused by the server, beside the line',
+    late.why === 'late is in bytes already' && existsSync(fileOf('map')),
+    late,
+  );
+  ab('press', 'Escape');
+
+  const before = readFileSync(fileOf('map'), 'utf8');
+  await renameTo('map', 'plan');
+  const renamed = await until(seen, ({ field }) => field === 'plan');
+  const drawing = await call('/plan');
+  check(
+    '`⏎` renames it: the card has the new name and the focus, and the drawing its edits, its comment and its open level',
+    renamed.names.includes('plan') &&
+      !renamed.names.includes('map') &&
+      renamed.undo[ 0 ] === 'map is plan now undo' &&
+      readFileSync(fileOf('plan'), 'utf8') === before &&
+      drawing.comments?.length === 1 &&
+      drawing.steps?.undo &&
+      js(() =>
+        JSON.parse(localStorage.getItem('vellum-open:plan'))?.ids.join(),
+      ) === 's1',
+    { drawing, renamed },
+  );
+  const heard = await until(
+    () => waitSays,
+    (words) => words.includes('no blueprint map'),
+  );
+  const page = await until(otherSays, (words) =>
+    words.includes('no blueprint map'),
+  );
+  other('network', 'unroute');
+  await rest(3000);
+  const kept = otherSays();
+  check(
+    'the other browser and a `wait` hear that there is no such blueprint, its edit stays there, and nothing makes the old name anew',
+    heard.includes('no blueprint map') &&
+      page.includes('there is no blueprint map') &&
+      kept.includes('not saved yet') &&
+      !existsSync(fileOf('map')) &&
+      !existsSync(storeOf('map')),
+    { heard, kept, page },
+  );
+  undo();
+  const back = await until(seen, ({ names }) => names.includes('map'));
+  const late2 = await until(
+    () => readFileSync(fileOf('map'), 'utf8'),
+    (text) => !text.includes('"b1"'),
+  );
+  check(
+    'the undo brings the old name back, and the edit that waited in the other browser lands on it',
+    !back.names.includes('plan') &&
+      (await call('/map')).comments?.length === 1 &&
+      !late2.includes('"b1"'),
+    { back, late2 },
+  );
+
+  other('open', `${ url }/blueprint/map`);
+  const bytes = readFileSync(fileOf('map'));
+  js(() => document.querySelector('[aria-label="delete map"]').focus());
+  ab('press', 'Tab');
+  ab('press', 'Shift+Tab');
+  await rest(300);
+  const byKeys = js(
+    () => getComputedStyle(document.activeElement.parentElement).opacity,
+  );
+  ab('press', 'Enter');
+  const gone = await until(seen, ({ names }) => !names.includes('map'));
+  const otherGone = await until(otherSays, (words) =>
+    words.includes('no blueprint map'),
+  );
+  await rest(1500);
+  check(
+    '«delete», by keys: the file goes, the next card has the focus, the other page says so, and nothing makes it anew',
+    byKeys === '1' &&
+      gone.undo.at(-1) === 'map is deleted undo' &&
+      gone.field === 'zoo' &&
+      otherGone.includes('there is no blueprint map') &&
+      !existsSync(fileOf('map')) &&
+      existsSync(storeOf('map')),
+    { byKeys, gone, otherGone },
+  );
+  undo();
+  const again = await until(seen, ({ field }) => field === 'map');
+  check(
+    'its undo gives the same bytes back, with the comment',
+    again.names.includes('map') &&
+      readFileSync(fileOf('map')).equals(bytes) &&
+      (await call('/map')).comments?.length === 1,
+    again,
+  );
+
+  for (const [ name, why ] of [
+    [ 'broken', 'broken' ],
+    [ 'linked', 'is a link' ],
+  ]) {
+    await list();
+    await does('delete', name);
+    const said = await until(seen, (now) => now.why !== '');
+    await renameTo(name, 'moved');
+    const alike = await until(seen, (now) => now.why !== '');
+    check(
+      `${ name }: both are refused with the reason, and nothing on the disk changed`,
+      said.why.includes(why) &&
+        alike.why.includes(why) &&
+        existsSync(fileOf(name)) &&
+        !existsSync(fileOf('moved')),
+      { alike, said },
+    );
+  }
+
+  // an edit of this browser that its server has not
+  ab('open', `${ url }/blueprint/zoo/b1`);
+  await until(
+    () => js(() => location.pathname),
+    (path) => path.endsWith('b1'),
+  );
+  await rest(500);
+  ab('network', 'route', '**/edit', '--abort');
+  ab('press', 'Backspace');
+  await rest(500);
+  await list();
+  await does('delete', 'zoo');
+  const unsaved = await until(seen, (now) => now.why !== '');
+  check(
+    'one with an edit that is not saved is refused by the page',
+    unsaved.why === 'something on it is not saved yet: open it first' &&
+      existsSync(fileOf('zoo')),
+    unsaved,
+  );
+  ab('network', 'unroute');
+
+  for (const [ scheme, wide, high ] of [
+    [ 'light', 1440, 900 ],
+    [ 'dark', 390, 844 ],
+  ]) {
+    ab('set', 'viewport', String(wide), String(high));
+    ab('set', 'media', scheme);
+    await list();
+    const places = () =>
+      js(() =>
+        [ ...document.querySelectorAll('main li a') ]
+          .map((one) =>
+            Math.round(one.closest('li').getBoundingClientRect().height),
+          )
+          .join(),
+      );
+    const were = places();
+    await does('rename', 'map');
+    const are = js(() =>
+      [ ...document.querySelectorAll('main li') ]
+        .filter((one) => one.querySelector('[data-card-does]'))
+        .map((one) => Math.round(one.getBoundingClientRect().height)),
+    );
+    const cut = js(() => document.documentElement.scrollWidth - innerWidth);
+    check(
+      `${ scheme }, ${ wide } px: the line changes no card's height, and nothing is cut`,
+      cut <= 0 && were.split(',').every((one) => are.includes(Number(one))),
+      { are, cut, were },
+    );
+  }
+  js(() => scrollTo(0, 0));
+  js(() =>
+    document.querySelector('[aria-label="delete broken"]').scrollIntoView(),
+  );
+  js(() => document.querySelector('[aria-label="delete here"]').click());
+  await until(seen, (now) => now.undo.length > 0);
+  const offer = js(() => {
+    scrollTo(0, 0);
+    const { bottom, top } = document
+      .querySelector('[data-undo] li')
+      .getBoundingClientRect();
+
+    return {
+      bottom,
+      high:   innerHeight,
+      isLong: document.documentElement.scrollHeight > innerHeight,
+      top,
+    };
+  });
+  check(
+    'the undo line stands in the window over a list that is longer',
+    offer.isLong && offer.top > 0 && offer.bottom <= offer.high,
+    offer,
+  );
+} finally {
+  wait?.kill('SIGKILL');
+  try {
+    other('close');
+  } catch (error) {
+    console.error(error.message);
+  }
+  await close();
+}
+tally('blueprint-rename');

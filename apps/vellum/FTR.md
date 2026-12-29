@@ -375,7 +375,7 @@
 
 > purpose: a picture of how something works, drawn by an agent with short commands and looked at by dima while it grows
 > pages: `/blueprint` every drawing, and the line for a new one · `/blueprint/<name>` a drawing · `/blueprint/<name>/<part>` with a part picked · `/blueprint/<name>/comments` the comments at the side · `/blueprint/<name>/comment/<n>` one at its place
-> states of the list of blueprints: every drawing by its name and a small picture of its shapes, an empty well for one with nothing in it, the name alone for one whose file is broken · a name that two files have, no link, with «… rename one of the two files» · the line for a new one, open or shut · none yet: the new one alone · «there is no blueprint …» over it, for a link to one that is not there · «the local server does not answer», with none
+> states of the list of blueprints: every drawing by its name and a small picture of its shapes, an empty well for one with nothing in it, the name alone for one whose file is broken · a name that two files have, no link, with «… rename one of the two files» · the line for a new one, open or shut · a card with a line for its new name, or with why it can't be renamed or deleted · «map is deleted» or «map is plan now», with an undo · none yet: the new one alone · «there is no blueprint …» over it, for a link to one that is not there · «the local server does not answer», with none
 > states of a drawing: a part of it picked, with its handles and its panel, or an arrow with its two grips · a card about the picked part · a part, an end or a new shape in his hand · words being typed in a part · a tool taken · a line at the foot of the drawing on what his hand did or could not, as «no smaller: its words need this room» · a level open or closed · a design's screen as its picture, awake, or gone · the comments at the side or put away, none yet, one open, or being pointed or written · nothing drawn yet · «showing the last good drawing», once its file is gone or broken, or «nothing to show» with none before · «the local server does not answer» alone in place of either of them · «no edit goes in», with the reason, over one of a newer vellum · «there is no b9 here» · changes not saved yet, or refused with the reason · an arrow with an end that is not there: named, not drawn, and nothing to press · a small link of the drawing library, «React Flow», in the corner
 
 - ✅ an agent draws with one short command a change
@@ -696,10 +696,15 @@
   - when an agent runs `undo`, or `give-back` with a name that `kept` lists
   - then a deleted part is back with its insides, its arrows and their old ids, or it is refused with the reason and nothing is; and any of the last 20 drawings that git or a hand replaced can be given back
   - and a whole blueprint that was deleted is back by `give-back last`, byte for byte, with its comments and its undo, one git never saw too; refused once another has its name
-- ✅ a blueprint gets another name
-  - when an agent runs `blueprint <name> rename <new>`
-  - then it opens under the new name with its comments, edits and pictures, and the old name says there is none, to a page or a `wait` still on it too; what was on its way there makes nothing anew
-  - and a taken name, a bad one, a file that is a link, broken or newer, and a part in his hand are refused with the reason, and nothing moved
+- ✅ he renames a blueprint, or deletes it
+  - makes: the drawing's file under its new name, or gone from `<repo>/vellum/`, for him or an agent to commit
+  - given the list of blueprints, his pointer or the keys on a card, or a finger
+  - when he presses the pencil, types a name and presses `⏎`; `esc` leaves all as it was; or an agent runs `blueprint <name> rename <new>`
+  - then it opens under the new name with its comments, edits, pictures and the levels he has open, and the old name says there is none, to a page or a `wait` still on it too; what was on its way there makes nothing anew
+  - when he presses the bin
+  - then its file goes from the repo and its card from the list, and a page or a `wait` on it says that there is none; what was said and done on it stays in vellum
+  - and for ten seconds a line in the window has an «undo» for either; it brings the old name, or the very same file, back with all of that; later `give-back last` does
+  - and a taken name, a bad one, a file that is a link, broken or newer, a part in his hand, and, on the card, words or edits this browser has not saved are refused with the reason, and nothing on the disk changed
   - given the server killed between the two moves
   - then its next start has the blueprint under one name, whole
 - ✅ all blueprints

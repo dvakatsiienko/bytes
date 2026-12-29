@@ -8,6 +8,7 @@ export { needsYou, nextNeedsYou, shownComments } from './comment-order.ts';
 export { useWriteComment } from './client.ts';
 export type { CommentHome } from './drafts.ts';
 export {
+  isEmpty,
   isTypedHere,
   lineName,
   useDrafts as useLineDrafts,
