@@ -14,6 +14,7 @@ import { NEAR_MARGIN } from '@/geometry';
 import { spokenOf } from '@/keys';
 import { MiddleCut } from '@/middle-cut';
 import { isTyping } from '@/nav';
+import type { BubbleSpot } from '@/screen/bubble-spots.ts';
 import { Bubbles } from '@/screen/bubbles';
 import { useScreenFrame } from '@/screen/frame.ts';
 import { MOVED_EVENT, RING_MOVED_EVENT } from '@/screen/moved.ts';
@@ -66,6 +67,10 @@ export const Screen = (props: ScreenProps) => {
   useEffect(() => {
     window.dispatchEvent(new Event(MOVED_EVENT));
   }, [ hasRing ]);
+
+  const tellBoxes = useEffectEvent(props.onBoxes);
+  const { file } = props.screen;
+  useEffect(() => tellBoxes(file, boxes), [ boxes, file ]);
 
   const tellDrawn = useEffectEvent(props.onDrawn);
   useEffect(() => {
@@ -281,13 +286,10 @@ export const Screen = (props: ScreenProps) => {
         />
       ) }
       <Bubbles
-        boxes = { boxes }
         comments = { props.comments }
         design = { props.design }
-        hasAllNumbers = { props.hasAllNumbers }
         openComment = { props.openComment }
-        screen = { props.screen }
-        zoom = { props.zoom }
+        spots = { props.spots }
         onTie = { props.onTie }
       />
       { props.line ? (
@@ -388,41 +390,43 @@ const CHIP_PX = 200;
 const LINE_NEAR_PX = 48;
 
 interface ScreenProps {
-  screen:        ScreenView;
+  screen:      ScreenView;
   /** the ones to show on this screen */
-  comments:      readonly CommentView[];
+  comments:    readonly CommentView[];
   /** where the design's screens are served */
-  files:         string;
-  isLive:        boolean;
+  files:       string;
+  isLive:      boolean;
   /** a click means «comment on this», not «play» */
-  isPointing:    boolean;
+  isPointing:  boolean;
   /** the open comment has its line and outline */
-  isTied:        boolean;
+  isTied:      boolean;
   /** its name, for the links of its comments */
-  design:        string;
-  left:          number;
+  design:      string;
+  left:        number;
   /** where he is writing a new comment, and its line */
-  line:          (Spot & { node: ReactNode }) | undefined;
+  line:        (Spot & { node: ReactNode }) | undefined;
+  /** where the elements of its comments are, by the numbers */
+  onBoxes:     (screen: string, boxes: ReadonlyMap<number, ElementBox>) => void;
   /** which comments the drawn screen has the element of */
-  onDrawn:       (drawn: ReadonlyMap<number, boolean>) => void;
+  onDrawn:     (drawn: ReadonlyMap<number, boolean>) => void;
   /** a screen name makes it live, null makes every screen a cover again */
-  onLive:        (screen: string | null) => void;
+  onLive:      (screen: string | null) => void;
   /** keyboard focus landed on the screen's cover */
-  onReveal:      (screen: string) => void;
-  onSpot:        (spot: Spot) => void;
+  onReveal:    (screen: string) => void;
+  onSpot:      (spot: Spot) => void;
   /** a press on the number of the open comment */
-  onTie:         (() => void) | undefined;
-  /** each comment by its number, however far out */
-  hasAllNumbers: boolean;
+  onTie:       (() => void) | undefined;
   /** where the open ask's pin or the open comment's element is, in the screen's own px, each time that changes */
-  onTarget:      (key: string, box: ElementBox) => void;
-  openComment:   number | undefined;
+  onTarget:    (key: string, box: ElementBox) => void;
+  openComment: number | undefined;
   /** the open ask's pin on this screen, ringed */
-  pinId:         string | undefined;
+  pinId:       string | undefined;
   /** what tells its title from the others', for a screen too narrow for all of it */
-  shortTitle:    string | undefined;
-  top:           number;
-  zoom:          number;
+  shortTitle:  string | undefined;
+  /** where the bubbles stand, of all screens */
+  spots:       ReadonlyMap<number, BubbleSpot>;
+  top:         number;
+  zoom:        number;
 }
 
 interface Hover {

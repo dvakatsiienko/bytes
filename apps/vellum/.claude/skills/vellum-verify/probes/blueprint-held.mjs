@@ -238,6 +238,8 @@ try {
     const asked = cli('change', box, 'too late', '--as', 'clio');
     await asked.ends;
     await rest(Math.max(0, 70_000 - asked.took));
+    // from its own first word on: a full Mac takes seconds to start a command
+    const waited = asked.took - asked.waitedAt;
     const isHeld = (await look()).isHeld;
     const mid = JSON.stringify(await filed());
     await hand.up();
@@ -245,13 +247,14 @@ try {
     check(
       'he holds on for 70 s: the command ends after 60 with nothing done, and none of it comes later',
       asked.code === 4 &&
-        asked.took > 58_000 &&
-        asked.took < 64_000 &&
+        waited > 58_000 &&
+        waited < 62_000 &&
         asked.said.includes('nothing was saved') &&
         isHeld &&
         mid === before &&
         (await filed())[ box ].text === 'where you are now',
       asked,
+      waited,
       isHeld,
     );
   }

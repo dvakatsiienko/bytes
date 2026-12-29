@@ -14,7 +14,7 @@ const change = (next: readonly Offer[]) => {
 export const offerUndo = (
   says: string,
   undo?: () => void,
-  more: Pick<Offer, 'about' | 'focusAfter'> = {},
+  more: Pick<Offer, 'about' | 'focusAfter' | 'path'> = {},
 ) => {
   // told again, it stands there once
   const said = undo ? undefined : offers.find((one) => one.says === says);
@@ -77,6 +77,8 @@ export interface Offer {
   /** what he pressed by keys is gone, so the line takes the focus; this gives it on when the line goes */
   focusAfter?: () => void;
   id:          string;
+  /** what it tells of opens there */
+  path?:       string;
   says:        string;
   /** none: he is only told */
   undo:        (() => void) | undefined;

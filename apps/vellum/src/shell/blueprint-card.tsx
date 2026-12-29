@@ -1,19 +1,19 @@
-import type { FormEvent, MouseEvent } from 'react';
+import type { MouseEvent } from 'react';
 import { useRef, useState } from 'react';
 import { Button } from '@ui/kit/components/button';
-import { Input } from '@ui/kit/components/input';
 import { cn } from 'cn';
 import { PencilIcon, Trash2Icon } from 'lucide-react';
 
 import type { BlueprintEntry, DeletedBlueprint } from '../../wire/index.ts';
 import { blueprintPath, sayDeleted } from '../../wire/index.ts';
 import { deleteBlueprint, renameBlueprint } from '@/blueprint';
-import { isKeyOf } from '@/keys';
 import { handleLinkClick } from '@/nav';
-import { whyNoName } from '@/shell/blueprint-name.ts';
-import { GiveBack } from '@/shell/deleted-blueprints';
+import { deletedInTheWay, whyNoName } from '@/shell/blueprint-name.ts';
 import { DrawingPicture } from '@/shell/drawing-picture';
 import { giveBack, orSay } from '@/shell/give-back.ts';
+import { WhyNoName } from '@/shell/name-clash';
+import type { OnRenameOld } from '@/shell/name-clash';
+import { NameLine } from '@/shell/name-line';
 import { errorText } from '@/shell/section';
 import { takeFocus } from '@/shell/take-focus.ts';
 import { hasUnsavedWork } from '@/shell/unsaved-work.ts';
@@ -34,7 +34,7 @@ export const BlueprintCard = (props: BlueprintCardProps) => {
       ? undefined
       : whyNoName(typed, props.blueprints, props.deleted);
   /** the name he types is that of a deleted one */
-  const gone = props.deleted.find((one) => one.name === typed);
+  const gone = deletedInTheWay(typed, props.blueprints, props.deleted);
   // what the server said of one name is not true of the next
   const wrong =
     slip ??
@@ -65,8 +65,8 @@ export const BlueprintCard = (props: BlueprintCardProps) => {
     setFailed(undefined);
     renameRef.current?.focus();
   };
-  const rename = async (event: FormEvent) => {
-    event.preventDefault();
+  const whyId = `why-${ repo }-${ name }`;
+  const rename = async () => {
     if (typed === name) return close();
     if (!typed || slip !== undefined) return;
     await run(async () => {
@@ -100,30 +100,15 @@ export const BlueprintCard = (props: BlueprintCardProps) => {
   const nameJSX = () => {
     if (typed !== undefined)
       return (
-        // as high as the name it takes the place of
-        <form
-          className = '-mx-2 -my-1.5'
-          onSubmit = { (event) => void rename(event) }>
-          <Input
-            // he pressed the button to write here
-            // oxlint-disable-next-line jsx-a11y/no-autofocus
-            autoFocus
-            aria-describedby = { `why-${ repo }-${ name }` }
-            aria-invalid = { wrong !== undefined }
-            aria-label = { `new name of ${ name }` }
-            autoComplete = 'off'
-            className = 'h-9'
-            enterKeyHint = 'done'
-            maxLength = { 60 }
-            spellCheck = { false }
-            value = { typed }
-            onChange = { (event) => setTyped(event.target.value) }
-            onFocus = { (event) => event.target.select() }
-            onKeyDown = { (event) => {
-              if (isKeyOf(event, 'back')) close();
-            } }
-          />
-        </form>
+        <NameLine
+          isWrong = { wrong !== undefined }
+          name = { name }
+          typed = { typed }
+          whyId = { whyId }
+          onClose = { close }
+          onSubmit = { () => void rename() }
+          onType = { setTyped }
+        />
       );
     if (why) return <span className = { NAME }>{ name }</span>;
 
@@ -137,7 +122,8 @@ export const BlueprintCard = (props: BlueprintCardProps) => {
         href = { blueprintPath(name) }
         className = { cn(
           NAME,
-          'self-start rounded-sm outline-none after:absolute after:inset-0 after:rounded-3xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring focus-visible:outline-solid',
+          // the whole card comes into sight with it, under the head and over the undo line
+          'scroll-mt-72 scroll-mb-32 self-start rounded-sm outline-none after:absolute after:inset-0 after:rounded-3xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring focus-visible:outline-solid',
         ) }
         onClick = { handleLinkClick }>
         { name }
@@ -162,21 +148,17 @@ export const BlueprintCard = (props: BlueprintCardProps) => {
           </span>
         ) : null }
         { why ? <span className = 'text-sm text-destructive'>{ why }</span> : null }
-        <div className = 'relative z-1 mt-1.5 flex items-center justify-between gap-2 not-has-[output:not(:empty)]:hidden'>
-          <output
-            className = 'text-sm wrap-anywhere text-destructive'
-            id = { `why-${ repo }-${ name }` }>
-            { wrong }
-          </output>
-          { gone ? (
-            <GiveBack
-              deleted = { gone }
-              onBack = { (back) => {
-                setTyped(undefined);
-                props.onFocus(back);
-              } }
-            />
-          ) : null }
+        <div className = 'relative z-1 mt-1.5 has-[output:empty]:hidden'>
+          <WhyNoName
+            gone = { gone }
+            id = { whyId }
+            why = { wrong }
+            onBack = { (back) => {
+              setTyped(undefined);
+              props.onFocus(back);
+            } }
+            onRenameOld = { props.onRenameOld }
+          />
         </div>
       </div>
       <div
@@ -228,4 +210,5 @@ interface BlueprintCardProps {
   onFocus:     (name: string | undefined) => void;
   /** the card after this one, once it went */
   onFocusNear: (name: string) => void;
+  onRenameOld: OnRenameOld;
 }

@@ -481,11 +481,13 @@ export interface BlueprintEntry {
 
 /** one he deleted: its store is kept, and so is its name */
 export interface DeletedBlueprint {
-  at:     string;
-  name:   string;
-  repo:   string;
-  /** what gives back this very one */
-  undoes: string;
+  at:       string;
+  name:     string;
+  /** none when what is kept of it can't be read */
+  outline?: BlueprintOutline | undefined;
+  repo:     string;
+  /** what gives back or renames this very one */
+  undoes:   string;
 }
 /** why nothing can have that name; the page and the command put the way back beside it */
 export const sayDeleted = (name: string) => `${ name } is deleted`;

@@ -8,6 +8,7 @@ import {
   readdirSync,
   readFileSync,
   renameSync,
+  rmdirSync,
   symlinkSync,
   unlinkSync,
   utimesSync,
@@ -922,13 +923,16 @@ it('brings a deleted drawing back byte for byte, with what was said on it, by on
     status: 404,
   });
 
-  // days later it is told still, with when: the page alone leaves an old one out
-  const longAgo = new Date(Date.now() - 8 * 86_400_000);
+  // however old, it is told, with when and a picture
+  const longAgo = new Date(Date.now() - 400 * 86_400_000);
   utimesSync(join(storeOf('gone'), 'deleted'), longAgo, longAgo);
   expect(await deletedNow()).toContainEqual(
     expect.objectContaining({
-      at:   longAgo.toISOString(),
-      name: 'gone',
+      at:      longAgo.toISOString(),
+      name:    'gone',
+      outline: expect.objectContaining({
+        shapes: expect.arrayContaining([ expect.anything() ]) as unknown,
+      }) as unknown,
       repo: 'frame',
     }),
   );
@@ -999,6 +1003,134 @@ it('gives no deleted drawing back over one that has its name by now', async () =
   expect(existsSync(fileOf('twice'))).toBe(false);
 });
 
+it('frees the name of a deleted drawing by another name, and each is whole, by a server that knows only the disk', async () => {
+  const { edit } = await drawn('shop');
+  const old = readFileSync(fileOf('shop'));
+  await remove('shop');
+  expect((await make('shop', 'frame')).said.error).toBe('shop is deleted');
+  const run = (from: string, ...words: string[]) =>
+    promisify(execFile)(
+      process.execPath,
+      [ join(import.meta.dirname, '../../cli/vellum.ts'), 'blueprint', ...words ],
+      { env: { ...process.env, VELLUM_URL: from } },
+    );
+  expect((await run(origin, 'shop', 'rename-deleted', 'shop-old')).stdout).toBe(
+    'the deleted shop of frame is shop-old now\n',
+  );
+  // nothing came into a repo, and its name is one that is taken
+  expect(existsSync(fileOf('shop-old'))).toBe(false);
+  expect((await make('shop-old', 'bytes')).said.error).toBe(
+    'shop-old is deleted',
+  );
+  await drawn('shop');
+  await edit('shop', 'shop-new', { does: 'delete', part: 'b2' });
+  const anew = readFileSync(fileOf('shop'));
+
+  const other = createServer(vellumOn(join(root, 'data')).handle);
+  other.listen(0, 'localhost');
+  await once(other, 'listening');
+  const { port } = other.address() as AddressInfo;
+  await run(`http://localhost:${ port }`, 'shop-old', 'give-back', 'last');
+  other.close();
+  expect(readFileSync(fileOf('shop-old')).equals(old)).toBe(true);
+  expect(readFileSync(fileOf('shop')).equals(anew)).toBe(true);
+
+  for (const name of [ 'shop', 'shop-old' ])
+    expect((await call(blueprintApi(name))).said).toMatchObject(HAS_WHY);
+});
+
+it('has a deleted one of each repo under one name, and each comes back or takes another name alone', async () => {
+  await drawn('both');
+  const inFrame = readFileSync(fileOf('both'));
+  const { undoes: ofFrame } = (await remove('both')).said;
+  mkdirSync(join(root, 'bytes', 'vellum'), { recursive: true });
+  cpSync(fileOf('map'), fileOf('both', 'bytes'));
+  const inBytes = readFileSync(fileOf('both', 'bytes'));
+  await call(blueprintApi('both'));
+  // one of them is there, and the other is told all the same
+  const both = async () =>
+    (await deletedNow())
+      .filter(({ name }) => name.startsWith('both'))
+      .map(({ name, repo }) => `${ repo }/${ name }`)
+      .toSorted();
+  expect(await both()).toEqual([ 'frame/both' ]);
+  await remove('both');
+  expect(await both()).toEqual([ 'bytes/both', 'frame/both' ]);
+
+  // a page asked for a drawing of the new name before there was one
+  await call(blueprintApi('both-old'));
+  // not the last one, but the one he means
+  const renamed = await call(blueprintApi('both', 'rename-deleted'), {
+    to:     'both-old',
+    undoes: ofFrame,
+  });
+  expect(renamed).toMatchObject({ said: { repo: 'frame' }, status: 200 });
+  expect(await both()).toEqual([ 'bytes/both', 'frame/both-old' ]);
+  // and back: its twin keeps no name of the other repo
+  const again = (to: string) =>
+    call(blueprintApi(to === 'both' ? 'both-old' : 'both', 'rename-deleted'), {
+      to,
+      undoes: ofFrame,
+    });
+  expect((await again('both')).status).toBe(200);
+  expect(await both()).toEqual([ 'bytes/both', 'frame/both' ]);
+  expect((await again('both-old')).status).toBe(200);
+
+  for (const name of [ 'both', 'both-old' ])
+    expect(
+      (await call(blueprintApi(name, 'give-back'), { name: 'last' })).status,
+    ).toBe(200);
+  expect(readFileSync(fileOf('both-old')).equals(inFrame)).toBe(true);
+  expect(readFileSync(fileOf('both', 'bytes')).equals(inBytes)).toBe(true);
+  expect(await both()).toEqual([]);
+});
+
+it('renames no deleted one to a name that is taken, and no drawing that is there', async () => {
+  await drawn('lost');
+  const { undoes } = (await remove('lost')).said;
+  await drawn('lost-too');
+  await remove('lost-too');
+  await drawn('there');
+  await drawn('branch');
+  unlinkSync(fileOf('branch'));
+  const why = async (name: string, to: string, more = {}) => {
+    const { said, status } = await call(blueprintApi(name, 'rename-deleted'), {
+      to,
+      ...more,
+    });
+    expect(status).toBe(400);
+
+    return said.error as string;
+  };
+  expect(await why('lost', 'there')).toBe('there is in frame already');
+  expect(await why('lost', 'lost-too')).toBe('lost-too is deleted');
+  expect(await why('lost', 'branch')).toContain('there was a branch before');
+  expect(await why('lost', '../out')).toContain('lower-case letters');
+  expect(await why('lost', 'free', { undoes: 'another' })).toContain(
+    'no deleted blueprint',
+  );
+  expect(await why(encodeURIComponent('../frame/lost'), 'free')).toContain(
+    'no deleted blueprint',
+  );
+  expect(await why('there', 'free')).toContain('no deleted blueprint');
+  // no list shows it, and it is in the way all the same
+  mkdirSync(fileOf('free'));
+  expect(await why('lost', 'free')).toBe('free is in frame already');
+  rmdirSync(fileOf('free'));
+  mkdirSync(fileOf('lost'));
+  expect(
+    (await call(blueprintApi('lost', 'give-back'), { name: 'last' })).said,
+  ).toEqual({ error: 'lost is in frame already' });
+  rmdirSync(fileOf('lost'));
+  // git has another one there now, which needs the store
+  cpSync(fileOf('map'), fileOf('lost'));
+  expect(await why('lost', 'free', { undoes })).toContain(
+    'no deleted blueprint',
+  );
+  expect(existsSync(storeOf('free'))).toBe(false);
+  expect(existsSync(storeOf('lost'))).toBe(true);
+});
+
 it('moves nothing it can’t move, and says why', async () => {
   await drawn('stays');
   await make('other', 'bytes');
@@ -1035,7 +1167,7 @@ it('moves nothing it can’t move, and says why', async () => {
     ),
   ).rejects.toMatchObject({
     stderr: expect.stringContaining(
-      'kept is deleted. to have it back:\nbun run vellum blueprint kept give-back last',
+      'kept is deleted. to have it back:\nbun run vellum blueprint kept give-back last\nor to free its name:\nbun run vellum blueprint kept rename-deleted kept-old',
     ) as string,
   });
   // no drawing by its name, and in the way all the same

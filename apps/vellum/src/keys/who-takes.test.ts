@@ -41,6 +41,7 @@ const KEYS = [
   'n',
   'p',
   '?',
+  ',',
   'f',
   '+',
   '-',
@@ -63,6 +64,7 @@ type Key = (typeof KEYS)[ number ];
 const BARE: Row = {
   '-':          'drawing.zoom(false)',
   '?':          'keys.toggle()',
+  ',':          'settings.toggle()',
   '+':          'drawing.zoom(true)',
   '⇧ArrowUp':   'drawing.pan(ArrowUp)',
   '⇧x':         'drawing.closeAll()',
@@ -108,13 +110,14 @@ const BARE: Row = {
 const NONE = Object.fromEntries(KEYS.map((key) => [ key, '·' ])) as Row;
 
 const NOTHING = {
-  drawing: { isAwake: false, isHolding: false, picked: undefined },
-  keys:    { isOpen: false },
-  numbers: { isThere: true },
-  panel:   { isAway: true },
-  pointer: { isOn: false },
-  tabs:    { hasDecisions: false },
-  tools:   { isDrawing: false, tool: undefined },
+  drawing:  { isAwake: false, isHolding: false, picked: undefined },
+  keys:     { isOpen: false },
+  numbers:  { isThere: true },
+  panel:    { isAway: true },
+  pointer:  { isOn: false },
+  settings: { isOpen: false },
+  tabs:     { hasDecisions: false },
+  tools:    { isDrawing: false, tool: undefined },
 } satisfies Now;
 const picked = (
   is: 'screen' | 'covered' | 'part' | 'several' | 'words',
@@ -348,7 +351,12 @@ const STATES: Record<
       '⌥⇧ArrowUp': 'drawing.stretch(ArrowUp)',
     },
   ],
-  'a large picture':          [ QUESTION, { ...NONE, '⌘a': BARE[ '⌘a' ] }, 'dialog' ],
+  'a large picture':                    [ QUESTION, { ...NONE, '⌘a': BARE[ '⌘a' ] }, 'dialog' ],
+  'the settings, open over a question': [
+    { ...QUESTION, settings: { isOpen: true } },
+    { ...NONE, ',': 'settings.toggle()' },
+    'dialog',
+  ],
   // what he picked stays as it is while he draws
   'a tool on, a part picked': [
     { ...picked('part'), tools: { isDrawing: false, tool: 'box' } },
@@ -437,6 +445,7 @@ const HAS_MORE_ON_TOP: ReadonlySet<string> = new Set([
   'a question open, pointing',
   'a part in his hand, a question open',
   'a large picture',
+  'the settings, open over a question',
   'a tool on, a part picked',
   'a tool on, a question open',
   'a tool on, its button has the focus',
@@ -474,6 +483,7 @@ describe('who has which key on a drawing', () => {
       a:      '·',
       h:      '·',
       '?':    '·',
+      ',':    '·',
       '⌘v':   '·',
       '⌘z':   '·',
       '⇧⌘z':  '·',
@@ -491,6 +501,11 @@ describe('who has which key on a drawing', () => {
       t:      '·',
       v:      '·',
     });
+  });
+
+  it('`,` held down shuts the settings no more than it opens them', () => {
+    const now = { ...QUESTION, settings: { isOpen: true } };
+    expect(rowOf(now, { isAgain: true, on: 'dialog' })[ ',' ]).toBe('·');
   });
 
   it('words he selected on the page are what ⌘C copies', () => {
@@ -540,7 +555,17 @@ describe('who has which key on a drawing', () => {
   });
 
   it('with ⌘ or ⌥ every other key is the browser’s', () => {
-    const theirs = [ '⌘c', '⇧⌘a', '⌘r', '⌘ArrowUp', '⌥Enter', '⌥x', '⌥⌘z' ];
+    const theirs = [
+      '⌘c',
+      '⌘,',
+      '⌥,',
+      '⇧⌘a',
+      '⌘r',
+      '⌘ArrowUp',
+      '⌥Enter',
+      '⌥x',
+      '⌥⌘z',
+    ];
     const { drawing: _drawing, ...lens } = QUESTION;
     expect(says(pressOf('⌘z'), lens)).toBe('·');
 
@@ -568,10 +593,11 @@ const LENS: readonly Now[] = [
 ].map(({ comments = { open: undefined }, keys, panel, pointer }) => ({
   comments,
   keys,
-  numbers: { isThere: true },
+  numbers:  { isThere: true },
   panel,
   pointer,
-  tabs:    { hasDecisions: true },
+  settings: { isOpen: false },
+  tabs:     { hasDecisions: true },
 }));
 const NAMES: Record<string, string> = {
   arrows: 'ArrowUp',
@@ -667,23 +693,28 @@ describe('what «?» says, against the keys the page answers', () => {
   it('on the two lists', () => {
     expect(inOrder(listed('list'))).toEqual(
       inOrder(
-        answered([{ keys: { isOpen: false } }, { keys: { isOpen: true } }]),
+        answered([
+          { keys: { isOpen: false }, settings: { isOpen: false } },
+          { keys: { isOpen: true } },
+        ]),
       ),
     );
   });
 });
 
 const ASKS: Now = {
-  asks:    { open: 'to tick' },
-  keys:    { isOpen: false },
-  numbers: { isThere: true },
-  panel:   { isAway: false },
-  pointer: { isOn: false },
-  screens: { isLive: false },
-  tabs:    { hasDecisions: true },
+  asks:     { open: 'to tick' },
+  keys:     { isOpen: false },
+  numbers:  { isThere: true },
+  panel:    { isAway: false },
+  pointer:  { isOn: false },
+  screens:  { isLive: false },
+  settings: { isOpen: false },
+  tabs:     { hasDecisions: true },
 };
 /** what each key does with an ask open; one that is not here does nothing of ours */
 const ASKED = {
+  ',':      'settings.toggle()',
   '?':      'keys.toggle()',
   '0':      'asks.pick(you decide)',
   '1':      'asks.pick(0)',
@@ -766,6 +797,7 @@ describe('who has which key beside the asks', () => {
       'the panel away, and the asks with it',
       { asks: undefined, panel: { isAway: true } },
       {
+        ',': 'settings.toggle()',
         '?': 'keys.toggle()',
         c:   'pointer.toggle()',
         d:   'tabs.openDecisions()',
@@ -881,7 +913,7 @@ it('the digit on an option is the key that picks it', () => {
 
 it('these keys alone work from inside a live screen, and none of them answers', () => {
   expect(EVERY_KEY.filter(goesOutOfScreen).toSorted().join(' ')).toBe(
-    '? c d j k m n p s',
+    ', ? c d j k m n p s',
   );
 });
 

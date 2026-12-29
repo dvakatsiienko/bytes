@@ -6,6 +6,7 @@ import { MessageSquarePlusIcon, MessagesSquareIcon } from 'lucide-react';
 
 import { hintOf, KeyCaps, useKeys } from '@/keys';
 import { dropFocus } from '@/nav';
+import { createRemembered } from '@/remembered';
 
 /** the pointer that comments: on with `c` or its button, off with either or Esc, and it stays on for the next one; with nothing to point at it is off */
 export const useCommentPointer = <Spot extends object>(canPoint = true) => {
@@ -15,7 +16,11 @@ export const useCommentPointer = <Spot extends object>(canPoint = true) => {
     setIsPointing(false);
     setSpot(undefined);
   }
-  const toggle = () => setIsPointing((is) => canPoint && !is);
+  const toggle = () => {
+    // his new one is to have its number
+    if (canPoint && !isPointing) numbers.remember('all', '');
+    setIsPointing((is) => canPoint && !is);
+  };
 
   useKeys('pointer', {
     does: { end: () => setIsPointing(false), toggle },
@@ -34,21 +39,27 @@ export const useCommentPointer = <Spot extends object>(canPoint = true) => {
   };
 };
 
-/** every number at once, on with `n` or its button, off with either */
-export const useAllNumbers = (count: number) => {
-  const [ isAsked, setIsAsked ] = useState(false);
-  // unseen, it would be on by itself with his next first comment
-  if (isAsked && count === 0) setIsAsked(false);
+/** the numbers of the comments on the screens and drawings, on till he turns them off with `n` or their button; it holds for every design and drawing in this browser */
+export const useNumbers = (count: number) => {
+  const isOn = numbers.useText('all') !== OFF;
+  const canTurn = count > 0;
   const toggle = () => {
-    if (count > 0) setIsAsked((is) => !is);
+    if (canTurn) numbers.remember('all', isOn ? OFF : '');
   };
   useKeys('numbers', { does: { toggle }, is: { isThere: true } });
 
-  return { canShow: count > 0, isOn: isAsked, toggle };
+  return {
+    canTurn,
+    isOn,
+    says: `${ isOn ? 'hide' : 'show' } all comments`,
+    toggle,
+  };
 };
+const numbers = createRemembered('vellum-numbers');
+const OFF = 'off';
 
 export const CommentPointer = (props: {
-  all:            ReturnType<typeof useAllNumbers>;
+  all:            ReturnType<typeof useNumbers>;
   children?:      ReactNode;
   className?:     string;
   /** for its button, which may stand elsewhere too */
@@ -86,13 +97,13 @@ export const CommentPointer = (props: {
         <MessageSquarePlusIcon aria-hidden /> comment <KeyCaps of = 'comment' />
       </Button>
       <Button
-        aria-label = 'show all comments'
-        aria-pressed = { all.isOn }
-        disabled = { !all.canShow }
-        title = { `show all comments (${ hintOf('allComments') })` }
+        aria-label = { all.says }
+        data-on = { all.isOn ? '' : undefined }
+        disabled = { !all.canTurn }
+        title = { `${ all.says } (${ hintOf('allComments') })` }
         variant = 'ghost'
         className = { cn(
-          'key size-9 rounded-xl p-0 aria-pressed:bg-primary aria-pressed:text-primary-foreground',
+          'key size-9 rounded-xl p-0 data-on:bg-foreground/12',
           props.classOfButton,
         ) }
         onClick = { (event) => {

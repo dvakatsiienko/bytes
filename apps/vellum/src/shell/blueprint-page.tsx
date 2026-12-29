@@ -44,8 +44,8 @@ import { BlueprintList } from '@/shell/blueprint-list';
 import { BlueprintPanel } from '@/shell/blueprint-panel';
 import {
   CommentPointer,
-  useAllNumbers,
   useCommentPointer,
+  useNumbers,
 } from '@/shell/comment-pointer';
 import { UnfoldButton, useFold } from '@/shell/fold';
 import { Head } from '@/shell/head';
@@ -133,10 +133,10 @@ const Desk = (props: DeskProps) => {
   const about = aboutIn(parts, props.selected);
   const writingNow = spot && lineName(home.name, 'open', spot.id);
   const [ withResolved, setWithResolved ] = useState(false);
-  const all = useAllNumbers(home.comments.length);
+  const all = useNumbers(home.comments.length);
   const shown = useMemo(
-    () => shownComments(home.comments, openComment, withResolved || all.isOn),
-    [ all.isOn, home, openComment, withResolved ],
+    () => shownComments(home.comments, openComment, withResolved),
+    [ home, openComment, withResolved ],
   );
 
   // what is typed or pressed and not saved is said in the list alone, so that comes by itself
@@ -236,7 +236,7 @@ const Desk = (props: DeskProps) => {
               parts = { parts }
               selected = { props.selected }
               steps = { steps }
-              talk = {{ comments: shown, openComment, hasAllNumbers: all.isOn }}
+              talk = {{ comments: shown, openComment, hasNumbers: all.isOn }}
               tool = { tool }
               unsaved = { editedParts }
               line = {

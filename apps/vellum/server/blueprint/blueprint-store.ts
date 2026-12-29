@@ -568,6 +568,10 @@ export const createBlueprintStore = ({
 
         return move();
       }),
+    /** the same for one with no file: `move` takes the store alone, and looks itself whether git brought one */
+    goesWithNoFile: (
+      move: () => string | undefined,
+    ): Promise<string | undefined> => inTurn(() => Promise.resolve(move())),
     /** not after what is written now: from this moment on no agent's edit goes under his hand */
     hold: (sign: HoldBody) => {
       mustStand();

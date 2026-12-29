@@ -12,6 +12,9 @@ it('reads the same letter on a Ukrainian layout and with Caps Lock', () => {
     { code: 'KeyI', key: 'c' },
     // on AZERTY this key with ⇧ is a sign
     { code: 'KeyM', key: '?' },
+    // the signs of ours that are letters there
+    { code: 'Comma', key: 'б' },
+    { code: 'Period', key: 'ю' },
     { code: 'Enter', key: 'Enter' },
     { code: 'Digit1', key: '1' },
   ];
@@ -22,6 +25,8 @@ it('reads the same letter on a Ukrainian layout and with Caps Lock', () => {
     'j',
     'c',
     '?',
+    ',',
+    '.',
     'Enter',
     '1',
   ]);

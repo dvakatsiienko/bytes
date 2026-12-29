@@ -8,10 +8,14 @@ export const letterOf = ({
   if (LATIN.test(key)) return key.toLowerCase();
 
   // on some a letter's key gives a sign with ⇧, and that is what he typed
-  return code.startsWith('Key') && /^\p{L}$/u.test(key)
+  if (!/^\p{L}$/u.test(key)) return key;
+
+  return code.startsWith('Key')
     ? code.slice(3).toLowerCase()
-    : key;
+    : (SIGNS[ code ] ?? key);
 };
+/** a sign of ours that is a letter on another layout: «б» and «ю» */
+const SIGNS: Record<string, string> = { Comma: ',', Period: '.' };
 
 /** the press is a letter of somebody's words */
 export const isTyping = (target: EventTarget | null) =>

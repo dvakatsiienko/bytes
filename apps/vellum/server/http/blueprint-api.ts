@@ -87,6 +87,15 @@ export const routeBlueprint = async (
 
     return send(res, 200, done);
   }
+  if (isAsked('rename-deleted')) {
+    const { to, undoes } = asked(renameBody, await readBody(req));
+    const done = await blueprints.renameDeleted(name, to, undoes);
+    if ('why' in done) throw new InputError(done.why);
+    news.tell(name);
+    news.tell(to);
+
+    return send(res, 200, done);
+  }
   if (isAsked('give-back')) {
     const { name: kept, undoes } = asked(giveBackBody, await readBody(req));
     const back = await blueprints.giveBack(name, kept, undoes);

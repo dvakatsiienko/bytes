@@ -191,9 +191,6 @@
   transform: scale(calc(1 / var(--zoom, 1))) translate(0, -100%);
   transform-origin: 0 0;
 }
-.lens-crowd {
-  transform: translate(-50%, -50%) scale(calc(1 / var(--zoom, 1)));
-}
 /* the hairline from what is open to its spot on the screen */
 .lens-leader {
   fill: none;

@@ -723,6 +723,13 @@ const levels = async () => {
         ).backgroundColor,
       part,
     );
+  const colourOf = (part) =>
+    hand.js(
+      (one) =>
+        document.querySelector(`.react-flow__node[data-id="${ one }"] [data-id]`)
+          .dataset.colour,
+      part,
+    );
   const seen = [];
 
   for (const isOpen of [ false, true ]) {
@@ -736,17 +743,15 @@ const levels = async () => {
         for (const part of [ store, one ])
           await edit({ does: 'change', part, set: { colour } });
         await settled();
-        let ground = await groundOf(store);
 
-        // an agent's edit can be slow to come to a page on a full Mac
+        // an agent's edit can be slow to come to a page on a full Mac, and the theme alone changes the ground too
         for (
           let tries = 0;
-          tries < 30 && ground === seen.at(-1)?.ground;
+          tries < 30 && (await colourOf(store)) !== colour;
           tries += 1
-        ) {
+        )
           await rest(100);
-          ground = await groundOf(store);
-        }
+        const ground = await groundOf(store);
         seen.push({
           colour,
           ground,

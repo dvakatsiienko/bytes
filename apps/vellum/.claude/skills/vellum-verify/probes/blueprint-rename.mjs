@@ -36,7 +36,6 @@ const {
   type,
   until,
   url,
-  vellum,
 } = await openRoom({ repos: [ 'frame', 'bytes' ] });
 
 for (const repo of [ 'frame', 'bytes' ]) mkdirSync(join(root, repo, 'vellum'));
@@ -339,7 +338,7 @@ try {
   const over = await until(seen, (now) => now.undo.length === 0);
   check(
     'after ten seconds the undo line goes, the focus goes on to the next card, and a line under the list says it still',
-    over.field === 'zoo' && over.deleted.join() === 'map is deleted give back',
+    over.field === 'zoo' && over.deleted.join() === '1 deleted',
     over,
   );
   const boxes = () =>
@@ -395,7 +394,7 @@ try {
     'its name is taken still, for a new one and for a rename, with «give back» beside it',
     newOne.why === 'map is deleted' &&
       other2.why === 'map is deleted' &&
-      ways === 2 &&
+      ways === 1 &&
       !existsSync(fileOf('map')) &&
       existsSync(fileOf('zoo')),
     { newOne, other2, ways },
@@ -417,25 +416,228 @@ try {
     await call(`/${ name }`);
     await call(`/${ name }/delete`, {});
   }
-  const longAgo = new Date(Date.now() - 8 * 86_400_000);
+  const longAgo = new Date(Date.now() - 400 * 86_400_000);
   utimesSync(join(storeOf('old'), 'deleted'), longAgo, longAgo);
+  const year = String(longAgo.getFullYear());
+  /** the archive, a card a line */
+  const archive = () =>
+    js(() =>
+      [ ...document.querySelectorAll('[data-deleted] li') ].map((one) => ({
+        field:  one.querySelector('input')?.value,
+        says:   one.innerText.replace(/\s+/gu, ' ').trim(),
+        shapes: one.querySelectorAll('svg rect').length,
+        why:    one.querySelector('output')?.innerText ?? '',
+      })),
+    );
+  const openArchive = async () => {
+    await until(seen, ({ deleted }) => deleted.length > 0);
+    js(() => document.querySelector('[data-deleted] > button').click());
+
+    return until(archive, (cards) => cards.length > 0);
+  };
   await list();
-  const three = await until(seen, ({ deleted }) => deleted.length > 0);
-  js(() => document.querySelector('[data-deleted] button').click());
-  const names = await until(seen, ({ deleted }) => deleted[ 0 ]?.includes('p1'));
+  const four = await until(seen, ({ deleted }) => deleted.length > 0);
+  const cards = await openArchive();
   js(() => document.querySelector('[aria-label="give back p2"]').click());
-  const two = await until(seen, ({ field }) => field === 'p2');
-  const command = await vellum([ 'blueprint', 'old', 'give-back', 'last' ]);
+  const three = await until(seen, ({ field }) => field === 'p2');
+  const isSeen = js(() => {
+    const card = document.activeElement.closest('li').getBoundingClientRect();
+    const [ head, line ] = [ 'header', '[data-undo]' ].map((one) =>
+      document.querySelector(one).getBoundingClientRect(),
+    );
+
+    return card.top >= head.bottom && card.bottom <= line.top;
+  });
   check(
-    'three deleted ones are one line that opens to their names; one of 8 days ago is not on it, and the command brings it back',
-    three.deleted.join() === '3 deleted' &&
-      names.deleted.join() ===
-        '3 deleted p3 give back p2 give back p1 give back' &&
-      two.deleted.join() === '2 deleted p3 give back p1 give back' &&
-      command.code === 0 &&
-      existsSync(fileOf('p2')) &&
+    'the deleted ones are one line with their number, that opens to each with its picture and its day, the last first, however long ago; «give back» there brings one',
+    four.deleted.join() === '4 deleted' &&
+      cards.map(({ says }) => says.split(' ')[ 0 ]).join() === 'p3,p2,p1,old' &&
+      cards.every(({ shapes }) => shapes > 1) &&
+      cards.at(-1).says.includes(year) &&
+      !cards[ 0 ].says.includes(year) &&
+      three.deleted[ 0 ].startsWith('3 deleted') &&
+      three.undo.some((one) => one.startsWith('p2 is back')) &&
+      isSeen &&
+      existsSync(fileOf('p2')),
+    { cards, four, isSeen, three },
+  );
+  js(() => document.querySelector('[aria-label="open: p2 is back"]').click());
+  const led = await until(
+    () => js(() => location.pathname),
+    (path) => path !== '/',
+  );
+  check('and its line opens it', led === '/blueprint/p2', led);
+
+  // the name of the oldest one, for a new drawing
+  const newLine = () =>
+    js(() =>
+      [ ...document.querySelectorAll('main li button') ]
+        .find((one) => one.innerText.includes('new blueprint'))
+        .click(),
+    );
+  const pressOn = (words) =>
+    js(
+      (wanted) =>
+        [ ...document.querySelectorAll('main button') ]
+          .find((one) => one.innerText.trim() === wanted)
+          .click(),
+      words,
+    );
+  await list();
+  newLine();
+  type('old');
+  const clash = await until(seen, ({ why }) => why !== '');
+  pressOn('rename the old one');
+  const there = await until(seen, ({ field }) => field === 'new name of old');
+  const inWindow = js(() => {
+    const { bottom, top } = document.activeElement.getBoundingClientRect();
+
+    return top >= 0 && bottom <= innerHeight;
+  });
+  type('map');
+  await rest(100);
+  const [ takenThere ] = (await archive()).filter(({ field }) => field);
+  js(() => document.activeElement.select());
+  type('p1');
+  await rest(100);
+  const [ goneThere ] = (await archive()).filter(({ field }) => field);
+  js(() => document.activeElement.select());
+  type('old-one');
+  ab('press', 'Enter');
+  const free = await until(seen, ({ field }) =>
+    field.includes('new blueprint'),
+  );
+  await until(seen, ({ why }) => why === '');
+  const typedStill = js(() => document.activeElement.value);
+  const inStore = [ storeOf('old'), storeOf('old-one'), fileOf('old-one') ].map(
+    (path) => existsSync(path),
+  );
+  ab('press', 'Enter');
+  const made = await until(
+    () => js(() => location.pathname),
+    (path) => path === '/blueprint/old',
+  );
+  check(
+    'a new one is refused the name of a deleted one, with both ways out; «rename the old one» opens its line in the archive, which takes no taken name; then the focus is back in the new one’s line, and `⏎` makes it',
+    clash.why === 'old is deleted' &&
+      there.deleted[ 0 ]?.startsWith('3 deleted') &&
+      inWindow &&
+      takenThere.why === 'map is in frame already' &&
+      goneThere.why === 'p1 is deleted' &&
+      free.field === 'name of the new blueprint' &&
+      typedStill === 'old' &&
+      inStore.join() === 'false,true,false' &&
+      made === '/blueprint/old' &&
       existsSync(fileOf('old')),
-    { command, names, three, two },
+    {
+      clash,
+      free,
+      goneThere,
+      inStore,
+      inWindow,
+      made,
+      takenThere,
+      there,
+      typedStill,
+    },
+  );
+  await list();
+  await openArchive();
+  await does('give back', 'old-one');
+  const oldOne = await until(seen, ({ names }) => names.includes('old-one'));
+  check(
+    'the old one comes back whole under its other name, beside the new one',
+    oldOne.names.includes('old') &&
+      Object.keys(JSON.parse(readFileSync(fileOf('old-one'), 'utf8'))).includes(
+        's1',
+      ) &&
+      !readFileSync(fileOf('old'), 'utf8').includes('s1'),
+    oldOne,
+  );
+
+  // a name that lands late, and a line that stands open already
+  await list();
+  await openArchive();
+  await does('rename', 'p1');
+  type('p1-late');
+  js(() => {
+    document.activeElement.form.requestSubmit();
+    document.querySelector('[aria-label="rename p3"]').click();
+  });
+  await until(archive, (all) =>
+    all.some(({ says }) => says.startsWith('p1-late')),
+  );
+  await rest(300);
+  const onNext = await seen();
+  newLine();
+  type('p3');
+  await until(seen, ({ why }) => why.includes('p3 is deleted'));
+  pressOn('rename the old one');
+  await rest(200);
+  const openAnew = await seen();
+  check(
+    'a rename that lands late takes him out of no other line, and «rename the old one» leads to a line that stands open',
+    onNext.field === 'new name of p3' && openAnew.field === 'new name of p3',
+    { onNext, openAnew },
+  );
+  ab('press', 'Escape');
+  await does('rename', 'p1-late');
+  type('p1-last');
+  js(() => {
+    document.activeElement.form.requestSubmit();
+    document.querySelector('a[href="/blueprint/p2"]').focus();
+  });
+  await until(seen, (now) =>
+    now.undo.some((one) => one.includes('is p1-last now')),
+  );
+  await rest(300);
+  const onCard = await seen();
+  check(
+    'and out of nothing else he went on to while his line stood open',
+    onCard.field === 'p2',
+    onCard,
+  );
+
+  // one of each repo under one name
+  put('twin', { b1: box(0) });
+  await call('/twin/delete', {});
+  put('twin', DRAWING, 'bytes');
+  await call('/twin/delete', {});
+  await list();
+  const twins = (await openArchive()).filter(({ says }) =>
+    says.startsWith('twin'),
+  );
+  // the first is the last one deleted, of bytes
+  await does('rename', 'twin');
+  type('twin-b');
+  ab('press', 'Enter');
+  const apart = await until(archive, (all) =>
+    all.some(({ says }) => says.startsWith('twin-b')),
+  );
+  const onKey = await until(seen, ({ field }) => field === 'rename twin-b');
+  await does('give back', 'twin');
+  await until(seen, ({ names }) => names.includes('twin'));
+  const alone = [ fileOf('twin'), fileOf('twin', 'bytes') ].map((path) =>
+    existsSync(path),
+  );
+  js(() =>
+    document
+      .querySelector('[aria-label="undo: the deleted twin is twin-b now"]')
+      .click(),
+  );
+  const refused = await until(seen, (now) =>
+    now.undo.some((one) => one.includes('keeps its name')),
+  );
+  check(
+    'two of one name say their repos; one takes another name alone, the focus stays on it, and the other comes back; an undo of that name is refused now, with why',
+    twins
+      .map(({ says }) => /, in (?<repo>\w+)/u.exec(says)?.groups.repo)
+      .join() === 'bytes,frame' &&
+      apart.filter(({ says }) => says.startsWith('twin ')).length === 1 &&
+      onKey.field === 'rename twin-b' &&
+      alone.join() === 'true,false' &&
+      refused.undo.some((one) => one.includes('twin is in frame already')),
+    { alone, apart, onKey, refused, twins },
   );
 
   for (const [ name, why ] of [
@@ -500,6 +702,8 @@ try {
         .filter((one) => one.querySelector('[data-card-does]'))
         .map((one) => Math.round(one.getBoundingClientRect().height)),
     );
+    js(() => document.querySelector('[data-deleted] > button').click());
+    await rest(200);
     const cut = js(() => document.documentElement.scrollWidth - innerWidth);
     check(
       `${ scheme }, ${ wide } px: the line changes no card's height, and nothing is cut`,

@@ -2,6 +2,7 @@
 export {
   deleteBlueprint,
   giveBackDeleted,
+  renameDeleted,
   makeBlueprint,
   renameBlueprint,
   useBlueprint,
