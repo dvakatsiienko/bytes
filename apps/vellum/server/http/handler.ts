@@ -7,6 +7,7 @@ import {
   blueprintName,
   LED_HERE,
   screenFiles,
+  STORE_ID,
 } from '../../wire/index.ts';
 import type { Health } from '../../wire/index.ts';
 import {
@@ -151,7 +152,11 @@ export const createVellum = (options: VellumOptions) => {
         req.method === 'GET' &&
         blueprint.success
       )
-        return news.listen(blueprint.data, res, isWait);
+        return news.listen(
+          blueprint.data,
+          res,
+          isWait ? { storeId: req.headers[ STORE_ID ]?.toString() } : undefined,
+        );
 
       return routeBlueprint(
         { awake, blueprints, designs, news, pictures },

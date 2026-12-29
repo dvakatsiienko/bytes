@@ -201,7 +201,7 @@ export const blueprint = async (args: string[]) => {
       ).catch((error: unknown) => {
         throw error instanceof TakenError
           ? new InputError(
-              `${ error.message }: «blueprint ${ name } recover last <new name>» brings it back under another`,
+              `${ error.message }: «blueprint ${ name } recover ${ which } <new name>» brings it back under another`,
             )
           : error;
       });

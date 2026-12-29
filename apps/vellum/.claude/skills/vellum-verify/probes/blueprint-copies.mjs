@@ -5,7 +5,7 @@
  * its own, never the Mac's. `cut`: `⌘X` and `⌘V`, `esc`, another level, an agent meanwhile. `drag`: `⌥` held from the start, taken or let go of on
  * the way, on one, several and a section. In its own temp folder. Exit 1 on a miss.
  */
-import { middle, openHandRoom, same } from './hand-room.mjs';
+import { DRAW, middle, openHandRoom, same } from './hand-room.mjs';
 
 const PARTS = [ 'beside', 'paste', 'cut', 'drag' ];
 const room = await openHandRoom({ parts: PARTS });
@@ -668,6 +668,32 @@ const cut = async () => {
       now[ you ].at.join() !== said[ you ].at.join() &&
       hisEdits() === edits + 1,
     now[ you ],
+  );
+
+  // his tab stands open while the name goes to another drawing with the same numbers
+  await open(`/${ one }`);
+  await tap('Escape');
+  now = await open();
+  await press(middle(now.parts[ you ]));
+  await screen('x');
+  const wasOpen = one in (await look()).parts;
+  await room.call('/map/delete', {});
+  await room.call('', { draw: DRAW, name: 'map', repo: 'frame' });
+  const later = await filed();
+  await until(dimmed, (now2) => now2 === '');
+  seen = await settled();
+  edits = hisEdits();
+  await moveTo(empty);
+  await screen('v');
+  await settled();
+  check(
+    'what he cut in a drawing that is deleted since moves nothing in the next one of its name, whose levels are all closed',
+    wasOpen &&
+      !(one in seen.parts) &&
+      hisEdits() === edits &&
+      you in later &&
+      JSON.stringify(await filed()) === JSON.stringify(later),
+    { seen: Object.keys(seen.parts), wasOpen },
   );
 };
 

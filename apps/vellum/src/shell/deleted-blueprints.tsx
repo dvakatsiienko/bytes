@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useImperativeHandle, useRef, useState } from 'react';
+import type { Ref } from 'react';
 import { Button } from '@ui/kit/components/button';
 import { ChevronDownIcon } from 'lucide-react';
 
@@ -101,6 +102,7 @@ const DeletedCard = (props: {
   const time = Date.parse(at);
   const day = `deleted ${ dayOf(time) }${ props.hasTwin ? `, ${ clockOf(at) }` : '' }`;
   const cardRef = useRef<HTMLLIElement>(null);
+  const lineRef = useRef<LineDoor>(null);
   const close = () => {
     // a name that lands late takes him from nothing he went on to
     const isHere = cardRef.current?.contains(document.activeElement);
@@ -118,6 +120,7 @@ const DeletedCard = (props: {
         { asks ? (
           <DeletedName
             key = { asks.does }
+            ref = { lineRef }
             blueprints = { props.blueprints }
             deleted = { deleted }
             does = { asks.does }
@@ -144,6 +147,7 @@ const DeletedCard = (props: {
             variant = 'ghost'
             // it is off the list at once, and this button with it
             onClick = { () => {
+              if (lineRef.current?.send('recover')) return;
               if (asks?.does === 'recover') return close();
               void recover(deleted, {
                 isTold:  true,
@@ -160,9 +164,11 @@ const DeletedCard = (props: {
             className = { KEY }
             size = 'sm'
             variant = 'ghost'
-            onClick = { () =>
-              asks?.does === 'rename' ? close() : props.onAsk('rename')
-            }>
+            onClick = { () => {
+              if (lineRef.current?.send('rename')) return;
+              if (asks?.does === 'rename') return close();
+              props.onAsk('rename');
+            } }>
             rename deleted
           </Button>
         </div>
@@ -179,6 +185,7 @@ const DeletedName = (props: {
   does:       Does;
   onBack:     (name: string) => void;
   onClose:    () => void;
+  ref:        Ref<LineDoor>;
   /** why it can't have the name it had */
   why:        string | undefined;
 }) => {
@@ -204,20 +211,20 @@ const DeletedName = (props: {
       : whyNoName(typed, props.blueprints);
   const wrong = slip ?? (failed?.name === typed ? failed.why : undefined);
   const whyId = `why-deleted-${ folder }`;
-  const act = async () => {
-    if (does === 'rename' && typed === name) return props.onClose();
+  const act = async (by = does) => {
+    if (by === 'rename' && typed === name) return props.onClose();
     if (typed === '' || slip !== undefined || isBusyRef.current) return;
     isBusyRef.current = true;
     let back = typed;
     try {
-      if (does === 'rename') await renameDeleted(deleted, typed);
+      if (by === 'rename') await renameDeleted(deleted, typed);
       else back = await recoverDeleted(folder, undoes, typed);
     } catch (error) {
       const why = errorText(error);
       if (isThereRef.current) setFailed({ name: typed, why });
       else
         offerUndo(
-          does === 'rename'
+          by === 'rename'
             ? `the deleted ${ name } keeps its name: ${ why }`
             : `${ name } stays deleted: ${ why }`,
         );
@@ -225,7 +232,7 @@ const DeletedName = (props: {
 
       return;
     }
-    if (does === 'recover') {
+    if (by === 'recover') {
       sayBack(back, undoes);
       if (isThereRef.current || !isTyping()) props.onBack(back);
 
@@ -236,10 +243,19 @@ const DeletedName = (props: {
     if (isThereRef.current) props.onClose();
     offerUndo(`the deleted ${ name } is ${ typed } now`, () =>
       orSay(`the deleted ${ typed } keeps its name`, () =>
-        renameDeleted({ folder, name: typed, undoes }, name),
+        renameDeleted({ folder, undoes }, name),
       ),
     );
   };
+
+  useImperativeHandle(props.ref, () => ({
+    send: (by) => {
+      if (typed === '' || typed === name) return false;
+      void act(by);
+
+      return true;
+    },
+  }));
 
   return (
     <>
@@ -260,5 +276,11 @@ const DeletedName = (props: {
     </>
   );
 };
+
+/** for the two buttons beside the line */
+interface LineDoor {
+  /** a new name he typed goes with the button he presses; false where there is none */
+  send: (by: Does) => boolean;
+}
 
 type Does = NonNullable<Archive[ 'asks' ]>[ 'does' ];

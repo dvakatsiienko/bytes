@@ -136,22 +136,21 @@ export const openBlueprints = ({
       return { why: `${ name } is no blueprint name` };
     const found = inRepos(name);
     if (found.length > 1) return { why: twice(name, found) };
+    if (found[ 0 ]) {
+      endRecover(found[ 0 ], name);
+
+      return open(found[ 0 ], name);
+    }
     // its file went with a branch: what it was is still here. One he deleted is not to turn into an older one of another repo; in its own a delete leaves none, so what stands there is a later one
     const gone = allDeleted().filter((one) => one.name === name);
     const isLater = ({ repo }: Repo) =>
       gone.length === 0 ||
       gone.some((one) => one.place.repo === repo) ||
       workedOnAt(dirOf(repo, name)) > (gone[ 0 ]?.at ?? 0);
-    const [ place ] =
-      found.length > 0
-        ? found
-        : places.filter(
-            (one) =>
-              isStore(dirOf(one.repo, name)) &&
-              !deletedAt(name) &&
-              isLater(one),
-          );
-    if (found[ 0 ]) endRecover(found[ 0 ], name);
+    const place = places.find(
+      (one) =>
+        isStore(dirOf(one.repo, name)) && !deletedAt(name) && isLater(one),
+    );
     if (place) return open(place, name);
     const deleted = deletedAt(name);
 
@@ -500,8 +499,13 @@ export const openBlueprints = ({
       }
       const back = await recoverDeleted(name, undoes, to);
       if ('why' in back || kept === 'last') return back;
+      const given = await recoverKept(back.name, kept);
 
-      return recoverKept(back.name, kept);
+      return 'why' in given
+        ? {
+            why: `${ back.name } is back as it was, without ${ kept }: ${ given.why }`,
+          }
+        : given;
     }
     if ('why' in there) return there;
     // «last» of a live one is what git or a hand replaced there; with none of it he means the deleted one

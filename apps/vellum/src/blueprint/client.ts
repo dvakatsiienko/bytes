@@ -22,7 +22,6 @@ import {
 import type { EndSet } from '@/blueprint/arrow-ends.ts';
 import type { NewArrow } from '@/blueprint/draw-arrow.ts';
 import type { ShapeTool } from '@/blueprint/draw.ts';
-import { moveOpenLevels } from '@/blueprint/open-levels.ts';
 import type { Wear } from '@/blueprint/wear.ts';
 import { nextLapse } from '@/clock';
 import { setDraftsAside } from '@/drafts';
@@ -286,7 +285,6 @@ export const renameBlueprint = async (
       asListed(name),
     ),
   );
-  moveOpenLevels(name, to);
   forget(name);
 
   return done.undoes;
@@ -301,6 +299,10 @@ export const deleteBlueprint = async (
       blueprintApi(name, 'delete'),
       {},
       asListed(name),
+    );
+    // an undo pressed at once finds its name free
+    queryClient.setQueryData(blueprintsOptions.queryKey, (all) =>
+      all?.filter((one) => one.name !== name),
     );
     onDone(undoes);
   });
@@ -334,18 +336,12 @@ export const recoverDeleted = async (
 };
 /** a deleted one takes another name in the archive; no repo hears of it */
 export const renameDeleted = async (
-  {
-    folder,
-    name,
-    undoes,
-  }: Pick<DeletedBlueprint, 'folder' | 'name' | 'undoes'>,
+  { folder, undoes }: Pick<DeletedBlueprint, 'folder' | 'undoes'>,
   to: string,
 ) => {
   await changing(() =>
     post(blueprintApi(folder, 'rename-deleted'), { to, undoes }),
   );
-  // a live one may have that name by now, and they are its own then
-  if (!isTaken(name)) moveOpenLevels(name, to);
 };
 /** the one whose card he sees */
 const asListed = (name: string) => {

@@ -97,7 +97,8 @@ export const BlueprintPage = (props: BlueprintPageProps) => {
       </main>
     );
 
-  return <Desk { ...props } error = { error } view = { view } />;
+  // what he holds, copied or began to write is of this very drawing: another one under its name starts anew
+  return <Desk key = { view?.storeId } { ...props } error = { error } view = { view } />;
 };
 
 /** the drawing with all that is said on it: the marks and the line on it, the list beside it once it is asked for */

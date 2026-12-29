@@ -27,6 +27,7 @@ const {
   env,
   fileOf,
   js,
+  levelsKey,
   port,
   press,
   rest,
@@ -168,13 +169,9 @@ try {
     (words) => words.includes('a level'),
   );
   js(
-    (ids) => {
-      localStorage.setItem(
-        'vellum-open:map',
-        JSON.stringify({ drawing: 0, ids }),
-      );
-    },
-    [ 's1' ],
+    (key) =>
+      localStorage.setItem(key, JSON.stringify({ drawing: 0, ids: [ 's1' ] })),
+    await levelsKey('map'),
   );
   // the other browser has it open, and an edit there finds no server
   other('open', `${ url }/blueprint/map/b1`);
@@ -254,8 +251,9 @@ try {
       readFileSync(fileOf('plan'), 'utf8') === before &&
       drawing.comments?.length === 1 &&
       drawing.steps?.undo &&
-      js(() =>
-        JSON.parse(localStorage.getItem('vellum-open:plan'))?.ids.join(),
+      js(
+        (key) => JSON.parse(localStorage.getItem(key))?.ids.join(),
+        await levelsKey('plan'),
       ) === 's1',
     { drawing, renamed },
   );
@@ -423,7 +421,8 @@ try {
   await rest(200);
   const stays = existsSync(fileOf('map')) && (await deletedNow()).length === 1;
   type('map-2');
-  ab('press', 'Enter');
+  // the same button once more, as `⏎`
+  await does('recover', 'map');
   const beside = await until(seen, ({ field }) => field === 'map-2');
   check(
     'its name is free at once: a new one takes it with no question, and «recover» asks a new name for the old one, which stands whole beside the new one',
@@ -495,7 +494,7 @@ try {
   const [ takenThere ] = (await archive()).filter(({ field }) => field);
   js(() => document.activeElement.select());
   type('old-one');
-  ab('press', 'Enter');
+  await does('rename deleted', 'old');
   const onIt = await until(
     seen,
     ({ field }) => field === 'rename deleted old-one',
@@ -745,6 +744,27 @@ try {
     { both, late2 },
   );
 
+  // «undo» the moment its line comes, before the page read its list again
+  await list();
+  js(() => {
+    new MutationObserver((_, watch) => {
+      const button = document.querySelector('[data-undo] li:last-child button');
+      if (!button) return;
+      watch.disconnect();
+      button.click();
+    }).observe(document.body, { childList: true, subtree: true });
+    document.querySelector('[aria-label="delete here"]').click();
+  });
+  await rest(1500);
+  const quick = await seen();
+  check(
+    'an undo pressed at once asks for no name',
+    quick.names.includes('here') &&
+      quick.deleted.every((one) => !one.includes('here')) &&
+      existsSync(fileOf('here', 'bytes')),
+    quick,
+  );
+
   // a name no list shows: a branch took the file, and what was said on it is kept
   await call('', { draw: 'box one: x', name: 'away', repo: 'frame' });
   await call('/away/delete', {});
@@ -826,6 +846,8 @@ try {
   other('open', 'about:blank');
   const oakSays = waitOn('oak');
   await until(oakSays, (words) => words.includes('waiting until dima calls'));
+  const listens = async () => (await call('/oak')).listens;
+  const heardOn = await until(listens, (is) => is === 'yes');
   await call('/oak/delete', {});
   await draw('new');
   await call('/oak/comments', {
@@ -838,16 +860,22 @@ try {
   const oldWait = await until(oakSays, (words) =>
     words.includes('another oak by now'),
   );
+  // it goes on asking, for an undo may bring its own back
+  await rest(1500);
+  const onLater = await listens();
   const newWait = waitOn('oak');
   const newHears = await until(newWait, (words) =>
     words.includes('on the new one'),
   );
   check(
-    'a `wait` of the deleted one says that there is another by now, and hears no call on it; a new one does',
-    oldWait.includes('another oak by now') &&
+    'a `wait` of the deleted one says that there is another by now, hears no call on it and is no agent that listens to it; a new one does',
+    heardOn === 'yes' &&
+      onLater === 'no' &&
+      oldWait.includes('another oak by now') &&
       !oakSays().includes('on the new one') &&
-      newHears.includes('on the new one'),
-    { newHears, oldWait: oakSays() },
+      newHears.includes('on the new one') &&
+      (await listens()) === 'yes',
+    { heardOn, newHears, oldWait: oakSays(), onLater },
   );
   other('network', 'unroute');
   other('open', `${ url }/blueprint/oak/b2`);

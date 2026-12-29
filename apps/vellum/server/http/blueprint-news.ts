@@ -10,7 +10,8 @@ import { watchBlueprints } from './watch-blueprints.ts';
  */
 export const openBlueprintNews = (repos: readonly string[]) => {
   const pages = new Map<string, Set<ServerResponse>>();
-  const waits = new Map<string, Set<ServerResponse>>();
+  /** each with the drawing it means, by its id: the name may go to another one meanwhile */
+  const waits = new Map<string, Map<ServerResponse, string | undefined>>();
   const started = Date.now();
   let stop: (() => void) | undefined;
   const tell = (name: string | undefined) => {
@@ -20,7 +21,11 @@ export const openBlueprintNews = (repos: readonly string[]) => {
 
   return {
     /** a page, or the `wait` of an agent */
-    listen: (name: string, res: ServerResponse, isWait: boolean) => {
+    listen: (
+      name: string,
+      res: ServerResponse,
+      wait?: { storeId: string | undefined },
+    ) => {
       if (!stop) {
         stop = watchBlueprints(repos, tell);
         // a page that asked too early hears who listens after all
@@ -32,18 +37,24 @@ export const openBlueprintNews = (repos: readonly string[]) => {
       const listeners = pages.get(name) ?? new Set();
       pages.set(name, listeners);
       openStream(listeners, res);
-      if (!isWait) return;
-      const own = waits.get(name) ?? new Set();
+      if (!wait) return;
+      const own = waits.get(name) ?? new Map();
       waits.set(name, own);
-      own.add(res);
+      own.set(res, wait.storeId);
       tell(name);
       res.on('close', () => {
         own.delete(res);
         tell(name);
       });
     },
-    listens: (name: string) => whoListens(waits.get(name), started),
-    stop:    () => {
+    listens: (name: string, storeId: string | undefined) =>
+      whoListens(
+        [ ...(waits.get(name)?.values() ?? []) ].some(
+          (meant) => meant === undefined || meant === storeId,
+        ),
+        started,
+      ),
+    stop: () => {
       stop?.();
 
       for (const listeners of pages.values())
