@@ -745,7 +745,7 @@
   - given a handover longer than a Monitor lets through at once (forty answers, thirty comments)
   - then it comes in parts, «part 1 of 6», cut between two answers or comments, or inside one that is longer than a part, which then says «(the one above goes on)», a line too long for it folded with a `\` at its end, and its last line is the call that prints all of it again and marks nothing; past eight parts it says so, and the rest is in that call alone
   - given a `wait` printed a handover, and a new session of the designer starts another
-  - then it says in one line which answers and comments were given before and are not applied or answered yet, with the calls that print them; a comment some agent claimed less than ten minutes ago is not among them
+  - then it says in one line which answers and comments were given before and are not applied or answered yet, with the calls that print them, and on a line more what he ticked or said with no call and nobody read, with the calls for that; a comment some agent claimed less than ten minutes ago is not among them
   - given a new round replaced asks with staged answers
   - then the next handover takes them, with their old questions; one he picked, or wrote a note on, and never ticked says «not ticked»
   - given a page opened before the tick existed
@@ -760,7 +760,7 @@
   - then a `wait` that runs prints one block with all of it, and the button is gone
   - given no `wait` runs
   - then «called 13:20, waits for the designer» stands under how many wait for him, each whole on a line of its own, with its day once that is over, the next `wait` that starts prints it, once, and then the line is gone; once he ticks or says more the button is back
-  - and beside it the bar has one line, how many wait for him under this tab, and how many wait for their pin; with none, nothing
+  - and beside the button the bar has one line, how many wait for him under this tab, and how many wait for their pin; with none, nothing
   - and a read by the designer's own look, `replies --new` or its list of comments, takes the button away as a call does; a call that has nothing else unread is spent by it, so «waits for the designer» goes and no `wait` prints it
   - decision: a dedicated button wakes the designer; the UI describes itself by its looks (dima, 2026-12-26)
 - ✅ who listens

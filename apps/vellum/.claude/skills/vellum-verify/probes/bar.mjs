@@ -430,6 +430,45 @@ check(
   said.slice(0, 200),
 );
 
+// he ticks and comments with no call, and a session of the designer's begins: its `wait` says so first
+await write('answer', { id: 'ask-1', isReady: true, note: '', pick: 1 });
+await say('dima', comment('and this one'));
+await until(foot, (now) => now.startsWith(WAKE));
+said = '';
+wait();
+await until(
+  () => said,
+  (text) => text.includes('with no call'),
+);
+waiter.kill('SIGKILL');
+const loud = said;
+const { number: last } = (await view()).comments.at(-1);
+await pressButton(WAKE);
+await until(foot, (now) => UNHEARD.test(now));
+vellum('', 'replies', design, '--new');
+const half = foot();
+vellum('', 'comments', design, '--as', 'designer');
+const spent = await until(foot, (now) => now === QUIET);
+said = '';
+wait();
+await rest(2000);
+waiter.kill('SIGKILL');
+check(
+  'ticked and said with no call: a `wait` that starts names both, with the two calls; called with nobody there, both calls spend it and the next `wait` prints nothing of it',
+  loud.includes(`nobody read it: ask-1, #${ last } — `) &&
+    loud.includes('--new; ') &&
+    loud.includes('--as designer') &&
+    !loud.includes('handed over') &&
+    UNHEARD.test(half) &&
+    spent === QUIET &&
+    !said.includes('handed over') &&
+    !said.includes('with no call'),
+  loud,
+  half,
+  spent,
+  said,
+);
+
 // the server dies
 process.kill(server, 'SIGTERM');
 const dead = await heard('gone');
