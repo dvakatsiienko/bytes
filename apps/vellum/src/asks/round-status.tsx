@@ -30,29 +30,32 @@ export const RoundBar = (props: RoundBarProps) => {
     <div className = 'flex min-h-17 items-center gap-3 px-5.5 pt-3 pb-4 text-sm text-muted-foreground max-md:min-h-16 max-md:pb-3'>
       { props.isServerGone && !isTold ? <ServerGone /> : null }
       { props.isServerGone ? null : <Listening listens = { design.listens } /> }
-      <output className = 'min-w-0 flex-1 tabular-nums'>
-        { waiting > 0 ? (
-          <a
-            className = '-mx-1.5 rounded-sm px-1.5 py-1 underline-offset-2 outline-none hover:text-foreground hover:underline focus-visible:ring-2 focus-visible:ring-ring'
-            data-waiting = { waiting }
-            href = { props.nextPath }
-            onClick = { (event) => {
-              handleLinkClick(event);
-              dropFocus(event);
-            } }>
-            <span className = 'font-medium text-foreground'>{ waiting }</span>{ ' ' }
-            { waiting === 1 ? 'waits' : 'wait' } for you
-          </a>
-        ) : null }
-        { design.stuck.length > 0 ? (
-          <span className = 'block'>
-            { design.stuck.length }{ ' ' }
-            { design.stuck.length === 1
-              ? 'waits for its pin'
-              : 'wait for their pins' }
-          </span>
-        ) : null }
-      </output>
+      <div className = 'min-w-0 flex-1 tabular-nums'>
+        <output className = 'block'>
+          { waiting > 0 ? (
+            <a
+              className = '-mx-1.5 rounded-sm px-1.5 py-1 whitespace-nowrap underline-offset-2 outline-none hover:text-foreground hover:underline focus-visible:ring-2 focus-visible:ring-ring'
+              data-waiting = { waiting }
+              href = { props.nextPath }
+              onClick = { (event) => {
+                handleLinkClick(event);
+                dropFocus(event);
+              } }>
+              <span className = 'font-medium text-foreground'>{ waiting }</span>{ ' ' }
+              { waiting === 1 ? 'waits' : 'wait' } for you
+            </a>
+          ) : null }
+          { design.stuck.length > 0 ? (
+            <span className = 'block'>
+              { design.stuck.length }{ ' ' }
+              { design.stuck.length === 1
+                ? 'waits for its pin'
+                : 'wait for their pins' }
+            </span>
+          ) : null }
+        </output>
+        { hasNews ? null : <LastCall design = { design } isTold = { isTold } /> }
+      </div>
       { hasNews ? (
         <Button
           data-wake
@@ -64,21 +67,19 @@ export const RoundBar = (props: RoundBarProps) => {
           onClick = { () => sendToDesigner(design.name) }>
           { WAKE_DESIGNER }
         </Button>
-      ) : (
-        <LastCall design = { design } isTold = { isTold } />
-      ) }
+      ) : null }
     </div>
   );
 };
 
-/** in the button's place, till the designer has what he called it for */
+/** under what waits for him, till the designer has what he called it for */
 const LastCall = (props: { design: DesignInForce; isTold: boolean }) => {
   const { isSending, listens, sent } = props.design;
   const call = sent.findLast(({ isPrinted }) => !isPrinted);
   if (props.isTold || !(isSending || call)) return null;
 
   return (
-    <output data-called className = 'shrink-0 tabular-nums'>
+    <output data-called className = 'block'>
       { isSending || !call ? (
         'calling'
       ) : (

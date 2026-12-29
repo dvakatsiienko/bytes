@@ -2,6 +2,8 @@
 // `✅` or `🐞` line a check. It stops <pid> and starts a server of its own, whose pid it prints.
 import { spawn, spawnSync } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
+import { globSync, readFileSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
 
 import { app, drive, fromKit } from './drive.mjs';
 
@@ -354,6 +356,60 @@ check(
   missed,
   firstSaid.slice(0, 400),
   said.slice(0, 200),
+);
+
+// two wait for him, and the call is of another day: its line is long
+await at('/ask/1');
+await rest(700);
+await pressButton('reopen');
+await until(foot, (now) => now.startsWith(WAKE));
+await pressButton(WAKE);
+await until(foot, (now) => UNHEARD.test(now));
+
+for (const file of globSync(join(design, 'replies/round-*.jsonl')))
+  writeFileSync(
+    file,
+    readFileSync(file, 'utf8')
+      .split('\n')
+      .map((line) => {
+        const message = line && JSON.parse(line);
+
+        return message.kind === 'sent'
+          ? JSON.stringify({ ...message, at: '2026-12-24T10:22:00.000Z' })
+          : line;
+      })
+      .join('\n'),
+  );
+await until(foot, (now) => now.includes('24 Dec'));
+const lines = [ '1440', '390' ].map((wide) => {
+  ab('set', 'viewport', wide, '900');
+
+  return js(() =>
+    [ '[data-waiting]', '[data-called]' ].map((one) => {
+      const words = document.querySelector(one);
+      const range = document.createRange();
+      range.selectNodeContents(words);
+      const rows = new Set(
+        [ ...range.getClientRects() ].map(({ bottom }) => Math.round(bottom / 8)),
+      );
+      const { bottom, top } = words.getBoundingClientRect();
+
+      return { bottom, rows: rows.size, top, words: words.innerText };
+    }),
+  );
+});
+ab('set', 'viewport', '1440', '900');
+check(
+  '«2 wait for you» stands on one line, a call of another day whole on one under it, at 1440 and 390',
+  lines.every(
+    ([ waits, call ]) =>
+      waits.words === '2 wait for you' &&
+      /^called 24 Dec \d\d:\d\d, waits for the designer$/.test(call.words) &&
+      waits.rows === 1 &&
+      call.rows === 1 &&
+      call.top >= waits.bottom - 6,
+  ),
+  lines,
 );
 
 // the designer comes by itself, with no `wait`: the call is spent, and so is its line

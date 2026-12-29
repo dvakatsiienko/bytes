@@ -759,7 +759,7 @@
   - when dima presses it, or `⌘⏎`, or holds a tick
   - then a `wait` that runs prints one block with all of it, and the button is gone
   - given no `wait` runs
-  - then «called 13:20, waits for the designer» stands in the button's place, the next `wait` that starts prints it, once, and then the line is gone; once he ticks or says more the button is back
+  - then «called 13:20, waits for the designer» stands under how many wait for him, each whole on a line of its own, with its day once that is over, the next `wait` that starts prints it, once, and then the line is gone; once he ticks or says more the button is back
   - and beside it the bar has one line, how many wait for him under this tab, and how many wait for their pin; with none, nothing
   - and a read by the designer's own look, `replies --new` or its list of comments, takes the button away as a call does; a call that has nothing else unread is spent by it, so «waits for the designer» goes and no `wait` prints it
   - decision: a dedicated button wakes the designer; the UI describes itself by its looks (dima, 2026-12-26)
