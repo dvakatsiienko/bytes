@@ -196,10 +196,10 @@ try {
   const shutLast = await inkey('x');
   check(
     'its own key closes one, `x` the one that is picked, and every place is the old one, the view too',
-    shut.picked === 's2' &&
+    // no other level is open now, so both lead back to the whole, with nothing picked
+    shut.picked === null &&
       Object.keys(shut.parts).length === 9 &&
       JSON.stringify(shutLast.places) === JSON.stringify(closed.places) &&
-      // back at the whole, with nothing picked
       shutLast.picked === null &&
       shutLast.view === closed.view,
     shut.picked,
@@ -738,6 +738,8 @@ try {
 
   // an agent takes the part away under his half-typed words
   await open('/blueprint/asked');
+  // a press beside the open one would only close it
+  await pressFold('s1');
   key('c');
   await pressPart('b2');
   js(() => document.execCommand('insertText', false, 'why is it here'));

@@ -199,8 +199,8 @@ try {
   await inkey('Escape');
   const left = await inkey('Escape');
   check(
-    'Esc goes out step by step, and with nothing picked there is no card',
-    !left.card && !left.picked && left.parts === 14,
+    'Esc goes out step by step, the level closes with the last, and with nothing picked there is no card',
+    !left.card && !left.picked && left.parts === 9,
     left,
   );
   // with a part inside one picked, too
@@ -323,27 +323,50 @@ try {
     for (let turn = 0; turn < zooms; turn += 1) await inkey('+');
     covers.push(
       js(() => {
-        const boxesOf = (all) =>
-          [ ...document.querySelectorAll(all) ].map((one) => {
-            const { bottom, left, right, top } = one.getBoundingClientRect();
+        // an open level hides what lies under it, so each is held against what lies as high
+        const sheetOf = (one) => {
+          let sheet = 0;
 
-            return { bottom, left, right, says: one.textContent, top };
-          });
+          for (
+            let up = one;
+            up && !up.matches('.react-flow');
+            up = up.parentElement
+          )
+            sheet = Math.max(
+              sheet,
+              Math.floor((Number(getComputedStyle(up).zIndex) || 0) / 10_000),
+            );
+
+          return sheet;
+        };
+        const boxOf = (one, as = one) => {
+          const { bottom, left, right, top } = as.getBoundingClientRect();
+
+          return {
+            bottom,
+            left,
+            right,
+            says:  one.textContent,
+            sheet: sheetOf(one),
+            top,
+          };
+        };
+        const boxesOf = (all) =>
+          [ ...document.querySelectorAll(all) ].map((one) => boxOf(one));
         const marks = boxesOf('[data-bubble]');
         const words = boxesOf('.react-flow__edgelabel-renderer [data-id]');
-        const parts = [
-          ...document.querySelectorAll('.react-flow__node [data-id^="b"]'),
-        ].map((one) => one.getBoundingClientRect());
+        const parts = boxesOf('.react-flow__node [data-id^="b"]');
 
         const tiles = [
           ...document.querySelectorAll('.react-flow__node .part-closed'),
-        ].map((one) => one.closest('[data-id]').getBoundingClientRect());
+        ].map((one) => boxOf(one, one.closest('[data-id]')));
 
         return {
           // a level's own marks stand on its right top corner
           onTiles: marks.filter((mark) =>
             tiles.some(
-              ({ bottom, left, right, top }) =>
+              ({ bottom, left, right, sheet, top }) =>
+                mark.sheet === sheet &&
                 mark.left > left &&
                 mark.right < right - 30 &&
                 mark.top > top + 2 &&
@@ -354,6 +377,7 @@ try {
             words
               .filter(
                 (one) =>
+                  mark.sheet === one.sheet &&
                   mark.left < one.right - 1 &&
                   mark.right > one.left + 1 &&
                   mark.top < one.bottom - 1 &&
@@ -365,7 +389,8 @@ try {
           // a mark begins at the corner of its own part, so it covers no middle
           onParts: marks.filter((mark) =>
             parts.some(
-              ({ bottom, left, right, top }) =>
+              ({ bottom, left, right, sheet, top }) =>
+                mark.sheet === sheet &&
                 mark.left > left + 30 &&
                 mark.right < right - 30 &&
                 mark.top > top &&

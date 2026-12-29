@@ -296,3 +296,65 @@ it.each([
     expect(other?.at[ 0 ]).toBe((drawn.rects.get(id)?.x ?? 0) - 60 - around);
   },
 );
+
+describe('an arrow out of an open level to a part that lies under it', () => {
+  const under = (more: Record<string, BlueprintPart>, open = [ 's5' ]) => {
+    const drawn = drawnWith(
+      new Map([ ...FILE, ...Object.entries(more) ]),
+      new Set(open),
+    );
+    const level = drawn.rects.get('s5');
+    const end = drawn.routes.get('a7')?.corners.at(-1);
+    if (!level || !end) throw new Error('no level, or no arrow');
+    const isIn =
+      end.x > level.x &&
+      end.x < level.x + level.w &&
+      end.y > level.y &&
+      end.y < level.y + level.h;
+
+    return { drawn, end, isIn, level };
+  };
+
+  it('one that shows in part is reached where it shows', () => {
+    const { drawn, end, isIn } = under({
+      a7: { from: 'b11', text: '', to: 'b2' },
+      b2: box([ 400, 170 ]),
+    });
+    const part = drawn.rects.get('b2');
+    expect(isIn).toBe(false);
+    expect(end.y).toBeLessThanOrEqual(200);
+    expect(end.y).toBeGreaterThanOrEqual(part?.y ?? 0);
+  });
+
+  it('one that is covered whole is pointed at from the edge of the level', () => {
+    const { end, isIn, level } = under({
+      a7: { from: 'b11', text: '', to: 's3' },
+    });
+    expect(isIn).toBe(false);
+    expect(
+      Math.min(
+        Math.abs(end.x - level.x),
+        Math.abs(end.x - level.x - level.w),
+        Math.abs(end.y - level.y),
+        Math.abs(end.y - level.y - level.h),
+      ),
+    ).toBeLessThanOrEqual(8);
+  });
+
+  it('from the innermost level it goes out of both', () => {
+    const { isIn } = under({ a7: { from: 'b21', text: '', to: 's3' } }, [
+      's5',
+      's6',
+    ]);
+    expect(isIn).toBe(false);
+  });
+
+  it('one beside the level is reached where it stands', () => {
+    const { drawn, end } = under({ a7: { from: 'b11', text: '', to: 'b1' } });
+    const part = drawn.rects.get('b1');
+    expect(part).toBeDefined();
+    if (!part) return;
+    expect(end.x).toBeLessThanOrEqual(part.x + part.w);
+    expect(end.y).toBeLessThanOrEqual(part.y + part.h);
+  });
+});
