@@ -1057,8 +1057,6 @@ it('has a deleted one of each repo under one name, and each comes back or takes 
   await remove('both');
   expect(await both()).toEqual([ 'bytes/both', 'frame/both' ]);
 
-  // a page asked for a drawing of the new name before there was one
-  await call(blueprintApi('both-old'));
   // not the last one, but the one he means
   const renamed = await call(blueprintApi('both', 'rename-deleted'), {
     to:     'both-old',
@@ -1105,6 +1103,11 @@ it('renames no deleted one to a name that is taken, and no drawing that is there
   expect(await why('lost', 'there')).toBe('there is in frame already');
   expect(await why('lost', 'lost-too')).toBe('lost-too is deleted');
   expect(await why('lost', 'branch')).toContain('there was a branch before');
+  // git had one there for a while, and a page looked at it
+  cpSync(fileOf('there'), fileOf('passing'));
+  expect((await call(blueprintApi('passing'))).status).toBe(200);
+  unlinkSync(fileOf('passing'));
+  expect(await why('lost', 'passing')).toContain('there was a passing before');
   expect(await why('lost', '../out')).toContain('lower-case letters');
   expect(await why('lost', 'free', { undoes: 'another' })).toContain(
     'no deleted blueprint',

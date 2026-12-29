@@ -461,6 +461,25 @@ try {
       existsSync(fileOf('p2')),
     { cards, four, isSeen, three },
   );
+  await does('delete', 'p2');
+  const onceMore = await until(seen, ({ undo: lines }) =>
+    lines.some((one) => one.startsWith('p2 is deleted')),
+  );
+  check(
+    'deleted once more, nothing says that it is back',
+    !onceMore.undo.some((one) => one.startsWith('p2 is back')),
+    onceMore,
+  );
+  await until(archive, (all) => all.length === 3);
+  undo();
+  await until(seen, ({ names }) => names.includes('p2'));
+  await call('/p2/delete', {});
+  await list();
+  await openArchive();
+  await does('give back', 'p2');
+  await until(seen, ({ undo: lines }) =>
+    lines.some((one) => one.startsWith('p2 is back')),
+  );
   js(() => document.querySelector('[aria-label="open: p2 is back"]').click());
   const led = await until(
     () => js(() => location.pathname),

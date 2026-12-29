@@ -337,8 +337,6 @@ export const openBlueprints = ({
       if (isHidden(nextFile)) return `${ to } is in ${ place.repo } already`;
       const dir = dirOf(place.repo, name);
       renameSync(dir, join(dirname(dir), to));
-      // one opened for a drawing that was never made looks in a folder of its own
-      stores.delete(nextFile);
 
       return undefined;
     }, false);

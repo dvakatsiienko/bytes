@@ -10,14 +10,14 @@ import { deleteBlueprint, renameBlueprint } from '@/blueprint';
 import { handleLinkClick } from '@/nav';
 import { deletedInTheWay, whyNoName } from '@/shell/blueprint-name.ts';
 import { DrawingPicture } from '@/shell/drawing-picture';
-import { giveBack, orSay } from '@/shell/give-back.ts';
+import { backOf, giveBack, orSay } from '@/shell/give-back.ts';
 import { WhyNoName } from '@/shell/name-clash';
 import type { OnRenameOld } from '@/shell/name-clash';
 import { NameLine } from '@/shell/name-line';
 import { errorText } from '@/shell/section';
 import { takeFocus } from '@/shell/take-focus.ts';
 import { hasUnsavedWork } from '@/shell/unsaved-work.ts';
-import { offerUndo } from '@/undo';
+import { endOfferAbout, offerUndo } from '@/undo';
 import { LinkedWords } from '@/words';
 
 /** one drawing on the list: its picture, its name, and on hover the two things he can do to the whole of it */
@@ -71,6 +71,7 @@ export const BlueprintCard = (props: BlueprintCardProps) => {
     if (!typed || slip !== undefined) return;
     await run(async () => {
       const undoes = await renameBlueprint(name, typed);
+      endOfferAbout(backOf(name));
       props.onFocus(typed);
       offerUndo(`${ name } is ${ typed } now`, () =>
         orSay(`${ typed } keeps its name`, async () => {
@@ -87,6 +88,7 @@ export const BlueprintCard = (props: BlueprintCardProps) => {
     return run(() =>
       deleteBlueprint(name, (undoes) => {
         const focusAfter = () => props.onFocusNear(name);
+        endOfferAbout(backOf(name));
         offerUndo(
           sayDeleted(name),
           () => giveBack(name, undoes, () => props.onFocus(name)),

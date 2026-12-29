@@ -39,7 +39,6 @@ src/blueprint/awake.tsx: of the canvas, and that
 src/blueprint/draw-arrow.ts: on the canvas that place
 src/blueprint/draw.ts: on the canvas */
 src/blueprint/drawing-props.ts: on the canvas */
-src/blueprint/drawing.tsx: on the canvas */
 src/blueprint/drawing.tsx: toCanvas
 src/blueprint/end-grips.tsx: take, in canvas px */
 src/blueprint/hand.ts: on the canvas */
