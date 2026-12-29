@@ -125,7 +125,9 @@ export const usePartLine = (given: Given) => {
           text,
           ...(section !== undefined && { in: section }),
         },
-        ...(isRound && { takes: [ ...round.takes ] }),
+        // with none it still takes in the ends that go nowhere yet
+        ...(kind === 'section' &&
+          size && { takes: isRound ? [ ...round.takes ] : [] }),
       },
       { id: key, onKept: writing.kept(key) },
     );

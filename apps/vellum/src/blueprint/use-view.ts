@@ -88,8 +88,11 @@ export const useView = (given: Given) => {
     // he asked for another view than the one that made room
     if (event.is === 'fits' || event.is === 'leaves')
       cornerRef.current = undefined;
-    // these find his place anew, with that room or without
-    if ([ 'fits', 'leaves', 'shows', 'wakes' ].includes(event.is))
+    // these find his place anew, with that room or without; with nothing to show it stays, and the room that is free again is told
+    if (
+      [ 'fits', 'leaves', 'wakes' ].includes(event.is) ||
+      (event.is === 'shows' && given.target)
+    )
       roomRef.current = keepsRoom(event.is);
     const { looking, moves } = lookAfter(
       lookingRef.current,

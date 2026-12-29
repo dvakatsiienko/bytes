@@ -1105,6 +1105,15 @@ export const Drawing = (props: DrawingProps) => {
           { hasGrips && route ? (
             <EndGrips corners = { route.corners } on = { ends.on } />
           ) : null }
+          { canPeek && peeked !== undefined && peekRect ? (
+            <LevelPeek
+              box = { peekRect }
+              card = { props.card && peeked === selected ? card.place : undefined }
+              file = { file }
+              id = { peeked }
+              rects = { rectsNow }
+            />
+          ) : null }
           { hasPanel && !ends.held && !held ? (
             <PartPanel
               card = { props.card ? card.place : undefined }
@@ -1118,15 +1127,6 @@ export const Drawing = (props: DrawingProps) => {
               routes = { routesNow }
               onLeave = { toDesk }
               onSet = { wear }
-            />
-          ) : null }
-          { canPeek && peeked !== undefined && peekRect ? (
-            <LevelPeek
-              box = { peekRect }
-              card = { props.card && peeked === selected ? card.place : undefined }
-              file = { file }
-              id = { peeked }
-              rects = { rectsNow }
             />
           ) : null }
           { props.card ? (

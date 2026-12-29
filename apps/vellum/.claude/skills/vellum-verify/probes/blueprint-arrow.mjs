@@ -705,6 +705,21 @@ const stray = async () => {
     { closed: closed.parts, deep, isClosedDrawn, isOpenDrawn },
   );
 
+  await open();
+  const alone = await tool('a', [ 1120, 640 ], [ 1240, 700 ]);
+  await tap('Escape');
+  await tap('s');
+  await drag([ 1080, 600 ], [ 1300, 760 ]);
+  await room.sayOnNew('round it');
+  await settled();
+  const taken = (await filed())[ alone.made ];
+  check(
+    'a section he draws round one with nothing else in it takes both its ends in',
+    alone.arrow !== undefined &&
+      [ taken.from, taken.to ].every((end) => / in s\d+$/u.test(end)),
+    { alone, taken },
+  );
+
   await open(`/${ list }`);
   await tap('Backspace');
   await settled();

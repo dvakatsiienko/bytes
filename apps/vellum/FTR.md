@@ -734,7 +734,6 @@
 - ✅ all blueprints
   - given `/blueprint`, one press in the head from any page
   - then every blueprint of both repos is there by its name and a small picture of itself: its shapes with their colours and its arrows, its levels closed, whole in its frame at 1,440 and 390 px, light and dark; only one with a title, the text over the whole drawing, says it under its name; an empty one has an empty frame, one with a broken file its name alone; a name both repos have is said and opens nowhere
-  - and a list that stands open shows one that an agent makes, renames or deletes within 3 s
 - ✅ he makes a new blueprint
   - makes: an empty drawing's file, `<repo>/vellum/<name>.blueprint.json`, for him or an agent to commit
   - given the list of blueprints

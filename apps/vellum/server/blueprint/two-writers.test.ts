@@ -1078,6 +1078,26 @@ describe('what dima drew, for the agent he calls', () => {
     expect(await saysOf(id)).toEqual([ 'gone: b2 "two"', 'gone: a1 "asks"' ]);
   });
 
+  it('tells nothing of an arrow whose loose end a section he draws takes in, nor once he takes that back', async () => {
+    const { id } = await his({
+      does: 'add',
+      kind: 'arrow',
+      part: { from: 'b1', to: '2300,2300' },
+    });
+    await his({
+      does:  'add',
+      kind:  'section',
+      part:  { at: [ 2000, 2000 ], size: [ 600, 400 ], text: 'round' },
+      takes: [],
+    });
+    expect(blueprint().get('a2')).toMatchObject({ to: '300,300 in s4' });
+    expect((await saysOf(id)).map((one) => one.split(' ')[ 0 ])).toEqual([
+      'new:',
+    ]);
+    await his(undo);
+    expect(await saysOf(id)).toEqual([]);
+  });
+
   it('counts nothing for what stands in a section he sizes by its left side, nor each part of one he threw away', async () => {
     const drew = await his({
       does: 'add',

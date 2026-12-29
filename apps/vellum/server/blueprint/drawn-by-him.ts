@@ -68,11 +68,6 @@ export const drawnBetween = (
 
 /** a section he sizes by its left or top side, or draws round what is there, counts all in it from another corner, and none of that moved */
 const ownChanges = ({ changes }: Edit) => {
-  const made = new Set(
-    changes.flatMap(({ before, id }) =>
-      !before && kindOf(id) === 'section' ? [ id ] : [],
-    ),
-  );
   const sized = new Set(
     changes.flatMap(({ after, before, id }) =>
       isPlaced(before) && isPlaced(after) && !isSameIn('size', before, after)
@@ -81,13 +76,22 @@ const ownChanges = ({ changes }: Edit) => {
     ),
   );
 
+  /** a loose end is counted from it now, or was: he drew it, sized it or took it back */
+  const isCounted = (id: string) =>
+    sized.has(id) ||
+    changes.some(
+      (one) =>
+        one.id === id && kindOf(id) === 'section' && !(one.before && one.after),
+    );
+
   return changes.filter(
     ({ after, before }) =>
       !(
         before &&
         after &&
+        isArrow(before) &&
         isArrow(after) &&
-        endsOn(after).some((one) => sized.has(one) || made.has(one))
+        [ ...endsOn(before), ...endsOn(after) ].some((one) => isCounted(one))
       ) &&
       !(
         isPlaced(before) &&
