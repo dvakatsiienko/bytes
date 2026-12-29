@@ -68,13 +68,23 @@ export const BlueprintPage = (props: BlueprintPageProps) => {
     [ isMade, props.name, waiting ],
   );
 
+  const picture = pictureIn(location.search);
   if (blueprint.isPending)
-    return <main aria-busy className = 'lens-desk h-dvh' />;
+    return (
+      <main aria-busy className = 'lens-desk @container relative h-dvh'>
+        { picture ? null : (
+          <Head
+            keys = 'blueprint'
+            mode = 'blueprints'
+            open = {{ name: props.name, path: blueprintPath(props.name) }}
+          />
+        ) }
+      </main>
+    );
   // one that was drawn a moment ago stays, and what became of it is said over it
   if (!view && isMissing(error))
     return <BlueprintList missing = { errorText(error) } />;
   const parts = view?.parts;
-  const picture = pictureIn(location.search);
   if (picture && parts)
     return (
       <main className = 'lens-desk relative h-dvh overflow-clip'>

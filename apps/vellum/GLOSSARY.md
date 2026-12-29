@@ -264,7 +264,7 @@ One of the two round marks at the ends of the picked arrow, by which he puts tha
 _Avoid_: handle (that is a part's), dot
 
 **Head**:
-The bar at the top left of every page: the mode, the name of what is open, the two modes side by side, `?` and the gear.
+The bar at the top left of every page: the mode, the two modes side by side, `?`, the gear, and last the name of what is open.
 _Avoid_: header, title bar, logo
 
 **Panel**:

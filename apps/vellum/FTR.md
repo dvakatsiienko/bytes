@@ -271,9 +271,10 @@
   - decision: the server holds every design, so no design is picked at its start
 - ✅ one head in the same corner of every page
   - given a design, a drawing, or the list of either
-  - then at the top left stands the sign of the mode he is in, which leads to its list; the name of what is open, a design's to its overview; a design's round; «designs» and «blueprints» side by side, the one he is in marked; `?` and the gear
-  - and it stands there with the panel put away too; at 1,440 × 900 and at 390 × 844 no button lies under another, with the longest name, which is cut, and with «back to morning»; in a narrow window the two modes are their signs
-  - when he presses the other mode, then its list is there, and Back brings him to what was open, as it was
+  - then at the top left stands the sign of the mode he is in, which leads to its list; «designs» and «blueprints» side by side, the one he is in marked, with their key; `?` and the gear; last the name of what is open, a design's to its overview, and a design's round
+  - and as he goes into one and out of it, nothing before the name moves by a pixel, in no frame of the way, whatever the name's length
+  - and it stands there with the panel put away too; at 1,440 × 900 and at 390 × 844 no button lies under another, with the longest name, which is cut, and with «back to morning»; in a window under 1,152 px the two modes are their signs, on every page alike
+  - when he presses the other mode, then its list is there, and Back brings him to what was open, as it was; `b` does the same from every page, with the gear's window or the list of keys open too, and once more brings him to the list of the first; on a Ukrainian layout the same key does it; in a line it is a letter, and with `⌘`, `⌥` or `⌃` the browser's
   - and with the comment pointer on, a press on the head is the head's and starts no comment; an element that lies under the head is brought out from there once he asks for it
 - ✅ he sets the theme, for every page at once
   - makes: his choice, kept in this browser
@@ -282,7 +283,7 @@
   - then every page and every open tab is so at once, the pictures of the screens of designs on a drawing too, and a reload shows nothing of the other one first
   - and «system», as it is at the start and in a browser that kept the old word «by the Mac», follows the Mac again; in a browser that lets no page keep anything his choice holds till a reload
   - and `,` closes it again and leaves the focus where it was, so the next Enter is for what he was at; a screen that ran is let go of as they open; on a Ukrainian layout the same key does it; in a line it is a comma (his o1 tick, 2026-12-29)
-  - and while its window is open no other key goes to what lies behind it: `⌘ ⏎` sends no answer there, and does again once it is closed
+  - and while its window is open no other key but `b` goes to what lies behind it: `⌘ ⏎` sends no answer there, and does again once it is closed
   - decision: a design's screen that runs keeps its own theme; the switch for settled asks stays by their list (dima, 2026-12-24)
 - ✅ nothing outside the designs folder is served or written
   - given a design with a link that leads out of the designs folder, whatever the file is called and however many links it takes, a dead one too, or a design whose `asks.json` or comments name such a path

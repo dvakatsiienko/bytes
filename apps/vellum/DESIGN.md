@@ -334,7 +334,7 @@ motion is short and one-shot: a press 120ms, what opens rises 4px in 160ms, the 
 - its mark is the small drop with its number, drawn as on the screen, at the start of its first line: the ring's purple when it is open or next, dark when it is his turn, a pale outline otherwise. on the screen, a waiting one is filled with primary, the others are pale with a dark edge, the open one takes the ring's purple. far out they stand side by side, over the next screen too. one that asks has tick and replay as one pair side by side under its note line, 36px high, in the same look.
 
 ### Head
-- one small slab, the same on every page: 48px high with 18px corners. it holds the mode's sign, which leads to its list, the name of what is open, cut at 320px, a design's round, «designs» and «blueprints» in a well with the current one a tile, the `?` key and the gear. with something open and the desk under 768px wide, the two modes show as their signs alone.
+- one small slab, the same on every page: 48px high with 18px corners. it holds the mode's sign, which leads to its list, «designs» and «blueprints» in a well with the current one a tile and their key `b` at its end, the `?` key, the gear, and last the name of what is open, cut at 320px, with a design's round. so all but the name stands on one spot, with something open or not. in a window under 1152px the two modes show as their signs alone, on the lists too.
 - **Keys list:** a tile 8px under the head, 336px wide; a drawing's takes two columns in 688px from 768px of desk, and three in 992px from 1024px. its rows are 28px high, 25px in a window up to 760px high, and what still does not fit scrolls.
 
 ### Design Card

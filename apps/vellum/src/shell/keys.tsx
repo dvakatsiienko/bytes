@@ -38,7 +38,7 @@ export const Keys = (props: { shows: KeyPage }) => {
 
   return (
     // the list hangs from the whole head, which can be shorter than it
-    <div ref = { ref } className = 'ml-auto shrink-0'>
+    <div ref = { ref } className = 'shrink-0'>
       <Button
         aria-expanded = { isOpen }
         aria-label = 'keys'
