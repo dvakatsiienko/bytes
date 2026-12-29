@@ -476,7 +476,7 @@ const markNow = async (designDir: string, mark: Mark): Promise<Marked> => {
     if (!isLatest(log, thread, reply.id)) {
       refused.push({
         ask: name,
-        why: 'dima changed it since, so read the next handover first',
+        why: 'dima changed it since: he ticked it anew, read it by `replies --new`',
       });
       continue;
     }
