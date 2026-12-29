@@ -9,7 +9,7 @@ import { join } from 'node:path';
 import { openRoom } from './blueprint-room.mjs';
 
 const LONG = 'the-sleep-and-the-morning-of-the-whole-fleet';
-const page = `<!doctype html><html><body style="margin:0;background:teal"><h1 id="ask-1" style="width:200px;margin-left:300px">one</h1><p id="ask-2" style="width:200px;margin-left:300px">two</p></body></html>`;
+const page = `<!doctype html><html><body style="margin:0;background:teal"><h1 id="ask-1" style="width:200px;margin-left:300px">one</h1><p id="ask-2" style="width:200px;margin-left:300px">two</p><b id="ask-3" style="position:absolute;top:0;left:600px;width:200px">three</b></body></html>`;
 const room = await openRoom({
   designs: { [ LONG ]: { 'one.dc.html': [ 1440, 900, page ] } },
 });
@@ -41,7 +41,7 @@ writeFileSync(
   asks,
   JSON.stringify({
     ...JSON.parse(readFileSync(asks, 'utf8')),
-    asks: [ ask('ask-1'), ask('ask-2') ],
+    asks: [ ask('ask-1'), ask('ask-2'), ask('ask-3') ],
   }),
 );
 
@@ -367,6 +367,54 @@ try {
     under > 18 && under < 40 && shown >= 60,
     under,
     shown,
+  );
+
+  const narrow = [];
+  /** the ring whole in the surface, and none of it under the head */
+  const isFree = () =>
+    js(() => {
+      const box = document
+        .querySelector('[data-ring]')
+        ?.getBoundingClientRect();
+      const over = document
+        .querySelector('header[data-over]')
+        .getBoundingClientRect();
+      const room = document
+        .querySelector('.react-transform-wrapper')
+        .getBoundingClientRect();
+
+      return (
+        box !== undefined &&
+        (box.y >= over.bottom || box.x >= over.right) &&
+        box.bottom <= room.bottom &&
+        box.right <= room.right &&
+        box.x >= room.x
+      );
+    });
+
+  for (const [ width, height ] of [
+    [ 390, 844 ],
+    [ 430, 932 ],
+    [ 672, 800 ],
+  ]) {
+    ab('set', 'viewport', String(width), String(height));
+    await go(`/${ LONG }/ask/3`);
+    await until(isFree, Boolean);
+    const byLink = isFree();
+    const byKey = [];
+
+    for (const key of [ 'k', 'j' ]) {
+      keyDown(key);
+      await rest(900);
+      byKey.push(isFree());
+    }
+    if (!byLink || byKey.includes(false)) narrow.push({ byKey, byLink, width });
+  }
+  ab('set', 'viewport', '1440', '900');
+  check(
+    'in a narrow window an element at the top of its screen comes to rest below the head, by its link and by `j` and `k`',
+    narrow.length === 0,
+    narrow,
   );
 
   await go(`/${ LONG }`);
