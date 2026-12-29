@@ -13,7 +13,6 @@ import { readDesignLog } from './design-log.ts';
 import { inTurn } from './in-turn.ts';
 import { repliesDir } from './log-file.ts';
 import {
-  lastSentOf,
   notesIn,
   standingOf,
   standOf,
@@ -162,9 +161,6 @@ const lastChangeOf = async (designDir: string, paths: readonly string[]) => {
 const answerOf = (log: Log, thread: Thread, ask: Ask): Answer => {
   const { pick, youDecide } = standingOf(thread.replies);
   const index = pick === null ? -1 : ask.options.indexOf(pick);
-  const sent = lastSentOf(log, thread);
-  // -1 for one the designer took away since
-  const sentIndex = ask.options.findIndex((option) => option === sent?.pick);
 
   return {
     notes: notesIn(thread.replies).map(({ at, id, note }) => ({
@@ -173,10 +169,8 @@ const answerOf = (log: Log, thread: Thread, ask: Ask): Answer => {
       isSent: log.sentReplies.has(id),
       text:   note,
     })),
-    pick:     index === -1 ? null : index,
-    picked:   pick,
-    // his note alone lights the same key
-    sentPick: sent?.pick === null ? 'you decide' : sent && sentIndex,
+    pick:   index === -1 ? null : index,
+    picked: pick,
     youDecide,
   };
 };

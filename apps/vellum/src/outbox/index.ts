@@ -6,6 +6,7 @@ export {
   pressSend,
   startSending,
   WAKE,
+  WAKE_DESIGNER,
   throwAway,
   throwAwayStopped,
   useOutbox,

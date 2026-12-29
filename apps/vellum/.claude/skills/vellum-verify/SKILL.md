@@ -54,7 +54,7 @@ them needs a fresh `start`.
   tick with words half typed in a second tab, an answer taken back, a long question whole at two widths. It adds three
   asks to the design, so it wants a fresh `start`.
   - red: `src/tick/use-hold.ts` `if (performance.now() - pressedAt < TAP_MS) on.tap()` → `on.tap()` → `🐞 5c a hold`;
-    `src/asks/use-save-answer.ts` `!isLocked(other) && hasWords(other)` → `false` → `🐞 5d the last tick`
+    `server/store/design-writes.ts` `if (ready && input.isReady && input.sendNow)` → `if (ready && input.isReady)` → `🐞 5d the last tick`
 - `$K comments` — **comments both ways**, about 40 s: twenty by hand on four screens, a batch claimed and
   answered, «needs you» and «resolved, new», the handover with picks and comments in one block, words changed and taken
   back, forty on one screen, an element that goes and comes back, an answer typed to a dead server, words cut off with their page. It starts and stops
@@ -91,12 +91,12 @@ them needs a fresh `start`.
 - `$K locked` — **a screen can't act as vellum**, about 40 s: its own script tries to read and to write in the lens, in the list of designs and in a tab, tells false
   keys and places, leads its frame away, and four screens stand over a restart. A check looks into a screen with `inScreen` (`probes/drive.mjs`), never from the page.
 - `$K two-hands` — **his words between two hands**, about 50 s: a double press on the last tick, a second tab on
-  his half sentence, a cut line of his answers, «send all» after it is all sent, another agent's question, a refused tick with an answer behind it
+  his half sentence, a cut line of his answers, a tick and the button with the server away, another agent's question, a refused tick with an answer behind it
   - red: `src/asks/use-save-answer.ts` `if (!isResting(tickOf(ask))) save(ask, { isReady: false })` with no `if` → `🐞 a double click on the last tick`; `src/comments/client.ts` `isTypedHere(name) && saveLine(name, kind)`
     → `saveLine(name, kind)` → `🐞 a second tab that leaves by j`; `wire/comments.ts` `&& !isForAsker(comment)` taken out → `🐞 his answer to another agent`
-- `$K told` — **what the page says of a tick and a send, against the server**, about 40 s: another agent's look, a sent pick brought back,
-  a tick that landed as the server died, a tick put back with the server away, a resolve behind a refused tick, a late paste, a send the server hangs on, a hold over a press that lands, another pick under a held tick, a pin that is gone, two tabs
-  - red: `src/tick/tick-button.tsx` `key = { props.holding }` taken out → `🐞 another pick while the tick is held`; `wire/ask-state.ts` `isSettled({ pick, ready: true, youDecide }, said.notes, told)` → `false` → both `🐞 another option on an answer`; `src/asks/round-status.tsx` `props.design.isSending) && !canSend` → `false) && !canSend` → both `🐞 a send on its way`; the first eight on `fab682d7`. The kit serves the tree the shell stands in, so an old build is tried from its own folder
+- `$K told` — **what the page says of a tick and a call, against the server**, about 40 s: another agent's look, a sent pick brought back,
+  a tick that landed as the server died, a tick put back with the server away, a resolve behind a refused tick, a late paste, a call the server hangs on, a hold over a press that lands, another pick under a held tick, a pin that is gone, two tabs
+  - red: `src/tick/tick-button.tsx` `key = { props.holding }` taken out → `🐞 another pick while the tick is held`; `wire/ask-state.ts` `isSettled({ pick, ready: true, youDecide }, said.notes, told)` → `false` → both `🐞 another option on an answer`; `src/asks/round-status.tsx` `{ isSending || !call ? (` → `{ !call ? (` → the second `🐞 a call on its way`; the first eight on `fab682d7`. The kit serves the tree the shell stands in, so an old build is tried from its own folder
 - `$K sitting [old app] [design]` — **«your words must never get lost»**, about a minute: one long sitting with two tabs, a second server,
   two restarts, a late picture and an agent that asks twice, every word he typed looked for at its end, in the log or in sight. `old app`, the `apps/vellum` of the build that is live,
   adds what that build left in the browser, opened by this one. `design`: over a copy of it, dima's own cv design as well. Run with both before a build goes live
@@ -117,9 +117,9 @@ them needs a fresh `start`.
   - red: `cli/vellum.ts` `process.exitCode =` → `process.exit(…)` → `🐞 a long list with a wrong number`; `cli/blueprint-comments.ts` `fresh.slice(0, 1).map` → `fresh.map` → `🐞 two long sends on a drawing`; the four orders of the core are planted in `cli/wait-core.test.ts`
 - `$K long` — **a long handover**, about 10 s, no browser: 40 answers in one send, 30 long comments in another, no part that a
   Monitor cuts, and the last line and the mark line run as printed
-- `$K bar` — **who listens**, and where his words are, about 20 s: a `wait` that starts and is killed, one comment from «not sent» to
-  «clio is on it», an answer that waits for clio, three comments after the round, a dead server
-  - red: `server/http/designs.ts` `design.waits.add(res)` taken out → `🐞 who listens`; `wire/comment-state.ts` `askerOf` giving `undefined` → `🐞 his answer to clio`
+- `$K bar` — **who listens**, and where his words are, about 20 s: a `wait` that starts and is killed, one comment from «sent» to
+  «clio is on it», an answer that waits for clio, the button that wakes: after two ticks, after comments alone, after a reopen, with nobody there, and another pick on a read answer; a dead server
+  - red: `server/http/designs.ts` `design.waits.add(res)` taken out → `🐞 who listens`; `wire/comment-state.ts` `askerOf` giving `undefined` → `🐞 his answer to clio`; `src/asks/round-status.tsx` `hasAnswer && 'key-lit'` → `false && 'key-lit'` → `🐞 all ticked`
 - `$K blueprint` — **a drawing an agent makes**, part by part side by side, about a minute: the command with a server killed under twenty
   edits, a parts file drawn, tidied, taken back and shot, what agents say on it, dima's comments by real presses on the page, how wide words are, the page at two widths and
   themes, what git does under an open page, the store killed at five points, a hostile design's screen that must reach nothing, the screens' pictures and when a new one is due, a screen that is woken (`awake`) screens that are gone (`gone`), what still says a name from before the rename: the command, a link, Back, an open page (`old-names`), levels opened, closed and dug (`levels`), the card that says what a part is about (`about`), and who has a key where two parts of the page want it, his line, his view and the focus (`keys`). All in throwaway repos, its own servers on ports of its hundred. 2,000 parts in a real

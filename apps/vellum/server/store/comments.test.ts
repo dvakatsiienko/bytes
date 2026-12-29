@@ -410,9 +410,9 @@ it('hands his words on comments to the designer once, with no answer beside them
   await markDelivered(design, first.id, 1);
   expect((await readDesignLog(design)).delivered.has(first.id)).toBe(true);
 
-  // an agent reading them on its own sends nothing
+  // another agent's look tells the designer nothing
   await writeDesignComments(design, 'dima', [ opening('blue') ]);
-  await designCommentsToAgents(design).read('designer');
+  await designCommentsToAgents(design).read('clio');
   expect((await readDesign(design)).unsentComments).toBe(1);
   // an agent's question hears it, his answer to that is new again
   await designCommentsToAgents(design).claim('clio');
@@ -423,6 +423,12 @@ it('hands his words on comments to the designer once, with no answer beside them
   const second = await sent();
   expect(second.comments).toMatchObject([{ number: 5 }]);
   expect(second.resolved).toEqual([]);
+
+  // its own look does: no call has them to bring after that
+  await writeDesignComments(design, 'dima', [ opening('green') ]);
+  expect((await readDesign(design)).unsentComments).toBe(1);
+  await designCommentsToAgents(design).read('designer');
+  expect((await readDesign(design)).unsentComments).toBe(0);
 });
 
 it('tells words he added after a handover with the next one, once', async () => {

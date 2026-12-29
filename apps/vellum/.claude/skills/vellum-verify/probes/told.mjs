@@ -116,12 +116,16 @@ const row = (number) =>
   }, number);
 const unsaved = () =>
   js(() => document.querySelector('[data-unsaved]')?.innerText ?? '');
-/** the bar's button, off or on */
+/** the foot: is there anything to wake for, and what stands in the button's place */
 const sender = () =>
   js(() => {
-    const found = [ ...document.querySelectorAll('aside button') ].at(-1);
+    const wake = document.querySelector('[data-wake]');
+    const called = document.querySelector('[data-called]');
 
-    return { isOff: found.disabled, says: found.innerText.trim() };
+    return {
+      isOff: wake === null,
+      says:  (wake ?? called)?.innerText.trim() ?? '',
+    };
   });
 const spotOf = (selector) =>
   js((what) => {
@@ -153,7 +157,7 @@ const parts = {
     await rest(300);
     const { unsentComments } = await view();
     check(
-      'a tick another agent looked at, taken off before any send, leaves nothing to send',
+      'a tick another agent looked at, taken off before any call, leaves nothing to wake for',
       !ready.isOff &&
         back.words.length === 1 &&
         unsentComments === 0 &&
@@ -210,7 +214,7 @@ const parts = {
     await rest(500);
     const [ ask ] = (await view()).asks;
     check(
-      'a tick taken off and put back with the server away is nothing to send, and no red line comes once it is back',
+      'a tick taken off and put back with the server away is nothing to wake for, and no red line comes once it is back',
       before.isOff &&
         !between.isOff &&
         after.isOff &&
@@ -224,7 +228,7 @@ const parts = {
       ask.stand,
     );
 
-    // the last tick sends the round: it waits, and he takes it off
+    // a tick that waits in the browser, and he takes it off
     await go('/ask/2', '[data-open] [data-tick]');
     await stop();
     key('1');
@@ -243,13 +247,12 @@ const parts = {
     await rest(500);
     const off = (await view()).asks.find(({ id }) => id === 'ask-2');
     check(
-      'a last tick that waits and is taken off is news to send, and till then the bar claims nothing as sent',
-      waits.isOff &&
-        waits.bar.includes('waits to be saved') &&
-        !news.isOff &&
-        news.says.includes('taken back') &&
-        off.stand === 'taken back' &&
-        !sender().isOff,
+      'a tick that waits for the server brings the button, and nothing is called; taken off again there is nothing to wake for',
+      !waits.isOff &&
+        !waits.bar.includes('called') &&
+        news.isOff &&
+        off.stand === 'with him' &&
+        sender().isOff,
       waits,
       news,
       off.stand,
@@ -318,26 +321,17 @@ const parts = {
       late,
     );
 
-    // words of his that are left would keep «sent» off the button
-    js(() => localStorage.removeItem('unsaved-comments'));
-
     // a send the server does not answer yet: the first of the round, then one behind an older send
     for (const [ pick, before ] of [
       [ 1, 0 ],
       [ 0, 1 ],
     ]) {
-      await write('answer', {
-        id:          'ask-1',
-        isReady:     true,
-        isRoundKept: true,
-        note:        '',
-        pick,
-      });
+      await write('answer', { id: 'ask-1', isReady: true, note: '', pick });
       await go('/ask/1', '[data-open] [data-tick]');
       const ready = sender();
       const isRight = sends() === before;
       process.kill(pid, 'SIGSTOP');
-      js(() => [ ...document.querySelectorAll('aside button') ].at(-1).click());
+      js(() => document.querySelector('[data-wake]').click());
       await rest(1200);
       const hangs = { bar: panel().slice(-260), ...sender() };
       process.kill(pid, 'SIGCONT');
@@ -345,13 +339,12 @@ const parts = {
       await rest(700);
       const done = { bar: panel().slice(-260), ...sender() };
       check(
-        `a send on its way reads «sending» while the server hangs, and «sent» once it is, ${ before } sent before`,
+        `a call on its way reads «calling» while the server hangs, and «called 13:20, nobody listens» once it is, ${ before } before it`,
         isRight &&
           !ready.isOff &&
           hangs.isOff &&
-          hangs.says === 'sending' &&
-          !/ ready|the designer gets it|is saved$/u.test(hangs.bar) &&
-          done.says === 'sent',
+          hangs.says === 'calling' &&
+          /^called \d\d:\d\d, nobody listens$/u.test(done.says),
         ready,
         hangs,
         done,
@@ -395,13 +388,7 @@ const parts = {
 
     // an answer whose pin is gone, seen from the comments
     const { asks } = await view();
-    await write('answer', {
-      id:          'ask-1',
-      isReady:     true,
-      isRoundKept: true,
-      note:        '',
-      pick:        1,
-    });
+    await write('answer', { id: 'ask-1', isReady: true, note: '', pick: 1 });
     const { screen } = asks.find(({ id }) => id === 'ask-1');
     const file = join(
       design,
@@ -413,15 +400,14 @@ const parts = {
     await until(view, ({ stuck }) => stuck.includes('ask-1'));
     // what he said on comments goes first, so nothing is left to press
     await write('send', {});
-    js(() => localStorage.removeItem('unsaved-comments'));
     await go('/comments', 'aside');
     const bar = panel();
-    const { says } = sender();
+    const { isOff } = sender();
     writeFileSync(file, whole);
     check(
-      'under the comments the bar says what waits for its pin, and never «sent»',
-      says === 'waits for its pin' && bar.includes('1 waits for its pin'),
-      says,
+      'under the comments the bar says what waits for its pin too, and there is nothing to wake for',
+      isOff && bar.includes('1 waits for its pin'),
+      isOff,
       bar.slice(-300),
     );
   },
@@ -461,7 +447,7 @@ const parts = {
       await go('/ask/1', '[data-open] [data-tick]');
       const before = await both();
       key('2');
-      await until(ask, (one) => one.stand === 'taken back');
+      await until(ask, (one) => one.stand === 'changed');
       const poked = await both();
       key('1');
       await until(ask, (one) => one.stand === stand);
@@ -471,10 +457,9 @@ const parts = {
       const same = (one) => JSON.stringify(one) === JSON.stringify(before);
       const printed = cli('wait', design);
       check(
-        `another option on an answer that is ${ stand }, then the old one: it stands as before in both tabs and after a reload, nothing to send, and no \`wait\` hears of it`,
+        `another option on an answer that is ${ stand }, then the old one: it stands as before in both tabs and after a reload, nothing to wake for at any time, and no \`wait\` hears of it`,
         poked.every(
-          ({ isOff, panel: text }) =>
-            text.includes('changed, not ticked') || !isOff,
+          ({ isOff, panel: text }) => isOff && !text.includes('changed'),
         ) &&
           !same(poked) &&
           before.every(({ isOff }) => isOff) &&
@@ -494,7 +479,7 @@ const parts = {
     const before = await both();
     const line = '[data-open] textarea';
     key('2');
-    await until(ask, (one) => one.stand === 'taken back');
+    await until(ask, (one) => one.stand === 'changed');
     ab('focus', line);
     ab('keyboard', 'type', 'x');
     ab('press', 'Backspace');
@@ -507,21 +492,24 @@ const parts = {
     js(() => document.activeElement?.blur());
     await rest(500);
     key('2');
-    await until(ask, (one) => one.stand === 'taken back');
+    await until(ask, (one) => one.stand === 'changed');
     key('1');
     await rest(900);
     const kept = js((one) => document.querySelector(one)?.value, line);
-    const words = panel();
+    const isPressed =
+      js(
+        () => document.querySelector('[data-open] [data-tick]').ariaPressed,
+      ) === 'true';
     check(
       'a word typed and rubbed out leaves it settled; words that stay are kept and wait for the tick',
       JSON.stringify(rubbed) === JSON.stringify(before) &&
         kept === 'but thinner' &&
-        words.includes('not ticked') &&
+        !isPressed &&
         sends() === 1,
       before,
       rubbed,
       kept,
-      words,
+      isPressed,
     );
   },
 

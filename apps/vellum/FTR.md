@@ -12,7 +12,7 @@
 > pages: `/` every design · `/<design>` its screens, with the asks at the side · `/<design>/ask/<n>` one ask at its pin · `/<design>/screen/<name>` one screen · `/<design>/comments` the comments at the side · `/<design>/comment/<n>` one at its element · no page of «not found»: any other address under a design, and `/<design>` opened anew, leads to the first ask or comment that waits, or with none to the overview; a wrong ask number or screen name is the overview
 > states of every page: light or dark, wide or a narrow window with the side below · «a new version is here» · a part of the page that «stopped drawing», with «try again», or the whole page, with «reload vellum» · the bare desk while it loads
 > states of the list of designs: the designs, those that wait first · a design being read, «reading it», or that «cannot be read» · none yet · «no design named …» over it, for a link to one that is not there · a design with presses the server has not got, «3 not saved yet» · presses and words of a design it can't show, «not saved», with a way to throw them away · «the local server does not answer», with no design
-> states of a design: an ask opened by link · an ask with no options, for his own words · an ask whose spot is gone, with a line for his words, or whose screen is gone, with none · an ask number or a screen that never was: the overview, no word of it · a screen made interactive · every ask answered · no asks in this round yet · in the list, an ask not ticked, «changed, not ticked», «taken back, not sent», not saved, ready, sent, with the designer, applied or cleared · settled asks away, or all in the list · the panel put away · words left on a question that is gone, «not sent: the question is gone from this round» · «a line of what was said cannot be read» · no comments yet · a comment open, or being pointed or written · «there is no comment 9 here» · presses and words not saved yet, the server gone or a press refused · «showing the last good version» over a page it can't read any more, or «vellum cannot read the design» with none before, with no screens folder too
+> states of a design: an ask opened by link · an ask with no options, for his own words · an ask whose spot is gone, with a line for his words, or whose screen is gone, with none · an ask number or a screen that never was: the overview, no word of it · a screen made interactive · every ask answered · no asks in this round yet · in the list, an ask not ticked, not saved, ready, sent, with the designer, applied or cleared · settled asks away, or all in the list · the panel put away · words left on a question that is gone, «not sent: the question is gone from this round» · «a line of what was said cannot be read» · no comments yet · a comment open, or being pointed or written · «there is no comment 9 here» · presses and words not saved yet, the server gone or a press refused · «showing the last good version» over a page it can't read any more, or «vellum cannot read the design» with none before, with no screens folder too
 
 - ✅ a deep link opens an ask at its pin
   - given a design's screens and asks.json with 3 asks
@@ -38,8 +38,8 @@
   - when vellum loads
   - then the ask says «its spot is gone, the designer marks it anew» and the view frames the whole screen, never an empty zoom
   - and the ask is locked until the designer pins it again: no pick, no note, no reopen; it is left out of the open count, the bar and every wake, and an answer it already had stays on file, unsent
-  - and so is one whose screen has no file: it neither holds the round nor goes with a send, and the bar says what waits for its pin, never «sent», under the asks, and under the comments too once the design has one
-  - and the designer is told: the next handover, a `wait` that starts and `vellum round` name the answer as stuck, and what to put back; it goes with dima's next send after that
+  - and so is one whose screen has no file: it goes with no call, and the bar says what waits for its pin, under the asks, and under the comments too once the design has one
+  - and the designer is told: the next handover, a `wait` that starts and `vellum round` name the answer as stuck, and what to put back; it goes with dima's next call after that
   - and with every other ask answered the panel says «yours are all answered, 1 waits for the designer»; the ask has a line for his words at once, which `⏎` saves as a comment on it
   - and what he writes there is a comment that belongs to the ask: the ask says «you answered in #3» with the way there, and the designer reads it under the ask, with its question; the ask stays open until it is pinned and ticked
   - given an ask whose screen left the canvas, or lost its file
@@ -57,16 +57,17 @@
 - ✅ ticking an answer
   - given a pick, «you decide» or a note
   - when dima presses the tick beside the line, or Enter
-  - then the ask reads «ready» and waits for a wake; pressed again it is open, its pick and notes kept; any change takes the tick off
+  - then the tick stands pressed in and the ask is sent: the designer can read it at once, and nobody is woken; pressed again it is open, its pick and notes kept; any change takes the tick off
   - given an answer the designer has, sent, read or applied
   - when dima picks another option, or takes the tick off, and then brings back what he had sent, words included
-  - then it stands as it did before, in both tabs and after a reload: nothing waits to be sent, and no `wait` hears of it; words typed and rubbed out are nothing new, words that stay in the line wait for the tick
+  - then it stands as it did before, in both tabs and after a reload: there is nothing to wake for, and no `wait` hears of it; words typed and rubbed out are nothing new, words that stay in the line wait for the tick
   - decision: «If I bring it back when I tweak around the peaks, it should bring the settled state back as well» (dima, 2026-12-24)
   - and with nothing picked or written the tick is off and says why, while Enter takes the recommendation and ticks it
   - and the next ask that waits for him opens by itself, its element in sight; with none left the ticked one stays open
   - and what he presses in the first 0.4 s there answers nothing: he has not read it; where none opens, a second press that soon after the tick takes nothing back
   - given the tick is held for 1.1 s, or ⌘Enter
-  - then the ask is sent at once, and every ready one with it; let go after the fill shows, nothing happens
+  - then it is ticked and the designer is woken for it, and for all he ticked before; let go after the fill shows, nothing happens
+  - and the button reads «tick» in every state, on a comment that asks too, lit once something is said there with no tick; on hover it has three rows: `⏎` tick, `⌘⏎` tick and wake, hold: tick and wake
   - given the server is down
   - then the page says the pick or the tick is not saved, and it lands by itself once the server is back: see «a press is never lost»
   - given a pick and Enter that come faster than the page draws
@@ -78,7 +79,7 @@
 - ✅ settled asks step aside
   - given a design with asks he answered and sent, and others that still wait for something
   - when dima opens it
-  - then the list holds the ones that wait: open, picked or changed and not sent, with words not ticked or an agent's words he has not answered, or for the designer to pin again; one line over it says «31 settled»
+  - then the list holds the ones that wait: open, picked or changed and not ticked, with words not ticked or an agent's words he has not answered, or for the designer to pin again; one line over it says «31 settled»
   - and the counts on the tab, in the bar and in the tab's title, and what `vellum wait` prints, are the same as with all of them in the list
   - when he turns on the switch in that line, by mouse, by Tab and Space, or with `s`
   - then every settled ask stands in its old place with its answer, an applied one with its version, and the open one stays in sight; off puts them away, those he sent since and one that is open too
@@ -117,7 +118,7 @@
 - ✅ notes on an ask
   - makes: a line in the round's file for every note he ticks, with its time; nothing is overwritten
   - given an ask with option 2 picked
-  - when dima types a note and goes elsewhere: another ask, Back, the list of designs, the screens, a pick, «send all», a reload
+  - when dima types a note and goes elsewhere: another ask, Back, the list of designs, the screens, a pick, «wake the designer», a reload
   - then the words stand in that ask's line as he left them, no file has them, and the list and the bar say «not ticked» with the ask's name
   - and the tick or Enter takes them, with the pick; a second note goes under the first, each with its time
   - and words saved with no tick, by an older build or by a tick he took back, stand in the line again, his to change; what he makes of them takes their place, and words the designer has read already stay on file
@@ -142,8 +143,7 @@
   - given one that no longer fits: the options changed, the answer was applied, an agent said more, the question is gone
   - then it stands on the page with the reason, and so does each later press that leans on it, the tick and the send included, until he presses them again, saves the words alone (what he did on other asks goes too, the send does not), makes them a comment when their question is gone, or throws them away; plain words are never held back
   - and a refused tick on a comment can be thrown away alone: what stood behind it goes on, but for a «send», which the button names, and for an answer he gave again since: that one asks him first
-  - and «send all» after a tick that sent it all already is done, with no word of it
-  - and while the server is away the page counts by the server's own rules: a tick taken off and put back unchanged is nothing to send, one taken off behind a send that waits is, the bar calls nothing sent that only waits, «sending» while the server hangs, and a press that waits behind a refused one stops nothing else he does there
+  - and while the server is away the page counts by the server's own rules: a tick taken off and put back unchanged is nothing to send, one taken off behind a call that waits is, the bar calls nothing «called» that only waits, «calling» while the server hangs, and a press that waits behind a refused one stops nothing else he does there
   - and once another tab has sent what waited, his next press is no red line
   - given `asks.json` half written, or with a slip in it
   - then a press waits, as with a dead server, and nothing is refused
@@ -175,13 +175,15 @@
 - ✅ an ask's life is visible
   - given an answered ask that was handed over
   - when a `wait` prints it to the designer, who then marks it applied
-  - then the ask says «the designer has it», by itself, then «applied in vN» with a link to its screen; in the list an ask that is not open shows its pick and its mark alone, then a bare «v2.1», and a screen reader hears the rest
-  - and until then it says «open», «picked, not ticked», «changed, not ticked», «taken back, not sent», «ready», with «not saved yet» while the server has not got it, or «sent, not read yet»; a change made after the handover is never covered by a mark
+  - then the ask says «read», by itself, then «applied in vN» with a link to its screen; in the list an ask that is not open shows its pick and its mark alone, then a bare «v2.1», and a screen reader hears the rest
+  - and until then «waits for you», in its mark alone, or «sent» from his tick on, with «not saved yet» while the server has not got it; while he picks another option or reopens nothing, it goes on saying what the designer has, «sent» or «read», till he ticks
+  - and «reopen» shows once the designer has read it: it takes the tick off and keeps the pick and the notes; one sent and not read is taken back by its tick
+  - decision: the look tells the state, no line says «ready», «changed» or «not ticked» beside it (dima, 2026-12-26)
 - ✅ the open count
   - given 3 open asks
   - then the tab reads `(3) speak · vellum` and the favicon carries 3
   - and it counts the comments that wait for him too; when none of either waits, then the count is gone
-  - and a press on «decisions» or «comments», or `d` and `m`, opens the first that waits for him there, a comment only his press will send too; with nothing waiting the view stays where he looks; both keys bring back a panel put away and work from inside a live screen; on a drawing `m` opens the comments and `d` does nothing
+  - and a press on «decisions» or «comments», or `d` and `m`, opens the first that waits for him there; with nothing waiting the view stays where he looks; both keys bring back a panel put away and work from inside a live screen; on a drawing `m` opens the comments and `d` does nothing
   - and the counts on «decisions» and «comments» hold only what waits for him, and are gone at zero; a quiet dot on «comments» says that an agent resolved some since he looked
   - and a tab in the background follows within 15 s, or a minute once the browser slows it down; on the list of designs the tab carries no count
 - ✅ what is new since the last round
@@ -247,7 +249,7 @@
 - ✅ the list of designs
   - given the server's designs folder holds two designs
   - when dima opens `/`, or a link to a design that is not there
-  - then every design shows by name and round, one click from the first ask or comment in it that waits for his answer, or from its overview where only comments of his wait to be sent, and the missing one is named
+  - then every design shows by name and round, one click from the first ask or comment in it that waits for his answer, and the missing one is named
   - and each shows its screen that waits for him, small and drawn for real, what waits there («5 decisions, 3 comments») and when it last changed
   - and the ones that wait come first, the newest first, and they alone carry the lamp
   - and a design's bare link, `/<design>`, opens the first ask that waits, else the first comment that waits for his answer, else the overview; inside the design the same path is the overview
@@ -286,36 +288,35 @@
   - and many bubbles stand side by side, each opened by one click with the view unmoved; a screen zoomed far out shows their count
   - and words typed when the server is down go by themselves once it is back; words in a line whose page went away are kept, said beside the asks too, and saved by one press; none is saved twice
   - and with one comment open in two tabs, the words are the tab's he types them in: the other saves none of them when it goes elsewhere or is closed, and they stand under «typed and not saved» once that tab is gone
-  - and no button saves it; «send 1 comment» in the bar gives it to the designer
+  - and no button saves it; saved, any agent can read it, and «wake the designer» in the bar calls it
   - decision: no send button (dima, 2026-11-22: «I want to leave a large amount of comments everywhere randomly»)
 - ✅ the comment list
   - given comments on a design
   - when dima opens `/<design>/comments`, or one by its link `/<design>/comment/<n>`
-  - then «not sent yet» stands first, then «needs you» with its count, then «resolved, new», then the ones «with the designer», or with whoever has them; the link frames the element
+  - then «needs you» stands first with its count, then «resolved, new», then the ones «with the designer», or with whoever has them; the link frames the element
   - and he answers, resolves or reopens any of them, one an agent opened too; an answer on a resolved one opens it again
   - and `r` resolves the open one
   - and after Enter on an answer to one that waited for him, or a resolve, the next one that waits for him opens by itself
   - and one an agent resolved stays until he opened it and left it, or pressed «seen all»; the resolved ones show again on demand
-  - and one with a word of his says where that is, in a word or two: not sent; sent, not read yet, or on a drawing not read yet; the designer has it; read by clio; clio is on it; waiting for clio; and not saved yet, while the server has not got it. On one that asks «ticked» or «replay» stands before it, or «not ticked» with words of his alone
+  - and one with a word of his says where that is, in a word or two: sent, or on a drawing not read yet; the designer has it; read by clio; clio is on it; waiting for clio; and not saved yet, while the server has not got it. On one that asks «ticked» or «replay» stands before it, or «not ticked» with words of his alone
   - and a comment begins with its topic, the words that opened it, in the largest letters of the list, three lines of them until it is open; its number stands in its mark, drawn as on the screen, and on a blueprint it is the same
   - and what it is on stands last, small, as the link to it: the element as he would name it, «reset button in footer», or «your answer to ask-2» for words he wrote on an ask, its screen where the design has several, «moved» or «gone», and where his word is; a name too long loses its middle in the window, and is copied and read aloud whole
-  - decision: the number in the mark and the mark in the first line, so nothing stands empty under it; no line of help under the answer, under the last open one neither; tick and replay side by side under the line, one look, the tick lit only when its tap sends the round (dima, 2026-12-23)
+  - decision: the number in the mark and the mark in the first line, so nothing stands empty under it; no line of help under the answer, under the last open one neither; tick and replay side by side under the line, one look (dima, 2026-12-23)
   - decision: the topic first and the element last, since the element's line hid the question (dima, 2026-12-23)
   - and his own comment with no answer yet offers «add to it», «settle» and «take back», «reword» till an agent read it, and «copy link», nothing to answer; its key, `r`, `⇧R` on a drawing, stands in the hint
   - given his answer to a question clio opened
-  - then it waits for clio until she has read it, whoever else was given it: it counts as nothing to send, no send takes it, and `comments --as clio` has it first; one that owes the designer an answer too, or that the designer opened or spoke in, still goes
+  - then it waits for clio until she has read it, whoever else was given it: it is nothing to wake for, no call takes it, and `comments --as clio` has it first; one that owes the designer an answer too, or that the designer opened or spoke in, still goes
   - and one no agent has read can be reworded, one no agent has answered can be taken back
 - ✅ a comment that asks him takes orbit's answers
   - makes: a line for each tick, replay or taking back, beside his other words on the comment
   - given an agent's comment that it opened as a question, on a screen or on a drawing, with what the agent would take or without
   - when dima presses «tick», or Enter
-  - then it reads «ready» at once, «ticked» on a drawing, his words in the line go with it, and it goes with the next send; the same press takes it back, with no trace while nobody was told: the agent that asked by a look, the designer by a send, another agent's look tells nobody
-  - and a hold of 1.1 s, or ⌘Enter, sends it at once; a hold let go late does nothing
+  - then it reads «ticked» at once, his words in the line go with it, and it wakes nobody; the same press takes it back, with no trace while nobody was told: the agent that asked by a look, the designer by a call or a look of its own, another agent's look tells nobody
+  - and a hold of 1.1 s, or ⌘Enter, ticks it and wakes; a hold let go late does nothing
   - and where the agent proposed nothing, a tick on words of his, typed with it or said before, reads «answered» on the page, and the agent is told to do what they say
-  - and where the agent proposed nothing the tick reads «yes» until he writes words
   - and «replay», key `a`, `⇧A` on a drawing, asks for another proposal, with his words or none; the agent's next question stands under the same number, with its own pick, and what he said to the one before is no answer to it
   - and what he says on one an agent resolved opens it again for an agent, ticked or not
-  - and words he left in the line with no tick stay there, on one he ticked before too, through a reload too, and its row says «words, not ticked» and the bar names it, «not ticked: your words on #3», under the asks and on a drawing too: no file has them, no send takes them, and one he had not ticked still waits for him
+  - and words he left in the line with no tick stay there, on one he ticked before too, through a reload too, and its row says «words, not ticked», and on a drawing the bar names it, «not ticked: your words on #3»: no file has them, no call takes them, and one he had not ticked still waits for him
   - and when an agent asks anew under the same number, the words he had half typed, and those an older page left there, are set aside above the line, in sight and through a reload: Enter answers the new question with none of them, «put it in the line» brings them back
   - and words pasted within five seconds after his tick, with no line in focus, stand in that comment's line, not ticked yet
   - and the next one that waits for him opens by itself, and a press in the first 0.4 s of that one, or of the list, answers and resolves nothing, nor one that comes that soon after the agent said more: his words stay in the line
@@ -328,7 +329,7 @@
   - and a comment opened as a plain one, by an older build too, has no tick, and Enter goes to its line
   - decision: half-typed words are set aside when an agent asks something new there, ready to pick up again (dima's tick, 2026-12-23)
   - decision: only the agent says that it asks, never a «?» (dima's tick, 2026-12-23)
-  - decision: a tick here is no part of the round, which still goes with its last ask; «resolve» stays, to close a question with no answer (codie, 2026-12-23)
+  - decision: a tick here is no part of the round; «resolve» stays, to close a question with no answer (codie, 2026-12-23)
 - ✅ his own pictures with his words
   - makes: a file a picture, in `studio/designs/<design>/replies/pictures/`, or beside a blueprint's comments in `~/.local/share/vellum/blueprints/<repo>/<name>/pictures/`; no clear takes one
   - given a line for a comment, on a screen or a drawing: a new one, an answer, new words
@@ -708,7 +709,7 @@
 
 ## the designer's side
 
-- ⬜ a tick wakes nobody, dima's own press does
+- ✅ a tick wakes nobody, dima's own press does
   - makes: a `sent` line beside the replies it took, naming them
   - given the designer runs `vellum wait` and 2 asks are open
   - when dima ticks both
@@ -736,17 +737,22 @@
   - decision: the designer reads a round as one batch, never one answer at a time (dima, 2026-10-02)
   - decision: a pick is no answer yet, the tick makes it one (dima, 2026-11-23)
   - decision: «each ticked ask slipstreams its message to the designer and wakes nobody», and a button of its own wakes it (dima, 2026-12-26)
+- ✅ one button wakes the designer
+  - given an answer he ticked, or took back, or a comment of his, that is in no call and that the designer has not read
+  - then «wake the designer» stands at the foot of the panel, under the decisions and the comments, through a reload too, lit while one of them is a ticked answer; with nothing of that it is not there
+  - when dima presses it, or `⌘⏎`, or holds a tick
+  - then a `wait` that runs prints one block with all of it, and the button is gone
+  - given no `wait` runs
+  - then «called 13:20, nobody listens» stands in the button's place, the next `wait` that starts prints it, once, and then the line is gone; once he ticks or says more the button is back
+  - and beside it the bar has one line, how many wait for him under this tab, and how many wait for their pin; with none, nothing
+  - and a read by the designer's own look, `replies --new` or its list of comments, takes the button away as a call does
+  - decision: a dedicated button wakes the designer; the UI describes itself by its looks (dima, 2026-12-26)
 - ✅ who listens
   - given the page open and no `vellum wait` on the design
-  - then the bar says «nobody listens now; it waits here» while something waits for his press, «saved. the designer gets it when they are back» for what he just sent, «what you sent is saved» once a send of a round before lies there that no `wait` printed, and «the designer is listening» within seconds of a `wait`; once all he can send is sent, one line alone says whether the designer has it, and none who listens; another page never counts, and a server just started says neither for 5 s
+  - then a hollow dot stands at the foot, a full one within seconds of a `wait`, its name on hover and for a screen reader: «nobody listens», «the designer is listening»; another page never counts, and a server just started says neither for 5 s
   - given the server dies
   - then the bar says so within 5 s, and who starts it again: any agent's vellum command; the screens and the words stay
   - and with something not saved, the block that names it says it instead, so it is said in one place
-- ✅ sending before the last tick
-  - given three asks ready, one picked and not ticked, one open
-  - when dima presses «send 3 now» in the panel; with nothing left open it is «send all»
-  - then the bar reads «3 of 5 ready, 1 picked, not ticked» until the press (an ask whose spot is gone is locked and left out), the button's title says what sends them, the press hands the three over as one block, the other two stay, and the bar says in one line whether it arrived: «saved. the designer gets it when they are back», «sent at HH:MM, not read yet» or «the designer has it since HH:MM», a changed answer by that name, with what is still open or waits for its pin; under the comments it speaks of the comments
-  - and an answer the designer has and dima unticked or reopened waits too, and one he changed waits for its tick: the bar says «1 taken back, not sent», or «1 changed, not ticked» when he picked another option, and then the button waits for the tick and says so, and with something else to send its title says that this one goes as «taken back» until the tick; with nothing else to send the one button says «send «taken back»», the option the designer has is marked «you sent this», it goes with whatever is sent next, and the designer reads «taken back»; ticked again unchanged, or picked again as it was sent, nothing is told; an ask picked or noted and not ticked stays open and is not sent
 - ✅ the designer marks many answers in one call
   - given ten answers handed over
   - when it runs the `mark` line the block ends on, or `vellum mark <design> ask-1@2 ask-2@1 applied v1.20`
@@ -754,12 +760,12 @@
   - decision: `ask-1@2` is the second version the designer was given, so an answer handed over twice is never marked for words it did not read (clio, 2026-12-22)
 - ✅ comments go with the handover
   - given comments he wrote, answered, resolved, reopened or took back since the last handover
-  - when he presses the send button, or the last tick sends the round
+  - when he wakes the designer
   - then `vellum wait` prints each of them whole beside the answers, once, with what an agent said to it meanwhile, but as it was when he sent it where he said more since, and names the ones another agent resolved meanwhile
   - and a second `wait` started beside one that still runs prints a comment both handovers took once, with the newest
-  - and two lines of the designer's block name the comments another agent resolved since, and those it answered, which wait for dima now; his answer to the designer's own question stays «not sent» and goes whole, whoever spoke after it, and no other agent can claim it
-  - and with no open ask the button sends the comments alone, is solid and says «send 3 comments», and the tab counts them; before the press it says how many are not sent; one an agent answered or resolved first is not counted until he speaks again, but for his answer to the designer's own question
-  - decision: only his press or the last tick sends, an agent that lists them sends nothing (clio, 2026-12-22)
+  - and two lines of the designer's block name the comments another agent resolved since, and those it answered, which wait for dima now; his answer to the designer's own question stays «sent» till the designer has it and goes whole, whoever spoke after it, and no other agent can claim it
+  - and no tab counts them; one an agent answered or resolved first is nothing to wake for until he speaks again, but for his answer to the designer's own question
+  - decision: only his press calls; another agent that lists them tells the designer nothing (clio, 2026-12-22)
 - ✅ any agent reads and answers the comments
   - given 20 open comments
   - when an agent runs `vellum comments <design> claim --as <name>`, then `answer` with a line each

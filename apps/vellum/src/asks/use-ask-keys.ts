@@ -1,6 +1,11 @@
 import type { AskView } from '../../wire/index.ts';
 import { askIdOf, askPath, parseRoute } from '../../wire/index.ts';
-import { isLocked, isSent, shownAsks, stepAsk } from '@/asks/ask-order.ts';
+import {
+  isHandedOver,
+  isLocked,
+  shownAsks,
+  stepAsk,
+} from '@/asks/ask-order.ts';
 import { useReadAsks } from '@/asks/client.ts';
 import type { SettledAsks } from '@/asks/settled.ts';
 import { useKeys } from '@/keys';
@@ -50,7 +55,7 @@ export const useAskKeys = ({
       },
       tick: (sendNow) => {
         const ask = readOpen();
-        if (ask && !(sendNow && isSent(ask) && !hasWords(ask)))
+        if (ask && !(sendNow && isHandedOver(ask) && !hasWords(ask)))
           tick(ask, sendNow);
       },
       toggleSettled: () => {

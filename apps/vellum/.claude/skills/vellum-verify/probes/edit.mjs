@@ -88,6 +88,9 @@ const ask = async (id) =>
   (await view()).asks.find((one) => one.id === `ask-${ id }`);
 const notes = async (id) =>
   ((await ask(id)).answer?.notes ?? []).map(({ text }) => text);
+const isPressed = () =>
+  js(() => document.querySelector('[data-open] [data-tick]').ariaPressed) ===
+  'true';
 /** the option that is lit, by its key's place */
 const lit = () =>
   js(() =>
@@ -165,7 +168,7 @@ if (part === 'given') {
       JSON.stringify([ 'mine: keep both, and the strip' ]),
     await notes(10),
   );
-  await pressButton('send …');
+  await pressButton('wake the designer');
   await heard(10, 1);
   check(
     'the designer reads «his own answer» and the note, and never that it may decide',
@@ -185,20 +188,18 @@ if (part === 'given') {
   const opened = line();
   add('. no, only the strip');
   await rest(300);
-  const half = [ (await ask(10)).state, await notes(10), words() ];
+  const half = [ (await ask(10)).state, await notes(10), words(), isPressed() ];
   ab('reload');
   await until(() => line()[ 0 ], Boolean);
   await rest(600);
   const back = line()[ 0 ];
   check(
-    '«edit» puts it in the line, the cursor at its end; half changed after it was read: the given note stands, the page says so, and a reload keeps the change',
+    '«edit» puts it in the line, the cursor at its end; half changed after it was read: the given note stands, the tick is his to press, and a reload keeps the change',
     opened.join('|') === 'mine: keep both, and the strip|true|true' &&
       half[ 0 ] === 'read' &&
       half[ 1 ].length === 1 &&
-      half[ 2 ].includes(
-        'changed, not sent: what you sent before still counts',
-      ) &&
-      half[ 2 ].includes('not ticked: your words on ask-10') &&
+      !/not sent|not ticked|changed/u.test(half[ 2 ]) &&
+      !half[ 3 ] &&
       back === 'mine: keep both, and the strip. no, only the strip',
     opened,
     half,
@@ -222,7 +223,7 @@ if (part === 'given') {
   key('Enter');
   await rest(500);
   await at(10);
-  await pressButton('send …');
+  await pressButton('wake the designer');
   await heard(10, 2);
   await rest(600);
   const file = readFileSync(join(design, 'replies/round-1.jsonl'), 'utf8');
@@ -261,7 +262,7 @@ if (part === 'given') {
   key('Enter');
   await rest(500);
   await at(10);
-  await pressButton('send …');
+  await pressButton('wake the designer');
   await heard(10, 3);
   check(
     'all rubbed out: Enter takes no recommendation; with an option picked the designer reads that the note is taken away',
@@ -285,7 +286,7 @@ if (part === 'given') {
   await rest(500);
   await at(11);
   const plain = lit();
-  await pressButton('send …');
+  await pressButton('wake the designer');
   await heard(11, 1);
   check(
     '«you decide» with no note is told in those words',
@@ -300,7 +301,7 @@ if (part === 'given') {
   key('Enter');
   await rest(500);
   await at(13);
-  await pressButton('send …');
+  await pressButton('wake the designer');
   await heard(13, 1);
   await at(13);
   add('two');
@@ -437,12 +438,7 @@ check(
     ]) && (await ask(10)).state === 'answered',
   landed,
 );
-check(
-  'they are shown as not ticked',
-  words().includes('changed, not ticked: your old words stand') &&
-    words().includes('not ticked: your words on ask-10'),
-  words(),
-);
+check('the tick under them is his to press again', !isPressed(), words());
 key('Enter');
 await rest(500);
 check(

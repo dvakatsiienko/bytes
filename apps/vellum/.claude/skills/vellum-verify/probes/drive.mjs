@@ -91,9 +91,7 @@ export const drive = (port, design, session) => {
           .trim();
 
         return (
-          (text === 'send …'
-            ? words.startsWith('send ')
-            : words === text || one.getAttribute('aria-label') === text) &&
+          (words === text || one.getAttribute('aria-label') === text) &&
           !one.disabled &&
           // the same tool stands in the bar and beside it, one of them at a time
           one.offsetParent !== null

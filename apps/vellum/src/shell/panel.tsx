@@ -1,8 +1,8 @@
 import type { ReactNode } from 'react';
 import { cn } from 'cn';
 
-import { looseCommentsOf, openCountOf, RoundBar } from '@/asks';
-import { LeftNote, needsYou, useUntickedWords } from '@/comments';
+import { openCountOf, RoundBar } from '@/asks';
+import { LeftNote, needsYou } from '@/comments';
 import { KeyCaps } from '@/keys';
 import type { TabLink } from '@/nav';
 import { handleLinkClick, openInPlace } from '@/nav';
@@ -13,7 +13,8 @@ import { UndoLines } from '@/undo';
 
 /** the panel's frame: the way between decisions and comments, and the round's bar */
 export const Panel = (props: PanelProps) => {
-  const worded = useUntickedWords(props.design);
+  const decisions = openCountOf(props.design.asks);
+  const comments = needsYou(props.design.comments);
 
   return (
     <div className = 'flex h-full min-h-0 flex-col'>
@@ -23,19 +24,17 @@ export const Panel = (props: PanelProps) => {
           className = 'well flex flex-1 gap-1 rounded-xl p-1'>
           <Tab
             act = 'decisions'
-            count = { openCountOf(props.design.asks) }
+            count = { decisions }
             isCurrent = { props.shows === 'asks' }
             link = { props.tabs.decisions }>
             decisions
           </Tab>
           <Tab
             act = 'comments'
+            count = { comments }
             isCurrent = { props.shows === 'comments' }
             link = { props.tabs.comments }
-            news = { props.design.comments.filter(({ isNew }) => isNew).length }
-            count = {
-              needsYou(props.design.comments) + looseCommentsOf(props.design)
-            }>
+            news = { props.design.comments.filter(({ isNew }) => isNew).length }>
             comments
           </Tab>
         </nav>
@@ -70,8 +69,7 @@ export const Panel = (props: PanelProps) => {
       <RoundBar
         design = { props.design }
         isServerGone = { props.isServerGone }
-        shows = { props.shows }
-        worded = { worded }
+        waiting = { props.shows === 'comments' ? comments : decisions }
       />
     </div>
   );

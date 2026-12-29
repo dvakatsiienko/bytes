@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from 'react';
 
+import { blueprintHome } from '../../wire/index.ts';
 import { isStopped } from '@/outbox/in-force.ts';
 import { createOutbox } from '@/outbox/outbox.ts';
 
@@ -9,17 +10,18 @@ export const outbox = createOutbox();
 export const addPress = outbox.add;
 /** every page sends what any page left, for as long as it is open */
 export const startSending = outbox.start;
-/** what a send is called on a drawing, wherever it can be pressed */
+/** what a send is called wherever it can be pressed: on a drawing, and on a design */
 export const WAKE = 'wake an agent';
+export const WAKE_DESIGNER = 'wake the designer';
 /** hands over all he said there until now */
-export const pressSend = (home: string, says: string) => {
+export const pressSend = (home: string) => {
   const id = crypto.randomUUID();
   addPress({
     body:   { key: id },
     call:   'send',
     id,
     design: home,
-    says,
+    says:   home.startsWith(blueprintHome('')) ? WAKE : WAKE_DESIGNER,
   });
 };
 /** as it is this moment, for a press that comes before the page has drawn the one before it */

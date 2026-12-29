@@ -221,12 +221,12 @@ const talk = async () => {
   const seen = await until(groups, (now) => now[ 1 ] === 'resolved, new 18');
   const read = panel();
   check(
-    '10c no reload: «needs you 2» stands first, then «resolved, new 18» with the replies, and nothing counts as not sent',
+    '10c no reload: «needs you 2» stands first, then «resolved, new 18» with the replies, and nothing is there to wake for',
     seen[ 0 ] === 'needs you 2' &&
       seen[ 1 ] === 'resolved, new 18' &&
       read.includes(`which one, ${ asked }?`) &&
       read.includes(`done ${ done.at(-1) }`) &&
-      !read.includes('not sent'),
+      button('wake the designer') === null,
     seen,
     read.slice(-200),
   );
@@ -287,8 +287,7 @@ const talk = async () => {
     pick:    0,
   });
   await go('/ask/2', 'aside');
-  const isTold = panel().includes('2 comments not sent');
-  await pressButton('send 3 now');
+  const isTold = await pressButton('wake the designer');
   let said = await until(wait.said, (text) => text.includes('not yet'));
   await rest(600);
   said = wait.said();
@@ -352,7 +351,7 @@ const talk = async () => {
   type('yes it is');
   await pressButton('resolve');
   now = await until(view, ({ unsentComments: count }) => count === 1);
-  await pressButton('send 1 comment');
+  await pressButton('wake the designer');
   said = await until(wait.said, (text) => text.includes('yes it is'));
   check(
     '10b a comment an agent left, twice the same call, is there once; he resolves it with his words, and it goes alone',

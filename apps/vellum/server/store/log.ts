@@ -407,17 +407,6 @@ export const waitingThreads = (log: Log, { current, locked }: ThreadsOfAsks) =>
         : stagedOf(log, thread).length > 0),
   );
 
-/** the answer the designer has, also when he took it back and that is not sent yet */
-export const lastSentOf = (log: Log, thread: Thread) => {
-  const reply = versionsOf(log, thread.ask)
-    .map((version) => version.reply)
-    .findLast((one) => thread.replies.includes(one));
-
-  return reply?.kind === 'answer' && reply.ready
-    ? standingOf([ reply ])
-    : undefined;
-};
-
 /** the designer has nothing newer to hear than that reply; what he picks and does not tick is not for it yet */
 export const isLatest = (log: Log, thread: Thread, id: string | undefined) => {
   const last = thread.replies.findLastIndex((reply) =>

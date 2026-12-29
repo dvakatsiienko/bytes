@@ -89,10 +89,10 @@ curl -s localhost:$P/api/designs/speak | jq -c '[.asks[] | {id, state}]'
 
 - `vellum round` prints the one line with its link and stamps the round; a second call exits 1 with «round 1 was
   pushed already», or tells of the designer's comments no link told of yet. a fresh copy of the fixture resets it.
-- `vellum wait <design>` prints one block per handover and never exits — nothing for a single answer.
+- `vellum wait <design>` prints one block a call of his and never exits — nothing for a tick.
   test it under a timeout: `(timeout 8 node cli/vellum.ts wait "$S/speak"; true) &`, then tick
-  every open ask (or `curl -s -X POST localhost:$P/api/designs/speak/send -H 'content-type: application/json' -d '{}'`)
-  — it prints `round 1 handed over (all answered): 3 answers` and one `  ask-N: …` line each.
+  some asks and press «wake the designer» (or `curl -s -X POST localhost:$P/api/designs/speak/send -H 'content-type: application/json' -d '{}'`)
+  — it prints `round 1 handed over (send to designer): 3 answers` and one `  ask-N: …` line each.
 - a comment by hand: open a screen (`/speak/screen/Main`), dispatch the key `c`, then `agent-browser mouse move|down|up` on an
   element and `keyboard type` the words; Enter saves it. an agent's side, on the same server:
   `bun run vellum comments "$S/speak" claim --as clio`, then `answer --as clio` with `#1 resolve done` lines on its input.

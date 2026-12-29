@@ -26,7 +26,7 @@ describe('isSettled', () => {
     [ 'read', 'read', true ],
     [ 'applied', 'applied', true ],
     [ 'with him', 'cleared', false ],
-    [ 'ready', 'answered', false ],
+    [ 'ready', 'answered', true ],
     [ 'taken back', 'open', false ],
     [ 'with him', 'open', false ],
   ] as const)('%s, %s: %s', (stand, state, is) => {

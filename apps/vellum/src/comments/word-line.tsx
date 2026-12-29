@@ -192,7 +192,7 @@ const AWAY_MS = 30_000;
 interface WordLineProps {
   about:        Omit<Draft, 'key' | 'pictures' | 'text'>;
   /** what Enter does here */
-  hint:         string;
+  hint:         string | undefined;
   /** so that something else may be described by the hint too */
   hintId?:      string;
   /** seen only while he holds a file over the page */

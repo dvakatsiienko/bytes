@@ -1,25 +1,32 @@
 import { timeOf } from '@/clock';
 
-/** who has what he sent the designer, in the same words wherever the page says it */
-export const NOT_READ = 'sent, not read yet';
-export const HAS_IT = 'the designer has it';
-
-/** did his last press arrive: the one line that answers it, on a design and on a blueprint alike */
-export const Arrival = ({ at, isMissed, readAt, to }: ArrivalProps) => {
-  const says = WORDS[ to ];
-  if (readAt === undefined && isMissed)
-    return says.missed.map((words, index) =>
-      index === 0 ? words : [ <Time key = 'at' at = { at } />, words ],
+/** did his last call reach an agent: the one line that answers it on a blueprint */
+export const Arrival = ({ at, isMissed, readAt }: ArrivalProps) => {
+  if (readAt !== undefined)
+    return (
+      <>
+        read by an agent at <Time at = { readAt } />
+      </>
     );
 
-  return readAt === undefined ? (
+  return isMissed ? (
     <>
-      { says.sent } <Time at = { at } />
-      { says.after }
+      called at <Time at = { at } />, nobody listens now. the next agent who comes
+      reads them as they stand
     </>
   ) : (
     <>
-      { says.read } <Time at = { readAt } />
+      nothing more to send. an agent was called at <Time at = { at } />
+    </>
+  );
+};
+
+/** a call that no `wait` heard yet; it goes to the next one that starts */
+export const Called = (props: { at: string; isMissed: boolean }) => {
+  return (
+    <>
+      called <Time at = { props.at } />
+      { props.isMissed ? ', nobody listens' : null }
     </>
   );
 };
@@ -28,30 +35,10 @@ const Time = (props: { at: string }) => {
   return <time dateTime = { props.at }>{ timeOf(props.at) }</time>;
 };
 
-/** `missed`: nobody listens, so it waits; what is after its first piece comes after the time */
-const WORDS = {
-  agent: {
-    missed: [
-      'called at ',
-      ', nobody listens now. the next agent who comes reads them as they stand',
-    ],
-    read:  'read by an agent at',
-    sent:  'nothing more to send. an agent was called at',
-    after: '',
-  },
-  designer: {
-    missed: [ 'saved. the designer gets it when they are back' ],
-    read:   `${ HAS_IT } since`,
-    sent:   'sent at',
-    after:  ', not read yet',
-  },
-} as const;
-
 interface ArrivalProps {
   at:       string;
   /** nobody listens right now */
   isMissed: boolean;
   /** none until somebody read it */
   readAt:   string | undefined;
-  to:       keyof typeof WORDS;
 }

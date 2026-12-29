@@ -146,18 +146,21 @@ const count = (text, word) => text.split(word).length - 1;
 ab('set', 'viewport', '1440', '900');
 
 const parts = {
-  // the last tick: the one place where no other question opens under his hand
+  // the last tick: the one place where no other question opens under his hand, and it wakes nobody
   async tick() {
     await write('answer', { id: 'ask-2', isReady: true, note: '', pick: 0 });
     await go('/ask/1', '[data-open] [data-tick]');
     key('1');
     await rest(500);
     ab('dblclick', TICK);
-    await until(sends, (many) => many > 0);
+    await until(
+      () => ticks('ask-1'),
+      (many) => many > 0,
+    );
     await rest(500);
     check(
-      'a double click on the last tick sends the round and takes nothing back',
-      sends() === 1 && ticks('ask-1') === 1 && isTicked(),
+      'a double click on the last tick ticks it, takes nothing back and wakes nobody',
+      sends() === 0 && ticks('ask-1') === 1 && isTicked(),
       round(),
     );
     await rest(700);
@@ -169,11 +172,14 @@ const parts = {
     await rest(700);
     key('Enter');
     key('Enter');
-    await until(sends, (many) => many > 1);
+    await until(
+      () => ticks('ask-1'),
+      (many) => many > 1,
+    );
     await rest(500);
     check(
       'Enter pressed twice does the same',
-      sends() === 2 && ticks('ask-1') === 2 && isTicked(),
+      sends() === 0 && ticks('ask-1') === 2 && isTicked(),
       round(),
     );
     // «resolve» and «reopen» stand in one place
@@ -386,7 +392,7 @@ const parts = {
       after,
     );
 
-    // «send all» over a tick that sent it all already: the server is away, so all three wait in the browser
+    // a tick, the button and a word: the server is away, so all three wait in the browser
     await rest(700);
     ab('click', TICK);
     await until(isTicked, (is) => !is);
@@ -398,7 +404,7 @@ const parts = {
     await rest(500);
     ab('click', TICK);
     await rest(600);
-    await pressButton('send all');
+    await pressButton('wake the designer');
     await rest(300);
     move(`/comment/${ spoken }`);
     await rest(700);
@@ -413,7 +419,7 @@ const parts = {
     );
     await rest(800);
     check(
-      '«send all» after the tick that sent the round is done, and what he says next lands',
+      'a tick and the button pressed with the server away: one call lands, and what he says next does too',
       sends() === before + 1 &&
         count(read('comments.jsonl'), 'one more thing') === 1 &&
         unsaved() === '',
@@ -427,7 +433,7 @@ const parts = {
     const crows = await opened('which blue?', 'crow', { pick: 'the dark one' });
     const counts = [];
     const sum = () =>
-      js(() => document.querySelector('aside output').innerText);
+      js(() => document.querySelectorAll('[data-wake], [data-called]').length);
     await write('send', { key: crypto.randomUUID() });
     // one picked and not ticked is no reason to refuse the hold
     await write('answer', { id: 'ask-1', note: '', pick: 1 });
@@ -457,10 +463,10 @@ const parts = {
     await rest(500);
     counts.push(sum());
     check(
-      'his answer to another agent, held too, is nothing to send before, while and after it lands',
+      'his answer to another agent, held too, is nothing to wake for before, while and after it lands',
       sends() === sent &&
         unsaved() === '' &&
-        counts.every((text) => !text.includes('not sent')),
+        counts.every((many) => many === 0),
       counts,
       sends() - sent,
     );
@@ -480,12 +486,7 @@ const parts = {
     await rest(200);
     ab('click', TICK);
     await rest(500);
-    // the bar's own, and not the tick of the last open ask
-    js(() =>
-      [ ...document.querySelectorAll('aside button') ]
-        .findLast((one) => one.innerText.startsWith('send '))
-        ?.click(),
-    );
+    js(() => document.querySelector('[data-wake]')?.click());
     await rest(300);
     // the agent spoke meanwhile: its line is in the file before the server is back
     const now = JSON.stringify({

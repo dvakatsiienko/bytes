@@ -244,11 +244,6 @@ export const withAskSent = (ask: AskView): AskView => {
     answer: {
       ...answer,
       notes,
-      sentPick: isReady
-        ? answer.picked === null
-          ? 'you decide'
-          : (answer.pick ?? -1)
-        : undefined,
     },
     stand,
     state: stateOfStand(stand),

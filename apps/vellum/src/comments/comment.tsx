@@ -48,7 +48,6 @@ import {
 } from '@/comments/spoken.ts';
 import {
   isSent,
-  NOT_SENT,
   standingOf,
   standingWith,
   UNREAD,
@@ -577,11 +576,10 @@ const Answer = (
               className = 'h-9 min-w-20 rounded-r-md px-3'
               hintId = { hintId }
               holding = { JSON.stringify([ number, asks.is, saw ]) }
-              isRead = { isOnDrawing }
-              isSent = { asks.is === 'ticked' && isLineEmpty && isSent(comment) }
               isTicked = { asks.is === 'ticked' && isLineEmpty }
-              // the agent proposed nothing, and he wrote nothing: then a tick is a plain yes
-              says = { asks.pick === undefined && isLineEmpty ? 'yes' : undefined }
+              isHandedOver = {
+                asks.is === 'ticked' && isLineEmpty && isSent(comment)
+              }
               onTick = { (sendNow) => answer('tick', sendNow) }
               onUntick = { () => answer('off') }
             />
@@ -617,7 +615,7 @@ const Answer = (
             className = 'key h-9 rounded-xl px-3'
             disabled = { !comment.isUnsent }
             variant = 'ghost'
-            onClick = { () => pressSend(design, WAKE) }
+            onClick = { () => pressSend(design) }
             onMouseDown = { keepFocus }>
             { WAKE }
           </Button>
@@ -784,9 +782,7 @@ const askingHintOf = (
   if (comment.spot && standing === UNREAD)
     return `${ is === 'ticked' ? 'ticked' : 'asked for another round' }, not read yet`;
 
-  return standing === undefined || standing === NOT_SENT
-    ? 'ready: it goes with the next send'
-    : standing;
+  return standing;
 };
 
 const MARKED = {

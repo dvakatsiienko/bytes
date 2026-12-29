@@ -76,6 +76,10 @@ all_ended() { for run in "${runs[@]}"; do wait "${run}" || fails=1; done; }
 api() { curl -s "localhost:${port}/api/designs/speak" | jq -r "$1"; }
 post() { curl -s -X POST "localhost:${port}/api/designs/speak/$1" -H 'content-type: application/json' -d "$2" >/dev/null; }
 title() { agent-browser get title; }
+# hands over what is ticked, as his button does; that button, pressed; is it there
+call() { post send "{\"key\":\"$1\"}"; }
+wake() { agent-browser click '[data-wake]' >/dev/null; }
+wakes() { agent-browser get count '[data-wake]'; }
 # words typed in the line, which is then left: they stay in it
 note() { agent-browser eval "(() => { const i = document.querySelector('textarea[aria-label^=\"add a note\"]'); Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value').set.call(i, '$1'); i.dispatchEvent(new Event('input', { bubbles: true })); i.focus(); i.blur(); return 1; })()" >/dev/null; sleep 0.6; }
 
@@ -172,9 +176,11 @@ case "${1:-}" in
     key Enter
     sleep 1
     picks="$(api '[.asks[0,1].answer.pick] | tojson') rev $(jq -r 'select(.kind == "answer").rev | length' "${design}/replies/round-1.jsonl" | sort -u | tr '\n' ' ')"
-    [ "${sent}" = 'sent from the ask-2 link' ] && [ "${early}" = '[]' ] && [ "${picks}" = '[0,1] rev 8 ' ] && [ "${open}" = open ] && [ "$(agent-browser get text aside | grep -c 'sent, not read yet')" -ge 2 ] && ! agent-browser get text aside | grep -q 'the designer has it' \
-      && pass 'answering an ask: Enter → option 1, 2 → option 2 and still open until Enter ticks it, each with a screen revision; Enter on a link answers nothing' \
+    [ "${sent}" = 'sent from the ask-2 link' ] && [ "${early}" = '[]' ] && [ "${picks}" = '[0,1] rev 8 ' ] && [ "${open}" = open ] && [ "$(agent-browser get text aside | grep -cx sent)" -ge 2 ] && ! agent-browser get text aside | grep -qx read \
+      && pass 'answering an ask: Enter → option 1, 2 → option 2 and still open until Enter ticks it, each with a screen revision and «sent»; Enter on a link answers nothing' \
       || fail 'answering an ask' "Enter on a link: «${sent}» → ${early}, answers ${picks}, before the tick «${open}»"
+
+    call kit-first
 
     # 🧭 an ask's question is text — plain, selectable, outside every link
     question=$(js question)
@@ -198,20 +204,21 @@ case "${1:-}" in
       && pass 'notes: two notes saved with no tick keep the pick (option 2) and stand in the line, oldest first' \
       || fail 'notes' "answers ${thread}, line «${shown}»"
 
-    # 🧭 an ask's life is visible — a mark means the version handed over, so the staged notes go out first
-    refused=$(cd "${app}" && node cli/vellum.ts mark "${design}" ask-2 seen 2>&1)
-    sleep 1
-    covered=$(agent-browser get text aside | grep -q 'the designer has it' && echo 1 || echo 0)
+    # 🧭 an ask's life is visible — a mark means the version handed over, so one over notes he ticked since is refused
     key Enter
     sleep 1
+    refused=$(cd "${app}" && node cli/vellum.ts mark "${design}" ask-2 seen 2>&1)
+    covered=$(agent-browser get text '[data-open]' | grep -qx read && echo 1 || echo 0)
+    call kit-second
+    sleep 0.5
     (cd "${app}" && node cli/vellum.ts mark "${design}" ask-2 seen >/dev/null)
     sleep 1
-    seen=$(agent-browser get text aside | grep -q 'the designer has it' && echo 1 || echo 0)
+    seen=$(agent-browser get text '[data-open]' | grep -qx read && echo 1 || echo 0)
     (cd "${app}" && node cli/vellum.ts mark "${design}" ask-2 applied v1.20 >/dev/null)
     sleep 1
     href=$(js applied)
     [ "${covered}" = 0 ] && [[ "${refused}" == *'ask-2 not marked: dima changed it since'* ]] && [ "${seen}" = 1 ] && [ "${href}" = '/speak/screen/admin-1728' ] \
-      && pass "an ask's life is visible: a mark is refused over a note not sent; once sent, read, then applied in v1.20 → ${href}" \
+      && pass "an ask's life is visible: a mark is refused over a note ticked since; once handed over, read, then applied in v1.20 → ${href}" \
       || fail "an ask's life is visible" "first mark «${refused}», read ${seen}, applied link «${href}»"
 
     # 🧭 a moved target says so — the moved ask is locked: a key picks nothing, its options are off, its line writes a comment
@@ -298,7 +305,7 @@ case "${1:-}" in
       && pass "a screen reached by Tab comes into view: admin · 900 whole in the window after ${tabs} Tabs at 1280" \
       || fail 'a screen reached by Tab comes into view' "after ${tabs} Tabs: ${seen}"
 
-    # 🧭 the designer wakes once per round — nothing on one answer, one block when the last open ask is answered
+    # 🧭 a tick wakes nobody — nothing on both answers, one block when he presses the button
     # the handovers made while no wait ran come first, each once
     log=$(mktemp)
     behind=$(jq -s '[.[] | select(.kind == "sent")] | length' "${design}/replies/round-1.jsonl")
@@ -313,15 +320,16 @@ case "${1:-}" in
     post reopen '{"id":"ask-1"}'
     post reopen '{"id":"ask-2"}'
     post answer '{"id":"ask-1","isReady":true,"pick":null,"note":"kit probe"}'
-    sleep 2
+    post answer '{"id":"ask-2","isReady":true,"pick":0,"note":""}'
+    sleep 2.5
     early=$(grep -c 'handed over' "${log}")
     start=$(date +%s)
-    post answer '{"id":"ask-2","isReady":true,"pick":0,"note":""}'
+    wake
     while [ $(($(date +%s) - start)) -lt 5 ] && ! grep -q 'handed over' "${log}"; do sleep 0.2; done
     woke=$(($(date +%s) - start))
-    [ "${early}" = 0 ] && grep -q 'handed over (all answered): 2 answers' "${log}" && grep -q 'ask-1@2: his own answer — ' "${log}" && grep -q 'note: kit probe' "${log}" \
-      && pass "the designer wakes once per round: nothing on the first answer, one block of 2 answers ${woke} s after the last" \
-      || fail 'the designer wakes once per round' "early ${early}: $(tr '\n' ' ' < "${log}" | cut -c1-240)"
+    [ "${early}" = 0 ] && grep -q 'handed over (send to designer): 2 answers' "${log}" && grep -q 'ask-1@2: «keep the dark footer» — ' "${log}" && grep -q 'note: kit probe' "${log}" \
+      && pass "a tick wakes nobody: nothing on the last one either, one block of 2 answers ${woke} s after his press" \
+      || fail 'a tick wakes nobody' "early ${early}: $(tr '\n' ' ' < "${log}" | cut -c1-240)"
 
     # 🧭 a new session — one line of what the last one was given, never all of it again
     kill "${waiter}" 2>/dev/null
@@ -348,26 +356,28 @@ case "${1:-}" in
       && pass 'printed is read, with no command; the line wait printed marks both applied by version, an unknown id is named' \
       || fail 'marks in one call' "«${line}», read ${read} → ${states}, «${many}»"
 
-    # 🧭 send all — an answer taken back after the handover waits; «send all» tells it
-    post answer '{"id":"ask-1","pick":null,"note":"after the handover"}'
-    sleep 2
-    waited=$(grep -c 'handed over' "${log}")
+    # 🧭 an answer taken back — the button tells it, and a note with no tick is told nowhere
     agent-browser open "${url}/speak" >/dev/null
     agent-browser wait 'aside li' >/dev/null
-    bar=$(agent-browser get text 'aside output' | tr '\n' ' ')
-    agent-browser eval "(() => { [...document.querySelectorAll('aside button')].find((b) => b.textContent === 'send «taken back»').click(); return 1; })()" >/dev/null
-    sent=$(date +%s)
-    while [ $(($(date +%s) - sent)) -lt 5 ] && ! grep -q 'send to designer' "${log}"; do sleep 0.2; done
     sleep 0.6
-    after=$(agent-browser get text 'aside output' | tr '\n' ' ')
-    [ "${waited}" = 1 ] && [[ "${bar}" == *'0 of 1 ready, 1 taken back, not sent'* ]] && grep -q 'handed over (send to designer): 0 answers, 1 still open' "${log}" && grep -q 'ask-1@3: taken back' "${log}" && ! grep -q 'note: after the handover' "${log}" && [[ "${after}" == *'the designer has it since '* ]] \
-      && pass 'send all: an answer taken back by a note waits («1 taken back, not sent»); the button tells it as one block, and the note with no tick stays, and the bar says it is with the designer, and when' \
-      || fail 'send all' "handovers before the press ${waited}, bar «${bar}», log $(tr '\n' ' ' < "${log}" | cut -c1-200)"
+    waited="$(grep -c 'handed over' "${log}") $(wakes)"
+    post reopen '{"id":"ask-1"}'
+    agent-browser wait '[data-wake]' >/dev/null
+    wake
+    sent=$(date +%s)
+    while [ $(($(date +%s) - sent)) -lt 5 ] && ! grep -q 'ask-1@3: taken back' "${log}"; do sleep 0.2; done
+    post answer '{"id":"ask-1","pick":null,"note":"after the handover"}'
+    sleep 2
+    after="$(grep -c 'handed over' "${log}") $(wakes)"
+    [ "${waited}" = '1 0' ] && grep -q 'handed over (send to designer): 0 answers, 1 still open' "${log}" && grep -q 'ask-1@3: taken back' "${log}" && ! grep -q 'note: after the handover' "${log}" && [ "${after}" = '2 0' ] \
+      && pass 'an answer taken back: the button is there for it and tells it as one block, then is gone; a note with no tick brings no button and is told nowhere' \
+      || fail 'an answer taken back' "before ${waited}, after ${after}, log $(tr '\n' ' ' < "${log}" | cut -c1-200)"
 
-    # ticked again: the last open ask, so the round goes once more
+    # ticked again, and handed over once more
     post answer '{"id":"ask-1","isReady":true,"pick":null,"note":""}'
+    call kit-third
 
-    # 🧭 the designer wakes once per round — a handover that lands while asks.json is half-written prints once the file mends
+    # 🧭 a tick wakes nobody — a handover that lands while asks.json is half-written prints once the file mends
     cp "${design}/asks.json" "${design}/asks.good"
     printf '{broken' > "${design}/asks.json"
     jq -c 'select(.kind == "answer" and .ask == "ask-2") | .id = "kit-late"' "${design}/replies/round-1.jsonl" | tail -1 > "${design}/late"
@@ -398,6 +408,7 @@ case "${1:-}" in
     round 2
     kill "${waiter}" 2>/dev/null
     post answer '{"id":"ask-12","isReady":true,"pick":0,"note":"said in round two"}'
+    call kit-two
     cp "${design}/screens/admin-900.dc.html" "${design}/numbered"
     node "${kit}/probes/numbers.mjs" "${design}/screens" strip admin-900.dc.html
     lost=$(grep -c data-vellum "${design}/screens/admin-900.dc.html")
@@ -407,6 +418,7 @@ case "${1:-}" in
       && pass "hidden numbers: ${numbers}, each once in its file and nothing else changed; a screen that lost them all has the same ones after the next round" \
       || fail 'hidden numbers' "${numbers}; after the loss ${lost} left, then «${back}»"
     post answer '{"id":"ask-13","isReady":true,"pick":1,"note":"said in round three"}'
+    call kit-three
     now=$(cd "${app}" && node cli/vellum.ts replies "${design}" | grep -c '^ask-')
     all=$(cd "${app}" && node cli/vellum.ts replies "${design}" --all | grep -c '^ask-')
     kept=$(cd "${app}" && node cli/vellum.ts clear "${design}" 2>&1)
@@ -656,9 +668,9 @@ case "${1:-}" in
 
     # a tick opens the next ask, so the ticked one is opened again to read it
     hold 0.02; go '/speak/ask/1'; sleep 0.4; ticked="$(said 1) $(tick)"; hold 0.02; unticked=$(said 1); press Enter; again=$(said 1)
-    [[ "${off}" == 'tick, off, nothing to tick yet'* ]] && [ "${ticked}" = '["answered","put the strip on the page",false] ready, on, ' ] \
+    [[ "${off}" == 'tick, off, nothing to tick yet'* ]] && [ "${ticked}" = '["answered","put the strip on the page",false] tick pressed, on, ' ] \
       && [ "${unticked}" = "${two}" ] && [[ "${again}" == '["answered"'* ]] && [ "$(sends)" = 0 ] \
-      && pass '5b the tick: off with nothing said, and says why; a press reads «ready», again keeps the pick, Enter ticks, nothing is sent' \
+      && pass '5b the tick: off with nothing said, and says why; a press leaves it pressed in, again keeps the pick, Enter ticks, and nobody is woken' \
       || fail '5b the tick' "«${off}» → ${ticked} → ${unticked} → ${again}, sent $(sends)"
 
     # ask-6 recommends option 2: read a moment too early, the Enter would tick that, or ask-5
@@ -675,7 +687,7 @@ case "${1:-}" in
     go '/speak/ask/4'; press 2; hold 1.4
     [ "${late}" = "${again} 0" ] && [ "$(sends)" = 1 ] && [ "$(said 6)" = '["open","left",false]' ] && sleep 0.5 \
       && grep -q 'handed over (send to designer): 3 answers' "${log}" && grep -q 'ask-2@1: you decide — ' "${log}" && grep -q 'ask-4@1: «no» — ' "${log}" \
-      && pass '5c a hold: let go late it does nothing; held to its end it sends that ask and the two ready ones, «you decide» in those words; the open ones stay' \
+      && pass '5c a hold: let go late it does nothing; held to its end it ticks and wakes for that ask and the two ticked before, «you decide» in those words; the open ones stay' \
       || fail '5c a hold' "late ${late}, sent $(sends), ask-6 $(said 6), $(tr '\n' ' ' < "${log}" | cut -c1-240)"
 
     go '/speak/ask/5'
@@ -688,18 +700,18 @@ case "${1:-}" in
     agent-browser eval "$(cat "${kit}/probes/other-tab.js")" >/dev/null
     sleep 0.4
     hold 0.02; kept="$(sends) $(bar)"
-    go '/speak/ask/5'; press Enter
-    [[ "${six}" == *'2 of 5 ready, 1 picked, not ticked'* ]] && [ "${last}" = 'send the round, on, ' ] \
-      && [[ "${kept}" == '1 '*'not ticked: your words on ask-5'* ]] && [ "$(sends)" = 2 ] && sleep 0.5 && grep -q 'note: half a thought' "${log}" \
-      && pass '5d the last tick: it says so first; words half typed in a second tab keep the round here, as they are, and the bar names the ask; then one block goes' \
-      || fail '5d the last tick' "bar «${six}», tick «${last}», then «${kept}», sent $(sends)"
+    go '/speak/ask/5'; press Enter; all="$(sends) $(wakes)"; wake; sleep 1
+    [[ "${six}" == '3 wait for you '* ]] && [ "${last}" = 'tick, on, ' ] \
+      && [ "${kept// /}" = 1 ] && [ "${all}" = '1 1' ] && [ "$(sends) $(wakes)" = '2 0' ] && grep -q 'note: half a thought' "${log}" \
+      && pass '5d the last tick: a tick like each before it, and it wakes nobody, the one with words of a second tab neither; then his press hands all of it over in one block' \
+      || fail '5d the last tick' "bar «${six}», tick «${last}», then «${kept}», all ticked ${all}, sent $(sends), button $(wakes)"
 
     agent-browser open "${url}/speak/ask/5" >/dev/null
     agent-browser wait 'aside form button' >/dev/null
     sleep 0.6
-    stands=$(tick); hold 0.02; back=$(bar); hold 0.02
-    [ "${stands}" = 'sent, on, ' ] && [[ "${back}" == *'1 taken back, not sent'* ]] && [[ "$(bar)" == *'the designer has it since '* ]] && [ "$(sends)" = 2 ] \
-      && pass '5h a reload keeps the tick; an answer the designer has, unticked, reads «1 taken back, not sent», and ticked again unchanged nothing is told' \
+    stands="$(tick)$(wakes)"; hold 0.02; back="$(bar)$(wakes)"; hold 0.02
+    [ "${stands}" = 'tick pressed, on, 0' ] && [ "${back}" = '1 waits for you 1' ] && [ "$(bar)$(wakes)" = ' 0' ] && [ "$(sends)" = 2 ] \
+      && pass '5h a reload keeps the tick; an answer the designer has, unticked, waits for him and brings the button, and ticked again unchanged there is nothing to tell' \
       || fail '5h a reload, an answer taken back' "«${stands}», «${back}», «$(bar)», sent $(sends)"
 
     whole=''

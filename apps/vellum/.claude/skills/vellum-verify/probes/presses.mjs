@@ -10,7 +10,6 @@ import { drive, fromKit } from './drive.mjs';
 const { design, part, pid, port, session } = fromKit('gone', 'hung');
 const {
   ab,
-  button,
   check,
   js,
   key,
@@ -271,14 +270,9 @@ const gone = async () => {
   await rest(100);
   // a tick leads on to the next ask
   await at('/ask/1');
-  await pressButton('send …');
+  await pressButton('wake the designer');
   // the list of what is not saved comes and goes above it, so not by its place
-  await until(() => button('reopen'), Boolean);
-  js(() =>
-    [ ...document.querySelectorAll('[data-open] button') ]
-      .find(({ innerText }) => innerText.trim() === 'reopen')
-      .click(),
-  );
+  js(() => document.querySelector('[data-open] [data-tick]').click());
   await at('/comment/2');
   ab('focus', '[data-line]');
   type('heard once');
@@ -293,8 +287,8 @@ const gone = async () => {
     .slice(written)
     .map(({ kind }) => kind);
   check(
-    'a tick, a send, a reopen and a resolve whose reply was lost: each goes twice and is taken once, and the send takes nothing said after it',
-    kinds.join() === 'answer,sent,reopen' &&
+    'a tick, a call, the tick off and a resolve whose reply was lost: each goes twice and is taken once, and the call takes nothing said after it',
+    kinds.join() === 'answer,sent,answer' &&
       words.filter((kind) => kind === 'resolve').length === 1 &&
       words.at(-1) === 'resolve',
     kinds,

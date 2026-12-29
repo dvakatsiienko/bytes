@@ -126,10 +126,10 @@ describe('a handover', () => {
     });
     await sendToDesigner(design);
     await reopenAsk(design, { id: 'ask-1' });
-    const theyHave = async () => (await firstAsk())?.answer?.sentPick;
-    expect(await theyHave()).toBe(0);
+    const theyHave = async () => (await firstAsk())?.told;
+    expect(await theyHave()).toMatchObject({ pick: 'x', ready: true });
     await sendToDesigner(design);
-    expect(await theyHave()).toBeUndefined();
+    expect(await theyHave()).toMatchObject({ ready: false });
     await writeAnswer(design, { id: 'ask-1', note: 'not this', pick: null });
     await sendToDesigner(design);
     expect(await printed()).toHaveLength(2);

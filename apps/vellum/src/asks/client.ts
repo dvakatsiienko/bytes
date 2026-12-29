@@ -126,6 +126,5 @@ export const reopenAsk = (design: string, ask: AskView) => {
   });
 };
 
-/** hands over what he said until now, whatever is still open */
-export const sendToDesigner = (design: string) =>
-  pressSend(design, 'send what was ready');
+/** wakes it for all he ticked until now, whatever is still open */
+export const sendToDesigner = (design: string) => pressSend(design);

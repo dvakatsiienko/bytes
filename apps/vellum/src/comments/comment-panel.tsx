@@ -35,7 +35,7 @@ import { offerUndo } from '@/undo';
 import { LinkedWords } from '@/words';
 
 /**
- * The design's comments, one open at a time: first what he said and did not send, then what waits for his word, then
+ * The design's comments, one open at a time: first what waits for his word, then
  * what an agent resolved since he looked, then what waits for an agent.
  */
 export const CommentPanel = (props: CommentPanelProps) => {
@@ -67,7 +67,6 @@ export const CommentPanel = (props: CommentPanelProps) => {
     isTyping ? placed : undefined,
   );
   const order = [
-    ...groups.unsent,
     ...groups.needsYou,
     ...groups.resolvedNew,
     ...groups.waiting,
@@ -297,7 +296,6 @@ export const CommentPanel = (props: CommentPanelProps) => {
 };
 
 const GROUPS = [
-  { id: 'unsent', title: 'not sent yet' },
   { id: 'needsYou', title: 'needs you' },
   { id: 'resolvedNew', title: 'resolved, new' },
   { id: 'waiting', title: 'with an agent' },

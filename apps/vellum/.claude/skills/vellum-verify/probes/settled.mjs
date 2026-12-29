@@ -29,8 +29,7 @@ const seen = () =>
     const one = document.querySelector('[data-ask][data-open]');
 
     return {
-      bar:
-        [ ...document.querySelectorAll('aside output') ].at(-1)?.innerText ?? '',
+      bar:   document.querySelector('[data-waiting]')?.innerText ?? '',
       count: line ? Number(line.dataset.settled) : 0,
       ids:   [ ...document.querySelectorAll('[data-ask]') ]
         .map(({ dataset }) => dataset.ask)
@@ -98,7 +97,7 @@ check(
 await answer('ask-1');
 await answer('ask-2');
 await write('send', { key: crypto.randomUUID() });
-const sent = await once(({ bar }) => bar.includes('still open'));
+const sent = await once(({ bar }) => bar.includes('waits for you'));
 await rest(400);
 const still = await seen();
 check(
@@ -116,8 +115,8 @@ check(
   hidden.ids === 'ask-3' &&
     hidden.count === 2 &&
     !hidden.isOn &&
-    hidden.bar.endsWith('1 still open') &&
-    still.bar.endsWith('1 still open') &&
+    hidden.bar === '1 waits for you' &&
+    still.bar === '1 waits for you' &&
     hidden.tab === still.tab &&
     hidden.title === still.title,
   hidden,

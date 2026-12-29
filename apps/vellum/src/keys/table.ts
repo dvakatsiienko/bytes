@@ -146,9 +146,9 @@ export const TABLE = [
   {
     act: 'send',
     on:  {
-      asks:      [ 'answer', 'send now, or hold the tick' ],
-      blueprint: [ 'comments', 'tick and send now' ],
-      comments:  [ 'answer', 'send now, or hold the tick' ],
+      asks:      [ 'answer', 'tick and wake, or hold the tick' ],
+      blueprint: [ 'comments', 'tick and wake' ],
+      comments:  [ 'answer', 'tick and wake, or hold the tick' ],
     },
     press: '⌘ ⏎',
   },

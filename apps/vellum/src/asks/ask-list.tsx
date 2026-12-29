@@ -4,13 +4,11 @@ import { CheckIcon } from 'lucide-react';
 
 import type { AskView, DesignView } from '../../wire/index.ts';
 import { answeredIn, askPath } from '../../wire/index.ts';
-import { HAS_IT, NOT_READ } from '@/arrival';
 import { Ask } from '@/asks/ask';
 import { AskLink } from '@/asks/ask-link';
 import {
   hasChoice,
   isLocked,
-  isRepicked,
   nextOpenAsk,
   shownAsks,
 } from '@/asks/ask-order.ts';
@@ -53,7 +51,7 @@ export const AskList = (props: AskListProps) => {
   const lateWords = useLateWords<TickedAsk>((ticked, words) =>
     addLateWords(designName, design.asks, ticked, words),
   );
-  const { comment, hasWords, isLast, pick, tick, untick } = useSaveAnswer(
+  const { comment, hasWords, pick, tick, untick } = useSaveAnswer(
     design,
     (ask, note) => lateWords({ ask, note }),
   );
@@ -84,7 +82,6 @@ export const AskList = (props: AskListProps) => {
       ask,
       said,
       design.screens.some(({ file }) => file === ask.screen),
-      ask.state === 'open' && design.unsent.includes(ask.id),
     );
     // done with: one line, his answer beside the question
     const isBrief =
@@ -125,11 +122,10 @@ export const AskList = (props: AskListProps) => {
           <span
             className = { cn(
               !isBrief && 'ml-auto',
-              // the mark says these already, and the open one says who has it below
-              [ HAS_IT, NOT_READ, 'open', 'ready' ].includes(word) && 'sr-only',
-              ask.state === 'open' &&
-                hasChoice(ask) &&
-                'font-medium text-foreground',
+              // the mark says these already; the open one has the lamp in its place
+              (word === WAITS ||
+                (!isActive && [ 'sent', 'read' ].includes(word))) &&
+                'sr-only',
             ) }>
             { isBrief && ask.applied ? (
               <>
@@ -183,7 +179,6 @@ export const AskList = (props: AskListProps) => {
             ask = { ask }
             design = { design.name }
             edited = { editedIn(ask, draft) }
-            isLast = { isLast(ask) }
             isUnsaved = { unsaved.asks.has(ask.id) }
             isUnticked = { isUnticked(ask, draft) }
             line = { line }
@@ -262,13 +257,13 @@ const StateMark = (props: {
         className = 'size-3 shrink-0 rounded-full border border-dashed border-current'
       />
     );
-  if (ask.state !== 'open')
+  if (reachOf(ask) !== undefined)
     return (
       <span
         aria-hidden
         className = { cn(
           '-mx-px grid size-3.5 shrink-0 place-items-center rounded-full',
-          ask.stand === 'ready'
+          reachOf(ask) === 'sent'
             ? 'bg-primary text-done dark:bg-black/60'
             : 'bg-done text-done-ink',
         ) }>
@@ -289,28 +284,34 @@ const StateMark = (props: {
   );
 };
 
-const wordOf = (
-  ask: AskView,
-  said: readonly number[],
-  hasScreen: boolean,
-  isTakenBack: boolean,
-) => {
+const wordOf = (ask: AskView, said: readonly number[], hasScreen: boolean) => {
   if (ask.isMoved && said.length > 0)
     return `you answered in ${ said.map((number) => `#${ number }`).join(', ') }`;
   if (ask.isMoved && ask.state === 'open')
     return hasScreen
       ? 'its spot is gone, the designer marks it anew'
       : 'the designer took its screen away';
-  if (isRepicked(ask)) return 'changed, not ticked';
-  if (isTakenBack) return 'taken back, not sent';
+  if (ask.state === 'cleared') return 'cleared';
+  const reach = reachOf(ask);
 
-  return {
-    answered: ask.stand === 'ready' ? 'ready' : NOT_READ,
-    applied:  `applied in ${ ask.applied?.in }`,
-    cleared:  'cleared',
-    open:     hasChoice(ask) ? 'picked, not ticked' : 'open',
-    read:     HAS_IT,
-  }[ ask.state ];
+  return reach === 'built' ? `applied in ${ ask.applied?.in }` : (reach ?? WAITS);
+};
+
+const WAITS = 'waits for you';
+
+/** how far the answer came that the designer has, also while he picks another; none when it has none */
+const reachOf = ({ stand, told }: AskView) => {
+  switch (stand === 'changed' ? told?.as : stand) {
+    case 'ready':
+    case 'sent':
+      return 'sent';
+    case 'read':
+      return 'read';
+    case 'applied':
+      return 'built';
+    default:
+      return undefined;
+  }
 };
 
 /** what he said, in as few words as it was: his pick, or his last note */

@@ -1,4 +1,4 @@
-import type { AskView, DesignView } from '../../wire/index.ts';
+import type { AskView } from '../../wire/index.ts';
 
 /** the list as he sees it: the one that is open is always in it */
 export const shownAsks = <Ask extends Pick<AskView, 'id'>>(
@@ -37,13 +37,6 @@ export const openCountOf = (
   asks: readonly Pick<AskView, 'isMoved' | 'state'>[],
 ) => asks.filter((ask) => ask.state === 'open' && !ask.isMoved).length;
 
-/** with no ask open no tick will take them along, so the comments he left since are his to send */
-export const looseCommentsOf = ({
-  asks,
-  unsentComments,
-}: Pick<DesignView, 'asks' | 'unsentComments'>) =>
-  openCountOf(asks) === 0 ? unsentComments : 0;
-
 /** no answer goes here: its pin is gone, or its round is cleared */
 export const isLocked = (ask: AskView) =>
   ask.isMoved || ask.state === 'cleared';
@@ -53,28 +46,20 @@ export const hasChoice = (ask: AskView) =>
   ask.answer !== undefined &&
   (ask.answer.picked !== null || ask.answer.youDecide);
 
-/** the designer has his answer, and he says another since: nothing of that goes before its tick */
-export const isRepicked = ({ stand }: AskView) => stand === 'changed';
-
 /** ticked with a note and no option: the note is the answer, and it lights «you decide» */
 export const isOwnAnswer = (ask: AskView) =>
   ask.state !== 'open' &&
   !hasChoice(ask) &&
   (ask.answer?.notes ?? []).length > 0;
 
-/** ticked, and handed over since */
-export const isSent = ({ stand }: AskView) =>
-  stand === 'sent' || stand === 'read' || stand === 'applied';
+/** the designer has read it, and may have built it */
+export const isRead = ({ stand }: AskView) =>
+  stand === 'read' || stand === 'applied';
 
-/** with this ask ticked no other is open, so its tick sends the round; words half typed under another hold it back */
-export const isLastOpen = (
-  asks: readonly AskView[],
-  ask: AskView,
-  hasDraft: (other: AskView) => boolean,
-) =>
-  asks.every(
-    (other) =>
-      other.id === ask.id ||
-      isLocked(other) ||
-      (other.state !== 'open' && !hasDraft(other)),
-  );
+/** in a call, or read already: another call has nothing to add */
+export const isHandedOver = (ask: AskView) =>
+  ask.stand === 'sent' || isRead(ask);
+
+/** ticked: the designer reads it at its next pause, called or not */
+export const isSent = (ask: AskView) =>
+  ask.stand === 'ready' || isHandedOver(ask);

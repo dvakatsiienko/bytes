@@ -111,8 +111,6 @@ export interface Answer {
   pick:      number | null;
   /** the picked option's words */
   picked:    string | null;
-  /** what the designer was given last, as an index into `options`, -1 for one that is none any more, or in the two words, for his note alone too, and undefined when it was given none; it stays when he takes the answer back */
-  sentPick?: number | 'you decide' | undefined;
   /** he leaves the choice to the designer */
   youDecide: boolean;
 }

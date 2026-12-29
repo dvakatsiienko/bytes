@@ -59,6 +59,7 @@ const at = async (path) => {
   await rest(300);
 };
 const waiter = startWait();
+const WAKE = 'wake the designer';
 
 ab('close');
 ab('set', 'viewport', '1440', '900');
@@ -78,9 +79,8 @@ const second = join(screens, readAsks().asks[ 1 ].screen);
 edit(second, (html) => html.replace('id="ask-2"', 'id="was-2"'));
 await rest(3500);
 check(
-  'a save that takes the pin of the last open ask sends nothing by itself, and the bar says what does',
-  sends() === 0 &&
-    words().includes('nothing else is open: «send all» sends them'),
+  'a save that takes the pin of the last open ask wakes nobody, and the button stands for the one he ticked',
+  sends() === 0 && button(WAKE) !== null,
   sends(),
   words().slice(-500),
 );
@@ -91,11 +91,12 @@ const waits = words();
 await at('/ask/2');
 key('1');
 key('Enter');
+await pressButton(WAKE);
 await until(sends, (many) => many === 1);
 await until(waiter.said, (text) => text.includes('handed over'));
 const announced = vellum([ 'round', design ]).said;
 check(
-  'an answer whose pin went away: the bar, the handover and `round` name it, and it goes with the next send once the pin is back',
+  'an answer whose pin went away: the bar, the handover and `round` name it, and it goes with the next call once the pin is back',
   waits.includes('1 waits for its pin') &&
     waiter
       .said()
@@ -111,10 +112,10 @@ check(
 );
 edit(main, (html) => html.replace('id="was-1"', 'id="ask-1"'));
 await rest(600);
-await pressButton('send all');
+await pressButton(WAKE);
 await until(waiter.said, (text) => text.includes('ask-1@1'));
 check(
-  'the pin back: «send all» hands it over',
+  'the pin back: the button hands it over',
   waiter.said().includes('ask-1@1'),
   waiter.said(),
 );
@@ -207,7 +208,7 @@ await at('/ask/1');
 const row = js(
   () => document.querySelector('[data-ask="ask-8"]').innerText,
 ).replaceAll(/\s+/g, ' ');
-await pressButton('send …');
+await pressButton(WAKE);
 await until(waiter.said, (text) => text.includes('as wide as 2 rows'));
 check(
   'an answer to an ask with no pin: the ask and its row say «you answered in #3», and the designer reads it under the ask',

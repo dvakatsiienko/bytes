@@ -116,7 +116,7 @@ and its own folders, never `server/` or `cli/`, and inside `src/` only downwards
    chat, once. It goes out with your comments alone too, and a second call for the same round tells of your comments no link told of yet; with none it exits 1. It writes a hidden number, `data-vellum`, into every
    element of the screens: read a screen again before you edit it, leave the numbers as they are, add none yourself.
 3. `bun run vellum wait <design>` under `Monitor` — one block each time dima wakes you (his
-   «send all» or a held tick, «send to designer» in the block), with all he ticked since the last one; an ask not ticked stays. A tick alone wakes nobody: at a pause of yours, step 5 reads those. A Monitor ends after 30 minutes at most and says so: start the same one again,
+   «wake the designer» or a held tick, «send to designer» in the block), with all he ticked since the last one; an ask not ticked stays. A tick alone wakes nobody: at a pause of yours, step 5 reads those. A Monitor ends after 30 minutes at most and says so: start the same one again,
    every time, as long as the round is open. dima's page shows whether a `wait` runs. A handover made while no `wait` ran is printed at the
    next start; two waits at once both print, and a new one says again what a forgotten one took.
    A `wait` that starts says in one line what was given before and is not applied or answered yet, and the calls that print it.
@@ -131,7 +131,7 @@ and its own folders, never `server/` or `cli/`, and inside `src/` only downwards
 5. `bun run vellum replies <design>` — what dima said in this round, one short block an ask, each time all of it: the way back when a session died with
    answers it had read. `--new` prints what nobody read yet and marks it read, once: run it at a pause, he ticks while you work. `--round <n>`,
    `--ask <ask-id>` and `--search <text>` look through every round, `--all` prints them all (for a retro).
-6. comments, dima's and yours: a handover's block brings the ones he sent, whole, and ends on the call that answers them. Any agent may read
+6. comments, dima's and yours: a handover's block brings the ones he said since, whole, and ends on the call that answers them. Any agent may read
    or answer them, each by its own name: `bun run vellum comments <design> --as <name>` lists all that is open, `claim` takes on every one that waits for an
    agent («process comments»), `answer` takes many answers in one call, `open` leaves a comment of your own: begin with your question, dima sees the first words large. When he can answer it with a yes, add `--pick "<what you would take>"`, or `--ask` with no pick: he ticks it or presses «replay», and a list then says `ticked` (do it, resolve it), `answered` (no pick of yours: do what his words say) or `replay` (`#7 reply <the next question>`, `#7 pick <yours>`). A line `picture: <path>` under his words is a picture he added: open the file, his answer may be in it alone. Resolve what you did; a `reply` is a
    question and leaves it open for dima. A handover prints a comment as it was when he sent it, so an answer may be refused because he said more: read it again. On a screen made of a template `open` may name a spot the drawn screen has not: then it reads «moved».

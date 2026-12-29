@@ -3,7 +3,7 @@ import { Button } from '@ui/kit/components/button';
 import { Textarea } from '@ui/kit/components/textarea';
 
 import type { Answer, AskView, ScreenView } from '../../wire/index.ts';
-import { hasChoice, isLocked, isRepicked, isSent } from '@/asks/ask-order.ts';
+import { hasChoice, isHandedOver, isLocked } from '@/asks/ask-order.ts';
 import type { Draft } from '@/asks/drafts.ts';
 import {
   dropDraft,
@@ -33,14 +33,8 @@ export const NoteLine = (props: NoteLineProps) => {
   const isAsGiven = !(hasDraft || props.edited);
   const canTick =
     props.line.trim() !== '' || hasChoice(ask) || props.notes.length > 0;
-  // he took it back and said nothing new: what sends is the button that tells it
-  const isTakenBack =
-    ask.answer?.sentPick !== undefined && !(hasChoice(ask) || hasDraft);
-  const sends = (() => {
-    if (!props.isLast || !canTick || isTakenBack) return undefined;
-
-    return ask.state === 'open' ? 'send the round' : 'send the change';
-  })();
+  const canTickNow = canTick && (hasDraft || !props.edited);
+  const isTicked = ask.state !== 'open' && isAsGiven;
   // the one line for both, so a pin that comes back while he types leaves it under his hands
   const isComment = ask.isMoved && props.hasScreen;
   if (isLocked(ask) && !isComment)
@@ -81,21 +75,8 @@ export const NoteLine = (props: NoteLineProps) => {
         </>
       );
     }
-    if (props.edited) {
-      if (!hasDraft)
-        return 'change your note: the old one stands until you tick';
-      const stands = props.edited.isSent
-        ? 'changed, not sent: what you sent before still counts'
-        : 'changed, not ticked: your old words stand';
-
-      return props.isLast
-        ? `${ stands }. ${ spokenOf('save') } sends the new ones`
-        : stands;
-    }
-    if (isRepicked(ask))
-      return props.isLast
-        ? 'changed: the tick sends your new answer'
-        : 'changed: tick it, and the new answer goes with the next send';
+    if (props.edited && !hasDraft)
+      return 'change your note: the old one stands until you tick';
 
     return null;
   })();
@@ -148,7 +129,7 @@ export const NoteLine = (props: NoteLineProps) => {
               event.currentTarget.blur();
             } else if (!isKeyOf(event, 'send'))
               event.currentTarget.form?.requestSubmit();
-            else if (hasDraft || !isSent(ask)) props.onTick(true);
+            else if (hasDraft || !isHandedOver(ask)) props.onTick(true);
           } }
         />
         { !isKept && hasDraft ? (
@@ -160,11 +141,11 @@ export const NoteLine = (props: NoteLineProps) => {
         <div className = 'flex items-center gap-3 empty:hidden'>
           { isComment ? null : (
             <TickButton
-              canTick = { canTick && (hasDraft || !props.edited) }
+              canTick = { canTickNow }
               hintId = { hintId }
-              isSent = { isSent(ask) && isAsGiven }
-              isTicked = { ask.state !== 'open' && isAsGiven }
-              sends = { sends }
+              isHandedOver = { isHandedOver(ask) && isAsGiven }
+              isLit = { canTickNow }
+              isTicked = { isTicked }
               // what he said, never how it is written: an earlier press that lands changes nothing here
               holding = { JSON.stringify([
                 ask.id,
@@ -273,8 +254,6 @@ interface NoteLineProps {
   hasScreen:  boolean;
   /** the given note that stands in the line to be changed */
   edited:     Answer[ 'notes' ][ number ] | undefined;
-  /** its tick sends the round */
-  isLast:     boolean;
   /** what stands in the line waits for his tick */
   isUnticked: boolean;
   /** what stands in the line, ticked or not */
