@@ -74,7 +74,7 @@ it('writes its rounds into the file that is there, under the key it has', async 
       .replaceAll(/,\s*"round": 1(?=\s*\})/gu, ''),
   );
   change(design, 'decisions.json', (text) =>
-    text.replace('"boards"', '"round": 1, "boards"'),
+    text.replace('"decisions"', '"round": 1, "decisions"'),
   );
   await claimPush(design);
   const file = JSON.parse(readFileSync(join(design, 'decisions.json'), 'utf8'));
@@ -107,7 +107,7 @@ it('announces nothing while two lists lie in a design, reads the newer one and n
   const design = designIn(true);
   writeFileSync(
     join(design, 'asks.json'),
-    '{ "asks": [], "round": 7, "boards": "takes" }',
+    '{ "asks": [], "round": 7, "screens": "takes" }',
   );
   expect((await readAsks(design)).round).toBe(1);
   expect((await readDesign(design)).leftFile).toBe('asks.json');
