@@ -62,6 +62,12 @@ export const openDrawingId = (
 
     return give();
   };
+  /** no delete is noted of it any more */
+  const stays = () => {
+    drop(DELETED);
+    drop(DELETED_NAME);
+    drop(ON_ITS_WAY);
+  };
   /** none while nothing is kept of it */
   const now = () => (existsSync(dirNow()) ? (kept() ?? give()) : undefined);
 
@@ -88,6 +94,8 @@ export const openDrawingId = (
     goesOn: () => {
       // git took it this moment: nobody works on it there
       if (textNow() === undefined) return;
+      // of the build before, over a file nobody could read at the start: the next one would take what he does now for the deleted one's
+      if (read(ON_ITS_WAY) === undefined) stays();
       now();
       const was = renamed();
       if (was?.text === undefined) return;
@@ -112,16 +120,10 @@ export const openDrawingId = (
         give(his.storeId);
         writeNote(dirNow(), RETURNED, his.undoes);
       }
-      drop(DELETED);
-      drop(DELETED_NAME);
-      drop(ON_ITS_WAY);
+      stays();
     },
     /** its delete stopped before its file went */
-    stays: () => {
-      drop(DELETED);
-      drop(DELETED_NAME);
-      drop(ON_ITS_WAY);
-    },
+    stays,
     /** a delete or a recover is under way. Cut off there, the drawing is live where its file is, whatever a hand made of it since */
     setOut:      () => writeNote(dirNow(), ON_ITS_WAY, ''),
     arrived:     () => drop(ON_ITS_WAY),

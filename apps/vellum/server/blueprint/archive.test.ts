@@ -9,6 +9,7 @@ import {
   renameSync,
   rmSync,
   statSync,
+  symlinkSync,
   unlinkSync,
   utimesSync,
   writeFileSync,
@@ -255,6 +256,54 @@ it('git’s file with the text of the deleted one, from the build before, is the
   const blueprints = await startedOn(one.base);
   expect(blueprints.deleted()).toEqual([]);
   expect(await told(blueprints, 'test')).toMatchObject({ ...HIS, id });
+});
+
+describe('a note of the build before, over a file nobody could read at the first start, goes once he works there', () => {
+  const edit = async (blueprints: Awaited<ReturnType<typeof serverOn>>) => {
+    const found = await blueprints.find('test');
+    if ('why' in found) throw new Error(found.why);
+    await found.store.edit({
+      by:   'dima',
+      does: 'change',
+      id:   randomUUID(),
+      part: 'b1',
+      set:  { text: 'since' },
+    });
+  };
+
+  it.each<[string, (path: string) => void]>([
+    [ 'an empty one', (path) => writeFileSync(path, '') ],
+    [
+      'a link',
+      (path) => {
+        unlinkSync(path);
+        symlinkSync(`${ path }.elsewhere`, path);
+      },
+    ],
+  ])('%s', async (_says, spoil) => {
+    const one = disk();
+    noteOf(one.store('test'));
+    spoil(one.file('test'));
+    const blueprints = await startedOn(one.base);
+    rmSync(one.file('test'));
+    writeFileSync(one.file('test'), HAND(text));
+    const before = await told(blueprints, 'test');
+    await edit(blueprints);
+    const again = await startedOn(one.base);
+    expect(again.deleted()).toEqual([]);
+    expect(await told(again, 'test')).toMatchObject({
+      comments: 1,
+      id:       typeof before === 'string' ? '' : before.id,
+      says:     [ 'since', 'by a hand' ],
+      steps:    { undo: true },
+    });
+    // what he had deleted is among the kept ones
+    const found = await again.find('test');
+    if ('why' in found) throw new Error(found.why);
+    expect((await found.store.versions()).map((kept) => kept.text)).toContain(
+      text,
+    );
+  });
 });
 
 it('one with a damaged note is found by its folder alone, and comes back as it was last known', async () => {
