@@ -10,7 +10,7 @@ import { isLocked, isOwnAnswer, isRead } from '@/asks/ask-order.ts';
 import { reopenAsk } from '@/asks/client.ts';
 import { draftKey, useDrafts } from '@/asks/drafts.ts';
 import { NoteLine } from '@/asks/note-line';
-import { clockOf } from '@/clock';
+import { clockOf, wholeTimeOf } from '@/clock';
 import { hintOf, keysOf } from '@/keys';
 import { handleLinkClick } from '@/nav';
 import { ignoreRepeat } from '@/tick';
@@ -37,31 +37,42 @@ export const Ask = (props: AskProps) => {
   });
 
   const noteListJSX = props.notes.map((note) => {
+    const canChange = !(
+      isLocked(props.ask) ||
+      props.edited ||
+      note.isSent === undefined
+    );
+
     return (
-      <li key = { note.id } className = 'text-sm whitespace-pre-wrap'>
-        <time
-          className = 'mr-2 text-xs text-muted-foreground tabular-nums'
-          dateTime = { note.at }>
-          { clockOf(note.at) }
-        </time>
-        <span className = 'wrap-anywhere select-text'>
+      <li key = { note.id } className = 'text-sm'>
+        <div className = '-mr-2 flex min-h-7 items-center text-xs text-muted-foreground'>
+          <time
+            className = 'mr-auto tabular-nums'
+            dateTime = { note.at }
+            title = { wholeTimeOf(note.at) }>
+            { clockOf(note.at) }
+          </time>
+          { props.unsavedNotes.has(note.id) ? (
+            <span className = 'mr-2 text-destructive'>not saved yet</span>
+          ) : null }
+          { canChange ? (
+            <>
+              <NoteButton
+                name = 'edit'
+                note = { note.text }
+                onPress = { () => props.onEdit(note.id) }
+              />
+              <NoteButton
+                name = 'delete'
+                note = { note.text }
+                onPress = { () => props.onDelete(note.id) }
+              />
+            </>
+          ) : null }
+        </div>
+        <p className = 'wrap-anywhere whitespace-pre-wrap select-text'>
           <LinkedWords>{ note.text }</LinkedWords>
-        </span>
-        { props.unsavedNotes.has(note.id) ? (
-          <span className = 'ml-2 text-xs text-destructive'>not saved yet</span>
-        ) : null }
-        { isLocked(props.ask) ||
-        props.edited ||
-        note.isSent === undefined ? null : (
-          <Button
-            aria-label = { `edit your note: ${ note.text.slice(0, 60) }` }
-            className = '-my-1 ml-1 h-7 scroll-mb-40 px-2 text-xs text-muted-foreground'
-            size = 'sm'
-            variant = 'ghost'
-            onClick = { () => props.onEdit(note.id) }>
-            edit
-          </Button>
-        ) }
+        </p>
       </li>
     );
   });
@@ -193,6 +204,8 @@ interface AskProps extends Omit<
   screen:       ScreenView | undefined;
   /** the design's name, the first segment of every link */
   design:       string;
+  /** a note he gave is taken away */
+  onDelete:     (note: string) => void;
   /** a note he gave goes back into the line, to be changed */
   onEdit:       (note: string) => void;
   onPick:       (choice: number | 'you decide') => void;
@@ -201,6 +214,23 @@ interface AskProps extends Omit<
   /** the ids of what the server does not have */
   unsavedNotes: ReadonlySet<string>;
 }
+
+const NoteButton = (props: {
+  name:    string;
+  note:    string;
+  onPress: () => void;
+}) => {
+  return (
+    <Button
+      aria-label = { `${ props.name } your note: ${ props.note.slice(0, 60) }` }
+      className = 'h-7 scroll-mb-40 px-2 text-xs'
+      size = 'sm'
+      variant = 'ghost'
+      onClick = { props.onPress }>
+      { props.name }
+    </Button>
+  );
+};
 
 /** he wrote it as a comment while the ask had no pin: the way to those words */
 const AnsweredIn = (props: { design: string; numbers: readonly number[] }) => {

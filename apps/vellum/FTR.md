@@ -127,8 +127,10 @@
   - and with one design open in two tabs, each shows the words last typed in the other, and the newest stay whatever is typed or closed after; words that two tabs hold for one line with no room to keep them are both there once there is room, the newer in the line and the others beside it, as soon as he is back in that tab
   - and words that an older build kept in its other store stand in their line; where the line has other words already, the newer ones stand in it and the others beside it, next in the line once it is empty; a known limit: with not one letter of room left in the browser, those he saved can stand in the line again after a reload
   - and a note he gave stands as text, whole, with its links, and «edit» puts it in the line; the old words stand until he ticks the new ones, «keep the old words» leaves them with an undo, and the page says which of the two counts; Esc before he changed a word closes it
+  - and «edit» and «delete» stand at one spot, at the right end of its time's line, however long the note; the time says the full date on hover
+  - and «delete» takes it away in one press, with an undo; the pick stays ticked, and an answer that was this note alone is open again
   - and an ask that opens, or gets a note, comes to rest with its last note above the line where he types; one with no note shows its question, and no choice is cut by the line, at 390 px too
-  - and the designer reads the change once, «note, changed, before it was «…»», or «note taken away: «…»»; the file keeps every word he gave it
+  - and the designer reads the change once, «note, changed, before it was «…»», or «note taken away: «…»», and only of a note it was given: one deleted before, or deleted and brought back, tells it nothing; the file keeps every word he gave it
   - and words pasted within five seconds after his tick, with no line in focus, go to the note he just ticked, not ticked yet, and that ask opens again: dictated words can come late
   - and a long note keeps its shape: the line is as wide as the panel, grows to about nine lines and scrolls from there, the tick under it and the question in sight
   - decision: he wants a way to edit the notes he sent (dima, 2026-12-23)

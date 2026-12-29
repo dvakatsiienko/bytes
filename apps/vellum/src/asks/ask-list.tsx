@@ -51,7 +51,7 @@ export const AskList = (props: AskListProps) => {
   const lateWords = useLateWords<TickedAsk>((ticked, words) =>
     addLateWords(designName, design.asks, ticked, words),
   );
-  const { comment, hasWords, pick, tick, untick } = useSaveAnswer(
+  const { comment, deleteNote, hasWords, pick, tick, untick } = useSaveAnswer(
     design,
     (ask, note) => lateWords({ ask, note }),
   );
@@ -186,6 +186,7 @@ export const AskList = (props: AskListProps) => {
             screen = { design.screens.find((screen) => screen.file === ask.screen) }
             unsavedNotes = { unsaved.ids }
             onComment = { () => comment(ask) }
+            onDelete = { (note) => deleteNote(ask, note) }
             onEdit = { (note) => {
               editNote(designName, ask, note);
               focusLineOf(ask.id);

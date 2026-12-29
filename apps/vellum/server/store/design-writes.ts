@@ -113,7 +113,19 @@ const writeAnswerNow = async (designDir: string, input: AnswerInput) => {
       return (reply?.kind === 'answer' && reply.sameAs) || id;
     }),
   );
-  const over = notes.filter((id) => changes.has(id));
+  // an undo names the deletion it takes back
+  const undone = (thread?.replies ?? []).flatMap((reply) =>
+    reply.kind === 'answer' &&
+    changes.has(reply.id) &&
+    note !== '' &&
+    reply.note === '' &&
+    reply.sameAs === undefined &&
+    // read, it is a deletion the designer knows of: these words are new to it
+    !before.sentReplies.has(reply.id)
+      ? [ reply.id ]
+      : [],
+  );
+  const over = [ ...notes.filter((id) => changes.has(id)), ...undone ];
   // one nobody was told of may have changed one the designer has: this line names that too, for the file between can go
   const told = [
     ...new Set(
@@ -144,7 +156,7 @@ const writeAnswerNow = async (designDir: string, input: AnswerInput) => {
     },
     thread && toldOf(before, thread),
   );
-  const hasNotes = note !== '' || notes.length > over.length;
+  const hasNotes = note !== '' || notes.some((one) => !over.includes(one));
   if (ready && choice.pick === null && !choice.youDecide && !hasNotes)
     throw new InputError(
       `${ input.id } has nothing to tick: no pick and no note`,

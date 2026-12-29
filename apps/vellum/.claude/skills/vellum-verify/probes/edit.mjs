@@ -408,6 +408,86 @@ if (part === 'given') {
     box,
     byKeys,
   );
+
+  await at(14);
+  key('1');
+  await rest(300);
+
+  for (const text of [ 'short', 'six lines of it. '.repeat(18).trim() ]) {
+    add(text);
+    key('Enter');
+    await rest(700);
+    await at(14);
+  }
+  const rows = js(() =>
+    [
+      ...document.querySelectorAll('aside [data-open] ol[aria-label=notes] li'),
+    ].map((one) => ({
+      ends: [ ...one.querySelectorAll('button') ].map((button) => [
+        button.textContent,
+        Math.round(button.getBoundingClientRect().right),
+      ]),
+      isOver:
+        one.querySelector('button').getBoundingClientRect().bottom <=
+        one.querySelector('p').getBoundingClientRect().top + 1,
+      whole: one.querySelector('time').title,
+    })),
+  );
+  check(
+    '«edit» and «delete» stand at one spot over a note of a word and over a long one, the full date on the time',
+    rows.length === 2 &&
+      rows[ 0 ].ends.map(([ name ]) => name).join() === 'edit,delete' &&
+      JSON.stringify(rows[ 0 ].ends) === JSON.stringify(rows[ 1 ].ends) &&
+      rows.every(({ isOver }) => isOver) &&
+      /^\w+day,? \d+ \w+ \d{4}, \d\d:\d\d$/u.test(rows[ 0 ].whole),
+    rows,
+  );
+  await pressButton('wake the designer');
+  await heard(14, 1);
+  await until(
+    async () => (await ask(14)).state,
+    (state) => state === 'read',
+  );
+  await rest(300);
+  js(() => {
+    const first = () =>
+      document.querySelector(
+        'aside [data-open] [aria-label^="delete your note"]',
+      );
+    first().click();
+    // the next note comes up under a second click
+    setTimeout(() => first()?.click(), 100);
+  });
+  await rest(800);
+  const without = [ given().length, (await ask(14)).stand, lit().length ];
+  await pressButton('undo');
+  await rest(500);
+  const withIt = [ given()[ 0 ], given().length, (await ask(14)).stand ];
+  check(
+    '«delete» takes one note away, a double click no second one, the pick stays ticked; «undo» brings it back in its place and leaves nothing to tell',
+    without.join() === '1,ready,1' && withIt.join() === 'short,2,read',
+    without,
+    withIt,
+  );
+
+  await at(15);
+  add('all I say');
+  key('Enter');
+  await rest(700);
+  await at(15);
+  await pressButton('delete');
+  await rest(500);
+  const emptied = [ (await ask(15)).state, given().length, line()[ 0 ] ];
+  await pressButton('undo');
+  await rest(500);
+  check(
+    'an answer that was one note alone is open again without it, and ticked again with it',
+    emptied.join() === 'open,0,' &&
+      (await ask(15)).state === 'answered' &&
+      given().join() === 'all I say',
+    emptied,
+    await ask(15),
+  );
   tally('edit given');
 }
 

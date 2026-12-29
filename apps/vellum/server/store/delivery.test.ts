@@ -700,10 +700,14 @@ describe('what nobody read yet', () => {
   const stands = async () =>
     (await readDesign(design)).asks.map(({ stand }) => stand);
   /** as `replies --new` does it: what it prints, by ask, then marked */
-  const readNew = async (whilePrinting?: () => Promise<unknown>) => {
+  const readNew = async (
+    whilePrinting?: () => Promise<unknown>,
+    told: string[] = [],
+  ) => {
     const log = await readDesignLog(design);
     const asks = await readAsks(design);
     const news = unreadOf(log, threadsOfAsks(asks, log, new Set()));
+    told.push(...news.map((thread) => describeThread(log, thread)));
     await whilePrinting?.();
     await markRepliesRead(design, {
       pid:     1,
@@ -725,6 +729,58 @@ describe('what nobody read yet', () => {
       describeHandover(log, [ one ], 'design'),
     );
   };
+
+  it('tells of a deleted note only what the designer had read of it', async () => {
+    const give = (key: string, note: string, over?: string) =>
+      writeAnswer(design, {
+        id:      'ask-1',
+        isReady: true,
+        key,
+        note,
+        over:    over === undefined ? undefined : [ over ],
+        pick:    null,
+      });
+    const read = async () => {
+      const told: string[] = [];
+      await readNew(undefined, told);
+
+      return told.join('\n');
+    };
+    const notes = async () =>
+      (await firstAsk())?.answer?.notes.map(({ id, text }) => [ id, text ]);
+    await writeAnswer(design, {
+      id:      'ask-1',
+      isReady: true,
+      note:    '',
+      pick:    0,
+    });
+    // never read and deleted, then undone: once, in its old place
+    await give('n1', 'first');
+    await give('n2', 'second');
+    await give('d1', '', 'n1');
+    expect(await notes()).toEqual([[ 'n2', 'second' ]]);
+    await give('u1', 'first', 'd1');
+    expect(await notes()).toEqual([
+      [ 'n1', 'first' ],
+      [ 'n2', 'second' ],
+    ]);
+    expect((await read()).match(/first/gu)).toHaveLength(1);
+    // read, deleted and undone
+    await give('d2', '', 'n1');
+    await give('u2', 'first', 'd2');
+    expect(await read()).toBe('');
+    // never read and deleted
+    await give('n3', 'third');
+    await give('d3', '', 'n3');
+    expect(await read()).toBe('');
+    // read and deleted
+    await give('d4', '', 'n1');
+    expect((await read()).match(/his note taken away/gu)).toHaveLength(1);
+    expect(await read()).toBe('');
+    // the last word it had on this, deleted and brought back after it read that
+    await give('u4', 'first', 'd4');
+    expect(await read()).not.toContain('changed');
+  });
 
   it('is read once, and wakes no wait', async () => {
     await tick('ask-1');

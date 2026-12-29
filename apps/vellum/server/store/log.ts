@@ -207,6 +207,8 @@ const withoutNotes = (
         (message) => message.kind === 'sent' && message.replies.includes(id),
       );
   const unsaid = new Set<string>();
+  /** a deletion → the unheard note it took away: undone, that one stands again, in its place and with its time */
+  const deleted = new Map<string, string>();
   const changed = new Map<string, Reply & { kind: 'answer' }>();
 
   for (const reply of replies) {
@@ -217,12 +219,17 @@ const withoutNotes = (
         (reply.over ?? []).flatMap((id) => {
           if (reply.told?.includes(id) || isSentBefore(id, reply)) return [ id ];
           unsaid.add(id);
+          if (reply.note === '') deleted.set(reply.id, id);
 
           return changed.get(id)?.over ?? [];
         }),
       ),
     ];
-    const [ first, ...more ] = over;
+    const back = (reply.over ?? [])
+      .map((id) => deleted.get(id))
+      .find((id) => id !== undefined && changed.get(id)?.note === reply.note);
+    if (back !== undefined) unsaid.delete(back);
+    const [ first, ...more ] = back === undefined ? over : [ back ];
     const isAsBefore =
       first !== undefined &&
       more.length === 0 &&
