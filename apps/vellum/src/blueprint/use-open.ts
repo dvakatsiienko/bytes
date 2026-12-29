@@ -8,11 +8,11 @@ import {
   openLevelsNow,
   useOpenLevels,
 } from '@/blueprint/open-levels.ts';
-import { neededFor } from '@/blueprint/place.ts';
+import { chainOf, isLevelOf, neededFor } from '@/blueprint/place.ts';
 import type { Parts } from '@/blueprint/place.ts';
 import { isByLink, isSeenBefore } from '@/nav';
 
-/** the levels that are open: those he opened, and those round what the path leads to and what he writes on; and how all else stands aside for them */
+/** the levels that are open, one in the other: the one he opened last, but first the one round what the path leads to, and before that the one he writes in */
 export const useOpen = ({
   drawing,
   file,
@@ -28,14 +28,14 @@ export const useOpen = ({
   const neededBy = `${ needed } for ${ JSON.stringify(target) }`;
   const [ kept, setKept ] = useState(isSeenBefore() ? neededBy : '');
   const openIds = (
-    only ?? [
-      ...new Set([
-        ...stored,
-        ...(neededBy === kept && !isComment ? [] : needed.split(' ')),
-        // never closed over a line he writes
-        ...written.flatMap((spot) => neededFor(file, spot, false)),
-      ]),
-    ]
+    only ??
+    chainOf(file, [
+      // what the path leads to is not left lying under one
+      ...stored.filter((id) => !target || isLevelOf(file, id, target)),
+      ...(neededBy === kept && !isComment ? [] : needed.split(' ')),
+      // never closed over a line he writes
+      ...written.flatMap((spot) => neededFor(file, spot, false)),
+    ])
   )
     .filter(Boolean)
     .join(' ');
@@ -51,10 +51,8 @@ export const useOpen = ({
 
   const keepNeeded = useEffectEvent(() => {
     if (neededBy === kept && !isComment) return;
-    const now = openLevelsNow(name, drawing);
-    const more = needed.split(' ').filter((id) => id && !now.includes(id));
-    if (!only && more.length > 0)
-      keepOpenLevels(name, drawing, [ ...now, ...more ]);
+    if (!only && target && openLevelsNow(name, drawing).join(' ') !== openIds)
+      keepOpenLevels(name, drawing, openIds.split(' ').filter(Boolean));
     setKept(neededBy);
   });
   useEffect(() => keepNeeded(), [ neededBy ]);
@@ -71,11 +69,13 @@ export const useOpen = ({
 };
 
 /** a level opens or closes: its ground turns and what it holds fades in for a moment (`theme.css`) */
-export const fadeIn = (desk: HTMLElement | null) => {
+export const fadeIn = (desk: HTMLElement | null, how: 'closes' | 'opens') => {
   if (!desk) return;
-  desk.dataset.opens = '';
-  setTimeout(() => delete desk.dataset.opens, 250);
+  clearTimeout(fading);
+  desk.dataset.opens = how;
+  fading = setTimeout(() => delete desk.dataset.opens, 250);
 };
+let fading: ReturnType<typeof setTimeout> | undefined;
 
 interface Given {
   drawing:   number;

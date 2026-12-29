@@ -24,6 +24,7 @@ import {
 import type { Arrow, BlueprintPart, EndPlace } from '../../wire/index.ts';
 import { NONE, sectionAt } from '@/blueprint/hand.ts';
 import type { Point } from '@/blueprint/place.ts';
+import { sheetAt } from '@/blueprint/sheets.ts';
 import type { Drawn } from '@/blueprint/view.ts';
 import type { Rect } from '@/geometry';
 
@@ -38,7 +39,8 @@ export const endAt = (
   slack: number,
   from?: string,
 ): string | undefined => {
-  const { grounds, parts, rects } = drawn;
+  const { parts } = drawn;
+  const { grounds, rects } = drawn.sheets[ sheetAt(drawn, at) ] ?? drawn;
   const tiles = tilesIn(parts);
   let part: Found | undefined;
   let floor: Found | undefined;

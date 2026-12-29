@@ -136,7 +136,7 @@ const alongIn = (
   const [ x, y ] = [ first.rect.x - was.x, first.rect.y - was.y ];
   const carried = new Set([ first.id, ...others ]);
   const sections = {
-    parts: drawn.parts,
+    ...drawn,
     rects: new Map([ ...drawn.rects ].filter(([ id ]) => kindOf(id) === 'section')),
   };
   const all = others.flatMap((id) => {
@@ -206,13 +206,13 @@ export const seenAfter = (
   return seen.after(next, undefined, { isAnew });
 };
 
-/** the innermost section he sees at a spot, a closed level too: not a part he carries, nor one in it */
+/** the innermost section he sees at a spot, a closed level too: not a part he carries, nor one in it, nor one that an open level covers there */
 export const sectionAt = (
-  { parts, rects }: Pick<Drawn, 'parts' | 'rects'>,
+  { parts, rects, sheetOf }: Pick<Drawn, 'parts' | 'rects' | 'sheetOf'>,
   carried: ReadonlySet<string>,
   { x, y }: Point,
 ) => {
-  let found: { depth: number; id: string } | undefined;
+  let found: { depth: number; id: string; sheet: number } | undefined;
 
   for (const [ id, rect ] of rects) {
     if (
@@ -224,8 +224,13 @@ export const sectionAt = (
       isCarried(parts, id, carried)
     )
       continue;
-    const depth = depthOf(parts, id);
-    if (!found || depth >= found.depth) found = { depth, id };
+    const [ depth, sheet ] = [ depthOf(parts, id), sheetOf(id) ];
+    if (
+      !found ||
+      sheet > found.sheet ||
+      (sheet === found.sheet && depth >= found.depth)
+    )
+      found = { depth, id, sheet };
   }
 
   return found?.id;
@@ -234,7 +239,7 @@ export const NONE: ReadonlySet<string> = new Set();
 
 /** step by step it goes into a section, or out of one, once its middle crosses the edge; it passes over a closed level */
 const sectionByKeys = (
-  drawn: Pick<Drawn, 'parts' | 'rects'>,
+  drawn: Pick<Drawn, 'parts' | 'rects' | 'sheetOf'>,
   open: ReadonlySet<string>,
   own: string | undefined,
   carried: ReadonlySet<string>,

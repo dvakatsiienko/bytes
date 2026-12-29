@@ -16,6 +16,9 @@ export const idAt = (target: EventTarget) => {
 
   return target.closest<HTMLElement>('[data-id]')?.dataset.id;
 };
+/** on what an open level lies over */
+export const isOnVeil = (target: EventTarget) =>
+  target instanceof Element && target.closest('[data-veil=on]') !== null;
 /** what lies under a handle or a grip */
 export const partUnder = ({ clientX, clientY }: PointerEvent) => {
   const under = document
@@ -48,6 +51,8 @@ export type Press =
       /** the key of an open level that closes it */
       isOnFold:     boolean;
       isOnTitle:    boolean;
+      /** on what an open level lies over */
+      isOutside:    boolean;
       /** ⇧ was down: the part comes to the picked ones, or leaves them */
       isMore:       boolean;
       /** the second of two quick ones: with no drag after it, it opens the line of the words */

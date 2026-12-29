@@ -136,7 +136,7 @@ describe('a shape under his pen', () => {
     expect(shape.in).toBeUndefined();
   });
 
-  it('beside a large open level, where all is seen larger, by keys stands on nothing', () => {
+  it('with a level open, by keys it goes into that one and stands on nothing in it', () => {
     const large = new Map(file)
       .set('b1', box([ 40, 80 ], [ 2400, 1600 ], { in: 's2' }))
       .set('b2', box([ 900, 0 ], [ 120, 52 ]))
@@ -144,7 +144,6 @@ describe('a shape under his pen', () => {
       .set('b6', box([ 0, 1100 ], [ 240, 120 ]));
     const open = new Set([ 's2' ]);
     const drawn = drawnWith(large, open);
-    expect(drawn.seen.times).toBeGreaterThan(1);
     const under = drawn.rects.get('b6') ?? { h: 0, w: 0, x: 0, y: 0 };
     const sight = {
       h: 1200,
@@ -158,8 +157,10 @@ describe('a shape under his pen', () => {
       const shape = shapeIn(drawn, large, open, { from, id });
       if (!shape || shape.closed !== undefined) throw new Error('no shape');
       const { rect } = shape;
+      expect(shape.in).toBe('s2');
       expect(
-        [ ...drawn.rects ].flatMap(([ one, on ]) =>
+        [ ...drawn.near.rects ].flatMap(([ one, on ]) =>
+          one !== 's2' &&
           rect.x < on.x + on.w &&
           on.x < rect.x + rect.w &&
           rect.y < on.y + on.h &&

@@ -50,7 +50,7 @@ export const useCard = (given: Given) => {
     const bar =
       deskRef.current?.querySelector<HTMLElement>('[data-screen-bar]');
     const around = {
-      lines: [ ...drawn.routes.values() ].flatMap(({ corners, words }) =>
+      lines: [ ...drawn.near.routes.values() ].flatMap(({ corners, words }) =>
         [ ...piecesOf(corners), ...(words ? [ words ] : []) ].map(inWindow),
       ),
       never: [
@@ -62,7 +62,7 @@ export const useCard = (given: Given) => {
         ...(bar ? [ underPart(inWindow(box), bar, room) ] : []),
       ],
       // what it lies in is under it anyway
-      others: [ ...drawn.rects ].flatMap(([ id, one ]) =>
+      others: [ ...drawn.near.rects ].flatMap(([ id, one ]) =>
         id === lit || isRound(one, box) ? [] : [ inWindow(one) ],
       ),
       own,

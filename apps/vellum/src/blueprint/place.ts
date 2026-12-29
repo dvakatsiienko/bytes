@@ -12,6 +12,7 @@ import {
   isLevel,
   isLoose,
   isPlaced,
+  isWithin,
   kindOf,
   leansOn,
   placeOf,
@@ -173,11 +174,16 @@ export const partNear = (
 };
 
 /** where Tab leads into the drawing: the outermost part that is read first, words alone after all others */
-export const partRead = (parts: Parts, rects: ReadonlyMap<string, Rect>) => {
+export const partRead = (
+  parts: Parts,
+  rects: ReadonlyMap<string, Rect>,
+  /** in the open level that lies over all else */
+  level?: string,
+) => {
   const outer = [ ...rects ].flatMap(([ id, rect ]) => {
     const part = parts.get(id);
 
-    return isPlaced(part) && part.in === undefined
+    return isPlaced(part) && part.in === level
       ? [{ ...rect, id, isSection: kindOf(id) === 'section' }]
       : [];
   });
@@ -198,6 +204,34 @@ export const neededFor = (
   if (isByLink) return levelsFor(parts, target.part);
 
   return levelsHolding(parts, target.part);
+};
+
+/** of these the last one and those it stands in: one level is open at a time, and what is open in it */
+export const chainOf = (file: Parts, ids: readonly string[]) => {
+  const all = [ ...new Set(ids) ].filter((id) => isLevel(file.get(id)));
+  const last = all.at(-1);
+
+  return all.filter(
+    (id) => id === last || (last !== undefined && isWithin(file, last, id)),
+  );
+};
+/** it is this level, stands in it, or is an arrow with an end in there */
+export const isLevelOf = (
+  file: Parts,
+  level: string,
+  spot: BlueprintSpot,
+): boolean => {
+  const id = 'part' in spot ? spot.part : spot.in;
+  if (id === undefined) return false;
+  const part = file.get(id);
+
+  return part && isArrow(part)
+    ? [ part.from, part.to ].some(
+        (end) =>
+          isWithin(file, leansOn(end) ?? '', level) ||
+          (isLoose(end) && leansOn(end) === level),
+      )
+    : id === level || isWithin(file, id, level);
 };
 
 /** the open levels a part in sight stands in; an arrow stands in those that hold both its ends */

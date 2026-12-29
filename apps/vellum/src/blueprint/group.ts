@@ -19,9 +19,9 @@ export const rootsOf = (parts: Parts, ids: readonly string[]) => {
   });
 };
 
-/** each part his frame touches; a section he sees into counts once the frame goes over its edge, for a frame in its room means what stands there */
+/** each part he can take hold of that his frame touches; a section he sees into counts once the frame goes over its edge, for a frame in its room means what stands there */
 export const touchedBy = (
-  { rects }: Pick<Drawn, 'rects'>,
+  { near: { rects } }: Pick<Drawn, 'near'>,
   file: Parts,
   open: ReadonlySet<string>,
   frame: Rect,
@@ -40,13 +40,13 @@ export const touchedBy = (
 
 /** all parts of the level he is in: the one round what he picked, else the whole; what a level in it holds is that one's */
 export const allBeside = (
-  { rects }: Pick<Drawn, 'rects'>,
+  { near, rects }: Pick<Drawn, 'near' | 'rects'>,
   file: Parts,
   picked: string | undefined,
 ) => {
   const levelOf = (id: string) => levelsAround(file, id).at(-1);
   const level =
-    picked === undefined ? undefined : levelsHolding(file, picked).at(-1);
+    picked === undefined ? near.level : levelsHolding(file, picked).at(-1);
 
   return [ ...rects.keys() ].filter((id) => levelOf(id) === level);
 };

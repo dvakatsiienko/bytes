@@ -130,7 +130,7 @@ const LEAST = 4;
 
 /** where one drawn without a mouse begins: in the section he is at, if it has room, else in the middle of what he sees, or as near to it as nothing is covered */
 export const freeSpot = (
-  { parts, rects, seen }: Drawn,
+  { near: { level, rects }, parts, seen }: Drawn,
   id: string,
   sight: Rect,
   lit?: string,
@@ -184,7 +184,7 @@ export const freeSpot = (
       ? lit
       : isPlaced(part)
         ? part.in
-        : undefined;
+        : level;
   const around =
     section === undefined || tiles.has(section)
       ? undefined
@@ -199,6 +199,10 @@ export const freeSpot = (
   return (
     (room && room.w >= own[ 0 ] && room.h >= own[ 1 ]
       ? spotIn(room, own)
+      : undefined) ??
+    // beside an open level it would lie under it, and that one grows with what it holds
+    (level !== undefined && around
+      ? { x: around.x + 2 * AIR, y: around.y + around.h - AIR }
       : undefined) ??
     spotIn(sight, wide) ??
     middleIn(sight, wide)

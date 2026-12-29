@@ -12,7 +12,6 @@ import type { ReactFlowInstance } from '@xyflow/react';
 import { Background, ConnectionMode, ReactFlow } from '@xyflow/react';
 import { flushSync } from 'react-dom';
 
-import { seenWith } from '../../layout/index.ts';
 import type { BlueprintSpot, CommentView } from '../../wire/index.ts';
 import {
   blueprintHome,
@@ -37,9 +36,9 @@ import { EndGrips } from '@/blueprint/end-grips';
 import type { Along, Hand, Held } from '@/blueprint/hand.ts';
 import { withMoved } from '@/blueprint/hand.ts';
 import { HeldPlace } from '@/blueprint/held-place';
+import { levelMovesOf } from '@/blueprint/level-moves.ts';
 import { LevelPeek } from '@/blueprint/level-peek';
 import { LineHolder, Marks } from '@/blueprint/marks';
-import { keepOpenLevels } from '@/blueprint/open-levels.ts';
 import { usePartsKept } from '@/blueprint/part-drafts.ts';
 import { PartPanel } from '@/blueprint/part-panel';
 import type { ArrowEdge, PartNode } from '@/blueprint/parts';
@@ -57,7 +56,7 @@ import {
   pointOf,
   spotAt,
 } from '@/blueprint/place.ts';
-import { ELSEWHERE, idAt, KEYS_OF } from '@/blueprint/press.ts';
+import { ELSEWHERE, idAt, isOnVeil, KEYS_OF } from '@/blueprint/press.ts';
 import type { Press } from '@/blueprint/press.ts';
 import { SaidNote } from '@/blueprint/said-note.tsx';
 import {
@@ -98,6 +97,7 @@ import { useRemove } from '@/blueprint/use-remove.ts';
 import { useSeveral } from '@/blueprint/use-several.ts';
 import { useView } from '@/blueprint/use-view.ts';
 import { useWriting } from '@/blueprint/use-writing.ts';
+import { Veil } from '@/blueprint/veil';
 import type { Drawn } from '@/blueprint/view.ts';
 import { drawnWith } from '@/blueprint/view.ts';
 import { walksOf } from '@/blueprint/walks.ts';
@@ -132,6 +132,7 @@ export const Drawing = (props: DrawingProps) => {
     [ props.parts ],
   );
   const writing = useWriting(blueprintHome(name), !picture);
+  const isPicture = picture !== undefined;
   const { hold, holdStill, open, openIds } = useOpen({
     drawing,
     file,
@@ -145,8 +146,8 @@ export const Drawing = (props: DrawingProps) => {
   const [ inHand, setInHand ] = useState<Hand>();
   const isInHand = inHand !== undefined;
   const drawn = useMemo(
-    () => drawnWith(file, open, hold, isInHand),
-    [ file, hold, isInHand, open ],
+    () => drawnWith(file, open, hold, isInHand, isPicture),
+    [ file, hold, isInHand, isPicture, open ],
   );
   const { parts, rects, routes, seen } = drawn;
   const newArrow = useNewArrow(drawn, writing.draft);
@@ -240,63 +241,43 @@ export const Drawing = (props: DrawingProps) => {
     selected,
     target:       writing.spot ?? target,
   });
-  const openLevels = (ids: readonly string[]) => {
-    const more = ids.filter((id) => !open.has(id));
-    const last = more.at(-1);
-    if (last === undefined) return open;
-    const levels = new Set([ ...open, ...more ]);
-    tell({ is: 'opens', level: last }, levels);
-    fadeIn(deskRef.current);
-    keepOpenLevels(name, drawing, levels);
-
-    return levels;
-  };
-  const openLevel = (id: string) => openLevels([ id ]);
-  /** closes these, but none over a comment he has open or writes: which one that is */
-  const closeLevels = (ids: readonly string[], level?: string) => {
-    const isHeld = (id: string) => {
-      const left = new Set([ ...open ].filter((one) => one !== id));
-      const then = seenWith(file, left);
-
-      return [ opened, line?.spot, writing.spot ].some(
-        (spot) => spot && closedOver(file, then, left, spot) !== undefined,
-      );
-    };
-    const held = ids.filter((id) => isHeld(id));
-    const left = new Set(
-      [ ...open ].filter((id) => !ids.includes(id) || held.includes(id)),
-    );
-    const [ first ] = held;
-    setNote(
-      first === undefined
-        ? undefined
-        : {
-            of:   `comment ${ talk?.openComment }`,
-            says: line
-              ? `${ file.get(first)?.text || first } stays open: you write a comment in it`
-              : 'a comment is open here',
-          },
-    );
-    if (left.size === open.size) return open;
-    const isWhole = level === undefined || isBackAtWhole(left);
-    tell({ is: 'closes', level: isWhole ? undefined : level }, left);
-    fadeIn(deskRef.current);
-    // what he picked goes with it, so the level itself is picked; and no link holds it open any more
-    const over =
-      selected === undefined
-        ? undefined
-        : closedOver(file, seenWith(file, left), left, { part: selected });
-    // the whole has nothing picked in it, and so no card over it
-    if (isWhole && selected !== undefined) leadOn(blueprintPath(name));
-    else
-      leadOn(
-        over === undefined ? location.pathname : blueprintPath(name, over),
-      );
-    keepOpenLevels(name, drawing, left);
-
-    return left;
-  };
-  const closeLevel = (id: string) => closeLevels([ id ], id);
+  /** a press on it opens it */
+  const isShut = (id: string) => isLevel(file.get(id)) && !open.has(id);
+  const isComing = (id: string | null | undefined) =>
+    typeof id === 'string' && coming?.includes(id) === true;
+  const {
+    closeLevel,
+    closeLevels,
+    openLevel,
+    openLevels,
+    pressOutside,
+    shutAt,
+  } = levelMovesOf({
+    drawing,
+    drawn,
+    fade:   (how) => fadeIn(deskRef.current, how),
+    file,
+    // what he has open or writes: no level closes over one
+    held:   [ opened, line?.spot, writing.spot ],
+    isBackAtWhole,
+    isComing,
+    isShut,
+    name,
+    onHeld: (level) => {
+      const held = file.get(level);
+      setNote({
+        of:   `comment ${ talk?.openComment }`,
+        says: line
+          ? `${ held?.text || level } stays open: you write a comment in it`
+          : 'a comment is open here',
+      });
+    },
+    onLeave: () => setNote(undefined),
+    open,
+    pick,
+    selected,
+    tell,
+  });
   const closeAll = () => {
     // the whole is what he asked for, and no screen stands over that
     if (awake) letScreenGo();
@@ -403,10 +384,6 @@ export const Drawing = (props: DrawingProps) => {
   // closed over what he picked, in another tab maybe
   const isCovered =
     lit !== undefined && lit !== selected && isLevel(file.get(lit));
-  /** a press on it opens it */
-  const isShut = (id: string) => isLevel(file.get(id)) && !open.has(id);
-  const isComing = (id: string | null | undefined) =>
-    typeof id === 'string' && coming?.includes(id) === true;
   const handlePutAll = (held: Held, others: readonly Along[]) => {
     if ([ held, ...others ].some((one) => isComing(one.in)))
       return setNote({ says: NOT_SAVED });
@@ -803,8 +780,8 @@ export const Drawing = (props: DrawingProps) => {
   });
 
   const { handleMouse, handlePress, handleRelease } = usePress({
-    askPanel:  setAskedOn,
-    awake:     awake?.id,
+    askPanel:     setAskedOn,
+    awake:        awake?.id,
     closeLevel,
     deskRef,
     ends,
@@ -813,14 +790,15 @@ export const Drawing = (props: DrawingProps) => {
     hand,
     isComing,
     isPanning,
-    isPicture: picture !== undefined,
+    isPicture:    picture !== undefined,
     letScreenGo,
     open,
     openLevel,
     pen,
     pick,
-    pointAt:   props.onPoint && pointAt,
-    reword:    (id) => {
+    pointAt:      props.onPoint && pointAt,
+    pressOutside: (press) => pressOutside(toCanvas(press)),
+    reword:       (id) => {
       setNote(undefined);
       // a press beside the line is to end it, and not to draw
       props.onTool?.(undefined);
@@ -931,6 +909,8 @@ export const Drawing = (props: DrawingProps) => {
     rects:       rectsNow,
     routes:      routesNow,
     seen,
+    sheetOf:     drawn.sheetOf,
+    sheets:      drawn.sheets,
   };
   const card = useCard({
     cornerRef,
@@ -994,7 +974,6 @@ export const Drawing = (props: DrawingProps) => {
       data-in-hand = { held || ends.held ? '' : undefined }
       data-picture = { isDrawn ? 'drawn' : undefined }
       data-pointing = { props.onPoint ? '' : undefined }
-      data-stands-aside = { hold && open.size > 0 ? '' : undefined }
       data-tool = { tool }
       role = 'application'
       // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex
@@ -1017,7 +996,7 @@ export const Drawing = (props: DrawingProps) => {
           several.ids.length > 0 ||
           talk?.openComment !== undefined;
         if (lit === undefined && !isBusy && !props.onPoint)
-          pick(partRead(parts, rects));
+          pick(partRead(parts, drawn.near.rects, drawn.near.level));
       } }
       onLostPointerCapture = { () => {
         hand.letGo();
@@ -1041,7 +1020,11 @@ export const Drawing = (props: DrawingProps) => {
           event.pointerType === 'touch' || idAt(event.target) === ELSEWHERE
             ? undefined
             : { x: event.clientX, y: event.clientY };
-        const over = mouseRef.current && idAt(event.target);
+        const { current: mouse } = mouseRef;
+        const over =
+          mouse && isOnVeil(event.target)
+            ? shutAt(toCanvas(mouse))
+            : mouse && idAt(event.target);
         setUnder(over && isShut(over) ? over : undefined);
         hand.move(event);
         ends.move(event);
@@ -1083,6 +1066,12 @@ export const Drawing = (props: DrawingProps) => {
           onMoveEnd = { () => card.choose() }
           onMoveStart = { handleMove }>
           <Background color = 'var(--desk-dot)' gap = { 22 } size = { 2.2 } />
+          { hasLevels && !picture ? (
+            <Veil
+              isOnTile = { under !== undefined && drawn.near.level !== under }
+              over = { drawn.sheets.length - 1 }
+            />
+          ) : null }
           { marks ? <Marks { ...marks } /> : null }
           { held ? <HeldPlace held = { held } /> : null }
           { frame.rect ? <PickingFrame rect = { frame.rect } /> : null }
@@ -1122,7 +1111,8 @@ export const Drawing = (props: DrawingProps) => {
               isGroup = { several.ids.length > 0 }
               marks = { marks }
               parts = { worn.flatMap((id) => file.get(id) ?? []) }
-              rects = { rects }
+              // it may stand on what an open level covers
+              rects = { drawn.near.rects }
               route = { route }
               routes = { routesNow }
               onLeave = { toDesk }

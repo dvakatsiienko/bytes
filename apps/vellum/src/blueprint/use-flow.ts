@@ -19,6 +19,7 @@ import {
 } from '../../wire/index.ts';
 import { isCarried } from '@/blueprint/hand.ts';
 import type { Held, Moved } from '@/blueprint/hand.ts';
+import { SHEET } from '@/blueprint/heights.ts';
 import type { ArrowEdge, PartNode } from '@/blueprint/parts';
 import { closedOver } from '@/blueprint/place.ts';
 import type { Parts } from '@/blueprint/place.ts';
@@ -34,7 +35,7 @@ export const useFlow = (given: Given) => {
     comments,
     copy,
     cut,
-    drawn: { grounds, parts, rects, routes, seen },
+    drawn: { grounds, parts, rects, routes, seen, sheetOf, sheets },
     file,
     hasLevels,
     held,
@@ -75,8 +76,13 @@ export const useFlow = (given: Given) => {
     return counts;
   }, [ file, open, seen, comments ]);
   const layers = useMemo(
-    () => layersIn(parts, rects, grounds),
-    [ grounds, parts, rects ],
+    () =>
+      new Map(
+        sheets.flatMap((sheet) => [
+          ...layersIn(parts, sheet.rects, sheet.grounds),
+        ]),
+      ),
+    [ parts, sheets ],
   );
   const nodes = useMemo(
     () => [
@@ -106,7 +112,9 @@ export const useFlow = (given: Given) => {
               says:   saysHeld(holds.get(id) ?? 0),
             }
           : undefined;
-        const zIndex = layers.get(id) ?? (isSelected ? OVER_ALL : OVER_ARROWS);
+        const zIndex =
+          sheetOf(id) * SHEET +
+          (layers.get(id) ?? (isSelected ? OVER_ALL : OVER_ARROWS));
         const isGround = grounds.has(id);
         const isCut = cut.size > 0 && isCarried(file, id, cut);
 
@@ -171,6 +179,7 @@ export const useFlow = (given: Given) => {
       parts,
       rects,
       said,
+      sheetOf,
       theme,
       unsaved,
       written,
@@ -183,25 +192,26 @@ export const useFlow = (given: Given) => {
       if (!arrow || !isArrow(arrow)) return [];
       const isSelected = lit.has(id);
       const isLit = isSelected || lit.has(arrow.from) || lit.has(arrow.to);
+      const over = sheetOf(id) * SHEET;
 
       return [
-        sameEdge(arrow, [ id, route, isLit, isSelected ], () => ({
+        sameEdge(arrow, [ id, route, isLit, isSelected, over ], () => ({
           data: {
             arrow,
             isLit,
             isSelected,
             route,
-            z: isLit ? OVER_ALL + 1 : OVER_ARROWS + 1,
+            z: over + (isLit ? OVER_ALL + 1 : OVER_ARROWS + 1),
           },
           id,
           source: isLoose(arrow.from) ? SPOT.id : arrow.from,
           target: isLoose(arrow.to) ? SPOT.id : arrow.to,
           type:   'arrow',
-          zIndex: isLit ? ARROWS + 1 : ARROWS,
+          zIndex: over + (isLit ? ARROWS + 1 : ARROWS),
         })),
       ];
     });
-  }, [ lit, parts, routes ]);
+  }, [ lit, parts, routes, sheetOf ]);
   // what he holds is drawn anew at every move, and the thousands beside it are not looked at
   const nodesNow = useMemo(
     () =>

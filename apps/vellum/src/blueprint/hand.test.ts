@@ -65,7 +65,6 @@ describe.each([ 'b1', 'b4', 'b8', 's2', 's5' ])('%s', (id) => {
   ])(
     'by %s, in its shape %s: it is drawn as it will be, near his hand, and no leap in it',
     (side, isEven) => {
-      expect(drawn.seen.times).toBeGreaterThan(1);
       let before = heldAt(side, [ 0, 0 ], isEven);
       // the other length goes along on the grid, up to a few px off
       if (!isEven) {

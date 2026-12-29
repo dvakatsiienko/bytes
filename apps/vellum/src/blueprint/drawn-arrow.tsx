@@ -5,6 +5,7 @@ import { isLevel, kindOf } from '../../wire/index.ts';
 import type { Kind } from '../../wire/index.ts';
 import type { HeldEnd } from '@/blueprint/arrow-ends.ts';
 import { EndPoint, EndPoints } from '@/blueprint/end-grips';
+import { OVER_SHEETS } from '@/blueprint/heights.ts';
 import { pathOf } from '@/blueprint/parts';
 import type { DrawnArrow as Arrow } from '@/blueprint/use-draw-arrow.ts';
 import type { Drawn } from '@/blueprint/view.ts';
@@ -80,4 +81,4 @@ const SHAPES = {
   section: 'rounded-[22px]',
   text:    'rounded-lg',
 } as const satisfies Record<Kind, string>;
-const OVER_PARTS = 3400;
+const OVER_PARTS = OVER_SHEETS + 3400;

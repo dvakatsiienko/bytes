@@ -50,7 +50,7 @@ export const NewBuild = () => {
       // stands aside for a part he put beside an open level is in no file; what he can still undo to, and why a picture was
       // not added, are in this page alone
       !document.querySelector(
-        '.lens-screen-live, .lens-pointing, [data-awake], [data-in-hand], [data-tool], [data-pointing], [data-typed], [data-stands-aside], [data-undo] > *, [data-refused]',
+        '.lens-screen-live, .lens-pointing, [data-awake], [data-in-hand], [data-tool], [data-pointing], [data-typed], [data-undo] > *, [data-refused]',
       ) &&
       Date.now() - quietSince() >= QUIET_MS;
     // once a build: a page that comes back old would load for ever

@@ -6,14 +6,21 @@ import { isOn } from '../../layout/index.ts';
 import type { Route, Seen } from '../../layout/index.ts';
 import { isLevel, kindOf } from '../../wire/index.ts';
 import type { BlueprintSpot, CommentView } from '../../wire/index.ts';
+import { SHEET } from '@/blueprint/heights.ts';
 import type { Point } from '@/blueprint/place.ts';
 import { middleOf, pointOf } from '@/blueprint/place.ts';
+import type { Drawn } from '@/blueprint/view.ts';
 import type { Rect } from '@/geometry';
 import { spreadPoints } from '@/geometry';
 import { Bubble, BUBBLE_PX } from '@/screen';
 
 /** where each mark stands, in px of the window from the canvas's own corner: on a part's corner, on an arrow, on an empty spot */
-export const marksAt = (props: MarksProps, zoom: number) => {
+export const marksAt = (props: MarksProps, zoom: number) =>
+  props.sheets.flatMap((_, sheet) =>
+    marksOn(props, zoom, sheet).map((mark) => ({ ...mark, sheet })),
+  );
+/** what an open level covers has no say in where those on it stand */
+const marksOn = (props: MarksProps, zoom: number, sheet: number) => {
   const groups = new Map<string, CommentView[]>();
 
   for (const comment of props.comments) {
@@ -21,21 +28,25 @@ export const marksAt = (props: MarksProps, zoom: number) => {
     if (comment.place.is !== 'here' || !comment.spot) continue;
     // one in a closed level is counted on its tile
     if (props.isAway(comment.spot)) continue;
+    const { spot } = comment;
+    const on = 'part' in spot ? spot.part : (spot.in ?? '');
+    if (props.sheetOf(props.seen.drawnAs(on)) !== sheet) continue;
     const key = JSON.stringify(comment.spot);
     groups.set(key, [ ...(groups.get(key) ?? []), comment ]);
   }
   const words =
     zoom < LEAST_READ
       ? []
-      : [ ...props.routes.values() ].flatMap((route) =>
-          route.words ? [ scaled(route.words, zoom) ] : [],
+      : [ ...props.routes ].flatMap(([ id, { words }]) =>
+          words && props.sheetOf(id) === sheet ? [ scaled(words, zoom) ] : [],
         );
   const taken: Rect[] = [];
   // on another part, or on a closed level, a mark would be read as said of that one
   const tiles = [ ...props.rects ].flatMap(([ id, rect ]) => {
     const part = props.seen.parts.get(id);
 
-    return kindOf(id) === 'section' && !(isLevel(part) && !props.open.has(id))
+    return props.sheetOf(id) !== sheet ||
+      (kindOf(id) === 'section' && !(isLevel(part) && !props.open.has(id)))
       ? []
       : [{ id, rect: scaled(rect, zoom) }];
   });
@@ -97,28 +108,41 @@ export const markRect = ({ x, y }: Point): Rect => ({
 /** the comments on a drawing, each where it was said */
 export const Marks = memo((props: MarksProps) => {
   const zoom = useViewportStore(({ transform }) => transform[ 2 ]);
-  const markListJSX = marksAt(props, zoom).map(({ mark, x, y }) => {
+  const all = marksAt(props, zoom);
+  const sheetListJSX = props.sheets.map(({ level = '' }, sheet) => {
+    const markListJSX = all
+      .filter((one) => one.sheet === sheet)
+      .map(({ mark, x, y }) => {
+        return (
+          <Bubble
+            key = { mark.number }
+            comment = { mark }
+            home = { props.home }
+            isOpen = { mark.number === props.openComment }
+            style = {{ left: x / zoom, pointerEvents: 'all', top: y / zoom }}
+          />
+        );
+      });
+
     return (
-      <Bubble
-        key = { mark.number }
-        comment = { mark }
-        home = { props.home }
-        isOpen = { mark.number === props.openComment }
-        style = {{ left: x / zoom, pointerEvents: 'all', top: y / zoom }}
-      />
+      <div
+        key = { level }
+        className = 'absolute'
+        style = {
+          {
+            '--zoom': zoom,
+            zIndex:   sheet * SHEET + OVER_PARTS,
+          } as CSSProperties
+        }>
+        { markListJSX }
+      </div>
     );
   });
 
-  return (
-    <ViewportPortal>
-      <div
-        className = 'absolute z-4000'
-        style = {{ '--zoom': zoom } as CSSProperties}>
-        { markListJSX }
-      </div>
-    </ViewportPortal>
-  );
+  return <ViewportPortal>{ sheetListJSX }</ViewportPortal>;
 });
+
+const OVER_PARTS = 4000;
 
 /** from one mark to the next, in window px */
 const STEP = BUBBLE_PX + 2;
@@ -219,7 +243,7 @@ const markAt = (
   return rect && { x: rect.x + rect.w, y: rect.y };
 };
 
-export interface MarksProps {
+export interface MarksProps extends Pick<Drawn, 'sheetOf' | 'sheets'> {
   /** the places before he took hold of a side of a section: what is said in its room stands still */
   before:      ReadonlyMap<string, Rect> | undefined;
   comments:    readonly CommentView[];
