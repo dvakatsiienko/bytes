@@ -56,13 +56,12 @@ const DRAWING = {
   b2: box(32, { at: [ 32, 72 ], in: 's1', text: 'inside' }),
   s1: { at: [ 400, 0 ], level: true, size: [ 240, 200 ], text: 'a level' },
 };
+const browser = 'agent-browser';
 /** another browser of his, with a store of its own */
 const other = (...args) =>
-  execFileSync(
-    'agent-browser',
-    [ '--session', `rename-other-${ port }`, ...args ],
-    { encoding: 'utf8' },
-  ).trim();
+  execFileSync(browser, [ '--session', `rename-other-${ port }`, ...args ], {
+    encoding: 'utf8',
+  }).trim();
 const read = () => document.body.innerText;
 const otherSays = () => other('eval', `(${ read })()`);
 
