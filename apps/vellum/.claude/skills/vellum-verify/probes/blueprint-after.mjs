@@ -189,17 +189,19 @@ try {
       .filter(([ , part ]) => part.from === box)
       .map(([ arrow ]) => arrow);
     await open(`/${ arrows[ 1 ] }`);
-    await hand.js(() => {
-      const key = 'vellum-open:map';
-      const kept = JSON.stringify({
-        ...JSON.parse(localStorage.getItem(key)),
-        ids: [],
-      });
-      localStorage.setItem(key, kept);
-      window.dispatchEvent(
-        new StorageEvent('storage', { key, newValue: kept }),
-      );
-    });
+    await hand.js(
+      (key) => {
+        const kept = JSON.stringify({
+          ...JSON.parse(localStorage.getItem(key)),
+          ids: [],
+        });
+        localStorage.setItem(key, kept);
+        window.dispatchEvent(
+          new StorageEvent('storage', { key, newValue: kept }),
+        );
+      },
+      await room.levelsKey('map'),
+    );
     await settled();
     await tap('Backspace');
     const said = await says();

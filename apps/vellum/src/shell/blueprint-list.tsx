@@ -4,12 +4,11 @@ import type { BlueprintEntry } from '../../wire/index.ts';
 import { blueprintHome, isBlueprintHome } from '../../wire/index.ts';
 import { useBlueprints, useDeletedBlueprints } from '@/blueprint';
 import { UnsavedPresses, useOutbox } from '@/outbox';
+import { endAsking, isAsked, standsHere, useArchive } from '@/shell/archive.ts';
 import { BlueprintCard } from '@/shell/blueprint-card';
-import { DeletedBlueprints, keyOf } from '@/shell/deleted-blueprints';
-import type { Archive } from '@/shell/deleted-blueprints';
+import { DeletedBlueprints } from '@/shell/deleted-blueprints';
 import { Head } from '@/shell/head';
 import { LeftBehind } from '@/shell/left-behind';
-import type { OnRenameOld } from '@/shell/name-clash';
 import { NewBlueprint } from '@/shell/new-blueprint';
 import { useReadError } from '@/shell/new-build';
 import { setTab } from '@/shell/tab.ts';
@@ -18,7 +17,7 @@ import { UndoLines } from '@/undo';
 /** every drawing in the repos this server knows, also where a link to one that is not there lands */
 export const BlueprintList = (props: { missing?: string }) => {
   const blueprints = useBlueprints();
-  const deleted = useDeletedBlueprints() ?? [];
+  const { data: deleted = [], isFetching } = useDeletedBlueprints();
   const readError = useReadError(blueprints.error);
   useEffect(() => setTab('blueprints · vellum', 0), []);
 
@@ -28,20 +27,16 @@ export const BlueprintList = (props: { missing?: string }) => {
   const focusOn = (name: string | undefined) =>
     setFocused(name === undefined ? undefined : { on: name });
 
-  const [ archive, setArchive ] = useState<Archive>({ isOpen: false });
-  const renameOld: OnRenameOld = (one, line) =>
-    setArchive(({ asked = 0 }) => ({
-      asked:    asked + 1,
-      isOpen:   true,
-      line,
-      renaming: keyOf(one),
-    }));
+  const archive = useArchive();
+  useEffect(standsHere, []);
   // it went, and its line with it: should it come back, no line opens by itself
-  if (
-    archive.renaming !== undefined &&
-    !deleted.some((one) => keyOf(one) === archive.renaming)
-  )
-    setArchive({ isOpen: archive.isOpen });
+  const isOver =
+    archive.asks !== undefined &&
+    !isFetching &&
+    !deleted.some((one) => isAsked(one, archive.asks));
+  useEffect(() => {
+    if (isOver) endAsking();
+  }, [ isOver ]);
 
   const all = blueprints.data ?? [];
   const focusedName =
@@ -63,11 +58,9 @@ export const BlueprintList = (props: { missing?: string }) => {
         key = { `${ repo }/${ name }` }
         blueprint = { blueprint }
         blueprints = { all }
-        deleted = { deleted }
         isFocused = { focusedName === name }
         onFocus = { focusOn }
         onFocusNear = { (after) => setFocused({ after }) }
-        onRenameOld = { renameOld }
       />
     );
   });
@@ -101,12 +94,9 @@ export const BlueprintList = (props: { missing?: string }) => {
           { blueprints.data ? (
             <NewBlueprint
               blueprints = { blueprints.data }
-              deleted = { deleted }
               // no card is left to have it
               isFocused = { focused !== undefined && focusedName === undefined }
-              onBack = { focusOn }
               onFocused = { () => focusOn(undefined) }
-              onRenameOld = { renameOld }
             />
           ) : null }
           { blueprintListJSX }
@@ -115,7 +105,6 @@ export const BlueprintList = (props: { missing?: string }) => {
           archive = { archive }
           blueprints = { all }
           deleted = { deleted }
-          onArchive = { setArchive }
           onBack = { focusOn }
         />
         { /* ten seconds are short, so it stands in the window however long the list is */ }

@@ -64,7 +64,7 @@ export const openDesigns = (root: string) => {
     const design: OpenDesign = {
       dir,
       listeners,
-      listens: () => whoListens(waits, started),
+      listens: () => whoListens(waits.size > 0, started),
       stop,
       tell,
       waits,

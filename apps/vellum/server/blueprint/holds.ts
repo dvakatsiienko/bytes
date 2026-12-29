@@ -10,7 +10,12 @@ import type { Blueprint, HoldBody } from '../../wire/index.ts';
  * What dima has in his hand on one blueprint, by the signs his pages give. Until he lets go no agent changes that part or a
  * section around it. It is on disk, so a server that starts anew in the middle of a drag knows it at once.
  */
-export const createHolds = (file: string, now: () => number = Date.now) => {
+export const createHolds = (
+  file: string,
+  now: () => number = Date.now,
+  /** throws once the drawing went from here: another one may have its name and its folder */
+  mustStand: () => void = () => {},
+) => {
   // his page could sign to no server while there was none, so each has its time again; one from long ago has not
   let holds: readonly Hold[] = readHolds(file)
     .filter(({ at }) => Math.abs(now() - at) < AWAY_MS)
@@ -22,9 +27,17 @@ export const createHolds = (file: string, now: () => number = Date.now) => {
     holds.filter(({ at }) => Math.abs(now() - at) < LASTS_MS);
   const keep = (next: readonly Hold[]) => {
     holds = next;
-    mkdirSync(dirname(file), { recursive: true });
-    writeFileSync(file, JSON.stringify(holds));
+    write();
     clearWhenOver();
+  };
+  /** a drawing's folder that is gone stays gone */
+  const write = () => {
+    try {
+      mustStand();
+      writeFileSync(file, JSON.stringify(holds));
+    } catch {
+      // no room, or the folder is gone: the next server knows it by its age
+    }
   };
   let late: NodeJS.Timeout | undefined;
   /** one that no sign goes on with leaves the disk too, or the next server would give it its time again */
@@ -33,12 +46,7 @@ export const createHolds = (file: string, now: () => number = Date.now) => {
     if (holds.length === 0) return;
     late = setTimeout(() => {
       holds = inForce();
-      try {
-        // never `keep`: a drawing's folder that is gone stays gone
-        writeFileSync(file, JSON.stringify(holds));
-      } catch {
-        // no room, or the folder is gone: the next server knows it by its age
-      }
+      write();
       clearWhenOver();
     }, LASTS_MS);
     late.unref();
@@ -71,6 +79,8 @@ export const createHolds = (file: string, now: () => number = Date.now) => {
         (one) => one.key !== key && !(one.page === page && one.part === part),
       );
       if (others.some((one) => one.part === part)) return false;
+      mustStand();
+      mkdirSync(dirname(file), { recursive: true });
       keep([ ...others, { at: now(), key, page, part }]);
 
       return true;

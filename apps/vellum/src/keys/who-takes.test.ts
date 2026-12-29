@@ -39,6 +39,7 @@ const KEYS = [
   'd',
   'm',
   'n',
+  'b',
   'p',
   '?',
   ',',
@@ -74,6 +75,7 @@ const BARE: Row = {
   d:            '·',
   m:            'tabs.openComments()',
   n:            'numbers.toggle()',
+  b:            'modes.goOver()',
   Enter:        '·',
   Escape:       'drawing.stepOut()',
   '⌘Enter':     '·',
@@ -112,6 +114,7 @@ const NONE = Object.fromEntries(KEYS.map((key) => [ key, '·' ])) as Row;
 const NOTHING = {
   drawing:  { isAwake: false, isHolding: false, picked: undefined },
   keys:     { isOpen: false },
+  modes:    { isThere: true },
   numbers:  { isThere: true },
   panel:    { isAway: true },
   pointer:  { isOn: false },
@@ -225,6 +228,7 @@ const STATES: Record<
     onEnd('to', true),
     {
       ...NONE,
+      b:          'modes.goOver()',
       ...ENDS,
       '-':        'drawing.zoom(false)',
       '+':        'drawing.zoom(true)',
@@ -354,7 +358,7 @@ const STATES: Record<
   'a large picture':                    [ QUESTION, { ...NONE, '⌘a': BARE[ '⌘a' ] }, 'dialog' ],
   'the settings, open over a question': [
     { ...QUESTION, settings: { isOpen: true } },
-    { ...NONE, ',': 'settings.toggle()' },
+    { ...NONE, ',': 'settings.toggle()', b: 'modes.goOver()' },
     'dialog',
   ],
   // what he picked stays as it is while he draws
@@ -481,6 +485,7 @@ describe('who has which key on a drawing', () => {
     expect(rowOf(QUESTION, { isAgain: true })).toEqual({
       ...BARE,
       a:      '·',
+      b:      '·',
       h:      '·',
       '?':    '·',
       ',':    '·',
@@ -503,9 +508,10 @@ describe('who has which key on a drawing', () => {
     });
   });
 
-  it('`,` held down shuts the settings no more than it opens them', () => {
+  it('`,` held down shuts the settings no more than it opens them, and `b` goes over once', () => {
     const now = { ...QUESTION, settings: { isOpen: true } };
-    expect(rowOf(now, { isAgain: true, on: 'dialog' })[ ',' ]).toBe('·');
+    const held = rowOf(now, { isAgain: true, on: 'dialog' });
+    expect([ held[ ',' ], held.b ]).toEqual([ '·', '·' ]);
   });
 
   it('words he selected on the page are what ⌘C copies', () => {
@@ -559,6 +565,8 @@ describe('who has which key on a drawing', () => {
       '⌘c',
       '⌘,',
       '⌥,',
+      '⌘b',
+      '⌥b',
       '⇧⌘a',
       '⌘r',
       '⌘ArrowUp',
@@ -593,6 +601,7 @@ const LENS: readonly Now[] = [
 ].map(({ comments = { open: undefined }, keys, panel, pointer }) => ({
   comments,
   keys,
+  modes:    { isThere: true },
   numbers:  { isThere: true },
   panel,
   pointer,
@@ -694,7 +703,11 @@ describe('what «?» says, against the keys the page answers', () => {
     expect(inOrder(listed('list'))).toEqual(
       inOrder(
         answered([
-          { keys: { isOpen: false }, settings: { isOpen: false } },
+          {
+            keys:     { isOpen: false },
+            modes:    { isThere: true },
+            settings: { isOpen: false },
+          },
           { keys: { isOpen: true } },
         ]),
       ),
@@ -705,6 +718,7 @@ describe('what «?» says, against the keys the page answers', () => {
 const ASKS: Now = {
   asks:     { open: 'to tick' },
   keys:     { isOpen: false },
+  modes:    { isThere: true },
   numbers:  { isThere: true },
   panel:    { isAway: false },
   pointer:  { isOn: false },
@@ -726,6 +740,7 @@ const ASKED = {
   k:        'asks.step(-1)',
   m:        'tabs.openComments()',
   n:        'numbers.toggle()',
+  b:        'modes.goOver()',
   p:        'panel.toggle()',
   s:        'asks.toggleSettled()',
   '⌘Enter': 'asks.tick(true)',
@@ -805,6 +820,7 @@ describe('who has which key beside the asks', () => {
         k:   'panel.toggle()',
         m:   'tabs.openComments()',
         n:   'numbers.toggle()',
+        b:   'modes.goOver()',
         p:   'panel.toggle()',
       },
     ],
@@ -913,7 +929,7 @@ it('the digit on an option is the key that picks it', () => {
 
 it('these keys alone work from inside a live screen, and none of them answers', () => {
   expect(EVERY_KEY.filter(goesOutOfScreen).toSorted().join(' ')).toBe(
-    ', ? c d j k m n p s',
+    ', ? b c d j k m n p s',
   );
 });
 

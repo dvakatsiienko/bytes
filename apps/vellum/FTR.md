@@ -251,7 +251,7 @@
 - ✅ a screen made interactive
   - when dima clicks a screen
   - then it takes hover and play; Esc returns to panning
-  - and `c`, `d`, `j`, `k`, `m`, `n`, `p`, `s`, `,` and `?` still work, unless he types in the screen or has half a line typed beside it; what answers in his name, the digits, Enter, `r` and `a`, does so once the screen let go of them, after a press on the page, Tab or Esc there, or a second with no key (dima, 2026-12-23)
+  - and `b`, `c`, `d`, `j`, `k`, `m`, `n`, `p`, `s`, `,` and `?` still work, unless he types in the screen or has half a line typed beside it; what answers in his name, the digits, Enter, `r` and `a`, does so once the screen let go of them, after a press on the page, Tab or Esc there, or a second with no key (dima, 2026-12-23)
 - ✅ a design opened in a tab
   - given a link to a file of the screens folder, `localhost:5181/screens/cv/try.html`, in an ask or typed
   - then it opens at `screens.localhost:5181`, drawn, with its query, and a page that shows other screens of that folder in frames works
@@ -271,9 +271,10 @@
   - decision: the server holds every design, so no design is picked at its start
 - ✅ one head in the same corner of every page
   - given a design, a drawing, or the list of either
-  - then at the top left stands the sign of the mode he is in, which leads to its list; the name of what is open, a design's to its overview; a design's round; «designs» and «blueprints» side by side, the one he is in marked; `?` and the gear
-  - and it stands there with the panel put away too; at 1,440 × 900 and at 390 × 844 no button lies under another, with the longest name, which is cut, and with «back to morning»; in a narrow window the two modes are their signs
-  - when he presses the other mode, then its list is there, and Back brings him to what was open, as it was
+  - then at the top left stands the sign of the mode he is in, which leads to its list; «designs» and «blueprints» side by side, the one he is in marked, with their key; `?` and the gear; last the name of what is open, a design's to its overview, and a design's round
+  - and as he goes into one and out of it, nothing before the name moves by a pixel, in no frame of the way, whatever the name's length
+  - and it stands there with the panel put away too; at 1,440 × 900 and at 390 × 844 no button lies under another, with the longest name, which is cut, and with «back to morning»; in a window too narrow for their words beside the name and the panel, under 480 px and from 672 to 895, the two modes are their signs, on every page alike
+  - when he presses the other mode, then its list is there, and Back brings him to what was open, as it was; `b` does the same from every page, with the gear's window or the list of keys open too, and once more brings him to the list of the first; on a Ukrainian layout the same key does it; in a line it is a letter, and with `⌘`, `⌥` or `⌃` the browser's
   - and with the comment pointer on, a press on the head is the head's and starts no comment; an element that lies under the head is brought out from there once he asks for it
 - ✅ he sets the theme, for every page at once
   - makes: his choice, kept in this browser
@@ -282,7 +283,7 @@
   - then every page and every open tab is so at once, the pictures of the screens of designs on a drawing too, and a reload shows nothing of the other one first
   - and «system», as it is at the start and in a browser that kept the old word «by the Mac», follows the Mac again; in a browser that lets no page keep anything his choice holds till a reload
   - and `,` closes it again and leaves the focus where it was, so the next Enter is for what he was at; a screen that ran is let go of as they open; on a Ukrainian layout the same key does it; in a line it is a comma (his o1 tick, 2026-12-29)
-  - and while its window is open no other key goes to what lies behind it: `⌘ ⏎` sends no answer there, and does again once it is closed
+  - and while its window is open no other key but `b` goes to what lies behind it: `⌘ ⏎` sends no answer there, and does again once it is closed
   - decision: a design's screen that runs keeps its own theme; the switch for settled asks stays by their list (dima, 2026-12-24)
 - ✅ nothing outside the designs folder is served or written
   - given a design with a link that leads out of the designs folder, whatever the file is called and however many links it takes, a dead one too, or a design whose `asks.json` or comments name such a path
@@ -706,9 +707,9 @@
   - decision: an outside change that lands between the server's look and its write, some milliseconds, is written over and is not among the kept ones; closing it would hide the file for 150 ms an edit
   - decision: a server that dies between the write and its own mark, with a checkout before its next start, puts that one edit into the checked-out file
 - ✅ what went comes back
-  - when an agent runs `undo`, or `give-back` with a name that `kept` lists
-  - then a deleted part is back with its insides, its arrows and their old ids, or it is refused with the reason and nothing is; and any of the last 20 drawings that git or a hand replaced can be given back
-  - and a whole blueprint that was deleted is back by `give-back last`, byte for byte, with its comments and its undo, one git never saw too; once another has its name only the undo is refused, and `give-back last` takes the place of that one, which is kept
+  - when an agent runs `undo`, or `recover` with a name that `kept` lists
+  - then a deleted part is back with its insides, its arrows and their old ids, or it is refused with the reason and nothing is; and any of the last 20 drawings that git or a hand replaced can be recovered
+  - and a whole blueprint that was deleted is back by `recover last`, byte for byte, with its comments and its undo, one git never saw too; once a live one has its name, `recover last <new>` brings it back under another, and the live one is never touched: with no new name the command is refused and says the whole line to run
 - ✅ he renames a blueprint, or deletes it
   - makes: the drawing's file under its new name, or gone from `<repo>/vellum/`, for him or an agent to commit
   - given the list of blueprints, his pointer or the keys on a card, or a finger
@@ -717,14 +718,18 @@
   - when he presses the bin
   - then its file goes from the repo and its card from the list, and a page or a `wait` on it says that there is none; what was said and done on it stays in vellum
   - and for ten seconds a line in the window has an «undo» for either; it brings the old name, or the very same file, back with all of that; after a delete by keys the focus is on that «undo», and on the next card once the line goes
-  - and after it a quiet line under the list, «3 deleted», opens the archive, over a reload too: every deleted one, the last first, however long ago, with its picture, its name and its day, and the repo where two have one name; each has «give back» and «rename», and nothing goes from it by itself or for good; one given back stands in the list again, in sight, and a line says «map is back», with «open»; one that a branch brings under that name for a while leaves the line and «give back» as they were, until somebody works on it
-  - and no other drawing takes the name of a deleted one, unless git brings it: «map is deleted» stands under the name he types, for a new one and for a rename, with «give back» and «rename the old one», but for a name a drawing of the other repo has too, which neither would free, and the command says both ways too
-  - and «rename the old one» opens its line in the archive, where a name is checked as on a card; its store alone moves, no repo gets a file; then his focus is back in the name he typed, which is free, and an undo line takes the rename back while no drawing has the name; an agent does it by `blueprint <name> rename-deleted <new>`, the last one deleted where two have the name (dima, 2026-12-29: «a clash must be solvable when I want that name»)
-  - and one deleted in each repo under one name both stand there, and each comes back or takes another name alone; while the one is back, the other is refused with why. a known limit: what git brings back under the old name after such a rename begins anew, for its comments went with the renamed one
-  - and an edit or a comment that was on its way to the old name is not done and says so where it was made, over a reload too; words typed there and not sent stand over the cards, «typed and not saved in blueprint/map», to be copied or thrown away; and none of it lands on a later drawing of that name, or stands in it: the list has it, as «blueprint/map (before)»; a write that names no drawing goes to whatever has the name now: an agent's command, a page of the build before, a card of a drawing nobody opened yet; and an edit that a server's death cut off lands at the next start on what git put there meanwhile
+  - and after it a quiet line under the list, «3 deleted», opens the archive, over a reload too: every deleted one, the last first, however long ago, with its picture, its name and its day; each says its repo, two of one name the hour too; each has «recover» and «rename deleted», and nothing goes from it by itself or for good; a recovered one stands in the list again, in sight, and a line says «map is back», with «open»
+  - and its name is free at once, for a new one, a rename, an agent's command and a file git brings, and none of these touches the deleted one or shows anything of it; a link holds a name, so it opens the live one that has it
+  - and «recover», there or by the undo right after a delete, brings it back under the name it had; only where a live one has that name its line opens and asks for another one for it, and the live one stays as it is; `⏎` or the same button once more takes the name he typed; the same where only a branch has a drawing of that name, and a drawing made since under it is found as ever once a branch takes its file
+  - and «rename deleted» opens its line in the archive, where a name is checked as on a card; no repo gets a file, and an undo line takes it back while no live one has the name; an agent does it by `blueprint <name> rename-deleted <new>`, the last one deleted where two have the name (dima, 2026-12-29: «a clash must be solvable when I want that name»)
+  - and two of one name both stand there, of one repo or of both, and each comes back or takes another name alone
+  - decision: a deleted one lies in the archive under a name nothing else can have, `map-<16 signs>`; a command that names that hears it is deleted and how to recover it, and changes nothing (dima, 2026-12-29: «when a blueprint goes to the archive, you give it a hash, so its name can't clash»)
+  - given the ones the build before deleted, each still under its own name
+  - then the first start of this one takes them into the archive, and a second start changes nothing. a known limit: what was said on a drawing git had put under such a name before that start goes along to the archive, for one store held both
+  - and an edit or a comment that was on its way to the old name is not done and says so where it was made, over a reload too; words typed there and not sent stand over the cards, «typed and not saved in blueprint/map», to be copied or thrown away; and none of it lands on a later drawing of that name, or stands in it: the list has it, as «blueprint/map (before)»; what he copied or cut in a page that stands open is left behind too, and the later one begins with its levels closed, while the earlier one has its own open under any name it comes back with; a `wait` on the earlier one says that there is another by now, hears nothing of it and counts as no agent that listens there, and an agent's edit with a mark of the earlier one is refused with the part as it is now. known limits: a mark of a part that is the very same in both lands on the later one, and a write that names no drawing goes to whatever has the name now: an agent's command, a page of the build before, a card of a drawing nobody opened yet; and an edit that a server's death cut off lands at the next start on what git put there meanwhile
   - and a taken name, a bad one, a file that is a link, broken or newer, a part in his hand, and, on the card, words or edits this browser has not saved are refused with the reason, and nothing on the disk changed
-  - given the server killed between the two moves
-  - then its next start has the blueprint under one name, whole
+  - given the server killed at any step of a rename, a delete or a recover
+  - then its next start has the blueprint under one name or in the archive, whole; one whose file is there is live, a file a hand changed meanwhile too
 - ✅ all blueprints
   - given `/blueprint`, one press in the head from any page
   - then every blueprint of both repos is there by its name and a small picture of itself: its shapes with their colours and its arrows, its levels closed, whole in its frame at 1,440 and 390 px, light and dark; only one with a title, the text over the whole drawing, says it under its name; an empty one has an empty frame, one with a broken file its name alone; a name both repos have is said and opens nowhere

@@ -264,7 +264,7 @@ One of the two round marks at the ends of the picked arrow, by which he puts tha
 _Avoid_: handle (that is a part's), dot
 
 **Head**:
-The bar at the top left of every page: the mode, the name of what is open, the two modes side by side, `?` and the gear.
+The bar at the top left of every page: the mode, the two modes side by side, `?`, the gear, and last the name of what is open.
 _Avoid_: header, title bar, logo
 
 **Panel**:
@@ -312,13 +312,17 @@ An arrow with an end that is not there. It stays in the file and is named, not d
 _Avoid_: broken arrow, orphan
 
 **Kept drawing**:
-A blueprint as it was before git or a hand replaced it, one of the last twenty, or before dima deleted it; it can be given back.
+A blueprint as it was before git or a hand replaced it, one of the last twenty, or before dima deleted it; it can be recovered.
 _Avoid_: backup, version (that is the file's format)
 
 **Deleted blueprint**:
-One dima deleted, with its last drawing and all that was said on it kept, and its name with them, until it is given back or takes another name.
+One dima deleted, whole in the archive, with its last drawing and all that was said on it. It is called what it was, and its name is free for others.
 _Avoid_: removed, archived
 
 **Archive**:
 All the deleted blueprints, under the list of the others. It is of blueprints alone.
 _Avoid_: trash, bin, history
+
+**Recover**:
+To bring a deleted blueprint, or a kept drawing, back as it was. Where a live one has the name, the one that comes back takes another.
+_Avoid_: give back, restore

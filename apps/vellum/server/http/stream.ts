@@ -24,11 +24,8 @@ export const tellAll = (listeners: ReadonlySet<ServerResponse>) => {
 };
 
 /** whether a `wait` runs; one finds a server that came back within 2 s, so nobody is said to be away before that */
-export const whoListens = (
-  waits: ReadonlySet<ServerResponse> | undefined,
-  started: number,
-) => {
-  if (waits && waits.size > 0) return 'yes';
+export const whoListens = (isWaitedOn: boolean, started: number) => {
+  if (isWaitedOn) return 'yes';
 
   return Date.now() - started < SETTLE_MS ? 'unknown' : 'no';
 };

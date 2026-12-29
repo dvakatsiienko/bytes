@@ -4,16 +4,15 @@ import { Button } from '@ui/kit/components/button';
 import { cn } from 'cn';
 import { PencilIcon, Trash2Icon } from 'lucide-react';
 
-import type { BlueprintEntry, DeletedBlueprint } from '../../wire/index.ts';
+import type { BlueprintEntry } from '../../wire/index.ts';
 import { blueprintPath, sayDeleted } from '../../wire/index.ts';
 import { deleteBlueprint, renameBlueprint } from '@/blueprint';
 import { handleLinkClick } from '@/nav';
-import { deletedInTheWay, whyNoName } from '@/shell/blueprint-name.ts';
+import { askName } from '@/shell/archive.ts';
+import { whyNoName } from '@/shell/blueprint-name.ts';
 import { DrawingPicture } from '@/shell/drawing-picture';
-import { backOf, giveBack, orSay } from '@/shell/give-back.ts';
-import { WhyNoName } from '@/shell/name-clash';
-import type { OnRenameOld } from '@/shell/name-clash';
 import { NameLine } from '@/shell/name-line';
+import { backOf, orSay, recover } from '@/shell/recover.ts';
 import { errorText } from '@/shell/section';
 import { takeFocus } from '@/shell/take-focus.ts';
 import { hasUnsavedWork } from '@/shell/unsaved-work.ts';
@@ -32,9 +31,7 @@ export const BlueprintCard = (props: BlueprintCardProps) => {
   const slip =
     typed === undefined || typed === name
       ? undefined
-      : whyNoName(typed, props.blueprints, props.deleted);
-  /** the name he types is that of a deleted one */
-  const gone = deletedInTheWay(typed, props.blueprints, props.deleted);
+      : whyNoName(typed, props.blueprints);
   // what the server said of one name is not true of the next
   const wrong =
     slip ??
@@ -91,7 +88,14 @@ export const BlueprintCard = (props: BlueprintCardProps) => {
         endOfferAbout(backOf(name));
         offerUndo(
           sayDeleted(name),
-          () => giveBack(name, undoes, () => props.onFocus(name)),
+          () =>
+            recover(
+              { name, undoes },
+              {
+                onBack:  props.onFocus,
+                onTaken: (why) => askName({ undoes }, why),
+              },
+            ),
           { about: undoes, ...(isByKeys ? { focusAfter } : {}) },
         );
         if (!isByKeys) focusAfter();
@@ -151,16 +155,9 @@ export const BlueprintCard = (props: BlueprintCardProps) => {
         ) : null }
         { why ? <span className = 'text-sm text-destructive'>{ why }</span> : null }
         <div className = 'relative z-1 mt-1.5 has-[output:empty]:hidden'>
-          <WhyNoName
-            gone = { gone }
-            id = { whyId }
-            why = { wrong }
-            onBack = { (back) => {
-              setTyped(undefined);
-              props.onFocus(back);
-            } }
-            onRenameOld = { props.onRenameOld }
-          />
+          <output className = 'text-sm wrap-anywhere text-destructive' id = { whyId }>
+            { wrong }
+          </output>
         </div>
       </div>
       <div
@@ -206,11 +203,9 @@ const UNSAVED = 'something on it is not saved yet: open it first';
 interface BlueprintCardProps {
   blueprint:   BlueprintEntry;
   blueprints:  readonly BlueprintEntry[];
-  deleted:     readonly DeletedBlueprint[];
   /** the card he left for it is gone */
   isFocused:   boolean;
   onFocus:     (name: string | undefined) => void;
   /** the card after this one, once it went */
   onFocusNear: (name: string) => void;
-  onRenameOld: OnRenameOld;
 }

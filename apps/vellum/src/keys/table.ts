@@ -283,6 +283,17 @@ export const TABLE = [
     press:       ',',
   },
   {
+    act: 'otherMode',
+    on:  {
+      asks:      [ 'look around', 'over to blueprints' ],
+      blueprint: [ 'look around', 'over to designs' ],
+      comments:  [ 'look around', 'over to blueprints' ],
+      list:      [ 'keys', 'designs or blueprints' ],
+    },
+    outOfScreen: true,
+    press:       'b',
+  },
+  {
     act: 'back',
     on:  {
       asks:      [ 'look around', 'back to panning' ],

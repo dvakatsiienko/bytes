@@ -10,7 +10,7 @@ import {
   sayFault,
   tooFull,
 } from '../layout/index.ts';
-import { InputError } from '../server/errors.ts';
+import { InputError, TakenError } from '../server/errors.ts';
 import { dataDirOf, reposOf } from '../server/place.ts';
 import {
   blueprintApi,
@@ -25,7 +25,6 @@ import {
   noPlace,
   readEndWord,
   readMarked,
-  sayDeleted,
 } from '../wire/index.ts';
 import type {
   BlueprintEntry,
@@ -115,11 +114,13 @@ export const blueprintUsage = `  ${ BLUEPRINT }                        the drawi
                                    standard input) and open <id|x,y> <words>, your question
                                    first, --ask or --pick when he can tick it, as with comments <design>
   ${ BLUEPRINT } <name> wait --as <name>   a block each time dima calls an agent, until stopped; run it under Monitor
-  ${ BLUEPRINT } <name> kept            the drawings a checkout or a hand replaced, and what gives one back
-  ${ BLUEPRINT } <name> give-back <n>   that one again; «last» brings back a deleted blueprint, with all that was said on it
+  ${ BLUEPRINT } <name> kept            the drawings a checkout or a hand replaced, and what recovers one
+  ${ BLUEPRINT } <name> recover <n>     that one again; «last» brings back a deleted blueprint, with all that was said on it
+  ${ BLUEPRINT } <name> recover last <new>
+                                   the same under another name, where a live one has its own by now
   ${ BLUEPRINT } <name> rename <new>    with all that was said and done on it; old links to it lead nowhere
   ${ BLUEPRINT } <name> rename-deleted <new>
-                                   the deleted blueprint of that name, and the name is free for another
+                                   the last deleted blueprint of that name, in the archive alone; its name is free anyway
                                    an edit prints one line with the part's id and the edit's own. what reads
                                    badly now stands behind it, like «a1 runs behind b4»: move a part. «unknown» means the
                                    server went away under it: the same command with --edit <id> is safe to run again.
@@ -149,11 +150,10 @@ export const blueprint = async (args: string[]) => {
     case undefined:
       return show(name);
     case 'new': {
-      const { repo } = await callNamed<{ repo: string }>(
+      const { repo } = await call<{ repo: string }>('/api/blueprints', {
         name,
-        '/api/blueprints',
-        { name, repo: rest[ 0 ] ?? '' },
-      );
+        repo: rest[ 0 ] ?? '',
+      });
       console.log(`${ name } is new in ${ repo }: ${ linkTo(name) }`);
 
       return;
@@ -196,30 +196,42 @@ export const blueprint = async (args: string[]) => {
       return picture(name, rest);
     case 'kept':
       return kept(name);
-    case 'give-back': {
-      const { parts } = await call<{ parts: number }>(
-        blueprintApi(name, 'give-back'),
-        { name: rest[ 0 ] ?? '' },
+    case 'give-back':
+      throw new Error(
+        `give-back is «recover» now: bun run vellum ${ BLUEPRINT } ${ name } recover ${ rest[ 0 ] ?? 'last' }`,
       );
-      console.log(`${ name } is back, ${ countOf(parts) }: ${ linkTo(name) }`);
+    case 'recover': {
+      const [ which = '', to ] = rest;
+      const back = await call<{ name: string; parts: number }>(
+        blueprintApi(name, 'recover'),
+        { name: which, to },
+      ).catch((error: unknown) => {
+        throw error instanceof TakenError
+          ? new InputError(
+              `${ error.message }: «blueprint ${ name } recover ${ which } <new name>» brings it back under another`,
+            )
+          : error;
+      });
+      console.log(
+        `${ back.name } is back, ${ countOf(back.parts) }: ${ linkTo(back.name) }`,
+      );
 
       return;
     }
     case 'rename': {
       const to = rest[ 0 ] ?? '';
-      await callNamed(to, blueprintApi(name, 'rename'), { to });
+      await call(blueprintApi(name, 'rename'), { to });
       console.log(`${ name } is ${ to } now: ${ linkTo(to) }`);
 
       return;
     }
     case 'rename-deleted': {
       const to = rest[ 0 ] ?? '';
-      const { repo } = await callNamed<{ repo: string }>(
-        to,
+      const done = await call<{ name: string; repo: string }>(
         blueprintApi(name, 'rename-deleted'),
         { to },
       );
-      console.log(`the deleted ${ name } of ${ repo } is ${ to } now`);
+      console.log(`the deleted ${ done.name } of ${ done.repo } is ${ to } now`);
 
       return;
     }
@@ -382,10 +394,10 @@ const draw = async (name: string, repo: string, file: string | undefined) => {
       `draw: which parts file? ${ BLUEPRINT } <name> draw <repo> <file>`,
     );
   const text = textIn(file);
-  const { ids, repo: where } = await callNamed<{
+  const { ids, repo: where } = await call<{
     ids:  Record<string, string>;
     repo: string;
-  }>(name, '/api/blueprints', { draw: text, name, repo });
+  }>('/api/blueprints', { draw: text, name, repo });
   const named = Object.entries(ids);
   console.log(
     [
@@ -394,22 +406,6 @@ const draw = async (name: string, repo: string, file: string | undefined) => {
     ].join('\n'),
   );
 };
-
-/** a call that gives something this name; when a deleted drawing has it still, the refusal says both ways out */
-const callNamed = <T>(name: string, path: string, body: object) =>
-  call<T>(path, body).catch((error: unknown): never => {
-    const why = sayDeleted(name);
-    throw error instanceof InputError && error.message === why
-      ? new InputError(
-          [
-            `${ why }. to have it back:`,
-            `bun run vellum ${ BLUEPRINT } ${ name } give-back last`,
-            'or to free its name:',
-            `bun run vellum ${ BLUEPRINT } ${ name } rename-deleted ${ name }-old`,
-          ].join('\n'),
-        )
-      : error;
-  });
 
 const textIn = (file: string) => {
   try {
@@ -497,7 +493,7 @@ const kept = async (name: string) => {
     drawings
       .map(
         ({ at, name: which, parts }) =>
-          `${ which }: ${ parts === undefined ? 'broken' : countOf(parts) }, from ${ at } — ${ BLUEPRINT } ${ name } give-back ${ which }`,
+          `${ which }: ${ parts === undefined ? 'broken' : countOf(parts) }, from ${ at } — ${ BLUEPRINT } ${ name } recover ${ which }`,
       )
       .join('\n') || 'nothing was replaced from outside',
   );
@@ -883,11 +879,11 @@ const TAKEN: Record<
   dig:              { flags: [ 'as', 'edit' ], words: 2 },
   draw:             { flags: [], words: 2 },
   free:             { flags: [ 'as', 'edit' ], words: 1 },
-  'give-back':      { flags: [], words: 1 },
   kept:             { flags: [], words: 0 },
   picture:          { flags: [], words: 2 },
   move:             { flags: [ 'as', 'edit', 'in' ], words: 2 },
   new:              { flags: [], words: 1 },
+  recover:          { flags: [], words: 2 },
   redo:             { flags: [ 'as', 'edit' ], words: 0 },
   rename:           { flags: [], words: 1 },
   'rename-deleted': { flags: [], words: 1 },

@@ -1,7 +1,8 @@
 /** a blueprint on the page: the drawing itself, and what is read of it. It knows no design and no ask */
 export {
   deleteBlueprint,
-  giveBackDeleted,
+  isTaken,
+  recoverDeleted,
   renameDeleted,
   makeBlueprint,
   renameBlueprint,

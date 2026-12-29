@@ -334,7 +334,7 @@ motion is short and one-shot: a press 120ms, what opens rises 4px in 160ms, the 
 - its mark is the small drop with its number, drawn as on the screen, at the start of its first line: the ring's purple when it is open or next, dark when it is his turn, a pale outline otherwise. on the screen, a waiting one is filled with primary, the others are pale with a dark edge, the open one takes the ring's purple. far out they stand side by side, over the next screen too. one that asks has tick and replay as one pair side by side under its note line, 36px high, in the same look.
 
 ### Head
-- one small slab, the same on every page: 48px high with 18px corners. it holds the mode's sign, which leads to its list, the name of what is open, cut at 320px, a design's round, «designs» and «blueprints» in a well with the current one a tile, the `?` key and the gear. with something open and the desk under 768px wide, the two modes show as their signs alone.
+- one small slab, the same on every page: 48px high with 18px corners. it holds the mode's sign, which leads to its list, «designs» and «blueprints» in a well with the current one a tile and their key `b` at its end, the `?` key, the gear, and last the name of what is open, cut at 320px, with a design's round, but for a desk under 384px wide. so all but the name stands on one spot, with something open or not. the two modes are words wherever the name still fits beside them with the panel open; in a window under 480px, and from 672 to 895px, they show as their signs alone, on the lists too.
 - **Keys list:** a tile 8px under the head, 336px wide; a drawing's takes two columns in 688px from 768px of desk, and three in 992px from 1024px. its rows are 28px high, 25px in a window up to 760px high, and what still does not fit scrolls.
 
 ### Design Card
@@ -344,7 +344,7 @@ motion is short and one-shot: a press 120ms, what opens rises 4px in 160ms, the 
 - the same tile and well; the picture is the drawing itself with its levels closed: its shapes in their colours, its arrows as thin lines, a bar where a shape has words, and no word. an empty drawing has an empty well, a broken one its name alone. under the name stands only a title.
 - **What he does to it:** a pencil and a bin at the top right, round keys of 32px, 44px for a finger. they show under the pointer and with the focus, always on a screen without hover. the pencil turns the name into a line of its own size, and nothing on the card moves; why it can't be stands under it in the red of a fault.
 - **Undo here:** a slab at the bottom of the window, in the middle, 24px from the edge, over a list that is longer; it is there for ten seconds.
-- **Deleted ones:** their number, a plain line on the desk under the cards, 14px in the desk's ink with a chevron. it opens to cards of the same size as the others, with the day in quiet words and two small round keys that always show, «give back» and «rename»; they do not lift, for they open nowhere. under a name he types, the red words have a line, and «give back» and «rename the old one» the next.
+- **Deleted ones:** their number, a plain line on the desk under the cards, 14px in the desk's ink with a chevron. it opens to cards of the same size as the others, with the day and the repo in quiet words and two small round keys that always show, «recover» and «rename deleted»; they do not lift, for they open nowhere. a name he types there has its red words on the line below.
 
 ### Map
 - a small slab; screens as muted blocks, the framed one darker, the view bordered in ink. never purple.

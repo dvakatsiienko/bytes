@@ -106,7 +106,7 @@ export const useStroke = <Kind extends string = Tool>(
     stroke,
   };
 };
-/** where he began, on the canvas: it goes with the section he began it in */
+/** where on the desk he began: it goes with the section he began it in */
 export const beganAt = (
   { rects }: { rects: ReadonlyMap<string, Point> },
   { corner, from, in: into }: Pick<Stroke, 'corner' | 'from' | 'in'>,

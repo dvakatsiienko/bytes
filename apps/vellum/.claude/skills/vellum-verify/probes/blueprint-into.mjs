@@ -190,7 +190,10 @@ try {
     const [ x, y ] = file[ shop ].at;
     await edit({ at: [ x + 40, y - 120 ], does: 'move', in: null, part: circle });
     // with no level open the page has each part where the file does
-    await hand.js(() => localStorage.removeItem('vellum-open:map'));
+    await hand.js(
+      (key) => localStorage.removeItem(key),
+      await room.levelsKey('map'),
+    );
     const start = await open(`/${ circle }`);
     const seen = [];
     const press = async (key, times) => {
