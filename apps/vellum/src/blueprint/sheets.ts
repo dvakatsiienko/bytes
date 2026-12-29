@@ -98,9 +98,14 @@ export const sheetsOf = (
     const routes = routesIn(at, its, itsRects);
     laid.push({ parts: its, rects: itsRects, routes });
     const ownRects = new Map([ ...rects ].filter(([ id ]) => on.get(id) === at));
+    // what the next level's tile stands on is a ground, open or closed
+    const next = levels[ at ];
+    const tile = next === undefined ? undefined : all.get(next);
+    const standing = new Map(ownRects);
+    if (next !== undefined && tile) standing.set(next, tile);
 
     return {
-      grounds: groundsIn(parts, ownRects),
+      grounds: groundsIn(parts, standing),
       level,
       rects:   ownRects,
       routes:  new Map([ ...routes ].filter(([ id ]) => on.get(id) === at)),

@@ -44,6 +44,9 @@ export const walksOf = (given: Given) => {
       pick(inner);
     },
     stepOut: () => {
+      // it lies over all else, and goes back into its tile first
+      if (selected !== undefined && open.has(selected))
+        return given.closeLevel(selected);
       const part = selected === undefined ? undefined : file.get(selected);
       pick(isPlaced(part) ? part.in : undefined);
     },

@@ -1,11 +1,13 @@
 import { describe, expect, it } from 'vitest';
 
 import type { BlueprintPart } from '../../wire/index.ts';
+import { copiedNow, HERE, pastedAt } from '@/blueprint/copies.ts';
+import type { Copied, Spot } from '@/blueprint/copies.ts';
 import { wayBetween } from '@/blueprint/draw-arrow.ts';
 import { partsWithin } from '@/blueprint/draw.ts';
 import { allBeside } from '@/blueprint/group.ts';
-import { NONE, sectionAt } from '@/blueprint/hand.ts';
-import { chainOf } from '@/blueprint/place.ts';
+import { heldIn, NONE, sectionAt } from '@/blueprint/hand.ts';
+import { arrowAt, chainOf, staysOpen } from '@/blueprint/place.ts';
 import { sheetAt } from '@/blueprint/sheets.ts';
 import { drawnWith } from '@/blueprint/view.ts';
 
@@ -133,4 +135,84 @@ it.each([
   [ 'none', [], []],
 ])('of the open ones %s', (_, ids, left) => {
   expect(chainOf(FILE, ids)).toEqual(left);
+});
+
+it('a tab leads from the open level to no arrow that lies under it', () => {
+  const drawn = drawnWith(FILE, new Set([ 's5' ]));
+  expect(arrowAt(CLOSED.parts, CLOSED.near.routes, 's5')).toBe('a2');
+  expect(arrowAt(drawn.parts, drawn.near.routes, 's5')).toBeUndefined();
+  expect(arrowAt(drawn.parts, drawn.near.routes, 'b11')).toBe('a4');
+});
+
+it.each([
+  [ 'one that stands in it', { part: 'b11' }, true ],
+  [ 'one beside it', { part: 'b1' }, false ],
+  [ 'a spot on the desk', { at: [ 5, 5 ] as [number, number] }, false ],
+  [ 'one a step back took out of the drawing', { part: 'b99' }, true ],
+  [ 'nothing', undefined, true ],
+])('the path leads to %s: the level stays open, %s', (_, target, isOpen) => {
+  expect(staysOpen(FILE, 's5', target)).toBe(isOpen);
+});
+
+it.each([
+  [ 'the desk', -400, 0 ],
+  [ 'a closed level it covers', 460, -120 ],
+])('by keys a part goes out of the open level onto no %s', (_, x, y) => {
+  const open = new Set([ 's5' ]);
+  const drawn = drawnWith(FILE, open);
+  const rect = drawn.rects.get('b11');
+  if (!rect) throw new Error('b11 is not drawn');
+  const held = heldIn(drawn, FILE, open, {
+    corner:  { x: rect.x + x, y: rect.y + y },
+    drawing: 0,
+    id:      'b11',
+  });
+  expect(held?.in).toBe('s5');
+});
+
+describe('what he copied on the desk, pasted once a level is open', () => {
+  const what = copiedNow(CLOSED, FILE, [ 'b1' ]) as Copied;
+  const drawn = drawnWith(FILE, new Set([ 's5' ]));
+  const beside: Spot = { by: { x: 20, y: 20 }, into: undefined };
+  const sight = { h: 900, w: 1440, x: -100, y: -100 };
+
+  it.each([
+    [ 'a copy, his mouse at rest', beside, undefined, sight ],
+    [ 'a copy, his mouse over the veil', beside, { x: 10, y: 10 }, sight ],
+    [ 'what he cut', HERE, undefined, sight ],
+    [
+      'with the level out of his sight',
+      beside,
+      undefined,
+      { ...sight, x: -9000 },
+    ],
+  ])('goes into that level: %s', (_, resting, mouse, seen) => {
+    expect(
+      pastedAt(drawn, FILE, new Set([ 's5' ]), what, {
+        mouse,
+        resting,
+        sight: seen,
+      }),
+    ).toMatchObject({ into: 's5' });
+  });
+
+  it('a copy of the open level itself still stands beside it', () => {
+    const own = copiedNow(drawn, FILE, [ 's5' ]) as Copied;
+    expect(
+      pastedAt(drawn, FILE, new Set([ 's5' ]), own, {
+        mouse:   undefined,
+        resting: beside,
+        sight,
+      }),
+    ).toEqual(beside);
+  });
+});
+
+it('a page a closed level stands on stays a ground once that opens', () => {
+  const file = new Map(FILE).set('b30', {
+    ...box([ 380, 180 ]),
+    size: [ 300, 110 ],
+  } as BlueprintPart);
+  expect(drawnWith(file, NONE).grounds).toContain('b30');
+  expect(drawnWith(file, new Set([ 's5' ])).grounds).toContain('b30');
 });

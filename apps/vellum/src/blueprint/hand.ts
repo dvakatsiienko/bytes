@@ -237,7 +237,7 @@ export const sectionAt = (
 };
 export const NONE: ReadonlySet<string> = new Set();
 
-/** step by step it goes into a section, or out of one, once its middle crosses the edge; it passes over a closed level */
+/** step by step it goes into a section, or out of one, once its middle crosses the edge; it passes over a closed level, and never goes under an open one */
 const sectionByKeys = (
   drawn: Pick<Drawn, 'parts' | 'rects' | 'sheetOf'>,
   open: ReadonlySet<string>,
@@ -256,7 +256,10 @@ const sectionByKeys = (
   const isClosed =
     is !== undefined && isLevel(drawn.parts.get(is)) && !open.has(is);
 
-  return was === is || isClosed ? own : is;
+  const sheetIn = (id: string | undefined) =>
+    id === undefined ? 0 : drawn.sheetOf(id);
+
+  return was === is || isClosed || sheetIn(is) < sheetIn(own) ? own : is;
 };
 
 /** the same for one he makes larger or smaller: `corner` is the point of its edge that he holds */

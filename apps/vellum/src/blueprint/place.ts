@@ -54,7 +54,9 @@ export const partBeside = (
 
 /** the arrow his keys go to from this part: one that leaves it, else one that comes */
 export const arrowAt = (
-  { parts, routes }: { parts: Parts; routes: ReadonlyMap<string, unknown> },
+  parts: Parts,
+  /** those in his reach */
+  routes: ReadonlyMap<string, unknown>,
   from: string,
   /** with a number that is not theirs yet */
   coming: readonly string[] = [],
@@ -232,6 +234,21 @@ export const isLevelOf = (
           (isLoose(end) && leansOn(end) === level),
       )
     : id === level || isWithin(file, id, level);
+};
+
+/** what the path leads to is not left lying under this level; what is gone from the drawing, or not in it yet, lies nowhere */
+export const staysOpen = (
+  file: Parts,
+  level: string,
+  target: BlueprintSpot | undefined,
+) => {
+  const id = target && ('part' in target ? target.part : target.in);
+
+  return (
+    !target ||
+    (id !== undefined && !file.has(id)) ||
+    isLevelOf(file, level, target)
+  );
 };
 
 /** the open levels a part in sight stands in; an arrow stands in those that hold both its ends */

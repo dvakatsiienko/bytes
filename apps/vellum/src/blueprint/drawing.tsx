@@ -248,6 +248,7 @@ export const Drawing = (props: DrawingProps) => {
   const {
     closeLevel,
     closeLevels,
+    landIn,
     openLevel,
     openLevels,
     pressOutside,
@@ -421,6 +422,7 @@ export const Drawing = (props: DrawingProps) => {
           : { at: held.at, does: 'move', in: held.in, part: held.id },
         { hold: endWith() },
       );
+      if (!held.resize) landIn(held.in);
     }
     putRef.current = held.id;
     pick(held.id, true);
@@ -600,7 +602,10 @@ export const Drawing = (props: DrawingProps) => {
   const placeShape = () => {
     if (viewNow()) pen.place(sightNow());
   };
-  const arrowOn = lit === undefined ? undefined : arrowAt(drawn, lit, coming);
+  const arrowOn =
+    lit === undefined
+      ? undefined
+      : arrowAt(parts, drawn.near.routes, lit, coming);
   /** a level is as large as its title closed, and as what it holds open */
   const canSize =
     isPlaced(chosen) &&

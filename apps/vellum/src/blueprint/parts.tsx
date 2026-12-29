@@ -27,7 +27,7 @@ import {
   TITLE,
 } from '../../layout/index.ts';
 import type { Route } from '../../layout/index.ts';
-import { COLOURS, kindOf } from '../../wire/index.ts';
+import { COLOURS, isLevel, kindOf } from '../../wire/index.ts';
 import type { Arrow, Placed } from '../../wire/index.ts';
 import { hintOf } from '@/keys';
 import { handleLinkClick } from '@/nav';
@@ -139,9 +139,11 @@ const Shape = (props: ShapeProps) => {
       data-id = { props.id }
       style = {{
         // never larger than its place, so arrows meet it; what he picked grows with its words
-        [ isSelected ? 'minHeight' : 'height' ]: h,
-        paddingBlock:                            Math.min(TEXT_PAD, Math.max(0, (h - LINE) / 2)),
-        paddingInline:                           sidePadOf(props.id, w),
+        ...(isSelected && !isLevel(part) ? { minHeight: h } : { height: h }),
+        // a level grows and shrinks by its height, picked or not
+        ...(isSelected && isLevel(part) && { minHeight: 'fit-content' }),
+        paddingBlock:  Math.min(TEXT_PAD, Math.max(0, (h - LINE) / 2)),
+        paddingInline: sidePadOf(props.id, w),
       }}>
       { props.children }
       { isSelected ? <Selected /> : null }
