@@ -183,8 +183,9 @@ try {
     ].map((flags) => command('replies', shop, ...flags)),
   );
   const [{ id }] = JSON.parse(readFileSync(list, 'utf8')).asks;
+  await command('replies', shop, '--new');
   const marks = [
-    await command('mark', shop, '1@1', 'seen'),
+    await command('mark', shop, '1@1', 'applied', 'v2'),
     await command('mark', shop, '1@9', 'seen'),
   ];
   check(
@@ -198,7 +199,7 @@ try {
           !out.includes('ask-'),
       ) &&
       id === 'ask-1' &&
-      marks[ 0 ].out === 'vellum: decision-1@1 seen' &&
+      marks[ 0 ].out === 'vellum: decision-1@1 applied in v2' &&
       marks[ 1 ].err.includes('decision-1@9 not marked'),
     { answer: await answered.text(), byFlag, id, marks },
   );
