@@ -1,3 +1,4 @@
+import { ViewTransition } from 'react';
 import type { Metadata } from 'next';
 import { ThemeProvider } from 'next-themes';
 import localFont from 'next/font/local';
@@ -18,7 +19,8 @@ export default function RootLayout(props: React.PropsWithChildren) {
     <html suppressHydrationWarning className = { figtree.variable } lang = 'en'>
       <body>
         <ThemeProvider enableSystem attribute = 'class'>
-          { props.children }
+          { /* it starts the fade between two pages; `fade.css` says what fades and what stands still */ }
+          <ViewTransition>{ props.children }</ViewTransition>
           <TabIcon />
         </ThemeProvider>
         <DevBadge />

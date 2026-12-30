@@ -31,7 +31,7 @@ export const Hotkeys = () => {
       }
       if (event.shiftKey || list?.open) return;
       const control = findControl(keyNames[ event.code ]);
-      if (!control || control.ariaCurrent === 'page') return;
+      if (!control) return;
       control.dataset.down = '';
       control.click();
     };

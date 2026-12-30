@@ -1100,7 +1100,11 @@ export const Drawing = (props: DrawingProps) => {
             <EndGrips corners = { route.corners } on = { ends.on } />
           ) : null }
           { isElsewhere || isPanning || (tool && !isArrowTool(tool)) ? null : (
-            <LooseTips drawn = { drawn } picked = { hasGrips ? selected : undefined } />
+            <LooseTips
+              coming = { coming }
+              drawn = { drawn }
+              picked = { hasGrips ? selected : undefined }
+            />
           ) }
           { canPeek && peeked !== undefined && peekRect ? (
             <LevelPeek

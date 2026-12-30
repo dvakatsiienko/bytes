@@ -626,6 +626,43 @@ try {
     under.length === 0 && touching.length === 0,
     { touching, under },
   );
+  // a lower phone, and each tile with as many words as the card holds
+  ab('set', 'viewport', '390', '667');
+  const tiles = Object.entries((await call('/mods')).parts).filter(
+    ([ id, one ]) => !one.from && !one.in && id !== idOf.redact,
+  );
+
+  for (const [ id, { description }] of tiles)
+    await call('/mods/edit', {
+      by:   'clio',
+      does: 'change',
+      id:   `long-${ id }`,
+      part: id,
+      set:  { description: `${ description ?? 'more' } `.repeat(12) },
+    });
+  await open(`/blueprint/mods/${ tiles[ 0 ][ 0 ] }`);
+
+  for (let step = 0; step < 3; step += 1) await inkey('+');
+  const walked = [];
+
+  for (const way of [ 'ArrowDown', 'ArrowDown', 'ArrowDown', 'ArrowRight' ])
+    walked.push(await inkey(way));
+  check(
+    'on a lower phone the longest card leaves each part he walks to free',
+    new Set(walked.map(({ picked }) => picked?.id)).size > 2 &&
+      walked.every((one) => one.card && isApart(one)),
+    walked.map(({ card, picked }) => ({ card: card?.box, picked })),
+  );
+
+  for (const [ id, { description }] of tiles)
+    await call('/mods/edit', {
+      by:   'clio',
+      does: 'change',
+      id:   `short-${ id }`,
+      part: id,
+      set:  { description: description ?? null },
+    });
+  ab('set', 'viewport', '390', '844');
   await inkey('Escape');
   await inkey('f');
   const outside = js(() =>

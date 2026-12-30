@@ -12,7 +12,7 @@ name: review-round
 # PR. At `@main` it is the copy already merged. 📌 It does not stop a PR from editing its caller to
 # point somewhere else — a `labeled` run takes the PR's copy of `review.yml`.
 # Such a PR can still count a round: #138 edited `review.yml` and the action
-# reviewed it. What holds this door is merge-auto's self-edit list, which names
+# reviewed it. What holds this door is land-on-main's self-edit list, which names
 # both files and asks for Dima's word. The cost: a PR that
 # changes this file is reviewed by the old copy, and the very first PR that
 # adds it finds nothing to call.
@@ -188,7 +188,7 @@ jobs:
       # 🚨 The only stand-down signal. The action can refuse itself and still end
       # green, having posted nothing, so without this a refusal would count as a
       # round. Red here is uncounted, in the cap and in
-      # `x lane merge-auto`, which reads this step's name: rename both together.
+      # `x lane land-on-main`, which reads this step's name: rename both together.
       # A failed read also lands red: that spends a second label, never a false round.
       # `performed_via_github_app` is the reviewer's mark on a sticky comment
       # another login first wrote; issue comments alone carry it.
