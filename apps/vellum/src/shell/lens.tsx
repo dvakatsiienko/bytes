@@ -28,7 +28,7 @@ import {
   useDesign,
   useSettled,
 } from '@/decisions';
-import { isMissing, isUnreachable } from '@/http';
+import { isMissing, isUnreachable, useFirstRead } from '@/http';
 import { useKeys } from '@/keys';
 import {
   drawingBefore,
@@ -60,9 +60,10 @@ import { Surface } from '@/surface';
 export const Lens = (props: { target: DesignRoute }) => {
   const { target } = props;
   const design = useDesign(target.design);
-  const isGone = isMissing(design.error);
+  const { error, isPending } = useFirstRead(target.design, design);
+  const isGone = isMissing(error);
   const openCount = design.data ? waitingOf(design.data) : 0;
-  const why = useReadError(design.error);
+  const why = useReadError(error);
 
   useEffect(() => {
     if (!design.data || isGone) return;
@@ -71,7 +72,7 @@ export const Lens = (props: { target: DesignRoute }) => {
 
   if (target.design === '') return <DesignList />;
   if (isGone) return <DesignList missing = { target.design } />;
-  if (design.isPending)
+  if (isPending)
     return (
       <main aria-busy className = 'lens-desk h-dvh'>
         { /* its title is not known yet */ }
@@ -104,7 +105,7 @@ export const Lens = (props: { target: DesignRoute }) => {
     <Design
       key = { design.data.name }
       design = { design.data }
-      problem = { design.error }
+      problem = { error }
       target = { target }
     />
   );

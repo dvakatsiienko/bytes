@@ -227,6 +227,15 @@ try {
 
       return [ left, top, right, bottom ];
     });
+  js(() =>
+    document.querySelector('[aria-label="let go of this part"]').focus(),
+  );
+  ab('press', 'Tab');
+  check(
+    'Tab goes from its cross right into the drawing',
+    js(() => document.activeElement?.matches('[data-drawing]')),
+    js(() => document.activeElement?.outerHTML.slice(0, 200)),
+  );
   const steps = js(() => history.length);
   press(middleOf(crossAt()));
   const stepped = await settled();

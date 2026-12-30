@@ -529,7 +529,7 @@
   - and `⌘A` paints no words on it, whatever is open over it; in a line it takes all the words there
   - and `?` says the keys in plain words, all of them in sight at 1,440 × 900 with no scroll, in six groups: pick, change, copy, draw, look around, comments; the keys that only an arrow’s end hears are not in it; the four arrows are one key in one row, so every key begins at the same place (dima, 2026-12-26)
   - and a double press on a word of any part, but of a closed level, which the first press opens, and a drag from there select words, to copy or have read aloud, and nothing moves meanwhile; on a phone a drag there still moves the drawing
-  - and Tab leads into the drawing in one stop, to the part that is read first, or with a comment open to nothing, so that one stays, and the next Tab goes past all its parts, or from a picked part with an arrow onto that arrow; `esc` with nothing picked puts the comments beside it away, and in a half typed line the first `esc` only leaves the line, its words saved
+  - and Tab leads into the drawing in one stop, to the part that is read first, or with a comment open to nothing, so that one stays, and the next Tab goes past all its parts, or from a picked part with an arrow onto that arrow; the stops of a card about a part come right before the drawing, its cross first; `esc` with nothing picked puts the comments beside it away, and in a half typed line the first `esc` only leaves the line, its words saved
   - and after a press by mouse on «+», «-» or «fit» the next `⏎` is for the picked part; «list» pressed by keyboard gives the focus to the button that hides it again
   - and at 1,440 px twelve parts fit with words of 11 px or more; at 390 one press brings a part's words to 12 or more, in light and dark
   - and a drawing of 2,000 parts pans and zooms at the display's own speed, with an edit a second too
@@ -808,7 +808,7 @@
   - given the page open and no `vellum wait` on the design
   - then a hollow dot stands at the foot, a full one within seconds of a `wait`, its name on hover and for a screen reader: «nobody listens», «the designer is listening»; another page never counts, and a server just started says neither for 5 s
   - given the server dies
-  - then «the local server does not answer» stands in the bar within 5 s; the screens and the words stay
+  - then «the local server does not answer» stands in the bar within 5 s; the screens and the words stay; a drawing or a design opened first meanwhile says it too, with no blink at each try
   - and with something not saved, the block that names it says it instead, so it is said in one place
 - ✅ the designer marks many answers in one call
   - given ten answers handed over

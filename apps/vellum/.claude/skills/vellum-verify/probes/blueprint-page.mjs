@@ -803,6 +803,49 @@ const gitPart = async () => {
     dead,
     alive,
   );
+
+  // a drawing and a design this tab has not read yet, while the server is dead: each try is a first read anew
+  for (const [ what, path ] of [
+    [ 'a drawing', '/blueprint/second' ],
+    [ 'a design', '/shop' ],
+  ]) {
+    await open('/blueprint/map');
+    await kill();
+    js((to) => {
+      const seen = { asked: 0, blank: 0, said: 0 };
+      window.firstReads = seen;
+      const { fetch } = window;
+      window.fetch = (...asked) => {
+        if (String(asked[ 0 ]).endsWith(to.split('/').at(-1))) seen.asked += 1;
+
+        return fetch(...asked);
+      };
+      const read = () => {
+        const isSaid = document.body.innerText.includes('does not answer');
+        if (isSaid) seen.said += 1;
+        else if (seen.said > 0) seen.blank += 1;
+      };
+      // each thing React puts on the page, one that stands for less than a frame too
+      new MutationObserver(read).observe(document.body, {
+        characterData: true,
+        childList:     true,
+        subtree:       true,
+      });
+      history.pushState(null, '', to);
+      dispatchEvent(new PopStateEvent('popstate'));
+    }, path);
+    const seen = await until(
+      () => js(() => window.firstReads),
+      ({ asked }) => asked > 3,
+      9000,
+    );
+    check(
+      `${ what } opened first with a dead server: said, and it stands through three more tries, with no blank between`,
+      seen.asked > 3 && seen.said > 0 && seen.blank === 0,
+      seen,
+    );
+    await serve();
+  }
 };
 
 try {

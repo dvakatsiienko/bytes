@@ -1014,6 +1014,26 @@ it('lets no agent move an end of an arrow that dima moved meanwhile, by its plac
   });
 });
 
+it('lets no agent move a loose end that dima put, once its own resize of the section took it along', async () => {
+  const ends = { does: 'change', part: 'a2' } as const;
+  await by('dima', {
+    does: 'add',
+    kind: 'arrow',
+    part: { from: 'b1', to: '20,90 in s2' },
+  });
+  await by('dima', { ...ends, set: { to: '50,150 in s2' } });
+  await by('clio', { does: 'resize', part: 's2', side: 'w', size: [ 500, 200 ] });
+  expect(blueprint().get('a2')).toMatchObject({ to: '150,150 in s2' });
+  expect(await by('clio', { ...ends, set: { to: 'b3' } })).toMatchObject({
+    is:  'refused',
+    why: expect.stringMatching(/^a2 was changed since, by dima/u) as string,
+  });
+  // sized back, all of it stands as he left it, and his undo is of his own word
+  await by('clio', { does: 'resize', part: 's2', side: 'w', size: [ 400, 200 ] });
+  expect(await by('dima', undo)).toMatchObject({ is: 'saved' });
+  expect(blueprint().get('a2')).toMatchObject({ to: '20,90 in s2' });
+});
+
 it('takes back no end of an arrow whose place dima gave since', async () => {
   const { id } = await by('clio', {
     does: 'change',
