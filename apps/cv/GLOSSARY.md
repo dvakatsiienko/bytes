@@ -44,6 +44,14 @@ _Avoid_: vinyl, disc
 Where the record shines. It stands at a place of its own for each app and leans to the pointer; the disc never turns.
 _Avoid_: spin, rotation
 
+**Strip**:
+The piece of ground over the bar once a page is scrolled, so nothing of the page shows in the gap there.
+_Avoid_: mask, cover
+
+**Saucer**:
+The record on the page of a wrong address, seen nearly from its side, with a dome on it and a beam under it.
+_Avoid_: ufo, ship
+
 **Chapter**:
 One titled part of the CV; a groove across its column opens it.
 _Avoid_: section, block

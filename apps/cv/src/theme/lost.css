@@ -1,0 +1,165 @@
+@layer components {
+  /* the page of a wrong address fills the window, so its key stands at the window's bottom; a low window scrolls */
+  .part-lost {
+    --low: 18px;
+
+    display: flex;
+    flex-direction: column;
+    min-height: calc(100dvh - var(--top) - var(--bar) - var(--low));
+    padding: 16px 0 24px;
+
+    @variant tight {
+      padding-top: 14px;
+    }
+  }
+
+  .part-frame:has(.part-lost) {
+    padding-bottom: 18px;
+  }
+
+  /* the sky over the key: the saucer in its middle, the key on its ground */
+  .part-landing {
+    --r: clamp(84px, min(30cqi, 17dvh), 190px);
+
+    position: relative;
+    display: grid;
+    flex: 1;
+    grid-template-rows: minmax(calc(var(--r) * 1.15), 1fr) auto;
+    row-gap: 28px;
+    place-items: center;
+    margin-top: 20px;
+
+    /* its row by name: on paper and in high contrast the saucer is not there to hold the first one */
+    & > .part-key {
+      z-index: 2;
+      grid-row: 2;
+      padding-inline: 26px;
+    }
+  }
+
+  /* the cover's record, seen nearly from its side, with a dome on it */
+  .part-saucer {
+    position: relative;
+    z-index: 1;
+    width: calc(2 * var(--r));
+    height: calc(0.72 * var(--r));
+    pointer-events: none;
+
+    /* the disc's own thickness, under it */
+    &::before {
+      position: absolute;
+      inset: auto 0 -5px;
+      height: calc(0.6 * var(--r));
+      border-radius: 50%;
+      background: linear-gradient(90deg, #2b2b2f, #060607 24% 76%, #2b2b2f);
+      box-shadow: 0 1px 0 rgba(255, 255, 255, 0.1);
+      content: '';
+    }
+
+    /* the dome stands on the label, a pilot's light in it */
+    &::after {
+      position: absolute;
+      bottom: calc(0.25 * var(--r));
+      left: 50%;
+      width: calc(0.68 * var(--r));
+      height: calc(0.44 * var(--r));
+      border-radius: 50% / 72% 72% 28% 28%;
+      background:
+        radial-gradient(
+          circle at 50% 58%,
+          #ff7a66 0 2px,
+          var(--needle) 4px,
+          transparent 5px
+        ),
+        radial-gradient(
+          ellipse at 34% 20%,
+          rgba(255, 255, 255, 0.5),
+          transparent 42%
+        ),
+        linear-gradient(#6d6e75, #2a2a2e 58%, #151517);
+      box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.35),
+        0 0 0 1px #0a0a0b;
+      transform: translateX(-50%);
+      content: '';
+    }
+  }
+
+  .part-saucer-disc {
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    width: calc(2 * var(--r));
+    height: calc(2 * var(--r));
+    border-radius: 50%;
+    transform: scaleY(0.3);
+    transform-origin: bottom;
+  }
+
+  /* the whole disc round its own middle, where the glass shows a part of it */
+  .part-saucer .part-record {
+    --second: calc(0.17 * var(--r));
+    --third: calc(0.34 * var(--r));
+    --fourth: calc(0.51 * var(--r));
+    --label: calc(0.3 * var(--r));
+    --edge-out: calc(var(--r) - 6px);
+    --record-middle: var(--r);
+    --record-top: var(--r);
+    --calm: linear-gradient(#000, #000);
+    --shine: conic-gradient(
+      from 0deg at var(--r) var(--r),
+      rgba(0, 0, 0, 0.2),
+      rgba(0, 0, 0, 0.8) 40deg,
+      rgba(0, 0, 0, 0.2) 80deg 180deg,
+      #000 220deg,
+      rgba(0, 0, 0, 0.2) 260deg 360deg
+    );
+  }
+
+  /* from under the saucer down over the key, wider than it */
+  .part-beam {
+    position: absolute;
+    top: calc((100% - 72px) / 2);
+    bottom: -14px;
+    left: 50%;
+    width: 250px;
+    background:
+      radial-gradient(
+        ellipse 50% 34px at 50% calc(100% - 34px),
+        var(--beam),
+        transparent
+      ),
+      linear-gradient(var(--beam), var(--beam-low));
+    pointer-events: none;
+    clip-path: polygon(34% 0, 66% 0, 100% 100%, 0 100%);
+    transform: translateX(-50%);
+  }
+
+  /* one move, then it stands: the saucer comes from the side, and its light goes on over the key */
+  @media (prefers-reduced-motion: no-preference) {
+    .part-saucer {
+      animation: saucer-in 0.75s cubic-bezier(0.2, 0.7, 0.3, 1) backwards;
+    }
+
+    .part-beam {
+      animation: beam-on 0.15s ease-out 0.75s backwards;
+    }
+  }
+}
+
+@keyframes saucer-in {
+  from {
+    opacity: 0;
+    transform: translate(18%, -16%) rotate(-7deg);
+  }
+
+  30% {
+    opacity: 1;
+  }
+}
+
+@keyframes beam-on {
+  from {
+    opacity: 0;
+  }
+}
