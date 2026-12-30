@@ -1,6 +1,6 @@
 import { changedIn, cornerBy, fieldsIn, isSameIn } from '../../layout/index.ts';
 import type { Change } from '../../layout/index.ts';
-import { isPlaced, kindOf } from '../../wire/index.ts';
+import { isArrow, isLoose, isPlaced, kindOf } from '../../wire/index.ts';
 import type { Blueprint, BlueprintPart } from '../../wire/index.ts';
 import type { Edit, EditLog, Past } from './edit-log.ts';
 
@@ -174,13 +174,21 @@ export type Pair = readonly [number, number];
 export type Corners = ReadonlyMap<string, Pair>;
 
 /** a layout did it, and no writer said it */
-const isPushed = ({ asked }: Edit, { before, id }: Change, field: string) =>
+const isPushed = (
+  { asked }: Edit,
+  { after, before, id }: Change,
+  field: string,
+) =>
   before !== undefined &&
-  PLACED.has(field) &&
+  (PLACED.has(field) || isCarried(field, before, after)) &&
   (asked.does === 'tidy' ||
     asked.does === 'dig' ||
     ((asked.does === 'change' || asked.does === 'resize') &&
       asked.part !== id));
+/** a loose end goes along with its section, and is a loose end still */
+const isCarried = (field: string, ...states: (BlueprintPart | undefined)[]) =>
+  (field === 'from' || field === 'to') &&
+  states.every((part) => part && isArrow(part) && isLoose(part[ field ]));
 export const PLACED: ReadonlySet<string> = new Set([ 'at', 'in', 'pin', 'size' ]);
 
 /** a parts file drew it so, before the first line */
