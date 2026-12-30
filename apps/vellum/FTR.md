@@ -855,19 +855,19 @@
   - then that round stays, by name, the other finished one is gone, its decisions read «cleared» and count nowhere, a round whose decision is still open and holds his replies stays too, as does one with a line that cannot be read, and one with an answer he touched again in a later round and has not sent anew, and the next `wait` still prints what was not given
   - a known limit, where words can go: a round's file that dima deletes by hand is gone with all in it, a reply no `wait` printed too: its decisions read «cleared»
   - decision: a file per round, so clearing is as easy as deleting a file; no button on the page (dima, 2026-12-22)
-- ⬜ a design in the names before reads as one in today's
+- ✅ a design in the names before reads as one in today's
   - given a design whose list is `asks.json` with the key `asks`, whose log says `ask` and whose ids and pins are `ask-<n>`, or any mix of these with today's
   - then the page, `round`, `wait`, `replies` and `mark` read it alike, by the number: `ask-3` and `decision-3` are one, and `mark` and `replies` take `3` too, or `replies --ask`; `/speak/ask/3` leads to `/speak/decision/3`, and every row and printed line says `decision-3`, whichever the file has
   - and nothing is renamed by it: a round is stamped into the file that is there, under its own key, no id changes, and new lines are in today's words
   - and with both files in one design `decisions.json` counts, the page, `round` and `wait` name the other, and `round` announces nothing; one number in both forms, in the list or on a screen, is refused by `round`, and one file with a list under each name by all of them
   - decision: reading comes a build before writing, so the way back from the new names needs no command (clio, 2026-12-29)
-- ⬜ `files:rename` gives a design's list its name of today
+- ✅ `files:rename` gives a design's list its name of today
   - makes: `decisions.json` in each design that had an `asks.json`, and a copy of what it was beside the other copies
   - given vellum's server is stopped
   - when an agent runs `bun run files:rename`
   - then the one key at its top is turned with it and all else is byte for byte as before; run again it says nothing is left, and one that was killed is ended by the next run; a list that the designer saves in that very moment stays as saved and is named, and the next run moves it
   - and a design with both files is named and nothing is moved; `--back` leaves a `decisions.json` and says so
-- ⬜ words that wait in the browser live through a change of the build, on and back
+- ✅ words that wait in the browser live through a change of the build, on and back
   - given half-typed notes and replies, an answer and a comment not sent, made on the build before or on the one after
   - when his page is of the other build, or a tab of each is open
   - then each line and each press is there word for word, his own «ask» and «decision» in them too, and lands once, on its decision; one he took back stays gone
