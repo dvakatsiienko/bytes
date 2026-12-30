@@ -1,5 +1,6 @@
 import { expect, it } from 'vitest';
 
+import { viewInOurs } from './messages.ts';
 import {
   addressInOurs,
   argsInOurs,
@@ -84,6 +85,26 @@ it.each(decided)(
     expect(inOldNames(old)).toBe(old);
   },
 );
+
+it('takes a design from a server of either build', () => {
+  type Told = Parameters<typeof viewInOurs>[ 0 ];
+  const decisions = [{ id: 'ask-3' }];
+  const decision = { id: 'ask-3' };
+  const read = {
+    comments: [{ decision, number: 1 }, { number: 2 }],
+    decisions,
+    round:    2,
+  };
+
+  expect(viewInOurs(read as unknown as Told)).toEqual(read);
+  expect(
+    viewInOurs({
+      asks:     decisions,
+      comments: [{ ask: decision, number: 1 }, { number: 2 }],
+      round:    2,
+    } as unknown as Told),
+  ).toEqual(read);
+});
 
 it('leaves his own words and everybody else’s names alone', () => {
   const his = [
