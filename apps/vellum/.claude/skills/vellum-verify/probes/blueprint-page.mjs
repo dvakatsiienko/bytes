@@ -804,7 +804,7 @@ const gitPart = async () => {
     alive,
   );
 
-  // a drawing and a design this tab has not read yet, with nobody to ask: each try is a first read anew
+  // a drawing and a design this tab has not read yet, while the server is dead: each try is a first read anew
   for (const [ what, path ] of [
     [ 'a drawing', '/blueprint/second' ],
     [ 'a design', '/shop' ],
