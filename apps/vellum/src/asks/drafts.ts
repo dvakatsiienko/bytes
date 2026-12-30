@@ -1,4 +1,5 @@
 import type { AskView } from '../../wire/index.ts';
+import { askKeyOf } from '../../wire/index.ts';
 import { createDrafts } from '@/drafts';
 
 /**
@@ -19,7 +20,7 @@ export const restoreDraft = notes.restore;
 export const draftKey = (
   design: string,
   ask: { id: string; question: string },
-) => `${ design }/${ ask.id }/${ ask.question }`;
+) => `${ design }/${ askKeyOf(ask.id) }/${ ask.question }`;
 
 /** new words get a new key, so the server takes them even when an earlier try landed unheard */
 export const typeDraft = (design: string, ask: AskView, text: string) => {

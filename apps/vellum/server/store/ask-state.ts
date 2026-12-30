@@ -1,6 +1,6 @@
 import { join } from 'node:path';
 
-import { isMovedAsk } from '../../wire/index.ts';
+import { isMovedAsk, isSameAsk } from '../../wire/index.ts';
 import type { AskState } from '../../wire/index.ts';
 import type { Ask, Asks } from './asks-file.ts';
 import type { DesignLog } from './design-log.ts';
@@ -51,7 +51,7 @@ export const movedOf = (
 
         return isMovedAsk({
           hasFile:    pins !== undefined,
-          hasPin:     pins?.includes(ask.id) ?? false,
+          hasPin:     pins?.some((pin) => isSameAsk(pin, ask.id)) ?? false,
           stand:      thread ? standOf(log, thread) : 'with him',
           wasApplied: thread?.applied !== undefined,
         });
@@ -74,15 +74,18 @@ export const threadsOfAsks = (
   };
 };
 
-/**
- * The same from the files on disk, for the write paths. A screen being saved has
- * no file for a moment, and `readScreen` waits that out.
- */
+/** the same from the files on disk, for the write paths */
 export const movedOnDisk = async (
   designDir: string,
   asks: Asks,
   log: DesignLog,
-) => {
+) => movedOf(asks, log, await pinsOnDisk(designDir, asks));
+
+/** the pins of each screen an ask is on. A screen being saved has no file for a moment, and `readScreen` waits that out */
+export const pinsOnDisk = async (
+  designDir: string,
+  asks: Asks,
+): Promise<ReadonlyMap<string, readonly string[]>> => {
   const { boards: screens } = await readCanvas(
     designDir,
     screensDirOf(designDir, asks),
@@ -101,5 +104,5 @@ export const movedOnDisk = async (
     }),
   );
 
-  return movedOf(asks, log, new Map(entries.flat()));
+  return new Map(entries.flat());
 };

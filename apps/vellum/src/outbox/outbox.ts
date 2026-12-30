@@ -11,6 +11,7 @@ import type {
 } from '../../wire/index.ts';
 import {
   addedPicture,
+  askKeyOf,
   homeApi,
   homeBefore,
   inOldNames,
@@ -602,7 +603,7 @@ const subjectsOf = (press: Press): readonly (number | string)[] => {
   switch (press.call) {
     case 'answer':
     case 'reopen':
-      return [ press.body.id ];
+      return [ askKeyOf(press.body.id) ];
     case 'comments':
       return press.body.writes.flatMap((write) =>
         'comment' in write ? [ write.comment ] : [],

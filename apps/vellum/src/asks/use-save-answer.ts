@@ -1,5 +1,5 @@
 import type { AnswerInput, AskView, DesignView } from '../../wire/index.ts';
-import { askPath } from '../../wire/index.ts';
+import { askPath, isSameAsk } from '../../wire/index.ts';
 import { hasChoice, isOwnAnswer, nextOpenAsk } from '@/asks/ask-order.ts';
 import { useReadAsks } from '@/asks/client.ts';
 import type { Draft } from '@/asks/drafts.ts';
@@ -102,7 +102,7 @@ export const useSaveAnswer = (
   /** the ask with every press before this one in it; asked anew under the same id, it is another ask */
   const standing = (ask: AskView) =>
     readAsks().find(
-      (one) => one.id === ask.id && one.question === ask.question,
+      (one) => isSameAsk(one.id, ask.id) && one.question === ask.question,
     ) ?? ask;
 
   const { isResting, rest } = useJustPressed();

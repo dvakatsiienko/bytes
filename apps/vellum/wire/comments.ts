@@ -1,6 +1,7 @@
 import { z } from 'zod';
 
 import type { Address } from './address.ts';
+import { isSameAsk } from './ask-id.ts';
 import { agentName, isArrow, kindOf, partId, sectionId } from './blueprint.ts';
 import type { Part } from './blueprint.ts';
 import type { Comment } from './comment-state.ts';
@@ -426,7 +427,10 @@ export const isSaidOn = (
   about: AskSaidOn | undefined,
   ask: { id: string; question: string },
   round: number,
-) => about?.id === ask.id && isSameQuestion(about, { ...ask, round });
+) =>
+  about !== undefined &&
+  isSameAsk(about.id, ask.id) &&
+  isSameQuestion(about, { ...ask, round });
 
 /** the same question as far as an answer goes: reworded in one round it is, its id used again in a later round is not */
 export const isSameQuestion = (

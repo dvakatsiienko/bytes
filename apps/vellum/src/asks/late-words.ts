@@ -1,5 +1,5 @@
 import type { AskView } from '../../wire/index.ts';
-import { askPath } from '../../wire/index.ts';
+import { askPath, isSameAsk } from '../../wire/index.ts';
 import { isLocked } from '@/asks/ask-order.ts';
 import {
   draftKey,
@@ -22,7 +22,7 @@ export const addLateWords = (
 ) => {
   const ask = asks.find(
     ({ id, question }) =>
-      id === ticked.ask.id && question === ticked.ask.question,
+      isSameAsk(id, ticked.ask.id) && question === ticked.ask.question,
   );
   if (!ask || isLocked(ask)) return false;
   const name = draftKey(design, ask);

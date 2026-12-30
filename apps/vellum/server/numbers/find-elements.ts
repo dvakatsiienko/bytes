@@ -1,5 +1,5 @@
 import type { Address, Part } from '../../wire/index.ts';
-import { addressOf } from '../../wire/index.ts';
+import { addressOf, isSameAsk, pinFor } from '../../wire/index.ts';
 import { readMarkup } from './markup.ts';
 
 /**
@@ -14,6 +14,9 @@ export const findElements = (html: string, said: string): FoundElement[] => {
   const exact = place
     ? parts.slice(Number(place) - 1, Number(place))
     : parts.filter(({ attrs, number }) => number === said || attrs.id === said);
+  const pinned = parts.filter(
+    ({ attrs }) => attrs.id && isSameAsk(attrs.id, said),
+  );
   const words = said.toLowerCase();
   const holds = (part: Part) =>
     [ part.text, ...Object.values(part.attrs) ].some((text) =>
@@ -22,7 +25,9 @@ export const findElements = (html: string, said: string): FoundElement[] => {
   const found =
     exact.length > 0
       ? exact
-      : parts.filter((part) => holds(part) && !part.children.some(holds));
+      : pinned.length > 0
+        ? pinned
+        : parts.filter((part) => holds(part) && !part.children.some(holds));
   const whole = found.filter(
     ({ text }) => text.replaceAll(/\s+/gu, ' ').trim().toLowerCase() === words,
   );
@@ -39,7 +44,14 @@ export const findElements = (html: string, said: string): FoundElement[] => {
 /** the element that carries an ask's pin; with the pin gone, the whole screen */
 export const addressOfPin = (html: string, pin: string) => {
   const parts = allIn(readMarkup(html).body);
-  const part = parts.find(({ attrs }) => attrs.id === pin) ?? parts[ 0 ];
+  const id = pinFor(
+    parts.flatMap(({ attrs }) => attrs.id ?? []),
+    pin,
+  );
+  const part =
+    (id === undefined
+      ? undefined
+      : parts.find(({ attrs }) => attrs.id === id)) ?? parts[ 0 ];
 
   return part && addressOf(part);
 };

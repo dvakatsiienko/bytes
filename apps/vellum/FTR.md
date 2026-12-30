@@ -478,13 +478,13 @@
   - when he presses a closed level, or `⏎` on it
   - then it opens over the drawing and grows out of its tile; the rest stands in the drawing where it stood, to the px and at every frame, dimmed, and the file is not changed by a byte; his view glides or zooms as far as the level needs to be in sight
   - and it closes into its tile by its key, by `x`, by `esc` with the level itself picked, or by a press beside it, which does nothing else there: with a tool on it draws nothing, and a drag takes no part along; one level is open at a time, and what is open in it, which a press in the room round that closes alone and `⇧ x` with all of them
-  - and a step back, or an agent who deletes the picked part or takes it out of the level, leaves it open; a part he drags out of it himself lies where he let go, and the level closes so that he sees it there; by keys none leaves it; with a comment open or half written in it, it stays open and says why, also when he presses another level beside it
+  - and a step back, or an agent who deletes the picked part or takes it out of the level, leaves it open; a part he drags out of it himself lies where he let go, and the level closes so that he sees it there; by keys none leaves it; with a comment open in it, it stays open and says why, also when he presses another level beside it
   - and a press on another closed level that stands dimmed beside it opens that one, and the first closes with all he did in it (dima, 2026-12-29); so does a link that leads out of it; of several that an older page left open the last one is
   - and an arrow from a part in it to one that lies under it ends where that one still shows, or, with none of it in sight, at the nearest edge of the level
   - and inside it he works as anywhere: he draws, moves and writes there, and the arrow keys and `⌘A` stay in it
   - and with the last one closed he is back at the whole, with nothing picked; had he moved to a place of his own before he opened the first, that place stays; a hand that shakes at a press, the second of two quick ones too, moved nowhere
   - and what is open stays open through a reload, a zoom and an edit, in every tab of this browser, and no agent sees it
-  - and one press beside the zoom closes all that is open and shows the whole; it rests while nothing is open, and a drawing with no level has none
+  - and one press beside the zoom closes what is open and shows the whole; it rests while nothing is open, and a drawing with no level has none
   - and a closed one shows that it opens: under his mouse the finger, a small lift, and beside the tile what it holds, small, by its shapes, colours and arrows, with no words; picked by keys the lift and that picture too; an empty one has no picture, nor one whose tile is out of the window, and with the hand, a tool, the comment pointer or a drag there is none of it, and with its own colours open no picture; what it holds fades in as it opens, the tile shrinks back empty as it closes, and with reduced motion nothing moves
   - and a closed one says how much it holds, «9 parts, 1 comment»; an arrow to a part in it ends on it, and those that run alike are one, «3 arrows»
   - and a link to a part, an arrow or a comment in it opens what it needs; a level with a comment he has open stays open and says why; one he is writing is saved as he leaves its line, and then holds nothing open
@@ -855,6 +855,12 @@
   - then that round stays, by name, the other finished one is gone, its asks read «cleared» and count nowhere, a round whose ask is still open and holds his replies stays too, as does one with a line that cannot be read, and one with an answer he touched again in a later round and has not sent anew, and the next `wait` still prints what was not given
   - a known limit, where words can go: a round's file that dima deletes by hand is gone with all in it, a reply no `wait` printed too: its asks read «cleared»
   - decision: a file per round, so clearing is as easy as deleting a file; no button on the page (dima, 2026-12-22)
+- ✅ a design in the later names reads as one in today's
+  - given a design whose list is `decisions.json` with the key `decisions`, whose log says `decision` and whose pins are `decision-<n>`, or any mix of these with today's
+  - then the page, `round`, `wait`, `replies` and `mark` read it alike, by the number: `ask-3` and `decision-3` are one, and `mark` and `replies` take `3` too, or `replies --decision`; `/speak/decision/3` leads to `/speak/ask/3`
+  - and nothing is renamed by it: a round is stamped into the file that is there, under its own key, and new lines are in today's words
+  - and with both files in one design `decisions.json` counts, the page, `round` and `wait` name the other, and `round` announces nothing; one number in both forms, in the list or on a screen, is refused by `round`, and one file with a list under each name by all of them
+  - decision: reading comes a build before writing, so the way back from the new names needs no command (clio, 2026-12-29)
 - ✅ `asks.json` stays the designer's
   - given a save of his in the very moment that `vellum round` or `vellum clear` writes there
   - then his save stands, with the rounds put into it, and a field vellum knows nothing of is still there

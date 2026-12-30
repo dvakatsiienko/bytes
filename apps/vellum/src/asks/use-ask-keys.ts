@@ -27,7 +27,7 @@ export const useAskKeys = ({
     const route = parseRoute(location.pathname);
     const askId =
       'design' in route && route.design === designName
-        ? askIdOf(route)
+        ? askIdOf(route, asks)
         : undefined;
 
     return { active: asks.find((ask) => ask.id === askId), asks };

@@ -12,7 +12,7 @@ import {
 import type { Announced } from '../wire/index.ts';
 import { post, readFromServer } from './client.ts';
 import { origin } from './ensure-server.ts';
-import { describePinless } from './words.ts';
+import { describeLeftFile, describePinless } from './words.ts';
 
 /** checks the round, announces it, and prints the one line with its link, for the chat with dima */
 export const round = async (designDir: string) => {
@@ -29,7 +29,10 @@ export const round = async (designDir: string) => {
       `vellum: ${ cleared.length } ${ cleared.length === 1 ? 'ask reads' : 'asks read' } «cleared», dima does not see them as open: ${ cleared.map((ask) => ask.id).join(', ') }`,
     );
 
-  for (const line of describePinless(design, true))
+  for (const line of [
+    ...describeLeftFile(design),
+    ...describePinless(design, true),
+  ])
     console.error(`vellum: ${ line }`);
 
   // a moved ask is locked until it is re-pinned, so it is not one to announce

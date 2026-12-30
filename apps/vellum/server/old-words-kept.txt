@@ -4,6 +4,7 @@
 # the folder of designs by its name before, still read
 AGENTS.md: `studio/jobs`, its name
 FTR.md: and in `studio/jobs`; one that
+server/store/both-forms.test.ts: '../old-names/jobs/shop'
 
 # Claude Design's canvas and its runtime
 .claude/skills/vellum-verify/SKILL.md: in the canvas file's order,

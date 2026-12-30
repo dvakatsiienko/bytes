@@ -130,7 +130,7 @@ export const TABLE = [
   },
   {
     act:   'closeAll',
-    on:    { blueprint: [ 'look around', 'close them all' ] },
+    on:    { blueprint: [ 'look around', 'close what is open' ] },
     press: '⇧ x',
   },
   { act: 'option', on: { asks: [ 'answer', 'pick an option' ] }, press: '1–9' },

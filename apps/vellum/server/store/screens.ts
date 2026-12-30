@@ -14,7 +14,7 @@ export const screensDirOf = (designDir: string, asks: { screens: string }) => {
   const dir = resolve(designDir, asks.screens);
   if (!isInside(dirname(resolve(designDir)), dir))
     throw new InputError(
-      `asks.json: screens «${ asks.screens }» leads out of the designs folder`,
+      `screens «${ asks.screens }» leads out of the designs folder`,
     );
 
   return dir;
@@ -83,4 +83,4 @@ export const pinsOf = (html: string) =>
 export const revisionOf = (html: string) =>
   createHash('sha1').update(html).digest('hex').slice(0, 8);
 
-const pinId = /\bid="(?<id>ask-\d+)"/gu;
+const pinId = /\bid="(?<id>(?:ask|decision)-\d+)"/gu;

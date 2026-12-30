@@ -87,10 +87,13 @@ describe.each([
 });
 
 it('an arrow lies on the sheet of the innermost level one of its ends stands in', () => {
-  const { sheetOf } = drawnWith(FILE, new Set([ 's6', 's5' ]));
+  const file = new Map(FILE)
+    .set('a7', { from: '40,80 in s5', text: '', to: '90,80 in s5' })
+    .set('a8', { from: '40,80 in s6', text: '', to: 'b1' });
+  const { sheetOf } = drawnWith(file, new Set([ 's6', 's5' ]));
   expect(
-    [ 'a1', 'a2', 'a3', 'a4', 'a5', 's5', 's6', 'b22' ].map(sheetOf),
-  ).toEqual([ 0, 0, 1, 1, 2, 1, 2, 2 ]);
+    [ 'a1', 'a2', 'a3', 'a4', 'a5', 'a7', 'a8', 's5', 's6', 'b22' ].map(sheetOf),
+  ).toEqual([ 0, 0, 1, 1, 2, 1, 2, 1, 2, 2 ]);
 });
 
 it('what an open level covers takes nothing at that spot', () => {

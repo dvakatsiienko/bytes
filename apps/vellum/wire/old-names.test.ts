@@ -64,6 +64,27 @@ it.each(written)('reads one line under both names: %s', (old, now) => {
   expect(inOurNames(now)).toBe(inOurNames(old));
 });
 
+/** the list and its lines, which pr 303's way back leaves as they are */
+const decided = [
+  [
+    '{"asks": [ { "id": "ask-3" } ],"path":"/shop/ask/3"}',
+    '{"decisions": [ { "id": "ask-3" } ],"path":"/shop/decision/3"}',
+  ],
+  [
+    '{"kind":"answer","ask":"ask-3","note":"ask"}',
+    '{"kind":"answer","decision":"ask-3","note":"ask"}',
+  ],
+] as const;
+
+it.each(decided)(
+  'reads a decision under both names, and takes neither back: %s',
+  (old, now) => {
+    expect(inOurNames(now)).toBe(inOurNames(old));
+    expect(inOldNames(now)).toBe(now);
+    expect(inOldNames(old)).toBe(old);
+  },
+);
+
 it('leaves his own words and everybody else’s names alone', () => {
   const his = [
     '{"text":"\\"board\\": the canvas","pick":"board","options":["job","canvas/map"]}',
@@ -71,6 +92,10 @@ it('leaves his own words and everybody else’s names alone', () => {
     '{"address":{"name":"board: open","path":{"name":"board"}},"element":"x"}',
     '{"job":"canvas","path":"/shop/boards","title":"a board with no words"}',
     '{"text":"empty spot of the canvas"}',
+    '{"asks":{"pick":"decision"},"text":"decision","title":"/shop/decision/3"}',
+    '{"decisions":{"pick":"ask"},"path":"/decision/3"}',
+    '{"address":{"path":{"id":"ask-3"},"name":"button: ask"},"id":"decision-4"}',
+    '{"b1":{"at":[0,0],"text":"see ask-2, or /shop/ask/2 and \\"asks\\": [1]"}}',
     '{"text":"\\"fields\\":[\\"board\\"]"}',
     '{"board',
   ];
@@ -109,6 +134,10 @@ it.each([
   [ '/shop/board/Front', '/shop/screen/Front' ],
   [ '/shop/ask/2', '/shop/ask/2' ],
   [ '/canvases/ask/2', '/canvases/ask/2' ],
+  [ '/shop/decision/2', '/shop/ask/2' ],
+  [ '/ask/decision/2', '/ask/ask/2' ],
+  [ '/shop/decision/two', '/shop/decision/two' ],
+  [ '/blueprint/decision/2', '/blueprint/decision/2' ],
 ])('leads an old link to its page: %s', (old, now) => {
   expect(pathInOurs(old)).toBe(now);
   expect(pathInOurs(now)).toBe(now);

@@ -6,6 +6,7 @@ import type {
 } from '../../wire/index.ts';
 import {
   goesWithSend,
+  isSameAsk,
   waitsForSend,
   withAnswer,
   withAskSent,
@@ -161,7 +162,7 @@ const isNewTo =
       .some(
         (one) =>
           (one.call === 'answer' || one.call === 'reopen') &&
-          one.body.id === press.body.id &&
+          isSameAsk(one.body.id, press.body.id) &&
           isToldIn(view)(one),
       );
   };
@@ -177,7 +178,7 @@ const isToldIn =
       case 'reopen':
         return (
           asks
-            ?.find(({ id }) => id === press.body.id)
+            ?.find(({ id }) => isSameAsk(id, press.body.id))
             ?.said?.includes(press.id) === true
         );
       case 'comments':
@@ -196,12 +197,27 @@ const isToldIn =
     }
   };
 
+/** where the ask of a press stands now, found as the server finds it: by its number, and by its question where the press says one */
+export const placeOfAsk = (
+  asks: readonly Pick<AskView, 'id' | 'isMoved' | 'question'>[],
+  pressed: { id: string; question?: string | undefined },
+) => {
+  const ask = asks.find(
+    (one) =>
+      isSameAsk(one.id, pressed.id) &&
+      (pressed.question === undefined || pressed.question === one.question),
+  );
+  if (!ask) return 'gone';
+
+  return ask.isMoved ? 'moved' : 'here';
+};
+
 /** the same rule as the server's: a tick alone wakes nobody */
 const isSend = (after: Laid, press: Press) => {
   if (press.call === 'send') return true;
   if (press.call !== 'answer') return false;
   const { id, isReady, sendNow } = press.body;
-  const ask = after.asks?.find((one) => one.id === id);
+  const ask = after.asks?.find((one) => isSameAsk(one.id, id));
 
   return Boolean(
     isReady && sendNow && ask && ask.state !== 'open' && !ask.isMoved,
@@ -225,7 +241,7 @@ const withAnswerOf = <View extends Laid>(view: View, press: Press): View => {
     return view;
   const { id } = press.body;
   const asks = view.asks.map((ask) =>
-    ask.id === id
+    isSameAsk(ask.id, id)
       ? withAnswer(
           ask,
           press.call === 'reopen' ? 'reopen' : press,
@@ -278,7 +294,8 @@ const withRefusedNotes = (
     ...design,
     asks: design.asks.map((ask) => {
       const own = refused.filter(
-        ({ body }) => body.id === ask.id && body.question === ask.question,
+        ({ body }) =>
+          isSameAsk(body.id, ask.id) && body.question === ask.question,
       );
       if (own.length === 0) return ask;
       const answer = ask.answer ?? {

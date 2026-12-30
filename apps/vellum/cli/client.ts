@@ -4,7 +4,7 @@ import { basename, dirname } from 'node:path';
 import { TakenError } from '../server/errors.ts';
 import { designFoldersOf } from '../server/place.ts';
 import { InputError } from '../server/store/index.ts';
-import { designApi } from '../wire/index.ts';
+import { designApi, viewInOurs } from '../wire/index.ts';
 import type { DesignView } from '../wire/index.ts';
 import { ensureServer, origin } from './ensure-server.ts';
 
@@ -94,7 +94,7 @@ export const post = async <T>(
 
 /** the design as the page shows it */
 export const readFromServer = async (designDir: string): Promise<DesignView> =>
-  call(await designPath(designDir));
+  viewInOurs(await call(await designPath(designDir)));
 
 /** resolves when the server lets go; while it holds, dima's page says that somebody listens. A line comes for each change, and one at the start */
 export const follow = async (

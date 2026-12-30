@@ -18,6 +18,7 @@ export {
   commentWith,
   inForce,
   isStopped,
+  placeOfAsk,
   designInForce,
   drawnInForce,
 } from './in-force.ts';

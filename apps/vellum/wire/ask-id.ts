@@ -1,0 +1,34 @@
+/**
+ * An ask is found by its number: `ask-28` and `decision-28` are one, whichever stands in the designer's file, on the pin or in a line of
+ * the log. An id is never rewritten, so what holds one keeps the form it was born in.
+ */
+export const ASK_ID = /^(?:ask|decision)-(?<number>\d+)$/u;
+
+export const askNumberOf = (id: string) => {
+  const { number } = ASK_ID.exec(id)?.groups ?? {};
+
+  return number === undefined ? undefined : Number(number);
+};
+
+/** what a map or a set holds it under: the same for both forms, and what the stores hold already */
+export const askKeyOf = (id: string) => {
+  const number = askNumberOf(id);
+
+  return number === undefined ? id : `ask-${ number }`;
+};
+
+export const isSameAsk = (one: string, other: string) => {
+  const number = askNumberOf(one);
+
+  return (
+    one === other || (number !== undefined && number === askNumberOf(other))
+  );
+};
+
+/** of the ids on a screen the one that is this ask's pin: with both forms there, its own */
+export const pinFor = (ids: readonly string[], id: string) =>
+  ids.find((one) => one === id) ?? ids.find((one) => isSameAsk(one, id));
+
+/** what an agent types means this one: its id in either form, or the number alone */
+export const isAskSaid = (id: string, said: string) =>
+  isSameAsk(id, /^\d+$/u.test(said) ? `ask-${ said }` : said);

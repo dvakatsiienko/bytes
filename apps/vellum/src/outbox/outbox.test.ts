@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { placeOfAsk } from '@/outbox/in-force.ts';
 import type { NewPress, Press } from '@/outbox/outbox.ts';
 import { createOutbox } from '@/outbox/outbox.ts';
 
@@ -291,4 +292,13 @@ describe('a press that leaves the browser', () => {
     end();
     stop();
   });
+});
+
+it('a refused press on `ask-60` still has its question once the list says `decision-60`', () => {
+  const asks = [{ id: 'decision-60', isMoved: false, question: 'this one?' }];
+  expect(placeOfAsk(asks, { id: 'ask-60', question: 'this one?' })).toBe(
+    'here',
+  );
+  expect(placeOfAsk(asks, { id: 'ask-60', question: 'another?' })).toBe('gone');
+  expect(placeOfAsk(asks, { id: 'ask-61' })).toBe('gone');
 });

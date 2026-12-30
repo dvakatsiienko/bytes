@@ -6,7 +6,7 @@ import {
   versionsOf,
 } from '../server/store/index.ts';
 import type { Log, Reply, Thread } from '../server/store/index.ts';
-import { answeredIn } from '../wire/index.ts';
+import { answeredIn, isAskSaid } from '../wire/index.ts';
 import type { AskView, DesignView } from '../wire/index.ts';
 
 /** the log in the designer's words: a handover as `wait` prints it, and the replies it asks for */
@@ -133,6 +133,14 @@ const isChangedSince = (log: Log, thread: Thread, { id }: Reply) =>
       log.sentReplies.has(reply.id),
   );
 
+/** two lists lie in one design */
+export const describeLeftFile = ({ leftFile }: Partial<DesignView>) =>
+  leftFile === undefined
+    ? []
+    : [
+        `${ leftFile } is not read, there is a newer list beside it: move what is only in it over, then move it away`,
+      ];
+
 /** the asks with no pin on their screen: the answers no handover can take, and the open ones dima cannot answer */
 export const describePinless = (
   {
@@ -182,7 +190,8 @@ export const shellWord = (text: string) =>
 /** the threads a question to the log picks out; every given filter must hold */
 export const findThreads = (log: Log, filter: RepliesFilter) =>
   log.threads.filter((thread) => {
-    if (filter.ask && !filter.ask.includes(thread.ask)) return false;
+    if (filter.ask && !filter.ask.some((said) => isAskSaid(thread.ask, said)))
+      return false;
     if (
       filter.round !== undefined &&
       !thread.replies.some((reply) => reply.round === filter.round)

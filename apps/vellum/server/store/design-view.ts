@@ -2,11 +2,11 @@ import { readdir, stat } from 'node:fs/promises';
 import { basename, join } from 'node:path';
 
 import type { Answer, AskView, DesignView } from '../../wire/index.ts';
-import { screenNameOf, SENDS_TOLD } from '../../wire/index.ts';
+import { pinFor, screenNameOf, SENDS_TOLD } from '../../wire/index.ts';
 import { inDesigns } from '../inside.ts';
 import { changesOf } from '../numbers/index.ts';
 import { askStateOf, movedOf, threadsOfAsks } from './ask-state.ts';
-import { readAsks } from './asks-file.ts';
+import { asksFilesOf, leftFileOf, readAsks } from './asks-file.ts';
 import type { Ask } from './asks-file.ts';
 import { commentViews } from './design-comments.ts';
 import { readDesignLog } from './design-log.ts';
@@ -74,6 +74,8 @@ export const readDesign = async (
     log,
     new Map(screens.map((screen) => [ screen.file, screen.pins ])),
   );
+  const pinOf = (ask: Ask) =>
+    pinFor(screens.find(({ file }) => file === ask.screen)?.pins ?? [], ask.id);
   const askViews = asks.asks.map((ask): AskView => {
     const thread = threadOf(log, ask, asks.round);
     const held = thread && foldThread(log, thread);
@@ -84,6 +86,7 @@ export const readDesign = async (
       applied: thread?.applied && { in: thread.applied.in },
       heard:   held?.heard,
       isMoved: moved.has(ask.id),
+      pin:     pinOf(ask),
       said:    thread?.replies.map(({ id }) => id),
       stand:   held?.stand ?? 'with him',
       state:   askStateOf(ask, asks, log),
@@ -106,8 +109,11 @@ export const readDesign = async (
   );
 
   return {
-    asks:    askViews,
-    screens: screens.map(({ html: _html, pins: _pins, ...screen }) => ({
+    asks:      askViews,
+    // the page of a later build reads this name alone, and lives over the way back to this one
+    decisions: askViews,
+    leftFile:  leftFileOf(designDir),
+    screens:   screens.map(({ html: _html, pins: _pins, ...screen }) => ({
       ...screen,
       change: changes.get(screen.file),
     })),
@@ -115,7 +121,7 @@ export const readDesign = async (
     brokenReplies:  log.broken,
     comments,
     movedAt:        await lastChangeOf(designDir, [
-      join(designDir, 'asks.json'),
+      ...asksFilesOf(designDir),
       join(screensDir, 'canvas.json'),
       ...screens.map(({ file }) => join(screensDir, file)),
       ...(await readdir(join(designDir, repliesDir)).catch(() => [])).map(

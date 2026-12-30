@@ -5,7 +5,7 @@
  */
 export { BrokenFileError, InputError } from '../errors.ts';
 export { clearedAsks, movedOnDisk, threadsOfAsks } from './ask-state.ts';
-export { readAsks } from './asks-file.ts';
+export { asksFilesOf, isAsksFile, readAsks } from './asks-file.ts';
 export {
   askAgain,
   screensDirOf,
