@@ -71,6 +71,10 @@ export const usePress = ({
         ? event.target.closest<HTMLElement>('[data-end]')?.dataset.end
         : undefined;
     const isByHandle = side !== undefined || end !== undefined;
+    const tip =
+      event.target instanceof Element
+        ? event.target.closest<HTMLElement>('[data-tip]')?.dataset
+        : undefined;
     // far out its handles lie over the parts beside it: a press alone means that one
     const under = isByHandle ? partUnder(event) : undefined;
     const isBeside =
@@ -78,7 +82,11 @@ export const usePress = ({
       (kindOf(under) === 'section'
         ? isLevel(file.get(under)) && !open.has(under)
         : kindOf(under) !== 'arrow');
-    const id = isByHandle ? (isBeside ? under : selected) : idAt(event.target);
+    const id = isByHandle
+      ? isBeside
+        ? under
+        : selected
+      : (tip?.tip ?? idAt(event.target));
     // no move tells of it
     const shown = shownNow();
     if (id !== ELSEWHERE) {
@@ -97,6 +105,7 @@ export const usePress = ({
     const isOutside = isOnVeil(event.target);
     const isDrawing =
       tool !== undefined &&
+      !tip &&
       !isOutside &&
       id !== ELSEWHERE &&
       (id === undefined || id !== awake) &&
@@ -119,8 +128,11 @@ export const usePress = ({
       !event.ctrlKey &&
       !isOnFold &&
       id !== awake &&
-      (isByHandle || canHold(file, open, id, isOnTitle || isOnEdge));
-    if (isHeld && end) ends.grip(selected ?? id, end as End, event);
+      (isByHandle ||
+        tip !== undefined ||
+        canHold(file, open, id, isOnTitle || isOnEdge));
+    if (isHeld && tip) ends.grip(id, tip.tipEnd as End, event);
+    else if (isHeld && end) ends.grip(selected ?? id, end as End, event);
     else if (isHeld && side)
       hand.grip(selected ?? id, event, { side: side as Side });
     else if (isHeld && several.ids.includes(id)) {

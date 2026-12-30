@@ -132,6 +132,7 @@ it('a drag over empty room that comes back to where it began leaves nothing', ()
 it.each([
   [ 'a box', 'b4', [ 1080, 440 ], [ 1160, 440 ]],
   [ 'a page others stand on', 'b2', [ 400, 200 ], [ 500, 300 ]],
+  [ 'a closed level', 's2', [ 1020, 450 ], [ 1000, 430 ]],
 ] as const)('a drag from %s back onto it joins nothing', (_, id, from, to) => {
   const [ a, b ] = [ from, to ].map(([ x, y ]) => ({ x, y })) as [Spot, Spot];
   expect(endsOfDrag(drawn, id, { from: a, slack: 8, to: b })).toBeUndefined();

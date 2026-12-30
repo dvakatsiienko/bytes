@@ -687,13 +687,12 @@ const cut = async () => {
   await screen('v');
   await settled();
   check(
-    'what he cut in a drawing that is deleted since moves nothing in the next one of its name, whose levels are all closed',
+    'what he cut in a drawing that is deleted since moves nothing in the next one of its name, though that has a part of the same number',
     wasOpen &&
-      !(one in seen.parts) &&
       hisEdits() === edits &&
       one in later &&
       JSON.stringify(await filed()) === JSON.stringify(later),
-    { seen: Object.keys(seen.parts), wasOpen },
+    { edits: hisEdits() - edits, seen: Object.keys(seen.parts), wasOpen },
   );
 };
 

@@ -1,9 +1,12 @@
+import { useMemo } from 'react';
 import { useViewportStore, ViewportPortal } from '@xyflow/react';
 import { cn } from 'cn';
 
+import { isArrow, isLoose } from '../../wire/index.ts';
 import type { End, HeldEnd } from '@/blueprint/arrow-ends.ts';
-import { onTop } from '@/blueprint/heights.ts';
+import { onTop, SHEET } from '@/blueprint/heights.ts';
 import type { Point } from '@/blueprint/place.ts';
+import type { Drawn } from '@/blueprint/view.ts';
 import type { Rect } from '@/geometry';
 
 /** what he takes the picked arrow by, one at each end: as large in the window at every zoom, and none for a finger, which moves the drawing */
@@ -32,6 +35,55 @@ export const EndGrips = (props: {
   });
 
   return <ViewportPortal>{ gripListJSX }</ViewportPortal>;
+};
+
+/** an end that goes nowhere yet is there to be taken with its arrow not picked: over the arrows and under every part, so a press on a part stays that part's */
+export const LooseTips = (props: {
+  drawn:  Drawn;
+  /** it has its grips */
+  picked: string | undefined;
+}) => {
+  const { parts, routes, seen, sheetOf } = props.drawn;
+  const zoom = useViewportStore(({ transform }) => transform[ 2 ]);
+  const loose = useMemo(
+    () =>
+      [ ...routes ].flatMap(([ id, { corners }]) => {
+        const [ arrow, from, to ] = [
+          parts.get(id),
+          corners.at(0),
+          corners.at(-1),
+        ];
+        if (!arrow || !isArrow(arrow) || !from || !to || seen.bundles.has(id))
+          return [];
+        const ends = END_NAMES.filter((end) => isLoose(arrow[ end ]));
+
+        return ends.length > 0 ? [{ ends, from, id, to }] : [];
+      }),
+    [ parts, routes, seen ],
+  );
+  const tipListJSX = loose
+    .filter(({ id }) => id !== props.picked)
+    .flatMap(({ ends, from, id, to }) => {
+      return apart(from, to, GRIP_PX / zoom)
+        .filter(({ end }) => ends.includes(end))
+        .map(({ at, end }) => {
+          return (
+            <span
+              key = { `${ id } ${ end }` }
+              aria-hidden
+              className = 'pointer-events-auto absolute -mt-3 -ml-3 grid size-6 cursor-grab place-items-center rounded-full after:size-3 after:rounded-full after:border-2 after:border-primary after:bg-background not-hover:after:hidden pointer-coarse:hidden'
+              data-tip = { id }
+              data-tip-end = { end }
+              style = {{
+                transform: `translate(${ at.x }px, ${ at.y }px) scale(${ 1 / zoom })`,
+                zIndex:    sheetOf(id) * SHEET + UNDER_PARTS,
+              }}
+            />
+          );
+        });
+    });
+
+  return <ViewportPortal>{ tipListJSX }</ViewportPortal>;
 };
 
 /** the very point an end goes to, and with ⇧ the five it can stick to */
@@ -113,3 +165,6 @@ const apart = (
 /** the side of one, in window px */
 const GRIP_PX = 24;
 const OVER_PARTS = onTop(3500);
+/** between the arrows and the parts of a sheet, as `use-flow.ts` has them */
+const UNDER_PARTS = 1500;
+const END_NAMES = [ 'from', 'to' ] as const satisfies readonly End[];
