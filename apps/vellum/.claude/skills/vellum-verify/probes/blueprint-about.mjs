@@ -41,9 +41,7 @@ const look = () =>
     const picked = document
       .querySelector('[data-selected]')
       ?.closest('[data-id]');
-    const close = document.querySelector(
-      '[aria-label="close all that is open"]',
-    );
+    const close = document.querySelector('[aria-label="close what is open"]');
 
     return {
       card:   card && { box: boxOf(card.closest('aside')), says: card.innerText },
@@ -456,9 +454,7 @@ try {
       return marks.length;
     }, idOf.dima);
   // a level a link opened stays open, and an open one counts nothing
-  js(() =>
-    document.querySelector('[aria-label="close all that is open"]').click(),
-  );
+  js(() => document.querySelector('[aria-label="close what is open"]').click());
   await settled();
   const shown = marksNow();
   const over = marksOf();
@@ -496,7 +492,7 @@ try {
   const closeAll = async () => {
     await open('/blueprint/mods');
     js(() =>
-      document.querySelector('[aria-label="close all that is open"]').click(),
+      document.querySelector('[aria-label="close what is open"]').click(),
     );
     await settled();
   };

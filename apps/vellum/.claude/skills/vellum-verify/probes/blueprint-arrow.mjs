@@ -779,7 +779,7 @@ const stray = async () => {
   ]);
   const isOpenDrawn = (await pathOf(deep.made)) !== null;
   await hand.js(() =>
-    document.querySelector('[aria-label="close all that is open"]').click(),
+    document.querySelector('[aria-label="close what is open"]').click(),
   );
   const closed = await settled();
   const isClosedDrawn = (await pathOf(deep.made)) !== null;
