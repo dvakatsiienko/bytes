@@ -1,6 +1,6 @@
 ---
 name: vellum-run
-description: Load BEFORE you run, start, screenshot or verify vellum — «run lens», «open /speak/ask/2», «does the ring show», «answer an ask in the browser», «vellum round», «vellum wait», a check of the replies.
+description: Load BEFORE you run, start, screenshot or verify vellum — «run lens», «open /speak/ask/2», «does the ring show», «answer an ask in the browser», «open /speak/decision/2», «answer a decision», «vellum round», «vellum wait», a check of the replies.
 ---
 
 # vellum-run — start it, drive it, stop it
