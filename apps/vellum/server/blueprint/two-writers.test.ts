@@ -1028,6 +1028,10 @@ it('lets no agent move a loose end that dima put, once its own resize of the sec
     is:  'refused',
     why: expect.stringMatching(/^a2 was changed since, by dima/u) as string,
   });
+  // sized back, all of it stands as he left it, and his undo is of his own word
+  await by('clio', { does: 'resize', part: 's2', side: 'w', size: [ 400, 200 ] });
+  expect(await by('dima', undo)).toMatchObject({ is: 'saved' });
+  expect(blueprint().get('a2')).toMatchObject({ to: '20,90 in s2' });
 });
 
 it('takes back no end of an arrow whose place dima gave since', async () => {

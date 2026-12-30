@@ -60,7 +60,7 @@ import { Surface } from '@/surface';
 export const Lens = (props: { target: DesignRoute }) => {
   const { target } = props;
   const design = useDesign(target.design);
-  const { error, isPending } = useFirstRead(design);
+  const { error, isPending } = useFirstRead(target.design, design);
   const isGone = isMissing(error);
   const openCount = design.data ? waitingOf(design.data) : 0;
   const why = useReadError(error);

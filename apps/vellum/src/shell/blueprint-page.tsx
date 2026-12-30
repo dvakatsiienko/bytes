@@ -57,7 +57,7 @@ import { FoldedToolbar, Toolbar } from '@/shell/toolbar';
 export const BlueprintPage = (props: BlueprintPageProps) => {
   const blueprint = useBlueprint(props.name);
   const { data: view } = blueprint;
-  const { error, isPending } = useFirstRead(blueprint);
+  const { error, isPending } = useFirstRead(props.name, blueprint);
   const isMade = view !== undefined;
   const waiting = needsYou(view?.comments ?? []);
   // he is back, so the lens has no way back to say

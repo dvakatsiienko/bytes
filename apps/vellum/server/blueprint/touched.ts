@@ -186,9 +186,17 @@ const isPushed = (
     ((asked.does === 'change' || asked.does === 'resize') &&
       asked.part !== id));
 /** a loose end goes along with its section, and is a loose end still */
-const isCarried = (field: string, ...states: (BlueprintPart | undefined)[]) =>
-  (field === 'from' || field === 'to') &&
-  states.every((part) => part && isArrow(part) && isLoose(part[ field ]));
+const isCarried = (field: string, ...states: (BlueprintPart | undefined)[]) => {
+  // an end and its place on a part are one word
+  const end = ([ 'from', 'to' ] as const).find((one) =>
+    [ one, `${ one }At` ].includes(field),
+  );
+
+  return (
+    end !== undefined &&
+    states.every((part) => part && isArrow(part) && isLoose(part[ end ]))
+  );
+};
 export const PLACED: ReadonlySet<string> = new Set([ 'at', 'in', 'pin', 'size' ]);
 
 /** a parts file drew it so, before the first line */
