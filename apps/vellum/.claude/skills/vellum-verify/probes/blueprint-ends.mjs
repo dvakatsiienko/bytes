@@ -220,7 +220,7 @@ const others = async () => {
     );
   };
   await back('over the desk', [ 720, 850 ], 'no part there');
-  await back('on its other part', middle(start[ you ]), 'needs two parts');
+  await back('on its other part', middle(start[ you ]), 'that is its own part');
 
   const moved = await take('to', middle(start[ ok ]));
   const free = await arrowNow();

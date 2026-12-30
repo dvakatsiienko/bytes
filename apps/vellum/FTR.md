@@ -485,7 +485,7 @@
   - and with the last one closed he is back at the whole, with nothing picked; had he moved to a place of his own before he opened the first, that place stays; a hand that shakes at a press, the second of two quick ones too, moved nowhere
   - and what is open stays open through a reload, a zoom and an edit, in every tab of this browser, and no agent sees it
   - and one press beside the zoom closes all that is open and shows the whole; it rests while nothing is open, and a drawing with no level has none
-  - and a closed one shows that it opens: under his mouse the finger, a small lift, and beside the tile what it holds, small, by its shapes, colours and arrows, with no words; picked by keys the lift and that picture too; an empty one has no picture, nor one whose tile is out of the window, and with the hand, a tool, the comment pointer or a drag there is none of it, and with its own colours open no picture; what it holds fades in as it opens, and with reduced motion nothing moves
+  - and a closed one shows that it opens: under his mouse the finger, a small lift, and beside the tile what it holds, small, by its shapes, colours and arrows, with no words; picked by keys the lift and that picture too; an empty one has no picture, nor one whose tile is out of the window, and with the hand, a tool, the comment pointer or a drag there is none of it, and with its own colours open no picture; what it holds fades in as it opens, the tile shrinks back empty as it closes, and with reduced motion nothing moves
   - and a closed one says how much it holds, «9 parts, 1 comment»; an arrow to a part in it ends on it, and those that run alike are one, «3 arrows»
   - and a link to a part, an arrow or a comment in it opens what it needs; a level with a comment he has open stays open and says why; one he is writing is saved as he leaves its line, and then holds nothing open
   - and a dig into a closed one changes its count alone; into an open one the part at the middle of his window stays within 2 px
@@ -580,11 +580,11 @@
   - when he takes the arrow from the bar below, or by `a`, and drags from one part to another; or presses one, then the other; or by keys presses `a` on the picked part, walks to another and presses `⏎`
   - then the arrow runs between them, by a drag or by keys with a ring on both parts before he ends it, by presses on the first alone; no line opens for its words, and the tool stays on for the next one, till `v` or `esc`; a double press on the arrow writes on it, with the tool on too; one `⌘Z` takes the arrow back. drawn by the mouse it is picked; by keys he stays on the part he came to, and `⏎` begins the next one there
   - and it ends on a closed level as on one part; in the room of a section on the section, but from a part in it on its title or its edge alone; up to 8 px beside a part is still that part
-  - and let go over its own part it is gone, and a line says why, as after a press alone on the desk; `esc` drops the arrow under his mouse, then the tool
+  - and let go over its own part it is gone, and a line says why; after a press alone on the desk one says to drag; `esc` drops the arrow under his mouse, then the tool
 - ✅ he leaves an arrow or a line that goes nowhere yet
   - when he drags from a part to empty room, from empty room to a part, or over empty room alone, on the desk, in a section or in an open level
   - then it stays as he drew it, picked, and no line says a thing; brought back to where it began it leaves none; a section's room is empty for what stands in it, and is the section for what comes from outside
-  - and its loose end stays where he put it while its part moves; it goes with the section or the level it is in, one drawn round it too, and is away with a closed one; a copy takes it along, wherever he puts that
+  - and its loose end stays where he put it while its part moves; it goes with the section or the level it is in, one drawn round it too, and is away with a closed one; a copy of a part it joins, or of the section it is in, takes it along, wherever he puts that; on neither it is not copied, which a line says
   - and by its grip that end goes elsewhere, or joins the part it is dropped on, as one edit; by keys an arrow key leads it to the next part that way, and `⏎` keeps it
   - and words he types on it stay through a reload; when a part it joins is deleted meanwhile he is asked, and can put them into a text
 - ✅ he puts an end of an arrow where he wants it
@@ -602,7 +602,7 @@
   - makes: one edit by dima a copy, taken back whole by one `⌘Z`
   - given one part is picked, or several, by mouse or by keys
   - when he presses `⌘D`
-  - then a copy stands 20 px right and down of each, with its words, colour, size, letters and look, picked, so the next `⌘D` goes on from it, pressed fast too; a section or a level comes with all that is in it, and an arrow with the two parts it joins, never alone, which a line says
+  - then a copy stands 20 px right and down of each, with its words, colour, size, letters and look, picked, so the next `⌘D` goes on from it, pressed fast too; a section or a level comes with all that is in it, and an arrow with the parts it joins, never alone, which a line says
   - and what is said on a part stays with the first one; the copy of a level is closed
   - and with the server away it shows at once, and lands once it is back; held down the key makes one, and in a line of words it is the browser's
   - and `⌘C`, then `⌘V`, puts such a copy of what he picked, as it was then, with its middle under his mouse, in the section or open level there; several keep their shape; a closed level takes nothing, which a line says, and a section never goes into itself

@@ -78,7 +78,7 @@ it('goes with his mouse, says why it goes back, and shows five points while ⇧ 
     y: 200.5,
   });
   const own = hold(100, 50).held;
-  expect(own.why).toBe('needs two parts');
+  expect(own.why).toBe('that is its own part');
   expect(own.moved.routes.get('a1')).toEqual(drawn.routes.get('a1'));
   const near = hold(450, 303).held;
   expect(near.points).toEqual({ all: [], at: { x: 450, y: 300 } });
@@ -153,5 +153,5 @@ it('an end that goes nowhere yet goes where he lets go, and joins a part', () =>
   expect(put(300, 200)).toEqual({ set: undefined, why: undefined });
   expect(put(500, 350)?.set).toEqual({ to: 'b3', toAt: null });
   // over its other part it stays as it was
-  expect(put(100, 50)).toEqual({ set: undefined, why: 'needs two parts' });
+  expect(put(100, 50)).toEqual({ set: undefined, why: 'that is its own part' });
 });
