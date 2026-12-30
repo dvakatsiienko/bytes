@@ -234,6 +234,8 @@ const Desk = (props: DeskProps) => {
         { parts ? (
           <Toolbar all = { all } pointer = { pointer } tool = { tool } onTool = { pressTool } />
         ) : null }
+        { /* where the card of the picked part is drawn: Tab comes to its cross right before the drawing */ }
+        <div data-card-room className = 'contents' />
         { parts ? (
           <Section name = 'drawing'>
             <Drawing

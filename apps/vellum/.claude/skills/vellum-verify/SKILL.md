@@ -219,7 +219,7 @@ them, needs a fresh `start`.
   - `--allow 'axe=target-size'` — axe counts those clipped covers as overlapping the decision rows; the
     pointer lands in the row (`$K probe <port> target /speak/decision/2` prints `inLink: true`). A decision row
     under 24 px tall would be a real finding: read the probe's box.
-  - on an open level: `--allow 'covered=^a «comment .* covered by div'`, for the marks under its dimmed sheet: a press there is the sheet's and closes the level
+  - on an open level: `--allow 'covered=^a «comment .* covered by div'`, for the marks under its dimmed sheet: a press there is the sheet's and closes the level; and with a card up its cross comes after the tools at the bottom, `--allow 'tab=a «let go of this part»: jumps back'`
 - **shots**: `$K probe <port> target /speak/decision/2` prints one probe and shoots the page. Read a 2× crop of the
   ring and the panel at wide 1728×1117, standard 1440×900 and narrow 900×1200. A clipped ring, a
   title over another screen or cut panel text is a finding even when the walk is green.

@@ -97,7 +97,7 @@ export const CardBeside = (props: CardBesideProps) => {
       }>
       { children }
     </aside>,
-    room,
+    room.querySelector('[data-card-room]') ?? room,
   );
 };
 
