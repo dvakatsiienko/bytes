@@ -16,7 +16,10 @@ import { screenFile } from './screens.ts';
 
 const decisionId = z
   .string()
-  .regex(DECISION_ID, 'a decision id is decision-<n>');
+  .regex(
+    DECISION_ID,
+    'a decision id is decision-<n>, or ask-<n> in an older list',
+  );
 
 const decisionSchema = z.object({
   /** written before the log held it; still read, so a decision applied back then is never «moved» */
@@ -77,18 +80,19 @@ export const readDecisions = async (designDir: string) =>
     ),
   );
 
-const [ OUR_FILE, OTHER_FILE ] = DECISION_FILES;
-/** where the list lies: `decisions.json` before `asks.json`, whichever of the two the code writes */
+/** the newer name counts, whichever of the two `DECISION_FILES` has the code write */
+const NEWER_FIRST = [ 'decisions.json', 'asks.json' ];
+const [ OUR_FILE ] = DECISION_FILES;
+/** where the list lies */
 const decisionsPathOf = (designDir: string) =>
   decisionsFilesOf(designDir)[ 0 ] ?? join(designDir, OUR_FILE);
 /** with two of them the first one counts, and the other is named to whoever reads or announces the design */
 export const decisionsFilesOf = (designDir: string) =>
-  [ OUR_FILE, OTHER_FILE ]
-    .toSorted((a, b) => b.localeCompare(a))
-    .map((name) => join(designDir, name))
-    .filter((path) => existsSync(path));
+  NEWER_FIRST.map((name) => join(designDir, name)).filter((path) =>
+    existsSync(path),
+  );
 export const isDecisionsFile = (name: string | null | undefined) =>
-  name === OUR_FILE || name === OTHER_FILE;
+  DECISION_FILES.some((file) => file === name);
 /** the one that does not count, by name */
 export const leftFileOf = (designDir: string) => {
   const [ , left ] = decisionsFilesOf(designDir);
