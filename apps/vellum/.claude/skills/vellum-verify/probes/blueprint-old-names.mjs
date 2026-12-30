@@ -2,8 +2,8 @@
  * What still says a name from before the rename: `node blueprint-old-names.mjs <port>`.
  * The command by its old verb, an old link beside its new one, Back over an old
  * address, and presses sent by a page of the build before; a design's list, its
- * ids and the flag as they were when a decision was called an ask. All in its own temp
- * folder. Exit 1 on a miss. It goes with the old names, `wire/old-names.ts`.
+ * ids and the flag as they were when a decision was called an ask, and a note he
+ * has not sent. All in its own temp folder. Exit 1 on a miss. It goes with the old names, `wire/old-names.ts`.
  */
 import { readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -17,7 +17,11 @@ const { ab, check, close, js, rest, root, serve, tally, until, url, vellum } =
       ask:  { 'Front.dc.html': [ 800, 600, '<!doctype html><h1>Ask</h1>' ] },
       shop: {
         'Front.dc.html': [ 1440, 900, '<!doctype html><h1 id="top">Front</h1>' ],
-        'Shelf.dc.html': [ 800, 600, '<!doctype html><h1 id="ask-1">Shelf</h1>' ],
+        'Shelf.dc.html': [
+          800,
+          600,
+          '<!doctype html><h1 id="ask-1">Shelf</h1><p id="decision-60">a door</p>',
+        ],
       },
     },
   });
@@ -73,6 +77,13 @@ try {
           kind:     'pick',
           options:  [ 'dark', 'light' ],
           question: 'which head?',
+          screen:   'Shelf.dc.html',
+        },
+        {
+          id:       'decision-60',
+          kind:     'pick',
+          options:  [ 'yes', 'no' ],
+          question: 'a door here?',
           screen:   'Shelf.dc.html',
         },
       ],
@@ -218,6 +229,34 @@ try {
     'Back onto an old address opens its page under the new one',
     again.path === '/shop/screen/Shelf' && again.view === straight.view,
     { again, straight },
+  );
+
+  // what this page keeps of a note he has not sent, read again from the browser
+  const later = JSON.parse(
+    readFileSync(
+      new URL(
+        '../../../../server/old-names/browser-later.json',
+        import.meta.url,
+      ),
+      'utf8',
+    ),
+  )[ 'unsaved-notes' ];
+  const his = Object.values(JSON.parse(later)).find(
+    ({ question }) => question === 'a door here?',
+  ).text;
+  js((notes) => localStorage.setItem('unsaved-notes', notes), later);
+  const { path } = await opened('/shop/ask/60');
+  const lines = await until(
+    () =>
+      js(() =>
+        [ ...document.querySelectorAll('textarea') ].map(({ value }) => value),
+      ),
+    (all) => all.includes(his),
+  );
+  check(
+    'a note half typed on a decision-60, stands in its line after a reload, word for word',
+    path.endsWith('/60') && lines.filter((one) => one === his).length === 1,
+    { lines, path },
   );
 } finally {
   await close();

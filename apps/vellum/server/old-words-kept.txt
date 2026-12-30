@@ -342,6 +342,7 @@ FTR.md: ticked ask
 .claude/skills/vellum-run/SKILL.md: speak/ask
 .claude/skills/vellum-run/SKILL.md: an ask in the
 AGENTS.md: s `asks
+AGENTS.md: or an `asks.json` as
 FTR.md: asks.json
 FTR.md: ask` and
 FTR.md: ask» and

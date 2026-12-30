@@ -95,7 +95,7 @@ and its own folders, never `server/` or `cli/`, and inside `src/` only downwards
   `~/.local/state/vellum/`. Typed words
   are kept per address, so the page dima uses stays on `localhost:5181`. `bun run dev` is vite on the port above it,
   for work on the page: it passes `/api`, `/awake` and `/screens` to the server, which must run.
-- **the designs** are the folders with a `decisions.json` under `VELLUM_DESIGNS`, default `~/projects/studio/designs`; `studio/jobs`, its name before, is still read. A
+- **the designs** are the folders with a `decisions.json`, or an `asks.json` as it was called, under `VELLUM_DESIGNS`, default `~/projects/studio/designs`; `studio/jobs`, its name before, is still read. A
   worktree has no default and its server refuses to start without one: code that is not merged never writes a real round.
   The test design is `fixtures/speak`: `bun run lens:fixture` copies the studio speak screens into
   `fixtures/speak/screens` (gitignored), plants the pins for `ask-1` and `ask-2`, and clears
