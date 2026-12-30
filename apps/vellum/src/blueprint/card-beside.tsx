@@ -7,7 +7,8 @@ import { createPortal } from 'react-dom';
 import { cardRect } from '@/blueprint/card-spot.ts';
 import { withHandles } from '@/blueprint/panel-spot.ts';
 import type { CardPlace } from '@/blueprint/use-card.ts';
-import type { Rect } from '@/geometry';
+import type { Rect, WheelRun } from '@/geometry';
+import { wheelRun } from '@/geometry';
 
 /** what the picked part is about, beside it, or in the corner where there is no room; out of the drawing, whose wheel would take its scroll */
 export const CardBeside = (props: CardBesideProps) => {
@@ -20,20 +21,38 @@ export const CardBeside = (props: CardBesideProps) => {
     if (!card) return;
     const size = new ResizeObserver(() => handleSize());
     size.observe(card);
-    // the drawing under it goes on: a pinch there would zoom the browser's page
-    const handleWheel = (event: WheelEvent) => {
+    let run: WheelRun | undefined;
+    let isOfWords = false;
+    // one run of the wheel stays with what it began on: a pan goes on when it brings the card under his mouse
+    const handleWheel = (event: Event) => {
+      if (!(event instanceof WheelEvent)) return;
+      const { began } = wheelRun(run, event.timeStamp);
+      const isNew = run?.began !== began;
+      run = { began, last: event.timeStamp };
+      const isOnCard =
+        event.target instanceof Node && card.contains(event.target);
+      if (isNew)
+        isOfWords =
+          isOnCard &&
+          Math.abs(event.deltaY) >= Math.abs(event.deltaX) &&
+          scrolls(event.target, card);
+      if (!isOnCard) return;
       const isZoom = event.ctrlKey || event.metaKey;
-      if (!isZoom && scrolls(event.target, card)) return;
+      if (!isZoom && isOfWords) return;
+      // the drawing under it goes on: a pinch there would zoom the browser's page
       event.preventDefault();
       room
         ?.querySelector('.react-flow__pane')
         ?.dispatchEvent(new WheelEvent('wheel', event));
     };
-    card.addEventListener('wheel', handleWheel, { passive: false });
+    room?.addEventListener('wheel', handleWheel, {
+      capture: true,
+      passive: false,
+    });
 
     return () => {
       size.disconnect();
-      card.removeEventListener('wheel', handleWheel);
+      room?.removeEventListener('wheel', handleWheel, { capture: true });
     };
   }, [ cardRef, room ]);
   if (!room)

@@ -176,7 +176,7 @@ export const ScreenBar = (props: ScreenBarProps) => {
       className = { cn(
         'slab absolute z-10 flex w-max max-w-[calc(100%-1.5rem)] -translate-x-1/2 items-center gap-2 rounded-2xl p-1 text-sm [--under:8rem]',
         // over the tools; in a narrow window the card stands below them, and this over it
-        props.isCovered && 'max-md:[--under:calc(32dvh+11.5rem)]',
+        props.isCovered && 'max-md:[--under:calc(32dvh+16.75rem)]',
       ) }
       style = {{
         // half of what stands in it
