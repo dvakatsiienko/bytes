@@ -198,7 +198,7 @@ const beside = async () => {
   const why = await says();
   check(
     'an arrow alone is not copied, and a line says how',
-    hisEdits() === edits && why.includes('two parts it joins'),
+    hisEdits() === edits && why.includes('the parts it joins'),
     why,
   );
 

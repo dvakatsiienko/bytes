@@ -447,6 +447,37 @@ try {
       readFileSync(file, 'utf8') === bytes,
     await openNow(),
   );
+
+  // a window as narrow as a phone, with less motion asked for
+  ab('set', 'viewport', '390', '844');
+  ab('set', 'media', 'light', 'reduced-motion');
+  await open(`/${ ids.stash }`);
+  await tap('Escape');
+  const narrow = await settled();
+  await startFrames();
+  await highNow();
+  await press(middle(narrow.parts[ ids.stash ]));
+  const wide = await settled();
+  await rest(700);
+  const byLess = await stepsNow();
+  const isIn = (await openNow()).join() === ids.stash;
+  await tap('Escape');
+  await settled();
+  await rest(300);
+  const less = await stopFrames();
+  const [ x, , w ] = wide.parts[ ids.stash ];
+  check(
+    'at 390 px and with less motion: it opens at once and inside the window, closes, and no other tile moves in the drawing',
+    isIn &&
+      (await openNow()).length === 0 &&
+      byLess.moves === 0 &&
+      byLess.highs.length <= 2 &&
+      x >= 0 &&
+      x + w <= 390 &&
+      movedIn(less, others(ids.stash)).length === 0,
+    { byLess, isIn, moved: movedIn(less, others(ids.stash)) },
+    wide.parts[ ids.stash ],
+  );
 } finally {
   await close();
 }
