@@ -23,7 +23,7 @@ export const isOnVeil = (target: EventTarget) =>
 export const partUnder = ({ clientX, clientY }: PointerEvent) => {
   const under = document
     .elementsFromPoint(clientX, clientY)
-    .find((one) => !one.closest('[data-handle], [data-end]'));
+    .find((one) => !one.closest('[data-handle], [data-end], [data-tip]'));
 
   return under && idAt(under);
 };

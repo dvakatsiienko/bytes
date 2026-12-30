@@ -397,7 +397,8 @@ const WIDE_OF_ONE = 204;
 const EDGE = 12;
 const HEAD = 72;
 const FOOT = 76;
-const FOOT_NARROW = 164;
+/** the pile of four buttons at the right */
+const FOOT_NARROW = 208;
 /** in a window that narrow the card stands below, over a higher foot, so much of the window high */
 const CARD_BELOW = 768;
 const CARD_HIGH = 0.32;

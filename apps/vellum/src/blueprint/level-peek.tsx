@@ -61,7 +61,7 @@ export const LevelPeek = (props: LevelPeekProps) => {
 const LEAST = [ 260, 160 ] as const;
 const SIZE = { h: 148, w: 232 };
 const FOOT = 76;
-const FOOT_NARROW = 164;
+const FOOT_NARROW = 208;
 
 interface LevelPeekProps {
   box:     Rect;

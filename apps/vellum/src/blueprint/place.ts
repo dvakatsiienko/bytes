@@ -218,7 +218,7 @@ export const chainOf = (file: Parts, ids: readonly string[]) => {
   );
 };
 /** it is this level, stands in it, or is an arrow with an end in there */
-export const isLevelOf = (
+const isLevelOf = (
   file: Parts,
   level: string,
   spot: BlueprintSpot,

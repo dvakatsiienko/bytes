@@ -32,7 +32,7 @@ import type { NewShape } from '@/blueprint/draw.ts';
 import type { DrawingProps } from '@/blueprint/drawing-props.ts';
 import { DrawnArrow, EndInHand } from '@/blueprint/drawn-arrow';
 import { DrawnShape } from '@/blueprint/drawn-shape';
-import { EndGrips } from '@/blueprint/end-grips';
+import { EndGrips, LooseTips } from '@/blueprint/end-grips';
 import type { Along, Hand, Held } from '@/blueprint/hand.ts';
 import { withMoved } from '@/blueprint/hand.ts';
 import { SHEET } from '@/blueprint/heights.ts';
@@ -107,7 +107,7 @@ import { grownBy } from '@/blueprint/wear.ts';
 import { ZoomBar } from '@/blueprint/zoom-bar';
 import { MAX_SCALE, MIN_SCALE } from '@/geometry';
 import type { Way } from '@/keys';
-import { spokenOf, useKeys } from '@/keys';
+import { isArrowTool, spokenOf, useKeys } from '@/keys';
 import { leadOn } from '@/nav';
 import { useTheme } from '@/theme/index.ts';
 
@@ -479,15 +479,15 @@ export const Drawing = (props: DrawingProps) => {
     open,
     toCanvas,
   });
-  const isBusy = [
+  const isElsewhere = [
     awake,
     picture,
     line,
     props.onPoint,
-    tool,
     writing.draft,
     frame.rect,
   ].some(Boolean);
+  const isBusy = isElsewhere || tool !== undefined;
   /** it stands there by itself and is his to change: one of the many arrows a closed level draws as one is in no hand */
   const isAtHand =
     chosen !== undefined &&
@@ -1093,18 +1093,15 @@ export const Drawing = (props: DrawingProps) => {
             </>
           ) : null }
           { arrow ? <DrawnArrow arrow = { arrow } drawn = { drawn } /> : null }
-          { canSize &&
-          sizeRect &&
-          !line &&
-          !props.onPoint &&
-          !props.tool &&
-          !frame.rect &&
-          !writing.draft ? (
+          { canSize && sizeRect && !isBusy && !isPanning ? (
             <SizeHandles rect = { sizeRect } />
           ) : null }
           { hasGrips && route ? (
             <EndGrips corners = { route.corners } on = { ends.on } />
           ) : null }
+          { isElsewhere || isPanning || (tool && !isArrowTool(tool)) ? null : (
+            <LooseTips drawn = { drawn } picked = { hasGrips ? selected : undefined } />
+          ) }
           { canPeek && peeked !== undefined && peekRect ? (
             <LevelPeek
               box = { peekRect }

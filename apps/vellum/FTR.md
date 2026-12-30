@@ -499,7 +499,7 @@
   - makes: `about name: its words` in a parts file, or `--about` of a single edit
   - when he picks a part with such words, by a press, a key or a link
   - then a card shows its name and the words, a web link in them works, and it stands beside the part, whole in the window, over none of it, no handle and no mark; the next part he picks has its own, one with no words has none, and Esc or its cross goes one step out
-  - and it goes along with its part in a pan and a zoom; where its room ends on the way it moves once, when the view rests; with no room beside the part, one that nearly fills the window, it stands in the corner at the right, and beside the part again once there is room; it is away while he carries the part; a pinch over the card, and a wheel there while its words need no scroll, are the drawing's
+  - and it goes along with its part in a pan and a zoom; where its room ends on the way it moves once, when the view rests; with no room beside the part, one that nearly fills the window, it stands in the corner at the right, and beside the part again once there is room; it is away while he carries the part; a pinch over the card, a wheel there while its words need no scroll, a swipe sideways, and a pan that brings the card under his mouse are the drawing's; a wheel that turns in single steps, with a pause between, scrolls the words from its next step on
   - and with the comments put away the card is away while he points at a spot and writes a comment there; with them open it stays at their top; the view stays
   - decision: the card stands over the drawing, and over the list when that is open, and never in place of the comments: he reads both (codie, 2026-12-24)
   - and with the list open the card stands over the list; under 768 px it stands below the drawing, over the buttons, and the keys of a picked screen over it
@@ -585,7 +585,7 @@
   - when he drags from a part to empty room, from empty room to a part, or over empty room alone, on the desk, in a section or in an open level
   - then it stays as he drew it, picked, and no line says a thing; brought back to where it began it leaves none; a section's room is empty for what stands in it, and is the section for what comes from outside
   - and its loose end stays where he put it while its part moves; it goes with the section or the level it is in, one drawn round it too, and is away with a closed one; a copy of a part it joins, or of the section it is in, takes it along, wherever he puts that; on neither it is not copied, which a line says
-  - and by its grip that end goes elsewhere, or joins the part it is dropped on, as one edit; by keys an arrow key leads it to the next part that way, and `⏎` keeps it
+  - and that end goes elsewhere, or joins the part it is dropped on, as one edit: by its grip, or taken at once where the arrow is not picked, with `v` or with the arrow's and the line's own tool; its grip shows under his mouse, a press alone picks the arrow, and a part that lies over it is what he takes there; by keys an arrow key leads it to the next part that way, and `⏎` keeps it
   - and words he types on it stay through a reload; when a part it joins is deleted meanwhile he is asked, and can put them into a text
 - ✅ he puts an end of an arrow where he wants it
   - makes: one edit by dima, with the part and the place on it: a side and how far along it, or its middle
@@ -613,7 +613,7 @@
 - ✅ he gives the picked part a colour, a size of letters and a look
   - makes: one edit by dima a press, taken back by one `⌘Z`
   - given a part is picked: a box, a circle, a text, a section, a level or an arrow
-  - then a small panel stands beside it, over nothing of it, no mark and no card, and over no arrow where there is free room near it, in a narrow window at the lower edge; where there is no such room, near a part that fills the window or in a low window with the card open, there is none until he zooms out or closes the card, and `.` says so
+  - then a small panel stands beside it, over nothing of it, no mark, no card and no button, and over no arrow where there is free room near it, in a narrow window at the lower edge; where there is no such room, near a part that fills the window or in a low window with the card open, there is none until he zooms out or closes the card, and `.` says so
   - and on a part with more to say, and on a level, the first press is for reading: the words, or what it holds, with no panel; a second press on it, or `.`, brings the panel, which goes with the pick; two quick presses open the line for words as on any part
   - and it holds only what fits the part: five colours, none, blue, green, yellow and red, each named to a screen reader alone; small, normal and large letters for all but an arrow; plain, card and pill for a box, each drawn as the page draws such a box and with no letters in it, a thin line between those and the letters, each group with its own name for a screen reader; its four kinds for an arrow; a design's screen has no panel
   - when he presses one, or by keys goes in with `.`, walks with the arrow keys, picks with `⏎` and is back with `esc`
