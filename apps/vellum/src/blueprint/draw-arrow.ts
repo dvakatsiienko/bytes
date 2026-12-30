@@ -1,4 +1,5 @@
 import {
+  endRect,
   isStandingOn,
   outlineAt,
   partAlone,
@@ -10,13 +11,18 @@ import {
 import type { Route } from '../../layout/index.ts';
 import {
   isArrow,
+  isLoose,
   isPlaced,
   isWithin,
   kindOf,
+  leansOn,
+  looseWord,
+  readLoose,
   readPlace,
   tilesIn,
 } from '../../wire/index.ts';
 import type { Arrow, BlueprintPart, EndPlace } from '../../wire/index.ts';
+import { NONE, sectionAt } from '@/blueprint/hand.ts';
 import type { Point } from '@/blueprint/place.ts';
 import type { Drawn } from '@/blueprint/view.ts';
 import type { Rect } from '@/geometry';
@@ -105,6 +111,11 @@ interface Found {
 }
 
 const standsIn = ({ parts, rects }: Drawn, id: string, floor: string) => {
+  if (isLoose(id)) {
+    const around = leansOn(id);
+
+    return around === floor || isWithin(parts, around ?? '', floor);
+  }
   const [ rect, its ] = [ rects.get(id), rects.get(floor) ];
 
   return (
@@ -124,6 +135,58 @@ const isOnRim = (rect: Rect | undefined, { x, y }: Point, slack: number) =>
   rect !== undefined &&
   Math.min(x - rect.x, y - rect.y, rect.x + rect.w - x, rect.y + rect.h - y) <=
     slack;
+
+/** a spot with no part to end on, as the word for it in the drawing he sees */
+export const looseAt = (drawn: Drawn, at: Point) => {
+  const section = sectionAt(drawn, NONE, at);
+  const { x, y } = drawn.rects.get(section ?? '') ?? { x: 0, y: 0 };
+
+  return looseWord({ at: [ at.x - x, at.y - y ], in: section });
+};
+/** and as the file has it: beside an open level all stands elsewhere there */
+export const inFile = ({ seen }: Drawn, end: string) => {
+  const loose = readLoose(end);
+
+  return loose
+    ? looseWord({ at: seen.fileAt(loose.in, [ ...loose.at ]), in: loose.in })
+    : end;
+};
+
+/**
+ * What a drag joins: the parts it begins and ends on, and a spot where it does so over empty room. The room of a section is that section
+ * for whoever comes from outside, and empty room for what stands in it. None when it comes back to the part it left.
+ */
+export const endsOfDrag = (
+  drawn: Drawn,
+  start: string | undefined,
+  { from, slack, to }: { from: Point; slack: number; to: Point },
+): { from: string; to: string } | undefined => {
+  // he came back to where he began: it is a press after all
+  if (Math.hypot(to.x - from.x, to.y - from.y) < slack / 2) return undefined;
+  // a box that others stand on is a part, as anywhere else
+  const isInRoom = (id: string, at: Point) =>
+    kindOf(id) === 'section' &&
+    !tilesIn(drawn.parts).has(id) &&
+    !isOnTitle(drawn, id, at) &&
+    !isOnRim(drawn.rects.get(id), at, slack);
+  const other = endAt(drawn, to, slack);
+  if (
+    start !== undefined &&
+    isInRoom(start, from) &&
+    (other === start || (other !== undefined && standsIn(drawn, other, start)))
+  )
+    return {
+      from: looseAt(drawn, from),
+      to:   other === start && isInRoom(start, to) ? looseAt(drawn, to) : other,
+    };
+  const end = endAt(drawn, to, slack, start);
+  if (end !== undefined && end === start) return undefined;
+
+  return {
+    from: start ?? looseAt(drawn, from),
+    to:   end ?? looseAt(drawn, to),
+  };
+};
 
 /** why there is no arrow between these two; none where there can be one */
 export const whyNone = (
@@ -152,9 +215,12 @@ export const wayOf = (
 
   for (const end of [ 'from', 'to' ] as const) {
     if (mouse?.end === end) continue;
-    const [ part, rect ] = [ partAlone(parts, arrow[ end ]), rects.get(arrow[ end ]) ];
-    if (!part || !rect || (mouse && isOver(mouse.at, rect))) return undefined;
-    few.set(arrow[ end ], part);
+    const [ part, rect ] = [
+      partAlone(parts, arrow[ end ]),
+      endRect(rects, arrow[ end ]),
+    ];
+    if (!rect || (mouse && isOver(mouse.at, rect))) return undefined;
+    if (part) few.set(arrow[ end ], part);
     fewRects.set(arrow[ end ], rect);
   }
   if (mouse) {
@@ -191,7 +257,7 @@ export const wayBetween = (
     ...(to === ends.to && ends.toAt ? { toAt: ends.toAt } : {}),
   };
 
-  return from === to || !rects.has(from) || !rects.has(to)
+  return from === to || !endRect(rects, from) || !endRect(rects, to)
     ? undefined
     : routesOf(new Map(parts).set(NEW, arrow), rects).get(NEW);
 };

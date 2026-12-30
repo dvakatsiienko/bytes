@@ -6,6 +6,7 @@ import {
   ArrowRightIcon,
   CircleIcon,
   HandIcon,
+  MessageSquareOffIcon,
   MessageSquarePlusIcon,
   MessagesSquareIcon,
   MousePointer2Icon,
@@ -19,6 +20,7 @@ import {
 import type { Mode, Tool } from '@/keys';
 import { hintOf, TOOLS } from '@/keys';
 import { dropFocus } from '@/nav';
+import { TURNED_ON } from '@/shell/comment-pointer';
 
 /** what he picks, moves the view and draws with, a letter under each; in a narrow window one button opens it, and a finger draws nothing */
 export const Toolbar = (props: ToolbarProps) => {
@@ -37,7 +39,7 @@ export const Toolbar = (props: ToolbarProps) => {
       />
       <ToolButton
         disabled = { !props.all.canTurn }
-        icon = { MessagesSquareIcon }
+        icon = { props.all.isOn ? MessagesSquareIcon : MessageSquareOffIcon }
         isOn = { props.all.isOn }
         label = { props.all.says }
         name = 'allComments'
@@ -136,7 +138,8 @@ const ToolButton = (props: ToolButtonProps) => {
       title = { `${ label } (${ key })` }
       variant = 'ghost'
       className = { cn(
-        'h-12 w-8 flex-col gap-0.5 rounded-xl px-0 @3xl:w-11 aria-pressed:bg-primary aria-pressed:text-primary-foreground data-on:bg-foreground/12',
+        'h-12 w-8 flex-col gap-0.5 rounded-xl px-0 @3xl:w-11 aria-pressed:bg-primary aria-pressed:text-primary-foreground',
+        TURNED_ON,
         props.className,
       ) }
       onClick = { (event) => {

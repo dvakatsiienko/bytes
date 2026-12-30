@@ -46,8 +46,14 @@ export const recover = (
 export const sayBack = (name: string, undoes: string, isTold = true) => {
   endOfferAbout(undoes);
   if (isTold)
-    offerUndo(`${ name } is back`, undefined, { path: blueprintPath(name) });
+    offerUndo(backOf(name), undefined, {
+      about: backOf(name),
+      path:  blueprintPath(name),
+    });
 };
+
+/** of the line that says so: it is true no more once that name goes again */
+export const backOf = (name: string) => `${ name } is back`;
 
 export const orSay = (stays: string, act: () => Promise<unknown>) =>
   act().then(

@@ -466,18 +466,38 @@ try {
     return card.top >= head.bottom && card.bottom <= line.top;
   });
   check(
-    'the deleted ones are one line with their number, that opens to each with its picture and its day, the last first, however long ago; «recover» there brings one',
+    'the deleted ones are one line with their number, that opens to each with its picture, its day and its repo, the last first, however long ago; «recover» there brings one',
     four.deleted.join() === '5 deleted' &&
       cards.map(({ says }) => says.split(' ')[ 0 ]).join() ===
         'p3,p2,p1,map,old' &&
       cards.every(({ says, shapes }) => shapes > 1 || says.startsWith('map')) &&
       cards.at(-1).says.includes(year) &&
+      cards.every(({ says }) => says.includes(', in frame')) &&
       !cards[ 0 ].says.includes(year) &&
       three.deleted[ 0 ].startsWith('4 deleted') &&
       three.undo.some((one) => one.startsWith('p2 is back')) &&
       isSeen &&
       existsSync(fileOf('p2')),
     { cards, four, isSeen, three },
+  );
+  await does('delete', 'p2');
+  const onceMore = await until(seen, ({ undo: lines }) =>
+    lines.some((one) => one.startsWith('p2 is deleted')),
+  );
+  check(
+    'deleted once more, nothing says that it is back',
+    !onceMore.undo.some((one) => one.startsWith('p2 is back')),
+    onceMore,
+  );
+  await until(archive, (all) => all.length === 3);
+  undo();
+  await until(seen, ({ names }) => names.includes('p2'));
+  await call('/p2/delete', {});
+  await list();
+  await openArchive();
+  await does('recover', 'p2');
+  await until(seen, ({ undo: lines }) =>
+    lines.some((one) => one.startsWith('p2 is back')),
   );
   js(() => document.querySelector('[aria-label="open: p2 is back"]').click());
   const led = await until(

@@ -5,6 +5,7 @@ import {
   faultsSeen,
   goneWith,
   MOST_PARTS,
+  NOWHERE,
   partLine,
   sayFault,
   tooFull,
@@ -16,7 +17,9 @@ import {
   blueprintPath,
   COLOURS,
   DIMA,
+  endsOn,
   isArrow,
+  isLoose,
   isPlaced,
   LETTER_SIZES,
   noPlace,
@@ -161,7 +164,11 @@ export const blueprint = async (args: string[]) => {
       const { parts, why } = await call<BlueprintView>(blueprintApi(name));
       if (!parts) throw new InputError(why ?? `${ name } holds no drawing`);
       const faults = badIn(new Map(Object.entries(parts)));
-      const last = why ? `, the last good drawing: ${ why }` : '';
+      // no fault: he left it for later
+      const stray = Object.entries(parts).flatMap(([ id, part ]) =>
+        isArrow(part) && (isLoose(part.from) || isLoose(part.to)) ? [ id ] : [],
+      );
+      const last = `${ stray.length > 0 ? `; ${ stray.join(', ') } ${ stray.length === 1 ? NOWHERE : 'go nowhere yet' }` : '' }${ why ? `, the last good drawing: ${ why }` : '' }`;
       if (faults.length > 0)
         throw new InputError(
           [
@@ -357,8 +364,7 @@ const faultsNear = (
   const isTouched = (one: string): boolean => {
     const part = parts.get(one);
     if (id === undefined || one === id) return true;
-    if (part && isArrow(part))
-      return isTouched(part.from) || isTouched(part.to);
+    if (part && isArrow(part)) return endsOn(part).some(isTouched);
 
     return part?.in !== undefined && isTouched(part.in);
   };

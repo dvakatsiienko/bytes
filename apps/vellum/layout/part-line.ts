@@ -1,13 +1,15 @@
 import {
+  endsOn,
   endWord,
   inOldNames,
   isArrow,
   isLevel,
+  isLoose,
   isPlaced,
   jsonOf,
   MARK_LETTERS,
 } from '../wire/index.ts';
-import type { Blueprint, BlueprintPart } from '../wire/index.ts';
+import type { Blueprint, BlueprintPart, EndPlace } from '../wire/index.ts';
 
 /**
  * A part as an agent reads it, with its mark: a short sign of how the part stood, `b4~k3f9`. Sent back with an edit it says what the
@@ -31,7 +33,7 @@ export const goneWith = (
   }
 
   for (const [ one, part ] of blueprint)
-    if (isArrow(part) && (gone.has(part.from) || gone.has(part.to)))
+    if (isArrow(part) && endsOn(part).some((end) => gone.has(end)))
       gone.add(one);
 
   return gone;
@@ -90,7 +92,7 @@ export const partLine = (
   const name = markedId(blueprint, id);
   const text = part.text ? ` ${ quoted(part.text) }` : '';
   if (isArrow(part))
-    return `${ name } ${ endWord(part.from, part.fromAt) } → ${ endWord(part.to, part.toAt) }${ part.line ? ` ${ part.line }` : '' }${ part.colour ? ` ${ part.colour }` : '' }${ text }`;
+    return `${ name } ${ endSaid(part.from, part.fromAt) } → ${ endSaid(part.to, part.toAt) }${ part.line ? ` ${ part.line }` : '' }${ part.colour ? ` ${ part.colour }` : '' }${ text }`;
   const more = [
     part.pin && ' pinned',
     placedByDima.has(id) && ', placed by dima',
@@ -105,6 +107,10 @@ export const partLine = (
 
   return `${ name } at ${ part.at.join() } size ${ part.size.join() }${ more.filter(Boolean).join('') }${ text }${ about }`;
 };
+
+const endSaid = (end: string, place: EndPlace | undefined) =>
+  isLoose(end) ? `${ end } (${ NOWHERE })` : endWord(end, place);
+export const NOWHERE = 'goes nowhere yet';
 
 /** on one line for whoever reads it: json leaves three signs that end a line as they are */
 export const quoted = (words: string) =>

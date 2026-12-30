@@ -137,7 +137,7 @@ them, needs a fresh `start`.
   - red: `server/http/designs.ts` `design.waits.add(res)` taken out → `🐞 who listens`; `wire/comment-state.ts` `askerOf` giving `undefined` → `🐞 his answer to clio`; `src/asks/round-status.tsx` `hasAnswer && 'key-lit'` → `false && 'key-lit'` → `🐞 all ticked`; its `whitespace-nowrap` out and `<LastCall>` back behind that `div` → `🐞 «2 wait for you»`
 - `$K blueprint` — **a drawing an agent makes**, part by part side by side, about a minute: the command with a server killed under twenty
   edits, a parts file drawn, tidied, taken back and shot, what agents say on it, dima's comments by real presses on the page, how wide words are, the page at two widths and
-  themes, what git does under an open page, the store killed at five points, a hostile design's screen that must reach nothing, the screens' pictures and when a new one is due, a screen that is woken (`awake`) screens that are gone (`gone`), what still says a name from before the rename: the command, a link, Back, an open page (`old-names`), levels opened, closed and dug (`levels`), the card that says what a part is about (`about`), and who has a key where two parts of the page want it, his line, his view and the focus (`keys`). All in throwaway repos, its own servers on ports of its hundred. 2,000 parts in a real
+  themes, what git does under an open page, the store killed at five points, a hostile design's screen that must reach nothing, the screens' pictures and when a new one is due, a screen that is woken (`awake`) screens that are gone (`gone`), what still says a name from before the rename: the command, a link, Back, an open page (`old-names`), levels opened, closed and dug (`levels`), the card that says what a part is about (`about`) and where it stands (`card`), what a closed level shows before it is opened (`peek`), and who has a key where two parts of the page want it, his line, his view and the focus (`keys`). All in throwaway repos, its own servers on ports of its hundred. 2,000 parts in a real
   window is no part of it: headless draws at another speed.
   - red: `server/awake/pictures.ts` `if (isGone(screen)) return false;` taken out → `🐞 its last picture stays`; `src/theme.css` `.awake` `overflow: clip` → `hidden` → `🐞 a screen that scrolls`;
     `server/blueprint/unseen.ts` `if (was && isSameIn(field, was, now)) continue;` → `if (was) continue;` → `🐞 an id with its mark`;
@@ -164,7 +164,10 @@ them, needs a fresh `start`.
     `src/blueprint/held-place.tsx` `into && !closed && !resize` → `into && false` → `🐞 into an open section`;
     `src/blueprint/use-ends.ts` `if (grip.isHeld) setHand(handOf(grip));` taken out → `🐞 ⇧ shows five points`;
     `src/blueprint/use-press.ts` `if (!isRewording && !isSecond && (!isTaken || isArrowTool(tool)))` → `if (true)` → `🐞 a double press on it with the box on`;
-    `src/blueprint/use-flow.ts` `handles:  HANDLES,` taken out → `🐞 every arrow is drawn`
+    `src/blueprint/use-flow.ts` `handles:  HANDLES,` taken out → `🐞 every arrow is drawn`;
+    `layout/arrows.ts` `if (!loose || rects.has(end))` → `if (loose || !loose)` → `blueprint-arrow stray`;
+    `src/blueprint/drawing.tsx` `[ under, selected ].find(` → `[ under ].find(` → `blueprint-peek`, by keys;
+    `src/blueprint/use-card.ts` `: cardSpot(size, around);` → `: undefined;` → `blueprint-card`
 - `$K links` — **one link per round**, and a new build under an open page, about 100 s: with words in a line of two tabs, in sight and hidden, with an undo or a picture in that page alone, and a page too old to read its server
   - red: `src/shell/new-build.tsx` `fixed top-32` → `fixed top-3` → `🐞 a newer page on the server`; `(!hasWords || document.hidden) &&` → `!hasWords &&` → `🐞 words in a line of two tabs`; `isOld && !isTold(error)` → `false` → `🐞 a page that can’t read`; `, [data-undo] > *` taken out → `🐞 a hidden tab waits`; `!pictures.some(isInHand) &&` taken out → `🐞 and so it does`
 - `$K presses` — **a press is never lost**, about 45 s: a dead server and a closed page, two tabs, a server killed five times

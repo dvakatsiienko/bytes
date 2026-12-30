@@ -1,5 +1,6 @@
 import {
   applyEdit,
+  endRect,
   landingOf,
   levelsAround,
   partAlone,
@@ -12,8 +13,10 @@ import {
   DIMA,
   isArrow,
   isLevel,
+  isLoose,
   isPlaced,
   kindOf,
+  leansOn,
   sectionsAround,
 } from '../../wire/index.ts';
 import type { BlueprintPart, Placed, Side } from '../../wire/index.ts';
@@ -446,7 +449,15 @@ export const drawnHeld = (
   for (const [ one, part ] of parts) {
     if (!isArrow(part)) continue;
     const ends = [ part.from, part.to ];
-    const held = ends.filter((end) => along.has(end)).length;
+    // it stays where it is while its section gets another corner
+    const isAlong = (end: string) =>
+      along.has(isLoose(end) && resize ? '' : (leansOn(end) ?? ''));
+    const own = ends.filter(isAlong).length;
+    // a copy takes a spot along, for no part is left behind there
+    const held =
+      isCopy && own > 0
+        ? ends.filter((end) => isAlong(end) || isLoose(end)).length
+        : own;
     const route = routes.get(one);
     // the arrows to all else stay with the first ones
     if (held === 0 || !route || (isCopy && held === 1)) continue;
@@ -473,11 +484,10 @@ export const drawnHeld = (
       if (few.has(end)) continue;
       const [ other, at ] = [
         partAlone(parts, end),
-        movedRects.get(end) ?? rects.get(end),
+        endRect(isAlong(end) ? movedRects : rects, end),
       ];
-      if (!other || !at) continue;
-      few.set(end, other);
-      fewRects.set(end, at);
+      if (other) few.set(end, other);
+      if (at) fewRects.set(end, at);
     }
   }
 

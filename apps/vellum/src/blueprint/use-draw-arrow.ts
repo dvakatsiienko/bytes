@@ -1,8 +1,10 @@
 import { useMemo, useState } from 'react';
 
 import type { Route } from '../../layout/index.ts';
+import { isLoose } from '../../wire/index.ts';
 import {
-  endAt,
+  endsOfDrag,
+  inFile,
   isEnd,
   NEAR_PX,
   NO_ARROW,
@@ -13,6 +15,7 @@ import {
 } from '@/blueprint/draw-arrow.ts';
 import type { NewArrow } from '@/blueprint/draw-arrow.ts';
 import type { Point } from '@/blueprint/place.ts';
+import { beganAt } from '@/blueprint/use-stroke.ts';
 import type { Stroke } from '@/blueprint/use-stroke.ts';
 import type { Drawn } from '@/blueprint/view.ts';
 import type { Tool } from '@/keys';
@@ -58,30 +61,22 @@ export const useDrawArrow = (given: Given) => {
   };
   const shown = useMemo((): DrawnArrow | undefined => {
     if (isArrowTool(stroke?.kind) && stroke?.to) {
-      const from = stroke.part;
-      if (!isEnd(drawn, from)) return undefined;
-      const to = endAt(drawn, stroke.to, NEAR_PX * stroke.px, from);
-
-      const isNone = whyNone(from, to) !== undefined;
-      const places = placesOf(drawn, stroke, from, isNone ? undefined : to);
+      const joins = joinedBy(drawn, stroke);
+      if (!joins) return undefined;
+      // back over its own part there is no way to show
+      if (joins === 'own')
+        return { ends: stroke.part ? [ stroke.part ] : [], isLine };
+      const { from, to } = joins;
+      const places = placesOf(drawn, stroke, joins);
 
       return {
         isLine,
-        ends:   isNone || to === undefined ? [ from ] : [ from, to ],
+        ends:   [ from, to ].filter((end) => !isLoose(end)),
         points: [
           [ from, places.fromAt ] as const,
           [ to, places.toAt ] as const,
-        ].flatMap(
-          ([ id, place ]) => (id && place && pointIn(drawn, id, place)) || [],
-        ),
-        way:
-          isNone || to === undefined
-            ? wayOf(
-                drawn,
-                { from, to: from, ...places },
-                { at: stroke.to, end: 'to' },
-              )
-            : wayOf(drawn, { from, to, ...places }),
+        ].flatMap(([ id, place ]) => (place && pointIn(drawn, id, place)) || []),
+        way: wayOf(drawn, { from, to, ...places }),
       };
     }
     if (!isOn || !start) return undefined;
@@ -101,12 +96,20 @@ export const useDrawArrow = (given: Given) => {
     /** the part he pressed first begins none */
     forget: () => setBegun(undefined),
     letGo:  (stroke: Stroke) => {
-      const { part, px, to } = stroke;
+      const { part, to } = stroke;
       const one = isEnd(drawn, part) ? part : undefined;
       if (to) {
-        const other = endAt(drawn, to, NEAR_PX * px, one);
+        const joins = joinedBy(drawn, stroke);
+        // what he began on is gone
+        if (!joins) return sayNone('start');
+        if (joins === 'own')
+          return part === undefined ? undefined : sayNone('own');
 
-        return make(one, other, placesOf(drawn, stroke, one, other));
+        return make(
+          inFile(drawn, joins.from),
+          inFile(drawn, joins.to),
+          placesOf(drawn, stroke, joins),
+        );
       }
       // a press alone: the second one ends it
       if (start && !start.isPick) return make(start.id, one);
@@ -123,20 +126,34 @@ export const useDrawArrow = (given: Given) => {
   };
 };
 
+/** none once the part, or the section, that he began on is gone; `own` when it leads back to the part it left */
+const joinedBy = (drawn: Drawn, stroke: Stroke) => {
+  const { in: section, part, px, to } = stroke;
+  if (!to || (part !== undefined && !isEnd(drawn, part))) return undefined;
+  if (section !== undefined && !drawn.rects.has(section)) return undefined;
+
+  return (
+    endsOfDrag(drawn, part, {
+      from:  beganAt(drawn, stroke),
+      slack: NEAR_PX * px,
+      to,
+    }) ?? 'own'
+  );
+};
+
 /** an end has a place only where the drag began or is near an outline, or with ⇧ */
 const placesOf = (
   drawn: Drawn,
   { begun, isSticky, px, to }: Stroke,
-  from: string | undefined,
-  other: string | undefined,
+  { from, to: other }: Pick<NewArrow, 'from' | 'to'>,
 ): Pick<NewArrow, 'fromAt' | 'toAt'> => {
   const toAt =
-    to === undefined || other === undefined
+    to === undefined || isLoose(other)
       ? undefined
       : placeAt(drawn, other, to, NEAR_PX * px, isSticky);
 
   return {
-    ...(from !== undefined && begun ? { fromAt: begun } : {}),
+    ...(!isLoose(from) && begun ? { fromAt: begun } : {}),
     ...(toAt ? { toAt } : {}),
   };
 };

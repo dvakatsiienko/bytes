@@ -1,6 +1,13 @@
-import { isArrow, isPlaced, isWithin, kindOf } from '../wire/index.ts';
+import {
+  isArrow,
+  isLoose,
+  isPlaced,
+  isWithin,
+  kindOf,
+  leansOn,
+} from '../wire/index.ts';
 import type { Arrow, BlueprintPart } from '../wire/index.ts';
-import { rectsOf } from './arrows.ts';
+import { endRect, rectsOf } from './arrows.ts';
 import type { Rect } from './arrows.ts';
 import { floorsIn, isStandingOn } from './grounds.ts';
 import { isCutAt } from './part-size.ts';
@@ -87,7 +94,7 @@ export const sayFault = ({ is, parts }: Fault, called = (id: string) => id) => {
 };
 
 /**
- * It comes of the place a hand or an agent gave an end of the arrow. No layout can move that end, so it is named and stops nothing: neither
+ * It comes of the place a hand or an agent gave an end of the arrow, or of an end that goes nowhere yet. No layout can move that end, so it is named and stops nothing: neither
  * a drawing nor a dig nor a tidy.
  */
 export const isByPlace = (parts: Parts, { is, parts: named }: Fault) =>
@@ -95,9 +102,15 @@ export const isByPlace = (parts: Parts, { is, parts: named }: Fault) =>
   named.some((id) => {
     const arrow = parts.get(id);
 
-    return arrow !== undefined && isArrow(arrow) && isGiven(arrow);
+    return (
+      arrow !== undefined &&
+      isArrow(arrow) &&
+      (isGiven(arrow) || isStray(arrow))
+    );
   });
 const isGiven = ({ fromAt, toAt }: Arrow) => Boolean(fromAt ?? toAt);
+/** one end goes nowhere yet */
+const isStray = ({ from, to }: Arrow) => isLoose(from) || isLoose(to);
 const OF_WAYS: ReadonlySet<Fault[ 'is' ]> = new Set([
   'behind a part',
   'by their places',
@@ -162,9 +175,9 @@ const arrowFaults = (
   });
   const lost = [ ...parts ].flatMap(([ id, part ]): Fault[] => {
     const end =
-      isArrow(part) && [ part.from, part.to ].find((one) => !rects.has(one));
+      isArrow(part) && [ part.from, part.to ].find((one) => !endRect(rects, one));
 
-    return end ? [ fault('with no end', id, end) ] : [];
+    return end ? [ fault('with no end', id, leansOn(end) ?? end) ] : [];
   });
   /** the parts, titles, edges and arrows these words stand on */
   const under = (id: string, words: Rect) => [
@@ -183,15 +196,25 @@ const arrowFaults = (
   return [
     ...lost,
     ...runs.flatMap(({ arrow, id, pieces, words }, index): Fault[] => {
+      const [ from, to ] = [ endRect(rects, arrow.from), endRect(rects, arrow.to) ];
+      /** he let go right over it */
+      const isUnder = (rect: Rect) =>
+        (
+          [
+            [ arrow.from, from ],
+            [ arrow.to, to ],
+          ] as const
+        ).some(([ end, spot ]) => isLoose(end) && spot && isOn(spot, rect, 0));
       const isMet = ([ part, rect ]: Named) =>
         part !== arrow.from &&
         part !== arrow.to &&
+        !isUnder(rect) &&
         pieces.some((piece) => isOn(piece, rect, 0));
-      const [ from, to ] = [ rects.get(arrow.from), rects.get(arrow.to) ];
       // two ends that lie on each other are named already
       const isApart =
         from &&
         to &&
+        !isStray(arrow) &&
         (!isOn(from, to, 0) ||
           crowding(parts, arrow.from, arrow.to).length === 0);
       // no way out of a place that the other part covers: it runs through one of the two
@@ -211,7 +234,10 @@ const arrowFaults = (
           .map(([ part ]) => fault('behind a part', id, part)),
         ...through.map(([ part ]) => fault('behind a part', id, part)),
         ...titles
-          .filter(([ , title ]) => pieces.some((piece) => isOn(piece, title, 0)))
+          .filter(
+            ([ , title ]) =>
+              !isUnder(title) && pieces.some((piece) => isOn(piece, title, 0)),
+          )
           .map(([ section ]) => fault('over a title', id, section)),
         ...runs
           .slice(index + 1)

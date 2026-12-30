@@ -12,11 +12,11 @@ import { askName } from '@/shell/archive.ts';
 import { whyNoName } from '@/shell/blueprint-name.ts';
 import { DrawingPicture } from '@/shell/drawing-picture';
 import { NameLine } from '@/shell/name-line';
-import { orSay, recover } from '@/shell/recover.ts';
+import { backOf, orSay, recover } from '@/shell/recover.ts';
 import { errorText } from '@/shell/section';
 import { takeFocus } from '@/shell/take-focus.ts';
 import { hasUnsavedWork } from '@/shell/unsaved-work.ts';
-import { offerUndo } from '@/undo';
+import { endOfferAbout, offerUndo } from '@/undo';
 import { LinkedWords } from '@/words';
 
 /** one drawing on the list: its picture, its name, and on hover the two things he can do to the whole of it */
@@ -68,6 +68,7 @@ export const BlueprintCard = (props: BlueprintCardProps) => {
     if (!typed || slip !== undefined) return;
     await run(async () => {
       const undoes = await renameBlueprint(name, typed);
+      endOfferAbout(backOf(name));
       props.onFocus(typed);
       offerUndo(`${ name } is ${ typed } now`, () =>
         orSay(`${ typed } keeps its name`, async () => {
@@ -84,6 +85,7 @@ export const BlueprintCard = (props: BlueprintCardProps) => {
     return run(() =>
       deleteBlueprint(name, (undoes) => {
         const focusAfter = () => props.onFocusNear(name);
+        endOfferAbout(backOf(name));
         offerUndo(
           sayDeleted(name),
           () =>
@@ -140,7 +142,7 @@ export const BlueprintCard = (props: BlueprintCardProps) => {
       { outline ? <DrawingPicture outline = { outline } /> : null }
       <div
         className = { cn(
-          'mt-auto flex flex-col gap-1 px-2 pb-2',
+          'mt-auto flex flex-col gap-2 px-2 pb-2',
           // the two buttons stand beside it
           !outline && 'pr-20 [@media(hover:none)]:pr-24',
         ) }>
@@ -152,7 +154,7 @@ export const BlueprintCard = (props: BlueprintCardProps) => {
           </span>
         ) : null }
         { why ? <span className = 'text-sm text-destructive'>{ why }</span> : null }
-        <div className = 'relative z-1 mt-1.5 has-[output:empty]:hidden'>
+        <div className = 'relative z-1 mt-0.5 has-[output:empty]:hidden'>
           <output className = 'text-sm wrap-anywhere text-destructive' id = { whyId }>
             { wrong }
           </output>

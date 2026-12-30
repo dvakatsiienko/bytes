@@ -1,9 +1,13 @@
 import {
   isArrow,
   isLevel,
+  isLoose,
   isPlaced,
   isWithin,
   kindOf,
+  leansOn,
+  looseWord,
+  readLoose,
   sectionsAround,
 } from '../wire/index.ts';
 import type { Arrow, BlueprintPart, Placed } from '../wire/index.ts';
@@ -176,7 +180,25 @@ export const seenWith = (
       sameAside(part, at, size),
     ]),
   );
-  const { arrows, bundles, drawnAs } = seenArrows(parts, seen);
+  const seenAt: Seen[ 'seenAt' ] = (section, [ x, y ]) => {
+    const { along, down } = stretches.get(section) ?? {};
+
+    return [ along?.to(x) ?? x, down?.to(y) ?? y ];
+  };
+  const { arrows, bundles, drawnAs } = seenArrows(parts, seen, (end) => {
+    const loose = readLoose(end);
+    if (!loose) return undefined;
+    const { at, in: section } = loose;
+    // away in a closed level, or in one that is in there
+    if (
+      section !== undefined &&
+      (!seen.has(section) ||
+        (isLevel(parts.get(section)) && !open.has(section)))
+    )
+      return { away: section };
+
+    return { word: looseWord({ at: seenAt(section, [ ...at ]), in: section }) };
+  });
 
   const hold = (): Hold => ({
     frames: new Map([
@@ -253,11 +275,7 @@ export const seenWith = (
         return part ? [ [ id, part ] as const ] : [];
       }),
     ),
-    seenAt: (section, [ x, y ]) => {
-      const { along, down } = stretches.get(section) ?? {};
-
-      return [ along?.to(x) ?? x, down?.to(y) ?? y ];
-    },
+    seenAt,
     times,
   };
 };
@@ -425,9 +443,16 @@ const lastUpTo = (sorted: readonly number[], at: number) => {
 };
 
 /** an arrow into a closed level ends on it, and several that run alike then are one, which says how many */
-const seenArrows = (parts: Parts, seen: Parts) => {
+const seenArrows = (
+  parts: Parts,
+  seen: Parts,
+  /** an end that goes nowhere yet: the section it is away in, or the word for where it is seen; none for a part */
+  looseAs: (end: string) => { away: string } | { word: string } | undefined,
+) => {
   const endOf = (id: string): string => {
-    let at = id;
+    const loose = looseAs(id);
+    if (loose && 'word' in loose) return loose.word;
+    let at = loose?.away ?? id;
 
     for (;;) {
       const part = parts.get(at);
@@ -443,7 +468,10 @@ const seenArrows = (parts: Parts, seen: Parts) => {
   for (const [ id, part ] of parts) {
     if (!isArrow(part)) continue;
     const [ from, to ] = [ endOf(part.from), endOf(part.to) ];
-    const isLed = from !== part.from || to !== part.to;
+    const isLed = [
+      [ from, part.from ],
+      [ to, part.to ],
+    ].some(([ now = '', its ]) => now !== its && !isLoose(now));
     // both ends are in there
     if (isLed && from === to) continue;
     const key = `${ from } ${ to }`;
@@ -463,8 +491,9 @@ const seenArrows = (parts: Parts, seen: Parts) => {
       };
     } else
       alike.set(one ? `${ key } ${ id }` : key, {
-        arrow: isLed ? ledTo(part, from, to) : part,
-        ids:   [ id ],
+        arrow:
+          from === part.from && to === part.to ? part : ledTo(part, from, to),
+        ids: [ id ],
         isLed,
       });
   }
@@ -518,7 +547,12 @@ export const levelsAround = (parts: Parts, id: string) =>
 export const levelsFor = (parts: Parts, id: string): string[] => {
   const part = parts.get(id);
   if (part && isArrow(part))
-    return [ part.from, part.to ].flatMap((end) => levelsAround(parts, end));
+    return [ part.from, part.to ].flatMap((end) => {
+      const on = leansOn(end);
+      if (on === undefined) return [];
+
+      return isLoose(end) ? levelsFor(parts, on) : levelsAround(parts, on);
+    });
 
   return [ ...levelsAround(parts, id), ...(isLevel(part) ? [ id ] : []) ];
 };

@@ -1,6 +1,5 @@
 import { useEffect, useEffectEvent, useMemo, useRef, useState } from 'react';
 import { Button } from '@ui/kit/components/button';
-import { cn } from 'cn';
 
 import type { BlueprintView, Near } from '../../wire/index.ts';
 import {
@@ -205,7 +204,7 @@ const Desk = (props: DeskProps) => {
 
   return (
     <main className = 'lens-desk relative flex h-dvh min-h-0 overflow-clip max-md:flex-col'>
-      <div className = '@container relative min-w-0 flex-1 max-md:min-h-0'>
+      <div className = 'group/desk @container relative min-w-0 flex-1 max-md:min-h-0'>
         <Head
           isPanelAway = { isFolded }
           keys = 'blueprint'
@@ -251,6 +250,16 @@ const Desk = (props: DeskProps) => {
               talk = {{ comments: shown, openComment, hasNumbers: all.isOn }}
               tool = { tool }
               unsaved = { editedParts }
+              card = {
+                // while he points and writes a comment, what he says may stand here
+                about && isFolded && !spot && !pointer.isPointing ? (
+                  <AboutPart
+                    key = { props.selected }
+                    name = { props.name }
+                    part = { about }
+                  />
+                ) : undefined
+              }
               line = {
                 spot &&
                 pointedNow && {
@@ -307,22 +316,10 @@ const Desk = (props: DeskProps) => {
         <Notices
           edits = { edits }
           error = { error }
-          isBesideCard = { about !== undefined && isFolded }
           selected = { props.selected }
           view = { view }
         />
       </div>
-      {
-        // while he points and writes a comment, what he says may stand here
-        about && isFolded && !spot && !pointer.isPointing ? (
-          // over the drawing, so nothing moves as he walks from part to part
-          <aside
-            data-about
-            className = 'slab absolute top-18 right-3 z-10 flex max-h-[calc(100dvh-10rem)] w-80 flex-col overflow-hidden rounded-3xl max-md:inset-x-3 max-md:top-auto max-md:bottom-41 max-md:max-h-[32dvh] max-md:w-auto'>
-            <AboutPart key = { props.selected } name = { props.name } part = { about } />
-          </aside>
-        ) : null
-      }
       { isFolded ? null : (
         <aside className = 'slab relative z-20 m-3 flex w-[384px] shrink-0 flex-col overflow-hidden rounded-3xl max-md:m-0 max-md:h-[56dvh] max-md:w-full max-md:rounded-b-none'>
           { about ? (
@@ -380,10 +377,7 @@ const Notices = (props: NoticesProps) => {
   return (
     <output
       data-notices
-      className = { cn(
-        'pointer-events-none absolute inset-x-3 top-18 z-10 flex flex-col items-center gap-2 *:pointer-events-auto *:max-w-xl',
-        props.isBesideCard && 'md:right-86',
-      ) }>
+      className = 'pointer-events-none absolute inset-x-3 top-18 z-15 flex flex-col items-center gap-2 *:pointer-events-auto *:max-w-xl md:group-has-[[data-about=corner]]/desk:right-86'>
       { isUnreachable(error) ? (
         <Notice says = { SERVER_AWAY } />
       ) : why ? (
@@ -508,10 +502,8 @@ interface DeskProps extends BlueprintPageProps {
 
 interface NoticesProps {
   /** his edits of the drawing that are held up or refused */
-  edits:        readonly Press[];
-  error:        Error | null;
-  /** the card stands at the right */
-  isBesideCard: boolean;
-  selected:     string | undefined;
-  view:         BlueprintView | undefined;
+  edits:    readonly Press[];
+  error:    Error | null;
+  selected: string | undefined;
+  view:     BlueprintView | undefined;
 }

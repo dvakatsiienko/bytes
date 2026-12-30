@@ -7,6 +7,15 @@ export {
 } from './arrow-end.ts';
 export type { Edge, EndPlace } from './arrow-end.ts';
 export {
+  endsOn,
+  isLoose,
+  leansOn,
+  looseMoved,
+  looseWord,
+  placeSlip,
+  readLoose,
+} from './loose-end.ts';
+export {
   DRAWING_ENDINGS,
   addressInOurs,
   argsInOurs,

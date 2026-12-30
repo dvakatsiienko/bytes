@@ -1,7 +1,7 @@
 /**
- * The arrow tool: `node blueprint-arrow.mjs <port> drawn|none|lost|page`. `drawn`: from part to part by a drag, by two presses and by
+ * The arrow tool: `node blueprint-arrow.mjs <port> drawn|none|lost|page|stray`. `drawn`: from part to part by a drag, by two presses and by
  * keys, read by the cli, and still on both after a move. `none`: what makes no arrow, and why. `lost`: a reload, a deleted end, a dead
- * server. `page`: a page he drew as a box, with a list and a form over it. In its own temp folder. Exit 1 on a miss.
+ * server. `stray`: a drag that begins or ends over empty room, joined later. `page`: a page he drew as a box, with a list and a form over it. In its own temp folder. Exit 1 on a miss.
  */
 import { execFileSync } from 'node:child_process';
 
@@ -10,7 +10,7 @@ import { middle, openHandRoom } from './hand-room.mjs';
 
 const room = await openHandRoom({
   draw:  (part) => (part === 'page' ? null : undefined),
-  parts: [ 'drawn', 'none', 'lost', 'page' ],
+  parts: [ 'drawn', 'none', 'lost', 'page', 'stray' ],
 });
 const { tap, part, check, edit, env, filed, hand, hisEdits, id, open, rest } =
   room;
@@ -266,19 +266,18 @@ const none = async () => {
     );
   };
   await tap('a');
-  const mid = await drag(at(you), free);
-  await isNone('let go over the desk', 'no part there', {
-    mid,
-    miss: mid.rings.join() !== you || !mid.isDrawn,
-  });
   const [ x, y, w, h ] = parts[ you ];
   await drag([ x + 10, y + h / 2 ], [ x + w - 10, y + h / 2 ]);
   await isNone('let go over its own part', 'needs two parts');
-  await drag(free, at(you));
-  await isNone('begun on the desk', 'begins on a part');
-  const [ left, top, , high ] = parts[ shop ];
-  await drag(at(list), [ left + 20, top + high - 12 ]);
-  await isNone('from a part to the room of its own section', 'no part there');
+  await hand.down(free);
+  await hand.up();
+  await hand.frame();
+  await isNone('a press alone on the desk', 'begins on a part');
+  await hand.down(free);
+  await hand.go(at(you));
+  await tap('Escape');
+  await hand.up();
+  await isNone('Esc drops one begun on the desk too', '');
   await hand.down(at(you));
   await hand.go(at(ok));
   await tap('Escape');
@@ -501,8 +500,252 @@ const page = async () => {
   );
 };
 
+const stray = async () => {
+  const { parts } = await open();
+  const at = (one) => middle(parts[ one ]);
+  const pathOf = (one) =>
+    hand.js(
+      (id) =>
+        document
+          .querySelector(`.react-flow__edge[data-id="${ id }"] path`)
+          ?.getAttribute('d') ?? null,
+      one,
+    );
+  const LOOSE = /^-?\d+,-?\d+(?: in s\d+)?$/u;
+  const tool = async (key, from, to) => {
+    const was = await filed();
+    const count = hisEdits();
+    await tap(key);
+    const mid = await drag(from, to);
+    await tap('Escape');
+    const after = await picked();
+    const is = await filed();
+    const [ made, ...more ] = newIn(was, is);
+
+    return {
+      after,
+      arrow: is[ made ],
+      isOne: more.length === 0 && hisEdits() === count + 1,
+      made,
+      mid,
+    };
+  };
+  const [ left, top, , high ] = parts[ shop ];
+  const cases = [
+    [
+      'from a part to empty room',
+      'a',
+      at(you),
+      [ 1200, 700 ],
+      (one) => one.from === you && LOOSE.test(one.to),
+    ],
+    [
+      'from empty room to a part',
+      'a',
+      [ 1200, 640 ],
+      at(ok),
+      (one) => LOOSE.test(one.from) && one.to === ok,
+    ],
+    [
+      'over empty room alone, a line',
+      'l',
+      [ 1100, 760 ],
+      [ 1240, 780 ],
+      (one) =>
+        LOOSE.test(one.from) && LOOSE.test(one.to) && one.line === 'plain',
+    ],
+    [
+      'from a part to the room of its own section',
+      'a',
+      at(list),
+      [ left + 20, top + high - 12 ],
+      (one) => one.from === list && one.to.endsWith(` in ${ shop }`),
+    ],
+  ];
+  const all = [];
+
+  for (const [ name, key, from, to, isRight ] of cases) {
+    const one = await tool(key, from, to);
+    all.push(one);
+    check(
+      `${ name }: it stays, one edit, drawn on the way and after, picked, and nothing is said`,
+      one.isOne &&
+        one.arrow &&
+        isRight(one.arrow) &&
+        one.mid.isDrawn &&
+        one.mid.says === '' &&
+        one.after.path === `/${ one.made }` &&
+        (await pathOf(one.made)) !== null,
+      { ...one, path: await pathOf(one.made) },
+    );
+  }
+  const shaken = hisEdits();
+  await tap('a');
+  await hand.go([ 1200, 700 ], 1);
+  await hand.down([ 1200, 700 ]);
+  await hand.go([ 1260, 700 ], 4);
+  await hand.go([ 1202, 701 ], 4);
+  await hand.up();
+  await tap('Escape');
+  await rest(300);
+  check(
+    'a drag over empty room that comes back to where it began leaves nothing',
+    hisEdits() === shaken,
+    { hisEdits: hisEdits(), shaken },
+  );
+  const [ first ] = all;
+  const paths = async () => {
+    const found = [];
+
+    for (const { made } of all) found.push(await pathOf(made));
+
+    return JSON.stringify(found);
+  };
+  await tap('Escape');
+  await settled();
+  const drawnNow = await paths();
+  await open();
+  check(
+    'a page opened anew draws each just as it was',
+    (await paths()) === drawnNow && !drawnNow.includes('null'),
+    { drawnNow, now: await paths() },
+  );
+  const cli = () =>
+    execFileSync(process.execPath, [ 'cli/vellum.ts', 'blueprint', 'map' ], {
+      cwd:      app,
+      encoding: 'utf8',
+      env,
+    });
+  check(
+    'an agent’s list says that it goes nowhere yet',
+    new RegExp(`${ first.made }[^\n]*goes nowhere yet`, 'u').test(cli()),
+    cli(),
+  );
+
+  // its part goes elsewhere, the end stays
+  const lastOf = async (one) => (await pathOf(one))?.split(/[A-Z]/u).at(-1);
+  const end = await lastOf(first.made);
+  await hand.down(middle((await settled()).parts[ you ]));
+  await hand.go([ at(you)[ 0 ] - 60, at(you)[ 1 ] + 90 ]);
+  const held = await lastOf(first.made);
+  await hand.up();
+  await settled();
+  check(
+    'its part is dragged: the end stays where he put it, under his hand and after',
+    held === end &&
+      (await lastOf(first.made)) === end &&
+      (await filed())[ first.made ].to === first.arrow.to,
+    { end, held, now: await lastOf(first.made) },
+  );
+
+  // by its grip: elsewhere, then onto a part
+  await open(`/${ first.made }`);
+  const gripAt = () =>
+    hand.js(() => {
+      const { height, width, x, y } = document
+        .querySelector('[data-end="to"]')
+        .getBoundingClientRect();
+
+      return [ x + width / 2, y + height / 2 ];
+    });
+  const [ x, y ] = await gripAt();
+  await hand.down([ x, y ]);
+  await hand.go([ x - 80, y - 20 ]);
+  await hand.up();
+  await settled();
+  const moved = (await filed())[ first.made ];
+  const goal = middle((await settled()).parts[ cart ]);
+  await hand.down(await gripAt());
+  await hand.go(goal);
+  await hand.up();
+  await settled();
+  const joined = (await filed())[ first.made ];
+  check(
+    'its loose end goes where he drags it, and joins the part he drops it on',
+    LOOSE.test(moved.to) && moved.to !== first.arrow.to && joined.to === cart,
+    { joined, moved },
+  );
+  await tap('z', COMMAND);
+  await settled();
+  const once = (await filed())[ first.made ];
+  await tap('z', COMMAND);
+  await settled();
+  const twice = (await filed())[ first.made ];
+  check(
+    'one ⌘Z takes back each step',
+    once.to === moved.to && twice.to === first.arrow.to,
+    { once, twice },
+  );
+
+  // by keys: onto the end, then to the next part that way
+  await tap('Tab');
+  await tap('Tab');
+  const said = await hand.js(
+    () => document.querySelector('.drawing [aria-live]').innerText,
+  );
+  await tap('ArrowLeft');
+  await tap('Enter');
+  await settled();
+  const byKeys = (await filed())[ first.made ];
+  check(
+    'by keys: the end says that it goes nowhere yet, and an arrow key and Enter join it',
+    said.includes('goes nowhere yet') && !LOOSE.test(byKeys.to),
+    { byKeys, said },
+  );
+
+  // in an open level: a link to a part in it opens it
+  const inside = Object.keys(await filed()).find(
+    (one) => room.made[ one ]?.in === store,
+  );
+  await open(`/${ inside }`);
+  const { parts: seenOpen } = await settled();
+  const [ x0, y0, w0, h0 ] = seenOpen[ store ];
+  const deep = await tool('a', middle(seenOpen[ inside ]), [
+    x0 + w0 - 14,
+    y0 + h0 - 14,
+  ]);
+  const isOpenDrawn = (await pathOf(deep.made)) !== null;
+  await hand.js(() =>
+    document.querySelector('[aria-label="close all that is open"]').click(),
+  );
+  const closed = await settled();
+  const isClosedDrawn = (await pathOf(deep.made)) !== null;
+  check(
+    'in an open level it belongs to that level, and is away with it',
+    deep.arrow?.from === inside &&
+      deep.arrow.to.endsWith(` in ${ store }`) &&
+      isOpenDrawn &&
+      !isClosedDrawn,
+    { closed: closed.parts, deep, isClosedDrawn, isOpenDrawn },
+  );
+
+  await open();
+  const alone = await tool('a', [ 1120, 640 ], [ 1240, 700 ]);
+  await tap('Escape');
+  await tap('s');
+  await drag([ 1080, 600 ], [ 1300, 760 ]);
+  await room.sayOnNew('round it');
+  await settled();
+  const taken = (await filed())[ alone.made ];
+  check(
+    'a section he draws round one with nothing else in it takes both its ends in',
+    alone.arrow !== undefined &&
+      [ taken.from, taken.to ].every((end) => / in s\d+$/u.test(end)),
+    { alone, taken },
+  );
+
+  await open(`/${ list }`);
+  await tap('Backspace');
+  await settled();
+  check(
+    'a part that is deleted takes along an arrow whose other end goes nowhere',
+    !(all[ 3 ].made in (await filed())),
+    await filed(),
+  );
+};
+
 try {
-  await { drawn, lost, none, page }[ part ]();
+  await { drawn, lost, none, page, stray }[ part ]();
 } finally {
   await room.close();
 }

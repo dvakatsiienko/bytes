@@ -18,4 +18,5 @@ export {
   usePartDrafts,
   usePartsKept,
 } from './part-drafts.ts';
+export { Sketch } from './sketch';
 export type { DrawingDoor, Pointed } from './drawing-props.ts';

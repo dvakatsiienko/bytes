@@ -13,12 +13,19 @@ import { LETTERS, lettersOf } from '../../layout/index.ts';
 import type { Route } from '../../layout/index.ts';
 import { COLOURS, isArrow, kindOf } from '../../wire/index.ts';
 import type { BlueprintPart, LetterSize } from '../../wire/index.ts';
+import { cardRect, cornerRect } from '@/blueprint/card-spot.ts';
 import { gripsAt } from '@/blueprint/end-grips';
 import { roundAll } from '@/blueprint/group.ts';
 import { markRect, marksAt } from '@/blueprint/marks';
 import type { MarksProps } from '@/blueprint/marks';
-import { panelSpot } from '@/blueprint/panel-spot.ts';
+import {
+  panelSpot,
+  piecesOf,
+  withHandles,
+  within,
+} from '@/blueprint/panel-spot.ts';
 import type { Point } from '@/blueprint/place.ts';
+import type { CardPlace } from '@/blueprint/use-card.ts';
 import type { Wear } from '@/blueprint/wear.ts';
 import type { Rect } from '@/geometry';
 
@@ -64,7 +71,7 @@ export const PartPanel = (props: PartPanelProps) => {
       HEAD -
       (isNarrow || isCardBelow ? FOOT_NARROW : FOOT) -
       (isCardBelow ? h * CARD_HIGH + EDGE : 0),
-    w: w - 2 * EDGE - (isCovered && !isCardBelow ? CARD : 0),
+    w: w - 2 * EDGE,
     x: EDGE,
     y: HEAD,
   };
@@ -83,7 +90,18 @@ export const PartPanel = (props: PartPanelProps) => {
   const high = matchMedia('(pointer: coarse)').matches ? 44 : 36;
   const wide = rows.some((groups) => groups.length > 1) ? WIDE : WIDE_OF_ONE;
   const size = { h: rows.length * (high + 4) + 4, w: wide };
-  const over = [ ...on.grips, ...on.marks ].map(moved);
+  const { card } = props;
+  // the card took its spot first
+  const cardNow =
+    card && isCovered && !isCardBelow && on.own
+      ? card.spot
+        ? cardRect(card.spot, moved(on.own), card.size)
+        : cornerRect(card.size, { h, w })
+      : undefined;
+  const over = [
+    ...[ ...on.grips, ...on.marks ].map(moved),
+    ...(cardNow ? [ cardNow ] : []),
+  ];
   const around = {
     anchor: isNarrow ? { h: 0, w, x: 0, y: free.y + free.h } : anchor,
     free,
@@ -314,6 +332,7 @@ const LOOKS = [
   [ 'pill', 'pill' ],
 ] as const;
 
+/** as the page draws each: corners tell them apart, and only a card has its words at the top */
 const LookDrawn = (props: { look: (typeof LOOKS)[ number ][ 0 ] }) => {
   const { look } = props;
 
@@ -323,8 +342,19 @@ const LookDrawn = (props: { look: (typeof LOOKS)[ number ][ 0 ] }) => {
       className = 'size-6 fill-none stroke-current'
       strokeWidth = '1.75'
       viewBox = '0 0 24 24'>
-      <rect height = '14' rx = { look === 'pill' ? 7 : 3 } width = '20' x = '2' y = '5' />
-      <path d = { look === 'card' ? 'M6 9.5H13M6 14H17' : 'M8 12H16' } />
+      <rect
+        height = '14'
+        rx = { look === 'pill' ? 7 : look === 'card' ? 4.5 : 2 }
+        width = '20'
+        x = '2'
+        y = '5'
+      />
+      { look === 'card' ? (
+        <>
+          <path d = 'M6 9.5H13' strokeWidth = '2.25' />
+          <path className = 'opacity-60' d = 'M6 13.5H16' strokeWidth = '1.25' />
+        </>
+      ) : null }
     </svg>
   );
 };
@@ -360,43 +390,6 @@ const LINES = [
 ] as const;
 type Kind = (typeof LINES)[ number ][ 0 ];
 
-/** a rect round each piece of a line, with room for its heads and its grips */
-const piecesOf = (corners: readonly Point[]): Rect[] =>
-  corners.slice(1).map((to, index) => {
-    const from = corners[ index ] ?? to;
-
-    return {
-      h: Math.abs(to.y - from.y),
-      w: Math.abs(to.x - from.x),
-      x: Math.min(from.x, to.x),
-      y: Math.min(from.y, to.y),
-    };
-  });
-/** what of it lies in the other; one with no width is a line and still something */
-const within = (one: Rect, room: Rect): Rect | undefined => {
-  const [ x, y ] = [ Math.max(one.x, room.x), Math.max(one.y, room.y) ];
-  const [ w, h ] = [
-    Math.min(one.x + one.w, room.x + room.w) - x,
-    Math.min(one.y + one.h, room.y + room.h) - y,
-  ];
-
-  return w >= 0 && h >= 0 ? { h, w, x, y } : undefined;
-};
-
-/** a part with the handles round it: round a tiny one they stand further off (`size-handles.tsx`) */
-const withHandles = ({ h, w, x, y }: Rect): Rect => {
-  const [ wide, high ] = [ w, h ].map((one) => Math.max(one + 2 * HANDLES, TINY));
-
-  return {
-    h: high ?? h,
-    w: wide ?? w,
-    x: x + (w - (wide ?? w)) / 2,
-    y: y + (h - (high ?? h)) / 2,
-  };
-};
-const HANDLES = 13;
-const TINY = 62;
-
 /** of the panel, and of what stands at the edges of the window, in window px */
 const WIDE = 260;
 /** with one group in each row: five colours are the widest */
@@ -405,7 +398,6 @@ const EDGE = 12;
 const HEAD = 72;
 const FOOT = 76;
 const FOOT_NARROW = 164;
-const CARD = 336;
 /** in a window that narrow the card stands below, over a higher foot, so much of the window high */
 const CARD_BELOW = 768;
 const CARD_HIGH = 0.32;
@@ -433,11 +425,13 @@ interface SlabProps {
 }
 
 interface PartPanelProps {
+  /** where the card about the part stands */
+  card:      CardPlace | undefined;
   /** what is picked; of several the colour alone */
   ids:       readonly string[];
   /** he picked several, of which these can be coloured */
   isGroup:   boolean;
-  /** the card about a part stands at the right */
+  /** there is a card about the part */
   isCovered: boolean;
   /** none on a picture */
   marks:     MarksProps | undefined;

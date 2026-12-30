@@ -10,7 +10,7 @@ import type { NewShape, Pen, ShapeTool } from '@/blueprint/draw.ts';
 import { NONE, sectionAt } from '@/blueprint/hand.ts';
 import type { Parts, Point } from '@/blueprint/place.ts';
 import { useDrawArrow } from '@/blueprint/use-draw-arrow.ts';
-import { useStroke } from '@/blueprint/use-stroke.ts';
+import { beganAt, useStroke } from '@/blueprint/use-stroke.ts';
 import type { Stroke } from '@/blueprint/use-stroke.ts';
 import type { Drawn } from '@/blueprint/view.ts';
 import type { Rect } from '@/geometry';
@@ -35,16 +35,16 @@ export const useDraw = (given: Given) => {
   /** it goes with the section he began it in */
   const isThere = (one: Stroke) =>
     one.in === undefined || drawn.rects.has(one.in);
-  const ofStroke = ({ corner, from, in: into, isSticky, kind, to }: Stroke) => {
-    const now = into === undefined ? undefined : drawn.rects.get(into);
-    const at =
-      now && corner
-        ? { x: from.x + now.x - corner.x, y: from.y + now.y - corner.y }
-        : from;
+  const ofStroke = (one: Stroke) => {
+    const { in: into, isSticky, kind, to } = one;
 
     return isArrowTool(kind)
       ? undefined
-      : shapeOf(kind, at, { isEven: isSticky, section: into ?? null, to });
+      : shapeOf(kind, beganAt(drawn, one), {
+          isEven:  isSticky,
+          section: into ?? null,
+          to,
+        });
   };
   const shape = useMemo(
     () => (stroke?.to && isThere(stroke) ? ofStroke(stroke) : undefined),

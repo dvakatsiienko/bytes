@@ -1,10 +1,13 @@
 import { describe, expect, it } from 'vitest';
 
 import { applyEdit, holdWithout, ownMark } from '../../layout/index.ts';
-import type { NewWork } from '../../layout/index.ts';
+import type { NewWork, Route } from '../../layout/index.ts';
 import { SIDES } from '../../wire/index.ts';
 import type { BlueprintPart, Side } from '../../wire/index.ts';
-import { heldIn } from '@/blueprint/hand.ts';
+import { copiedNow, copiesAt, placesAt } from '@/blueprint/copies.ts';
+import { drawnHeld, heldIn, withMoved } from '@/blueprint/hand.ts';
+import type { Hand } from '@/blueprint/hand.ts';
+import type { Point } from '@/blueprint/place.ts';
 import { drawnWith } from '@/blueprint/view.ts';
 import type { Rect } from '@/geometry';
 
@@ -305,4 +308,104 @@ it('draws a section where its outline was, beside the room of a level he moved i
   const { s2: _was, ...rest } = hand.rects();
   const outline = hand.letGo('s2', [ 0, 400 ], 'n');
   expect(hand.rects()).toEqual({ ...rest, s2: outline });
+});
+
+describe('an arrow with a loose end is seen in his hand where it stands once he lets go', () => {
+  const file = new Map<string, BlueprintPart>(
+    Object.entries({
+      a1: { from: 'b1', to: '300,300 in s1' },
+      a2: { from: 'b2', to: '40,300 in s1' },
+      a3: { from: '0,600', to: '300,700' },
+      a4: { from: 'b1', to: '100,900' },
+      a5: { from: '60,60 in s1', to: '360,60 in s1' },
+      b1: box([ 40, 80 ], { in: 's1' }),
+      b2: box([ 0, 0 ]),
+      s1: box([ 600, 0 ], { size: [ 400, 400 ] }),
+    }),
+  );
+  const none = new Set<string>();
+  const drawn = drawnWith(file, none);
+  const heldAt = (id: string, by: Point, more: Partial<Hand> = {}) => {
+    const rect = drawn.rects.get(id) as Rect;
+    const held = heldIn(drawn, file, none, {
+      corner:  { x: rect.x + by.x, y: rect.y + by.y },
+      drawing: 1,
+      id,
+      ...more,
+    });
+    if (!held) throw new Error('not held');
+
+    return held;
+  };
+  type Routes = ReadonlyMap<string, Route>;
+  const endsOf = (routes: Routes, ids: readonly string[]) =>
+    ids.map((id) => {
+      const { corners = [] } = routes.get(id) ?? {};
+
+      return [ corners.at(0), corners.at(-1) ];
+    });
+  const looseIn = (routes: Routes) => {
+    const [ a1, a2, a3, a4, a5 ] = endsOf(routes, [ 'a1', 'a2', 'a3', 'a4', 'a5' ]);
+
+    return [ a1?.[ 1 ], a2?.[ 1 ], a3, a4?.[ 1 ], a5 ];
+  };
+  const after = (edit: NewWork) => {
+    const made = applyEdit(file, edit, {});
+    if ('refused' in made) throw new Error(made.refused);
+
+    return { file: made.blueprint, ...drawnWith(made.blueprint, none) };
+  };
+  const his = { by: 'dima', id: 'x' } as const;
+
+  it('a section he moves takes along what is counted from it, and no other', () => {
+    const held = heldAt('s1', { x: 40, y: 60 });
+    const [ , routes ] = withMoved(drawn, drawnHeld(drawn, held));
+    const then = after({
+      ...his,
+      at:   held.at,
+      does: 'move',
+      in:   null,
+      part: 's1',
+    });
+    expect(looseIn(routes)).toEqual(looseIn(then.routes));
+    expect(looseIn(routes)).not.toEqual(looseIn(drawn.routes));
+  });
+
+  it('a section that gets another corner leaves each where it is', () => {
+    const held = heldAt('s1', { x: -40, y: -60 }, { side: 'nw' });
+    const [ , routes ] = withMoved(drawn, drawnHeld(drawn, held));
+    if (!held.resize) throw new Error('no resize');
+    const then = after({
+      ...his,
+      does: 'resize',
+      part: 's1',
+      side: 'nw',
+      size: held.resize.size,
+    });
+    expect(then.rects.get('s1')).toEqual(held.rect);
+    expect(looseIn(routes)).toEqual(looseIn(drawn.routes));
+    expect(looseIn(then.routes)).toEqual(looseIn(drawn.routes));
+  });
+
+  it('a copy takes its own loose ends along, and the first ones stay', () => {
+    const by = { x: 40, y: 200 };
+    const held = heldAt('b1', by, { isCopy: true });
+    const { routes } = drawnHeld(drawn, held);
+    const what = copiedNow(drawn, file, [ 'b1' ]);
+    if (!what) throw new Error('nothing copied');
+    const { edit } = copiesAt(
+      drawn,
+      file,
+      what.parts,
+      placesAt(drawn, what, { by, into: undefined }),
+      {},
+    );
+    const then = after({ ...his, ...edit });
+    const made = [ ...then.file.keys() ].filter(
+      (id) => id.startsWith('a') && !file.has(id),
+    );
+    expect([ ...routes.keys() ].toSorted()).toEqual([ 'a1', 'a4' ]);
+    expect(endsOf(routes, [ 'a1', 'a4' ])).toEqual(endsOf(then.routes, made));
+    expect(looseIn(then.routes)).toEqual(looseIn(drawn.routes));
+  });
 });

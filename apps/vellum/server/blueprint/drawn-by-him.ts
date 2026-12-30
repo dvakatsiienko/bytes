@@ -6,7 +6,7 @@ import {
   quoted,
 } from '../../layout/index.ts';
 import type { Change } from '../../layout/index.ts';
-import { DIMA, isPlaced } from '../../wire/index.ts';
+import { DIMA, endsOn, isArrow, isPlaced, kindOf } from '../../wire/index.ts';
 import type { Blueprint, BlueprintPart } from '../../wire/index.ts';
 import type { Edit, Edits } from './edit-log.ts';
 
@@ -66,7 +66,7 @@ export const drawnBetween = (
   };
 };
 
-/** a section he sizes by its left or top side counts all in it from another corner, and none of that moved */
+/** a section he sizes by its left or top side, or draws round what is there, counts all in it from another corner, and none of that moved */
 const ownChanges = ({ changes }: Edit) => {
   const sized = new Set(
     changes.flatMap(({ after, before, id }) =>
@@ -76,8 +76,23 @@ const ownChanges = ({ changes }: Edit) => {
     ),
   );
 
+  /** a loose end is counted from it now, or was: he drew it, sized it or took it back */
+  const isCounted = (id: string) =>
+    sized.has(id) ||
+    changes.some(
+      (one) =>
+        one.id === id && kindOf(id) === 'section' && !(one.before && one.after),
+    );
+
   return changes.filter(
     ({ after, before }) =>
+      !(
+        before &&
+        after &&
+        isArrow(before) &&
+        isArrow(after) &&
+        [ ...endsOn(before), ...endsOn(after) ].some((one) => isCounted(one))
+      ) &&
       !(
         isPlaced(before) &&
         isPlaced(after) &&

@@ -20,7 +20,7 @@ export const NameLine = (props: {
 
   return (
     // as high as the name it takes the place of
-    <form className = '-mx-2 -my-1.5' onSubmit = { handleSubmit }>
+    <form className = '-mx-2 -my-1' onSubmit = { handleSubmit }>
       <Input
         // he pressed the button to write here
         // oxlint-disable-next-line jsx-a11y/no-autofocus
@@ -29,7 +29,7 @@ export const NameLine = (props: {
         aria-invalid = { props.isWrong }
         aria-label = { `new name of ${ props.name }` }
         autoComplete = 'off'
-        className = 'h-9'
+        className = 'h-8'
         enterKeyHint = 'done'
         maxLength = { 60 }
         spellCheck = { false }

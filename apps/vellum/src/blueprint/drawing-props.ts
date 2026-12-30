@@ -33,7 +33,9 @@ export interface DrawingProps {
   coming?:    readonly string[] | undefined;
   /** which of the drawings that had this name it is */
   drawing:    number;
-  /** more about the picked part stands over it */
+  /** more about the picked part; none while he points at a spot or writes there */
+  card?:      ReactNode;
+  /** there is more about the picked part, and it stands over the drawing */
   isCovered?: boolean;
   /** the numbers that were given before */
   given?:     BlueprintView[ 'given' ] | undefined;

@@ -1,8 +1,9 @@
-export { rectsOf } from './arrows.ts';
+export { endRect, rectsOf } from './arrows.ts';
 export type { Rect } from './arrows.ts';
 export {
   goneWith,
   markedId,
+  NOWHERE,
   ownMark,
   partLine,
   quoted,

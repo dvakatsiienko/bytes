@@ -501,6 +501,46 @@
 .part-section > button {
   cursor: pointer;
 }
+/* a press opens it: the finger, and the tile stands off the desk, under the mouse or picked by keys */
+.part-closed {
+  transition:
+    transform 140ms ease-out,
+    box-shadow 140ms ease-out;
+}
+.drawing:not([data-tool], [data-hand], [data-pointing], [data-in-hand])
+  .part-closed {
+  cursor: pointer;
+}
+.drawing:not([data-tool], [data-hand], [data-pointing], [data-in-hand])
+  :is(
+    .react-flow__node:hover > .part-closed,
+    .part-closed:has(> [data-selected])
+  ) {
+  transform: translateY(-2px);
+  /* no blur: one costs a frame at each step of a zoom */
+  box-shadow:
+    0 0 0 1px var(--edge-dark),
+    0 4px 0 1px rgb(var(--cast) / calc(var(--cast-key) * 0.7));
+}
+/* a level opens smoothly: its ground, and what it holds; as it closes the ground alone turns */
+.drawing[data-opens]
+  :is(.react-flow__node, .react-flow__edgelabel-renderer)
+  > [data-id],
+.drawing[data-opens] .react-flow__edge {
+  transition:
+    opacity 160ms ease-out,
+    background-color 160ms ease-out;
+  @starting-style {
+    opacity: 0;
+  }
+}
+/* passed over on the way it says nothing yet */
+.level-peek {
+  transition: opacity 140ms ease-out 100ms;
+  @starting-style {
+    opacity: 0;
+  }
+}
 /* a tool is in his hand: the press draws, whatever lies there */
 .drawing[data-tool]
   :is(
@@ -682,6 +722,9 @@
   *::after {
     transition-duration: 0.01ms !important;
     animation-duration: 0.01ms !important;
+  }
+  .part-closed {
+    transform: none !important;
   }
 }
 

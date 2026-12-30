@@ -303,7 +303,7 @@
   - and its bubble sits on the element, also after a reload; the pointer stays on for the next one until Esc, `c` or its button
   - and while it is on, the cursor is a comment mark, on a blueprint too: what lies under its tip gets the comment, at every zoom
   - and many bubbles stand side by side, each opened by one click with the view unmoved, far out too, where one screen's never lie on the next one's
-  - and `n`, or the button beside «comment», takes every number off the screens and the drawing, with the counts on closed levels, and puts them back; the panel and the marks of decisions stay. on is how it begins, his choice holds over a reload, for every design and drawing in this browser; with no comments the button rests
+  - and `n`, or the button beside «comment», takes every number off the screens and the drawing, with the counts on closed levels, and puts them back; the panel and the marks of decisions stay. on is how it begins, his choice holds over a reload, for every design and drawing in this browser; its button tells the two apart, on with a ground and a rim, off with a sign that is struck through; with no comments the button rests
   - and with them off one he opens from the panel shows its own number till he closes it, and `c` turns all on; a resolved one has its number only while the list shows the resolved ones
   - decision: on or off, with nothing between (dima, 2026-12-29: «When «show all comments» is off, no comments are shown on the canvas at all. When it's on, the comments' indicators are shown and interactive.»)
   - and words typed when the server is down go by themselves once it is back; words in a line whose page went away are kept, said beside the asks too, and saved by one press; none is saved twice
@@ -388,6 +388,8 @@
   - when it adds, changes, moves, connects or deletes one with `vellum blueprint <name> …`
   - then the command is one line, and so is the answer, with the part's id and the edit's
   - and an arrow nobody can follow is told of in the answer to any edit that touches it, and in the list: «runs behind b4», «lies on a2»
+  - and an arrow with an end that goes nowhere yet is no fault: the list prints that end as `40,80 in s1 (goes nowhere yet)`, `check` names it and is content, and a call on it says so; `--to b4` joins it, and an agent draws none, only dima does
+  - and such an end stands still: when the part at its other end moves, through a tidy, and while its section grows by its left or top; it goes with its section, and comes back with it
   - and a name taken in the other repo, an arrow to a part that is not there, an unknown kind, a part inside itself or a flag the verb has no use for is refused with the reason, and the file stays
   - and an `add` with no place finds a free spot, after all that sit there: parts added one by one, or by a `dig` into a section, read in the order they came; it may stick out of a full section, but not over a neighbour while there is another way, and never out at its left or top
   - and a `dig` into one section of a level leaves the rows of the others, unless the rows as the agent wrote them need the room
@@ -478,6 +480,7 @@
   - and with the last one closed he is back at the whole, with nothing picked; had he moved to a place of his own before he opened the first, that place stays; a hand that shakes at a press, the second of two quick ones too, moved nowhere
   - and what is open stays open through a reload, a zoom and an edit, in every tab of this browser, and no agent sees it
   - and one press beside the zoom closes all that is open and shows the whole; it rests while nothing is open, and a drawing with no level has none
+  - and a closed one shows that it opens: under his mouse the finger, a small lift, and beside the tile what it holds, small, by its shapes, colours and arrows, with no words; picked by keys the lift and that picture too; an empty one has no picture, nor one whose tile is out of the window, and with the hand, a tool, the comment pointer or a drag there is none of it, and with its own colours open no picture; what it holds fades in as it opens, and with reduced motion nothing moves
   - and a closed one says how much it holds, «9 parts, 1 comment»; an arrow to a part in it ends on it, and those that run alike are one, «3 arrows»
   - and a link to a part, an arrow or a comment in it opens what it needs; a level with a comment he has open stays open and says why; one he is writing is saved as he leaves its line, and then holds nothing open
   - and a dig into a closed one changes its count alone; into an open one the part at the middle of his window stays within 2 px
@@ -490,10 +493,11 @@
 - ✅ a part says more once he picks it
   - makes: `about name: its words` in a parts file, or `--about` of a single edit
   - when he picks a part with such words, by a press, a key or a link
-  - then a card shows its name and the words, a web link in them works, and the part stands beside the card and not under it; the next part he picks fills the same card, one with no words has none, and Esc or its cross goes one step out
+  - then a card shows its name and the words, a web link in them works, and it stands beside the part, whole in the window, over none of it, no handle and no mark; the next part he picks has its own, one with no words has none, and Esc or its cross goes one step out
+  - and it goes along with its part in a pan and a zoom; where its room ends on the way it moves once, when the view rests; with no room beside the part, one that nearly fills the window, it stands in the corner at the right, and beside the part again once there is room; it is away while he carries the part; a pinch over the card, and a wheel there while its words need no scroll, are the drawing's
   - and with the comments put away the card is away while he points at a spot and writes a comment there; with them open it stays at their top; the view stays
   - decision: the card stands over the drawing, and over the list when that is open, and never in place of the comments: he reads both (codie, 2026-12-24)
-  - and with the list open the card stands over the list; in a narrow window it stands below the drawing, over the buttons, and the keys of a picked screen over it
+  - and with the list open the card stands over the list; under 768 px it stands below the drawing, over the buttons, and the keys of a picked screen over it
 - ✅ a drawing changed by hand is tidied
   - given parts added, reworded and moved by single edits
   - when an agent runs `vellum blueprint <name> tidy`, for all of it or one section
@@ -515,7 +519,7 @@
   - then the wheel, one finger or `⇧` with an arrow key pans, a pinch, `⌘` with the wheel, `+` and `-` zoom, `f` fits it all, each arrow and its words too, a press selects a part and the arrow keys walk from part to part, `⏎` goes into a section and `esc` out of it; on an empty section or level it does nothing, and the view stands still
   - and a drawing he opens anew stands whole in the middle, as large as the window has room for, up to 100 %; a level he opens comes whole into sight, beside its card too, from any zoom
   - and the hand, `h` or its button beside «select», moves the view and no part by a drag that begins anywhere; a press alone still picks, `v` or `esc` puts the hand down (dima, 2026-12-26)
-  - and the cursor says which of the two is on, from the key or the button on, with the mouse standing still too: with `h` an open hand over the desk and every part, closed from the press to the release; with `v` the plain arrow, over a part and while he drags one too; a handle, a section's rim and an arrow's grip keep their own (dima, 2026-12-28)
+  - and the cursor says which of the two is on, from the key or the button on, with the mouse standing still too: with `h` an open hand over the desk and every part, closed from the press to the release; with `v` the plain arrow, over a part and while he drags one too, but the pointing finger over a closed level, which the press opens (his W84); a handle, a section's rim and an arrow's grip keep their own (dima, 2026-12-28)
   - and a frame round the window says that `tab` brought him there, till he presses; a press on empty room draws none
   - and `⌘A` paints no words on it, whatever is open over it; in a line it takes all the words there
   - and `?` says the keys in plain words, all of them in sight at 1,440 × 900 with no scroll, in six groups: pick, change, copy, draw, look around, comments; the keys that only an arrow’s end hears are not in it; the four arrows are one key in one row, so every key begins at the same place (dima, 2026-12-26)
@@ -571,7 +575,13 @@
   - when he takes the arrow from the bar below, or by `a`, and drags from one part to another; or presses one, then the other; or by keys presses `a` on the picked part, walks to another and presses `⏎`
   - then the arrow runs between them, by a drag or by keys with a ring on both parts before he ends it, by presses on the first alone; no line opens for its words, and the tool stays on for the next one, till `v` or `esc`; a double press on the arrow writes on it, with the tool on too; one `⌘Z` takes the arrow back. drawn by the mouse it is picked; by keys he stays on the part he came to, and `⏎` begins the next one there
   - and it ends on a closed level as on one part; in the room of a section on the section, but from a part in it on its title or its edge alone; up to 8 px beside a part is still that part
-  - and let go over the desk, over its own part or begun on the desk it is gone, and a line says why; `esc` drops the arrow under his mouse, then the tool
+  - and let go over its own part it is gone, and a line says why, as after a press alone on the desk; `esc` drops the arrow under his mouse, then the tool
+- ✅ he leaves an arrow or a line that goes nowhere yet
+  - when he drags from a part to empty room, from empty room to a part, or over empty room alone, on the desk, in a section or in an open level
+  - then it stays as he drew it, picked, and no line says a thing; brought back to where it began it leaves none; a section's room is empty for what stands in it, and is the section for what comes from outside
+  - and beside an open level, in the room that is there only while it is open, a loose end goes to the nearest place that the file knows: a limit, until a level opens over the drawing
+  - and its loose end stays where he put it while its part moves; it goes with the section or the level it is in, one drawn round it too, and is away with a closed one; a copy takes it along, wherever he puts that
+  - and by its grip that end goes elsewhere, or joins the part it is dropped on, as one edit; by keys an arrow key leads it to the next part that way, and `⏎` keeps it
   - and words he types on it stay through a reload; when a part it joins is deleted meanwhile he is asked, and can put them into a text
 - ✅ he puts an end of an arrow where he wants it
   - makes: one edit by dima, with the part and the place on it: a side and how far along it, or its middle
@@ -580,7 +590,7 @@
   - then the part it would take has a ring, a dot stands on the very point, and the end stays there however the parts move and grow
   - and with `⇧` held it keeps to the nearest of five, shown as dots: the middle of each side and the part's own
   - and between two parts that face each other almost level, or almost under one another, a step of up to 24 px in the arrow is none: it runs straight, and both ends give way for it by a few px, never onto a corner; two between the same parts do so beside each other, 8 px apart at least, and keep their step where there is no room for both; the place he gave stays in the file (codie, 2026-12-26)
-  - and let go further inside a part the end is free: vellum picks the place; over the desk or on the arrow's other part it goes back, and a line says why
+  - and let go further inside a part the end is free: vellum picks the place; over the desk an end that was on a part goes back, and so does any over the arrow's other part, and a line says why
   - and an arrow he draws takes such a place too, where the drag begins or ends near an outline, or with `⇧`; far out a small part still has an inside, where an end is free
   - and an end in a closed level stays on its part in there, with its place, till he takes it to another part; a line says so
   - and by keys `tab` goes from a picked part onto its arrow, where the arrow keys go to the next one that way, and from the picked arrow to its start, then its end, then on; there an arrow key puts it on the next part that way, `⌥` with one goes along the outline, `⌥⇧` with one to the next of the five; `⏎`, going on, back or a reload keeps it, `esc` puts it back, `⌥⌫` frees it; with the focus outside of the drawing `tab` goes through the page as ever; each time a screen reader hears which end it is, on which part and side
@@ -600,7 +610,8 @@
   - makes: one edit by dima a press, taken back by one `⌘Z`
   - given a part is picked: a box, a circle, a text, a section, a level or an arrow
   - then a small panel stands beside it, over nothing of it, no mark and no card, and over no arrow where there is free room near it, in a narrow window at the lower edge; where there is no such room, near a part that fills the window or in a low window with the card open, there is none until he zooms out or closes the card, and `.` says so
-  - and it holds only what fits the part: five colours, none, blue, green, yellow and red, each named to a screen reader alone; small, normal and large letters for all but an arrow; plain, card and pill for a box, a thin line between those and the letters, each group with its own name for a screen reader; its four kinds for an arrow; a design's screen has no panel
+  - and on a part with more to say, and on a level, the first press is for reading: the words, or what it holds, with no panel; a second press on it, or `.`, brings the panel, which goes with the pick; two quick presses open the line for words as on any part
+  - and it holds only what fits the part: five colours, none, blue, green, yellow and red, each named to a screen reader alone; small, normal and large letters for all but an arrow; plain, card and pill for a box, each drawn as the page draws such a box and with no letters in it, a thin line between those and the letters, each group with its own name for a screen reader; its four kinds for an arrow; a design's screen has no panel
   - when he presses one, or by keys goes in with `.`, walks with the arrow keys, picks with `⏎` and is back with `esc`
   - then it shows at once, beside whatever an agent changed meanwhile, and as not saved until it is
   - and a part too small for its new letters or look grows as far as its words need, and nothing else moves
@@ -708,7 +719,7 @@
   - when he presses the bin
   - then its file goes from the repo and its card from the list, and a page or a `wait` on it says that there is none; what was said and done on it stays in vellum
   - and for ten seconds a line in the window has an «undo» for either; it brings the old name, or the very same file, back with all of that; after a delete by keys the focus is on that «undo», and on the next card once the line goes
-  - and after it a quiet line under the list, «3 deleted», opens the archive, over a reload too: every deleted one, the last first, however long ago, with its picture, its name and its day; two of one name say the hour too, and their repos where these differ; each has «recover» and «rename deleted», and nothing goes from it by itself or for good; a recovered one stands in the list again, in sight, and a line says «map is back», with «open»
+  - and after it a quiet line under the list, «3 deleted», opens the archive, over a reload too: every deleted one, the last first, however long ago, with its picture, its name and its day; each says its repo, two of one name the hour too; each has «recover» and «rename deleted», and nothing goes from it by itself or for good; a recovered one stands in the list again, in sight, and a line says «map is back», with «open»
   - and its name is free at once, for a new one, a rename, an agent's command and a file git brings, and none of these touches the deleted one or shows anything of it; a link holds a name, so it opens the live one that has it
   - and «recover», there or by the undo right after a delete, brings it back under the name it had; only where a live one has that name its line opens and asks for another one for it, and the live one stays as it is; `⏎` or the same button once more takes the name he typed; the same where only a branch has a drawing of that name, and a drawing made since under it is found as ever once a branch takes its file
   - and «rename deleted» opens its line in the archive, where a name is checked as on a card; no repo gets a file, and an undo line takes it back while no live one has the name; an agent does it by `blueprint <name> rename-deleted <new>`, the last one deleted where two have the name (dima, 2026-12-29: «a clash must be solvable when I want that name»)

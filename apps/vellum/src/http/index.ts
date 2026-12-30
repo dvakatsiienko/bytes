@@ -1,6 +1,7 @@
 /** what the page asks of its server, and how it says that nobody answered */
 
-export { HIDDEN_MS, useFollow } from './follow.ts';
+import { HIDDEN_MS } from './follow.ts';
+export { useFollow } from './follow.ts';
 export {
   homeKey,
   homeReads,
@@ -114,3 +115,15 @@ export const isTold = (error: unknown) =>
 /** nobody answered, so nobody knows whether it was heard */
 export const isUnreachable = (error: unknown) =>
   error instanceof UnreachableError;
+
+/** when a drawing or a design is read again with no word from its stream: a read can fail while that one lives, and no line comes then */
+export const nextLook = (
+  error: unknown,
+  isHidden: boolean,
+  lapse: number | false,
+) => {
+  if (isHidden) return HIDDEN_MS;
+
+  return isUnreachable(error) ? LOOK_AGAIN_MS : lapse;
+};
+const LOOK_AGAIN_MS = 2000;

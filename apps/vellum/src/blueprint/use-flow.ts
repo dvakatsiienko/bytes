@@ -13,6 +13,7 @@ import {
   commentPath,
   isArrow,
   isLevel,
+  isLoose,
   isPlaced,
   kindOf,
 } from '../../wire/index.ts';
@@ -78,8 +79,9 @@ export const useFlow = (given: Given) => {
     [ grounds, parts, rects ],
   );
   const nodes = useMemo(
-    () =>
-      [ ...rects ].flatMap(([ id, rect ]): PartNode[] => {
+    () => [
+      SPOT,
+      ...[ ...rects ].flatMap(([ id, rect ]): PartNode[] => {
         const part = parts.get(id);
         if (!isPlaced(part)) return [];
         const kind = kindOf(id);
@@ -153,6 +155,7 @@ export const useFlow = (given: Given) => {
           ),
         ];
       }),
+    ],
     [
       awake,
       screens,
@@ -191,8 +194,8 @@ export const useFlow = (given: Given) => {
             z: isLit ? OVER_ALL + 1 : OVER_ARROWS + 1,
           },
           id,
-          source: arrow.from,
-          target: arrow.to,
+          source: isLoose(arrow.from) ? SPOT.id : arrow.from,
+          target: isLoose(arrow.to) ? SPOT.id : arrow.to,
           type:   'arrow',
           zIndex: isLit ? ARROWS + 1 : ARROWS,
         })),
@@ -282,7 +285,7 @@ export const useFlow = (given: Given) => {
 };
 
 /** no part has such an id, and it still tells the kind */
-const copyOf = (id: string) => `${ id }-copy`;
+const copyOf = (id: string) => (id === SPOT.id ? id : `${ id }-copy`);
 
 /**
  * What was made of a part last time, while all it was made from is the same: an
@@ -324,6 +327,23 @@ const OVER_ALL = 3000;
 const HANDLES = [
   { position: Position.Top, type: 'source' as const, x: 0, y: 0 },
 ];
+/** the library draws no arrow to a node it doesn't know: for each end that goes nowhere yet it gets this one, and the way is ours */
+const SPOT: PartNode = {
+  data: {
+    isGround:   false,
+    isSelected: false,
+    isTop:      false,
+    isUnsaved:  false,
+    part:       { at: [ 0, 0 ], size: [ 1, 1 ], text: '' },
+  },
+  handles:  HANDLES,
+  height:   1,
+  hidden:   true,
+  id:       'spot',
+  position: { x: 0, y: 0 },
+  type:     'text',
+  width:    1,
+};
 
 interface Said {
   count: number;

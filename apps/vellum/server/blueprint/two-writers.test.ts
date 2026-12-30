@@ -460,7 +460,7 @@ it('knows which parts his hand put where they stand', async () => {
   const good = now();
   writeFileSync(
     file,
-    good.replace('[80,80]', '[84,80]').replace('"version": 2', '"version": 5'),
+    good.replace('[80,80]', '[84,80]').replace('"version": 2', '"version": 6'),
   );
   expect(await placed()).toEqual([]);
   writeFileSync(file, good);
@@ -1078,17 +1078,42 @@ describe('what dima drew, for the agent he calls', () => {
     expect(await saysOf(id)).toEqual([ 'gone: b2 "two"', 'gone: a1 "asks"' ]);
   });
 
+  it('tells nothing of an arrow whose loose end a section he draws takes in, nor once he takes that back', async () => {
+    const { id } = await his({
+      does: 'add',
+      kind: 'arrow',
+      part: { from: 'b1', to: '2300,2300' },
+    });
+    await his({
+      does:  'add',
+      kind:  'section',
+      part:  { at: [ 2000, 2000 ], size: [ 600, 400 ], text: 'round' },
+      takes: [],
+    });
+    expect(blueprint().get('a2')).toMatchObject({ to: '300,300 in s4' });
+    expect((await saysOf(id)).map((one) => one.split(' ')[ 0 ])).toEqual([
+      'new:',
+    ]);
+    await his(undo);
+    expect(await saysOf(id)).toEqual([]);
+  });
+
   it('counts nothing for what stands in a section he sizes by its left side, nor each part of one he threw away', async () => {
+    const drew = await his({
+      does: 'add',
+      kind: 'arrow',
+      part: { from: 'b1', to: '20,90 in s2' },
+    });
     const { id } = await his({
       does: 'resize',
       part: 's2',
       side: 'w',
       size: [ 500, 200 ],
     });
-    expect(await saysOf()).toEqual([
+    expect(await saysOf(drew.id)).toEqual([
       'moved, made another size: s2 pinned "a section"',
     ]);
     await his({ does: 'delete', part: 's2' });
-    expect(await saysOf(id)).toEqual([ 'gone: s2 "a section"' ]);
+    expect(await saysOf(id)).toEqual([ 'gone: s2 "a section"', 'gone: a2' ]);
   });
 });

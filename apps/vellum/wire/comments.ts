@@ -4,6 +4,7 @@ import type { Address } from './address.ts';
 import { agentName, isArrow, kindOf, partId, sectionId } from './blueprint.ts';
 import type { Part } from './blueprint.ts';
 import type { Comment } from './comment-state.ts';
+import { isLoose } from './loose-end.ts';
 import type { DesignView } from './messages.ts';
 import { whereTheyPart } from './one-line.ts';
 import { pictureName } from './pictures.ts';
@@ -75,6 +76,7 @@ export const spokenPlace = (
   spot: BlueprintSpot,
 ) => {
   const nameOf = (id: string) => {
+    if (isLoose(id)) return 'nowhere yet';
     const text = parts.get(id)?.text?.split('\n', 1)[ 0 ] ?? '';
     const short = text.length > LONG ? `${ text.slice(0, LONG).trim() }…` : text;
     const kind = kindOf(id);

@@ -1,6 +1,6 @@
 /**
- * What he sets on a picked part: `node blueprint-panel.mjs <port> rows|around|grounds|levels|worn|sizes|meanwhile`. `rows`: each kind of part has its
- * own rows, whole in the window and over nothing of the part and no mark, at three zooms, wide and narrow; what closes it. `around`: off the card and the grips, and `.` with no room for it. `grounds`: plain words on a box and a circle of each colour can be read. `worn`: each
+ * What he sets on a picked part: `node blueprint-panel.mjs <port> rows|reads|around|grounds|levels|worn|sizes|meanwhile`. `rows`: each kind of part has its
+ * own rows, whole in the window and over nothing of the part and no mark, at three zooms, wide and narrow; what closes it. `reads`: what has more to say has none at the first press. `around`: off the card and the grips, and `.` with no room for it. `grounds`: plain words on a box and a circle of each colour can be read. `worn`: each
  * choice by mouse and by keys, large letters and back with no word cut, one ⌘Z each. `sizes`: a long text, a box, a
  * section's and a level's title to large and back, the page, the file and the command of one mind. `meanwhile`: an agent rewords and moves
  * the part, and the server dies under his press. In its own temp folder. Exit 1 on a miss.
@@ -11,7 +11,16 @@ import { join } from 'node:path';
 import { openHandRoom, same } from './hand-room.mjs';
 
 const room = await openHandRoom({
-  parts: [ 'rows', 'around', 'grounds', 'levels', 'worn', 'sizes', 'meanwhile' ],
+  parts: [
+    'rows',
+    'reads',
+    'around',
+    'grounds',
+    'levels',
+    'worn',
+    'sizes',
+    'meanwhile',
+  ],
 });
 const {
   part,
@@ -126,6 +135,12 @@ const location = () => at;
 const pick = async (one) => {
   at = one;
   await open(`/${ one }`);
+  const { description, level } = (await filed())[ one ];
+  if (!description && !level) return;
+  // there is something to read, so the panel comes once he asks for it
+  await press('.');
+  if (await hand.js(() => !!document.activeElement?.closest('[data-panel]')))
+    await press('Escape');
 };
 /** words that go on past their part on the page */
 const cut = () =>
@@ -210,6 +225,96 @@ const rows = async () => {
     'Esc goes on to what is around it, a press outside and a tool close it',
     stepped !== undefined && outside === undefined && tool === undefined,
     { outside, stepped, tool },
+  );
+};
+
+/** the first press reads: on what has more to say, and on a level, the panel waits for the second one, or for `.` */
+const reads = async () => {
+  const words = 'more words about it';
+  await edit({ does: 'change', part: ok, set: { description: words } });
+  const spotOf = (id, dy = 0.5) =>
+    hand.js(
+      (one, down) => {
+        const { height, width, x, y } = document
+          .querySelector(`.react-flow__node[data-id="${ one }"]`)
+          .getBoundingClientRect();
+
+        return [ x + width / 2, y + (down < 1 ? height * down : down) ];
+      },
+      id,
+      dy,
+    );
+  const has = () =>
+    hand.js(() => ({
+      about: document.querySelector('[data-about] p')?.innerText,
+      line:  !!document.querySelector('[data-line], textarea'),
+      panel: !!document.querySelector('[data-panel]'),
+      path:  location.pathname.split('/').at(-1),
+    }));
+  /** past the time in which two presses are one double press */
+  const pause = () =>
+    new Promise((resolve) => {
+      setTimeout(resolve, 600);
+    });
+  const steps = {};
+  const step = async (name, act) => {
+    await act();
+    await settled();
+    steps[ name ] = await has();
+  };
+  const at = {};
+  await open();
+  at.ok = await spotOf(ok);
+  await step('first', () => pressOn(at.ok));
+  await pause();
+  await step('second', () => pressOn(at.ok));
+  await step('gone', () => press('Escape'));
+  await pause();
+  await step('anew', () => pressOn(at.ok));
+  await step('dot', () => press('.'));
+  check(
+    'a part with more to say: the first press shows its words alone, a second one or `.` the panel, and it goes with the pick',
+    [ steps.first, steps.anew ].every(
+      ({ about, panel: isThere }) => about === words && !isThere,
+    ) &&
+      steps.second.panel &&
+      steps.second.about === words &&
+      steps.gone.about === undefined &&
+      steps.dot.panel,
+    steps,
+  );
+  await open();
+  await pause();
+  const quick = await spotOf(ok);
+  await hand.down(quick);
+  await hand.up();
+  await hand.down(quick, 2);
+  await hand.up(2);
+  await settled();
+  const doubled = await has();
+  check(
+    'two quick presses on it open the line for its words, with no panel',
+    doubled.line && !doubled.panel,
+    doubled,
+  );
+  await open();
+  const [ level, plain, line ] = [ store, list, arrow ];
+  at.level = await spotOf(level);
+  await step('opens', () => pressOn(at.level));
+  await pause();
+  const title = await spotOf(level, 14);
+  await step('again', () => pressOn(title));
+  await open();
+  await step('plain', async () => pressOn(await spotOf(plain)));
+  await step('line', () => open(`/${ line }`));
+  check(
+    'a level opens with no panel and has it at the second press; a part with nothing more to say and an arrow have it at once',
+    !steps.opens.panel &&
+      steps.opens.path === level &&
+      steps.again.panel &&
+      steps.plain.panel &&
+      steps.line.panel,
+    steps,
   );
 };
 
@@ -780,7 +885,9 @@ const levels = async () => {
 };
 
 try {
-  await { around, grounds, levels, meanwhile, rows, sizes, worn }[ part ]();
+  await { around, grounds, levels, meanwhile, reads, rows, sizes, worn }[
+    part
+  ]();
   check(
     'nothing an agent asked for was refused',
     room.told.length === 0,

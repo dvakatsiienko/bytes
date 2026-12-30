@@ -47,7 +47,6 @@ export const DeletedBlueprints = (props: {
         blueprints = { props.blueprints }
         deleted = { one }
         hasTwin = { twins.length > 1 }
-        isInTwoRepos = { twins.some(({ repo }) => repo !== one.repo) }
         onAsk = { (does, why) => ask(does, one, why) }
         onBack = { props.onBack }
         // he may have opened another by now
@@ -85,15 +84,14 @@ export const DeletedBlueprints = (props: {
 /** one of the archive: it opens nowhere, and comes back or takes another name */
 const DeletedCard = (props: {
   /** its name is a line now, and what that is for */
-  asks:         Archive[ 'asks' ];
-  blueprints:   readonly BlueprintEntry[];
-  deleted:      DeletedBlueprint;
+  asks:       Archive[ 'asks' ];
+  blueprints: readonly BlueprintEntry[];
+  deleted:    DeletedBlueprint;
   /** another deleted one had this name too */
-  hasTwin:      boolean;
-  isInTwoRepos: boolean;
-  onAsk:        (does: Does, why?: string) => void;
-  onBack:       (name: string) => void;
-  onNamed:      () => void;
+  hasTwin:    boolean;
+  onAsk:      (does: Does, why?: string) => void;
+  onBack:     (name: string) => void;
+  onNamed:    () => void;
 }) => {
   const { asks, deleted } = props;
   const { at, name, outline, repo } = deleted;
@@ -115,7 +113,7 @@ const DeletedCard = (props: {
       ref = { cardRef }
       className = 'tile flex flex-col gap-4 rounded-3xl p-4 text-foreground'>
       { outline ? <DrawingPicture outline = { outline } /> : null }
-      <div className = 'flex flex-col gap-1 px-2 pb-2'>
+      <div className = 'flex flex-col gap-2 px-2 pb-2'>
         { asks ? (
           <DeletedName
             key = { asks.does }
@@ -135,9 +133,9 @@ const DeletedCard = (props: {
         <span
           className = 'text-sm text-muted-foreground tabular-nums'
           title = { wholeTimeOf(at) }>
-          { props.isInTwoRepos ? `${ day }, in ${ repo }` : day }
+          { `${ day }, in ${ repo }` }
         </span>
-        <div className = 'mt-1.5 flex flex-wrap gap-2'>
+        <div className = 'mt-0.5 flex flex-wrap gap-2'>
           <Button
             ref = { recoverRef }
             aria-label = { `recover ${ name }` }

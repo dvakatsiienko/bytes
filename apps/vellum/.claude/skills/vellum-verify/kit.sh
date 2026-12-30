@@ -769,6 +769,8 @@ gone
 old-names
 levels
 about
+card
+peek
 keys two
 keys moves
 keys frame
@@ -813,12 +815,14 @@ arrow drawn
 arrow none
 arrow lost
 arrow page
+arrow stray
 ends places
 ends others
 ends drawn
 ends keys
 ends kinds
 panel rows
+panel reads
 panel around
 panel grounds
 panel levels
