@@ -605,10 +605,26 @@ try {
       })
       .map((one) => one.ariaLabel ?? one.innerText),
   );
+  const touching = js(() => {
+    const card = document.querySelector('[data-about]').getBoundingClientRect();
+
+    return [ ...document.querySelectorAll('main button') ]
+      .filter((one) => !one.closest('.react-flow__viewport, [data-about]'))
+      .map((one) => ({ box: one.getBoundingClientRect(), one }))
+      .filter(
+        ({ box }) =>
+          box.width > 0 &&
+          box.left < card.right &&
+          box.right > card.left &&
+          box.top < card.bottom &&
+          box.bottom > card.top,
+      )
+      .map(({ one }) => one.ariaLabel ?? one.innerText);
+  });
   check(
-    'at 390 the card and the buttons leave each other free',
-    under.length === 0,
-    under,
+    'at 390 the card and the buttons leave each other free, by their edges too',
+    under.length === 0 && touching.length === 0,
+    { touching, under },
   );
   await inkey('Escape');
   await inkey('f');

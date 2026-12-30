@@ -68,7 +68,7 @@ export const CardBeside = (props: CardBesideProps) => {
         'slab absolute z-10 flex max-h-[calc(100dvh-10rem)] w-80 flex-col overflow-hidden rounded-3xl',
         at
           ? 'top-0 left-0'
-          : 'top-18 right-3 max-md:inset-x-3 max-md:top-auto max-md:bottom-41 max-md:max-h-[32dvh] max-md:w-auto',
+          : 'top-18 right-3 max-md:inset-x-3 max-md:top-auto max-md:bottom-52 max-md:max-h-[32dvh] max-md:w-auto',
         (isAway || !place) && 'invisible',
       ) }
       style = {

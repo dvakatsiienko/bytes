@@ -456,6 +456,9 @@ try {
   const narrow = await settled();
   await startFrames();
   await highNow();
+  const isLess = await hand.js(
+    () => matchMedia('(prefers-reduced-motion: reduce)').matches,
+  );
   await press(middle(narrow.parts[ ids.stash ]));
   const wide = await settled();
   await rest(700);
@@ -470,12 +473,13 @@ try {
     'at 390 px and with less motion: it opens at once and inside the window, closes, and no other tile moves in the drawing',
     isIn &&
       (await openNow()).length === 0 &&
-      byLess.moves === 0 &&
-      byLess.highs.length <= 2 &&
+      isLess &&
+      // css counts one of 0.01 ms as a motion for a frame: no height lies between the tile's and its own
+      byLess.highs.length === 2 &&
       x >= 0 &&
       x + w <= 390 &&
       movedIn(less, others(ids.stash)).length === 0,
-    { byLess, isIn, moved: movedIn(less, others(ids.stash)) },
+    { byLess, isIn, isLess, moved: movedIn(less, others(ids.stash)) },
     wide.parts[ ids.stash ],
   );
 } finally {
