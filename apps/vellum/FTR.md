@@ -855,7 +855,7 @@
   - then that round stays, by name, the other finished one is gone, its asks read «cleared» and count nowhere, a round whose ask is still open and holds his replies stays too, as does one with a line that cannot be read, and one with an answer he touched again in a later round and has not sent anew, and the next `wait` still prints what was not given
   - a known limit, where words can go: a round's file that dima deletes by hand is gone with all in it, a reply no `wait` printed too: its asks read «cleared»
   - decision: a file per round, so clearing is as easy as deleting a file; no button on the page (dima, 2026-12-22)
-- ⬜ a design in the later names reads as one in today's
+- ✅ a design in the later names reads as one in today's
   - given a design whose list is `decisions.json` with the key `decisions`, whose log says `decision` and whose pins are `decision-<n>`, or any mix of these with today's
   - then the page, `round`, `wait`, `replies` and `mark` read it alike, by the number: `ask-3` and `decision-3` are one, and `mark` and `replies` take `3` too, or `replies --decision`; `/speak/decision/3` leads to `/speak/ask/3`
   - and nothing is renamed by it: a round is stamped into the file that is there, under its own key, and new lines are in today's words
