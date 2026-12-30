@@ -3,6 +3,7 @@ import {
   mkdtempSync,
   readdirSync,
   readFileSync,
+  rmSync,
   statSync,
   symlinkSync,
   utimesSync,
@@ -114,27 +115,59 @@ it('moves every file once, whole, and back again to the letter', async () => {
   });
 });
 
-it('leaves alone a list he saves in that moment, and one behind a link out of the folder', async () => {
+/** runs right behind the first look at a file, before its swap */
+const inThatMoment = (act: () => void) => {
+  let isDone = false;
+
+  return () => {
+    if (!isDone) queueMicrotask(act);
+    isDone = true;
+  };
+};
+
+it('leaves what he saves in that moment, and a list behind a link out of the folder', async () => {
   const root = copied();
   const list = join(root, 'jobs/shop/asks.json');
+  const now = join(root, 'jobs/shop/decisions.json');
   const far = mkdtempSync(join(tmpdir(), 'vellum-far-'));
   cpSync(list, join(far, 'asks.json'));
   symlinkSync(far, join(root, 'jobs/far'));
+  symlinkSync('loop', join(root, 'jobs/loop'));
   const saved = readFileSync(list, 'utf8').replace('greeting', 'word');
-  let isSaved = false;
-  // it lands once the list is read, before its swap
-  const save = () => {
-    if (!isSaved) queueMicrotask(() => writeFileSync(list, saved));
-    isSaved = true;
-  };
-  await expect(move(root, false, save)).rejects.toThrow('run it again');
+  const save = (path: string) => () => writeFileSync(path, saved);
+
+  await expect(move(root, false, inThatMoment(save(list)))).rejects.toThrow(
+    'run it again',
+  );
   expect(readFileSync(list, 'utf8')).toBe(saved);
+  // the new name, begun beside the old one
+  await expect(move(root, false, inThatMoment(save(now)))).rejects.toThrow(
+    'run it again',
+  );
+  expect(readFileSync(now, 'utf8')).toBe(saved);
+  expect(readFileSync(list, 'utf8')).toBe(saved);
+  rmSync(now);
 
   await move(root);
-  expect(filesOf(root)[ 'jobs/shop/decisions.json' ]).toBe(
+  expect(readFileSync(now, 'utf8')).toBe(
     saved.replace('"asks"', '"decisions"'),
   );
   expect(readdirSync(far)).toEqual([ 'asks.json' ]);
+});
+
+it('leaves what he saves behind a list’s turn, and says so', async () => {
+  const root = copied();
+  const list = join(root, 'jobs/shop/asks.json');
+  const saved = readFileSync(list, 'utf8').replace('greeting', 'word');
+  await expect(
+    move(root, false, () => {
+      if (readFileSync(list, 'utf8').includes('"decisions"'))
+        writeFileSync(list, saved);
+    }),
+  ).rejects.toThrow('decisions.json: saved while the files moved');
+  expect(readFileSync(join(root, 'jobs/shop/decisions.json'), 'utf8')).toBe(
+    saved,
+  );
 });
 
 it('goes back with a list that has its name from before and today’s fields', async () => {
@@ -145,6 +178,15 @@ it('goes back with a list that has its name from before and today’s fields', a
     list,
     '{"asks":[{"id":"ask-1","screen":"Front.dc.html"}],"round":1}',
   );
+  const saved = '{"asks":[{"id":"ask-2","screen":"Front.dc.html"}],"round":1}';
+  await expect(
+    move(
+      root,
+      true,
+      inThatMoment(() => writeFileSync(list, saved)),
+    ),
+  ).rejects.toThrow('run it again');
+  expect(readFileSync(list, 'utf8')).toBe(saved);
   await move(root, true);
   expect(readFileSync(list, 'utf8')).toContain('"board":"Front.dc.html"');
 });

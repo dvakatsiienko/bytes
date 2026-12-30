@@ -1,17 +1,10 @@
 import { renameSync } from 'node:fs';
-import { chmod, open, rename, rm, stat, utimes } from 'node:fs/promises';
+import { chmod, open, rename, rm, stat } from 'node:fs/promises';
 import { basename, dirname, join } from 'node:path';
 
 /** it is on the disk under a second name before it takes the file's place, so a death leaves the one or the other, whole */
-export const writeWhole = async (
-  path: string,
-  text: string | Uint8Array,
-  /** the times it had, for a write that is no change of his: there before the swap, so a death can't lose them */
-  times?: { atimeMs: number; mtimeMs: number },
-) => {
-  const made = await makeBeside(path, text);
-  if (times) await utimes(made, times.atimeMs / 1000, times.mtimeMs / 1000);
-  await rename(made, path);
+export const writeWhole = async (path: string, text: string | Uint8Array) => {
+  await rename(await makeBeside(path, text), path);
 };
 
 /** the same, but only while `isStill` says so, before anything is written and again at the end: the last look and the swap have nothing between them; false when `isStill` says no */

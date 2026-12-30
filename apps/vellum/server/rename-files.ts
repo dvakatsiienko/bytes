@@ -23,7 +23,7 @@ import { FOLDER } from './blueprint/index.ts';
 import { InputError } from './errors.ts';
 import { isInside } from './inside.ts';
 import { holdFolder } from './one-server.ts';
-import { besideOf, swapIf, writeWhole } from './write-whole.ts';
+import { besideOf, swapIf } from './write-whole.ts';
 
 /**
  * The files of the build before under the names they have now, or back for that
@@ -86,6 +86,10 @@ export const renameFiles = async (
       ...lists,
       ...lists.map((list) => join(dirname(list), LIST)),
     ];
+    // the lock holds no designer: what he saves from here on stands, and is never turned from an older look
+    const texts = new Map(
+      [ ...turns, ...lists ].map((path) => [ path, readFileSync(path, 'utf8') ]),
+    );
     const before = sumsOf(held);
     const copied = sumsOf([ ...roots, ...turns, ...lists ]);
     if (sumsOf([ copy ]).length < copied.length)
@@ -96,9 +100,8 @@ export const renameFiles = async (
 
     for (const path of turns) {
       onStep();
-      // the time of a kept drawing says when it was put away
-      const text = oldTextOf(readFileSync(path, 'utf8'));
-      await writeWhole(path, text, lstatSync(path));
+      const text = texts.get(path) ?? '';
+      await turnFile(path, text, oldTextOf(text));
     }
 
     for (const [ from, to ] of moves) {
@@ -108,27 +111,14 @@ export const renameFiles = async (
         continue;
       }
       if (basename(to) === LIST) {
-        const text = readFileSync(from, 'utf8');
+        const text = texts.get(from) ?? '';
         const next = withTopKey(text, 'asks', 'decisions');
         if (next === undefined) {
           left.push(`${ from }: it has no list of its own to turn`);
           continue;
         }
-        if (next !== text) {
-          const { atimeMs, mtimeMs } = lstatSync(from);
-          // the lock holds no designer: what he saves in this very moment stands
-          const isTurned = await swapIf(
-            from,
-            next,
-            () => existsSync(from) && readFileSync(from, 'utf8') === text,
-            () => utimes(besideOf(from), atimeMs / 1000, mtimeMs / 1000),
-          );
-          if (!isTurned)
-            throw new InputError(
-              `${ from } was saved in this moment, and stays as it was saved: run it again`,
-            );
-          onStep();
-        }
+        await turnFile(from, text, next, () => !existsSync(to));
+        onStep();
       }
       mkdirSync(dirname(to), { recursive: true });
       renameSync(from, to);
@@ -138,6 +128,16 @@ export const renameFiles = async (
     for (const folder of STORE_FOLDERS) dropEmpty(join(data, folder));
 
     const after = sumsOf(held);
+    // one he saved after its turn
+    const saved = lists
+      .map((list) => [ list, join(dirname(list), LIST) ] as const)
+      .filter(
+        ([ list, now ]) =>
+          existsSync(now) &&
+          !existsSync(list) &&
+          sumsOf([ now ]).join() !== sumOf(list, texts.get(list) ?? ''),
+      );
+    if (saved.length > 0) throw new SavedError(saved.map(([ , now ]) => now));
     if (after.join() !== before.join())
       throw new Error(
         `${ before.length } files before and ${ after.length } after do not hold the same: all of it as it was is in ${ copy }`,
@@ -240,16 +240,47 @@ const sumsOf = (paths: readonly string[]) =>
   [ ...new Set(paths.flatMap(filesIn)) ]
     .map((file) => {
       const bytes = readFileSync(file);
-      const text = bytes.toString('utf8');
-      const said = [ LIST, OLD_LIST ].some((name) => file.endsWith(name))
-        ? oldTextOf(withTopKey(text, 'decisions', 'asks') ?? text)
-        : /\.jsonl?$/u.test(file)
-          ? oldTextOf(text)
-          : bytes;
 
-      return createHash('sha256').update(said).digest('hex');
+      return sumOf(
+        file,
+        /\.jsonl?$/u.test(file) ? bytes.toString('utf8') : bytes,
+      );
     })
     .toSorted();
+const sumOf = (file: string, held: Buffer | string) => {
+  const text =
+    typeof held === 'string' && [ LIST, OLD_LIST ].includes(basename(file))
+      ? (withTopKey(held, 'decisions', 'asks') ?? held)
+      : held;
+
+  return createHash('sha256')
+    .update(typeof text === 'string' ? oldTextOf(text) : text)
+    .digest('hex');
+};
+
+/** the file with its names turned, in one step and with the time it had, for that says when a drawing was put away; a save of his since `text` was read stays */
+const turnFile = async (
+  path: string,
+  text: string,
+  next: string,
+  isFree = () => true,
+) => {
+  const isStill = () =>
+    isFree() && existsSync(path) && readFileSync(path, 'utf8') === text;
+  const { atimeMs, mtimeMs } = lstatSync(path);
+  const isTurned = await swapIf(path, next, isStill, () =>
+    utimes(besideOf(path), atimeMs / 1000, mtimeMs / 1000),
+  );
+  if (!isTurned) throw new SavedError([ path ]);
+};
+
+class SavedError extends InputError {
+  constructor(paths: readonly string[]) {
+    super(
+      `${ paths.join(', ') }: saved while the files moved. it stands as saved: run it again`,
+    );
+  }
+}
 
 /** a json with one key of its outermost object under another name, every other letter as it was; undefined when neither stands there, or both */
 const withTopKey = (text: string, from: string, to: string) => {
@@ -278,13 +309,13 @@ const objectIn = (text: string) => {
 const [ LIST, OLD_LIST ] = DECISION_FILES;
 /** a design's own, right in its folder; a link that leads out of the folder is no design */
 const listsIn = (folders: readonly string[], name: string) =>
-  folders
-    .flatMap((folder) =>
-      namesIn(folder)
-        .filter((design) => isInside(folder, join(folder, design)))
-        .map((design) => join(folder, design, name)),
-    )
-    .filter((list) => existsSync(list) && isFile(list));
+  folders.flatMap((folder) =>
+    namesIn(folder)
+      .map((design) => join(folder, design, name))
+      // a link that leads round to itself holds none, and `isInside` refuses to look
+      .filter((list) => existsSync(list) && isFile(list))
+      .filter((list) => isInside(folder, dirname(list))),
+  );
 
 /** a repo's folder and then the store's own go once nothing is in them */
 const dropEmpty = (dir: string) => {
