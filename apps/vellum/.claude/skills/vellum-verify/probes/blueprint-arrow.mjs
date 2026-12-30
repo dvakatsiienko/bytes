@@ -268,11 +268,11 @@ const none = async () => {
   await tap('a');
   const [ x, y, w, h ] = parts[ you ];
   await drag([ x + 10, y + h / 2 ], [ x + w - 10, y + h / 2 ]);
-  await isNone('let go over its own part', 'needs two parts');
+  await isNone('let go over its own part', 'that is its own part');
   await hand.down(free);
   await hand.up();
   await hand.frame();
-  await isNone('a press alone on the desk', 'begins on a part');
+  await isNone('a press alone on the desk', 'drag to draw one');
   await hand.down(free);
   await hand.go(at(you));
   await tap('Escape');
@@ -305,7 +305,7 @@ const none = async () => {
     'the part it comes from is deleted under his mouse: no arrow, and why',
     newIn(was, await filed()).length === 0 &&
       now.line === null &&
-      now.says.includes('begins on a part'),
+      now.says.includes('began on is gone'),
     now,
   );
   await tap('Escape');

@@ -119,9 +119,8 @@ export const STOPS = {
 } as const satisfies Record<Stop, string>;
 export const saysDrag = (hasWords: boolean) =>
   `drag to draw over it${ hasWords ? ', or press it twice to write in it' : '' }`;
-/** of ⌘D with nothing but an arrow picked */
-export const ARROW_ALONE =
-  'an arrow goes with the two parts it joins: pick those';
+/** of ⌘D with nothing but an arrow picked, a stray one too */
+export const ARROW_ALONE = 'an arrow goes with the parts it joins';
 export const saysCut = () =>
   `cut: ${ hintOf('paste') } puts it under your mouse, ${ hintOf('back') } leaves it here`;
 export const COPIED_ELSEWHERE =

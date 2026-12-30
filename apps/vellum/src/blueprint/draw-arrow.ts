@@ -192,18 +192,20 @@ export const endsOfDrag = (
 
 /** why there is no arrow between these two; none where there can be one */
 export const whyNone = (
-  from: string | undefined,
+  from: string,
   to: string | undefined,
-): keyof typeof NO_ARROW | undefined => {
-  if (from === undefined) return 'start';
+): 'end' | 'own' | undefined => {
   if (to === undefined) return 'end';
 
   return from === to ? 'own' : undefined;
 };
 export const NO_ARROW = {
   end:   'no part there',
-  own:   'needs two parts',
-  start: 'it begins on a part',
+  gone:  'the part it began on is gone',
+  /** by keys it does begin on a part */
+  keys:  'pick a part first',
+  own:   'that is its own part',
+  press: 'drag to draw one',
 } as const;
 
 /** the way of an arrow, straight there and round nothing; with an end in his hand it goes to his mouse, and none is there over its own part */
