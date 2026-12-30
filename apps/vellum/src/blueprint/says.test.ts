@@ -41,7 +41,7 @@ const putAt = (
 
   return saysPut(
     parts,
-    { rects },
+    { rects, sheetOf: () => 0 },
     {
       id,
       in:      into,

@@ -12,7 +12,7 @@ export const PickingFrame = (props: { rect: Rect }) => {
       <div
         aria-hidden
         data-frame
-        className = 'pointer-events-none absolute z-[7000] bg-primary/8'
+        className = 'pointer-events-none absolute z-[calc(var(--top-sheet)+7000)] bg-primary/8'
         style = {{
           height:    h,
           outline:   `${ 1 / zoom }px solid var(--primary)`,

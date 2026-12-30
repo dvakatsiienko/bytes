@@ -5,8 +5,14 @@ import type { Side } from '../../wire/index.ts';
 import { isLevel, isPlaced, kindOf } from '../../wire/index.ts';
 import type { End } from '@/blueprint/arrow-ends.ts';
 import { canHold, isCarried } from '@/blueprint/hand.ts';
-import type { Parts } from '@/blueprint/place.ts';
-import { ELSEWHERE, idAt, KEYS_OF, partUnder } from '@/blueprint/press.ts';
+import type { Parts, Point } from '@/blueprint/place.ts';
+import {
+  ELSEWHERE,
+  idAt,
+  isOnVeil,
+  KEYS_OF,
+  partUnder,
+} from '@/blueprint/press.ts';
 import type { Press } from '@/blueprint/press.ts';
 import type { useDraw } from '@/blueprint/use-draw.ts';
 import type { useEnds } from '@/blueprint/use-ends.ts';
@@ -38,6 +44,7 @@ export const usePress = ({
   pen,
   pick,
   pointAt,
+  pressOutside,
   reword,
   sayDrag,
   selected,
@@ -64,6 +71,10 @@ export const usePress = ({
         ? event.target.closest<HTMLElement>('[data-end]')?.dataset.end
         : undefined;
     const isByHandle = side !== undefined || end !== undefined;
+    const tip =
+      event.target instanceof Element
+        ? event.target.closest<HTMLElement>('[data-tip]')?.dataset
+        : undefined;
     // far out its handles lie over the parts beside it: a press alone means that one
     const under = isByHandle ? partUnder(event) : undefined;
     const isBeside =
@@ -71,7 +82,11 @@ export const usePress = ({
       (kindOf(under) === 'section'
         ? isLevel(file.get(under)) && !open.has(under)
         : kindOf(under) !== 'arrow');
-    const id = isByHandle ? (isBeside ? under : selected) : idAt(event.target);
+    const id = isByHandle
+      ? isBeside
+        ? under
+        : selected
+      : (tip?.tip ?? idAt(event.target));
     // no move tells of it
     const shown = shownNow();
     if (id !== ELSEWHERE) {
@@ -87,8 +102,11 @@ export const usePress = ({
     const isOnEdge =
       event.target instanceof Element &&
       event.target.closest('[data-edge]') !== null;
+    const isOutside = isOnVeil(event.target);
     const isDrawing =
       tool !== undefined &&
+      !tip &&
+      !isOutside &&
       id !== ELSEWHERE &&
       (id === undefined || id !== awake) &&
       !isOnFold &&
@@ -110,8 +128,11 @@ export const usePress = ({
       !event.ctrlKey &&
       !isOnFold &&
       id !== awake &&
-      (isByHandle || canHold(file, open, id, isOnTitle || isOnEdge));
-    if (isHeld && end) ends.grip(selected ?? id, end as End, event);
+      (isByHandle ||
+        tip !== undefined ||
+        canHold(file, open, id, isOnTitle || isOnEdge));
+    if (isHeld && tip) ends.grip(id, tip.tipEnd as End, event);
+    else if (isHeld && end) ends.grip(selected ?? id, end as End, event);
     else if (isHeld && side)
       hand.grip(selected ?? id, event, { side: side as Side });
     else if (isHeld && several.ids.includes(id)) {
@@ -149,6 +170,7 @@ export const usePress = ({
             isMore: event.shiftKey,
             isOnFold,
             isOnTitle,
+            isOutside,
             shown,
             x:      event.clientX,
             y:      event.clientY,
@@ -235,6 +257,7 @@ export const usePress = ({
     if (press.isStray) return;
     if (!pointAt) {
       if (awake !== undefined && press.id === awake) return;
+      if (press.isOutside && awake === undefined) return pressOutside(at);
       if (press.isMore && awake === undefined && !press.isOnFold) {
         // an arrow goes with its ends, and beside all parts he lets go of none by a slip
         if (press.id !== undefined && isPlaced(file.get(press.id)))
@@ -271,6 +294,8 @@ export const usePress = ({
 
       return pick(press.id);
     }
+    if (press.isOutside)
+      return awake === undefined ? pressOutside(at) : letScreenGo();
     pointAt(press);
   };
 
@@ -281,30 +306,32 @@ type Levels = ReadonlySet<string>;
 
 interface Pressing {
   /** he pressed the picked part once more */
-  askPanel:    (id: string) => void;
+  askPanel:     (id: string) => void;
   /** the screen that runs */
-  awake:       string | undefined;
-  closeLevel:  (id: string) => Levels;
-  deskRef:     RefObject<HTMLElement | null>;
-  ends:        ReturnType<typeof useEnds>;
-  file:        Parts;
-  frame:       ReturnType<typeof useFrame>;
-  hand:        ReturnType<typeof useHand>;
-  isComing:    (id: string | undefined) => boolean;
+  awake:        string | undefined;
+  closeLevel:   (id: string) => Levels;
+  deskRef:      RefObject<HTMLElement | null>;
+  ends:         ReturnType<typeof useEnds>;
+  file:         Parts;
+  frame:        ReturnType<typeof useFrame>;
+  hand:         ReturnType<typeof useHand>;
+  isComing:     (id: string | undefined) => boolean;
   /** the hand is on: a drag moves the view, wherever it begins */
-  isPanning:   boolean;
-  isPicture:   boolean;
-  letScreenGo: (levels?: Levels) => void;
-  open:        Levels;
-  openLevel:   (id: string) => void;
-  pen:         ReturnType<typeof useDraw>;
-  pick:        (id: string | undefined) => void;
+  isPanning:    boolean;
+  isPicture:    boolean;
+  letScreenGo:  (levels?: Levels) => void;
+  open:         Levels;
+  openLevel:    (id: string) => void;
+  pen:          ReturnType<typeof useDraw>;
+  pick:         (id: string | undefined) => void;
   /** the comment pointer is on: a press means a spot, and picks nothing */
-  pointAt:     ((press: NonNullable<Press>) => void) | undefined;
-  reword:      (id: string | undefined) => void;
+  pointAt:      ((press: NonNullable<Press>) => void) | undefined;
+  /** a press beside the open level */
+  pressOutside: (at: Point) => void;
+  reword:       (id: string | undefined) => void;
   /** a press alone on a part draws nothing over it */
-  sayDrag:     (hasWords: boolean) => void;
-  selected:    string | undefined;
+  sayDrag:      (hasWords: boolean) => void;
+  selected:     string | undefined;
   several: Pick<
     ReturnType<typeof useSeveral>,
     'ids' | 'roots' | 'take' | 'toggle'

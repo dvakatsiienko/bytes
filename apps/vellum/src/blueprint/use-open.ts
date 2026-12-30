@@ -8,11 +8,11 @@ import {
   openLevelsNow,
   useOpenLevels,
 } from '@/blueprint/open-levels.ts';
-import { neededFor } from '@/blueprint/place.ts';
+import { chainOf, neededFor, staysOpen } from '@/blueprint/place.ts';
 import type { Parts } from '@/blueprint/place.ts';
 import { isByLink, isSeenBefore } from '@/nav';
 
-/** the levels that are open: those he opened, and those round what the path leads to and what he writes on; and how all else stands aside for them */
+/** the levels that are open, one in the other: the one he opened last, but first the one round what the path leads to, and before that the one he writes in */
 export const useOpen = ({
   drawing,
   file,
@@ -24,18 +24,25 @@ export const useOpen = ({
 }: Given) => {
   const stored = useOpenLevels(name, drawing);
   const needed = neededFor(file, target, isByLink()).join(' ');
+  const leadsTo = JSON.stringify(target) ?? '';
+  const [ kept, setKept ] = useState(
+    isSeenBefore() ? { leadsTo, needed } : undefined,
+  );
+  /** the path leads elsewhere; what a step back or an agent does to that very part closes no level */
+  const isLed = isComment || kept?.leadsTo !== leadsTo;
   /** what the path needed is stored by now: from then on it is open or closed as his other tabs say, but never over a comment */
-  const neededBy = `${ needed } for ${ JSON.stringify(target) }`;
-  const [ kept, setKept ] = useState(isSeenBefore() ? neededBy : '');
+  const isKept = !isLed && kept?.needed === needed;
+  /** he works in one, and what he had picked is away in another now */
+  const isAway = !isLed && stored.some((id) => isLevel(file.get(id)));
   const openIds = (
-    only ?? [
-      ...new Set([
-        ...stored,
-        ...(neededBy === kept && !isComment ? [] : needed.split(' ')),
-        // never closed over a line he writes
-        ...written.flatMap((spot) => neededFor(file, spot, false)),
-      ]),
-    ]
+    only ??
+    chainOf(file, [
+      // what the path leads to is not left lying under one; one that another tab opens since is open here too
+      ...stored.filter((id) => !isLed || staysOpen(file, id, target)),
+      ...(isKept || isAway ? [] : needed.split(' ')),
+      // never closed over a line he writes
+      ...written.flatMap((spot) => neededFor(file, spot, false)),
+    ])
   )
     .filter(Boolean)
     .join(' ');
@@ -50,14 +57,12 @@ export const useOpen = ({
   if (still && still.openIds !== openIds) setStill(undefined);
 
   const keepNeeded = useEffectEvent(() => {
-    if (neededBy === kept && !isComment) return;
-    const now = openLevelsNow(name, drawing);
-    const more = needed.split(' ').filter((id) => id && !now.includes(id));
-    if (!only && more.length > 0)
-      keepOpenLevels(name, drawing, [ ...now, ...more ]);
-    setKept(neededBy);
+    if (isKept) return;
+    if (!only && target && openLevelsNow(name, drawing).join(' ') !== openIds)
+      keepOpenLevels(name, drawing, openIds.split(' ').filter(Boolean));
+    setKept({ leadsTo, needed });
   });
-  useEffect(() => keepNeeded(), [ neededBy ]);
+  useEffect(() => keepNeeded(), [ leadsTo, needed ]);
 
   return {
     hold:      still?.openIds === openIds ? still.hold : undefined,
@@ -71,11 +76,13 @@ export const useOpen = ({
 };
 
 /** a level opens or closes: its ground turns and what it holds fades in for a moment (`theme.css`) */
-export const fadeIn = (desk: HTMLElement | null) => {
+export const fadeIn = (desk: HTMLElement | null, how: 'closes' | 'opens') => {
   if (!desk) return;
-  desk.dataset.opens = '';
-  setTimeout(() => delete desk.dataset.opens, 250);
+  clearTimeout(fading);
+  desk.dataset.opens = how;
+  fading = setTimeout(() => delete desk.dataset.opens, 250);
 };
+let fading: ReturnType<typeof setTimeout> | undefined;
 
 interface Given {
   drawing:   number;

@@ -136,14 +136,40 @@ const alongIn = (
   const [ x, y ] = [ first.rect.x - was.x, first.rect.y - was.y ];
   const carried = new Set([ first.id, ...others ]);
   const sections = {
-    parts: drawn.parts,
+    ...drawn,
     rects: new Map([ ...drawn.rects ].filter(([ id ]) => kindOf(id) === 'section')),
   };
+  const lowest = sheetIn(drawn, first.in);
+  const own = file.get(first.id);
+  const isOut = isPlaced(own) && sheetIn(drawn, own.in) > lowest;
+  const under = new Map(
+    [ ...sections.rects ].filter(
+      ([ id ]) =>
+        drawn.sheetOf(id) <= lowest &&
+        (open.has(id) || !isLevel(drawn.parts.get(id))),
+    ),
+  );
   const all = others.flatMap((id) => {
     const [ part, rect ] = [ file.get(id), drawn.rects.get(id) ];
     if (!isPlaced(part) || !rect) return [];
     const corner = { x: rect.x + x, y: rect.y + y };
-    const into = sectionByKeys(sections, open, part.in, carried, rect, corner);
+    const by = sectionByKeys(
+      sections,
+      open,
+      part.in,
+      carried,
+      rect,
+      corner,
+      lowest,
+    );
+    // none stays behind in a level that closes over it: it goes into what lies under that one there
+    const into =
+      isOut && sheetIn(drawn, by) > lowest
+        ? sectionAt({ ...sections, rects: under }, carried, {
+            x: corner.x + rect.w / 2,
+            y: corner.y + rect.h / 2,
+          })
+        : by;
     const around = into === undefined ? DESK : drawn.rects.get(into);
     if (!around) return [];
     const [ left, top ] = drawn.seen.offOf(id, into) ?? [ 0, 0 ];
@@ -206,13 +232,13 @@ export const seenAfter = (
   return seen.after(next, undefined, { isAnew });
 };
 
-/** the innermost section he sees at a spot, a closed level too: not a part he carries, nor one in it */
+/** the innermost section he sees at a spot, a closed level too: not a part he carries, nor one in it, nor one that an open level covers there */
 export const sectionAt = (
-  { parts, rects }: Pick<Drawn, 'parts' | 'rects'>,
+  { parts, rects, sheetOf }: Pick<Drawn, 'parts' | 'rects' | 'sheetOf'>,
   carried: ReadonlySet<string>,
   { x, y }: Point,
 ) => {
-  let found: { depth: number; id: string } | undefined;
+  let found: { depth: number; id: string; sheet: number } | undefined;
 
   for (const [ id, rect ] of rects) {
     if (
@@ -224,22 +250,33 @@ export const sectionAt = (
       isCarried(parts, id, carried)
     )
       continue;
-    const depth = depthOf(parts, id);
-    if (!found || depth >= found.depth) found = { depth, id };
+    const [ depth, sheet ] = [ depthOf(parts, id), sheetOf(id) ];
+    if (
+      !found ||
+      sheet > found.sheet ||
+      (sheet === found.sheet && depth >= found.depth)
+    )
+      found = { depth, id, sheet };
   }
 
   return found?.id;
 };
 export const NONE: ReadonlySet<string> = new Set();
 
-/** step by step it goes into a section, or out of one, once its middle crosses the edge; it passes over a closed level */
+const sheetIn = (
+  { sheetOf }: Pick<Drawn, 'sheetOf'>,
+  section: string | null | undefined,
+) => (typeof section === 'string' ? sheetOf(section) : 0);
+
+/** step by step it goes into a section, or out of one, once its middle crosses the edge; it passes over a closed level, and goes under an open one only along with the one in his hand */
 const sectionByKeys = (
-  drawn: Pick<Drawn, 'parts' | 'rects'>,
+  drawn: Pick<Drawn, 'parts' | 'rects' | 'sheetOf'>,
   open: ReadonlySet<string>,
   own: string | undefined,
   carried: ReadonlySet<string>,
   rect: Rect,
   corner: Point,
+  lowest = sheetIn(drawn, own),
 ) => {
   const middleAt = ({ x, y }: Point) => ({
     x: x + rect.w / 2,
@@ -251,7 +288,9 @@ const sectionByKeys = (
   const isClosed =
     is !== undefined && isLevel(drawn.parts.get(is)) && !open.has(is);
 
-  return was === is || isClosed ? own : is;
+  const isUnder = sheetIn(drawn, is) < Math.min(sheetIn(drawn, own), lowest);
+
+  return was === is || isClosed || isUnder ? own : is;
 };
 
 /** the same for one he makes larger or smaller: `corner` is the point of its edge that he holds */

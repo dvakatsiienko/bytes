@@ -199,8 +199,8 @@ try {
   await inkey('Escape');
   const left = await inkey('Escape');
   check(
-    'Esc goes out step by step, and with nothing picked there is no card',
-    !left.card && !left.picked && left.parts === 14,
+    'Esc goes out step by step, the level closes with the last, and with nothing picked there is no card',
+    !left.card && !left.picked && left.parts === 9,
     left,
   );
   // with a part inside one picked, too
@@ -323,27 +323,50 @@ try {
     for (let turn = 0; turn < zooms; turn += 1) await inkey('+');
     covers.push(
       js(() => {
-        const boxesOf = (all) =>
-          [ ...document.querySelectorAll(all) ].map((one) => {
-            const { bottom, left, right, top } = one.getBoundingClientRect();
+        // an open level hides what lies under it, so each is held against what lies as high
+        const sheetOf = (one) => {
+          let sheet = 0;
 
-            return { bottom, left, right, says: one.textContent, top };
-          });
+          for (
+            let up = one;
+            up && !up.matches('.react-flow');
+            up = up.parentElement
+          )
+            sheet = Math.max(
+              sheet,
+              Math.floor((Number(getComputedStyle(up).zIndex) || 0) / 10_000),
+            );
+
+          return sheet;
+        };
+        const boxOf = (one, as = one) => {
+          const { bottom, left, right, top } = as.getBoundingClientRect();
+
+          return {
+            bottom,
+            left,
+            right,
+            says:  one.textContent,
+            sheet: sheetOf(one),
+            top,
+          };
+        };
+        const boxesOf = (all) =>
+          [ ...document.querySelectorAll(all) ].map((one) => boxOf(one));
         const marks = boxesOf('[data-bubble]');
         const words = boxesOf('.react-flow__edgelabel-renderer [data-id]');
-        const parts = [
-          ...document.querySelectorAll('.react-flow__node [data-id^="b"]'),
-        ].map((one) => one.getBoundingClientRect());
+        const parts = boxesOf('.react-flow__node [data-id^="b"]');
 
         const tiles = [
           ...document.querySelectorAll('.react-flow__node .part-closed'),
-        ].map((one) => one.closest('[data-id]').getBoundingClientRect());
+        ].map((one) => boxOf(one, one.closest('[data-id]')));
 
         return {
           // a level's own marks stand on its right top corner
           onTiles: marks.filter((mark) =>
             tiles.some(
-              ({ bottom, left, right, top }) =>
+              ({ bottom, left, right, sheet, top }) =>
+                mark.sheet === sheet &&
                 mark.left > left &&
                 mark.right < right - 30 &&
                 mark.top > top + 2 &&
@@ -354,6 +377,7 @@ try {
             words
               .filter(
                 (one) =>
+                  mark.sheet === one.sheet &&
                   mark.left < one.right - 1 &&
                   mark.right > one.left + 1 &&
                   mark.top < one.bottom - 1 &&
@@ -365,7 +389,8 @@ try {
           // a mark begins at the corner of its own part, so it covers no middle
           onParts: marks.filter((mark) =>
             parts.some(
-              ({ bottom, left, right, top }) =>
+              ({ bottom, left, right, sheet, top }) =>
+                mark.sheet === sheet &&
                 mark.left > left + 30 &&
                 mark.right < right - 30 &&
                 mark.top > top &&
@@ -580,11 +605,64 @@ try {
       })
       .map((one) => one.ariaLabel ?? one.innerText),
   );
+  const touching = js(() => {
+    const card = document.querySelector('[data-about]').getBoundingClientRect();
+
+    return [ ...document.querySelectorAll('main button') ]
+      .filter((one) => !one.closest('.react-flow__viewport, [data-about]'))
+      .map((one) => ({ box: one.getBoundingClientRect(), one }))
+      .filter(
+        ({ box }) =>
+          box.width > 0 &&
+          box.left < card.right &&
+          box.right > card.left &&
+          box.top < card.bottom &&
+          box.bottom > card.top,
+      )
+      .map(({ one }) => one.ariaLabel ?? one.innerText);
+  });
   check(
-    'at 390 the card and the buttons leave each other free',
-    under.length === 0,
-    under,
+    'at 390 the card and the buttons leave each other free, by their edges too',
+    under.length === 0 && touching.length === 0,
+    { touching, under },
   );
+  // a lower phone, and each tile with as many words as the card holds
+  ab('set', 'viewport', '390', '667');
+  const tiles = Object.entries((await call('/mods')).parts).filter(
+    ([ id, one ]) => !one.from && !one.in && id !== idOf.redact,
+  );
+
+  for (const [ id, { description }] of tiles)
+    await call('/mods/edit', {
+      by:   'clio',
+      does: 'change',
+      id:   `long-${ id }`,
+      part: id,
+      set:  { description: `${ description ?? 'more' } `.repeat(12) },
+    });
+  await open(`/blueprint/mods/${ tiles[ 0 ][ 0 ] }`);
+
+  for (let step = 0; step < 3; step += 1) await inkey('+');
+  const walked = [];
+
+  for (const way of [ 'ArrowDown', 'ArrowDown', 'ArrowDown', 'ArrowRight' ])
+    walked.push(await inkey(way));
+  check(
+    'on a lower phone the longest card leaves each part he walks to free',
+    new Set(walked.map(({ picked }) => picked?.id)).size > 2 &&
+      walked.every((one) => one.card && isApart(one)),
+    walked.map(({ card, picked }) => ({ card: card?.box, picked })),
+  );
+
+  for (const [ id, { description }] of tiles)
+    await call('/mods/edit', {
+      by:   'clio',
+      does: 'change',
+      id:   `short-${ id }`,
+      part: id,
+      set:  { description: description ?? null },
+    });
+  ab('set', 'viewport', '390', '844');
   await inkey('Escape');
   await inkey('f');
   const outside = js(() =>

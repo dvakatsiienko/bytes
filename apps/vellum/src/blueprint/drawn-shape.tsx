@@ -2,6 +2,7 @@ import { useViewportStore, ViewportPortal } from '@xyflow/react';
 import { cn } from 'cn';
 
 import type { ShapeTool } from '@/blueprint/draw.ts';
+import { onTop } from '@/blueprint/heights.ts';
 import type { Rect } from '@/geometry';
 
 /** the shape under his pen, until he lets go */
@@ -35,4 +36,4 @@ const SHAPES = {
   section: 'rounded-[22px]',
   text:    'rounded-lg',
 } as const satisfies Record<ShapeTool, string>;
-const OVER_PARTS = 3400;
+const OVER_PARTS = onTop(3400);

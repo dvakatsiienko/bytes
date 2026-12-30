@@ -1,4 +1,4 @@
-import { groundsIn, layersIn, rectsOf, seenWith } from '../../layout/index.ts';
+import { groundsIn, layersIn, rectsOf, seenOver } from '../../layout/index.ts';
 import type { Stop } from '../../layout/index.ts';
 import { isPlaced, isWithin, kindOf } from '../../wire/index.ts';
 import type { Kind } from '../../wire/index.ts';
@@ -13,7 +13,7 @@ import { hintOf } from '@/keys/table.ts';
 /** why a part he let go of went no further, or what is under it there: one that is covered whole looks as if it were deleted */
 export const saysPut = (
   file: Parts,
-  { rects }: Pick<Drawn, 'rects'>,
+  { rects, sheetOf }: Pick<Drawn, 'rects' | 'sheetOf'>,
   held: Held,
   open: ReadonlySet<string>,
 ) => {
@@ -28,12 +28,15 @@ export const saysPut = (
     at: held.at,
     ...(held.in !== null && { in: held.in }),
   });
-  const { parts } = seenWith(landed, open, held.hold);
+  const { parts } = seenOver(landed, open, held.hold);
+  /** what an open level covers says nothing of what is put in it */
+  const sheet = held.in === null ? 0 : sheetOf(held.in);
   const now = rectsOf(parts);
   const landing = now.get(held.id) ?? held.landing;
   const under = [ ...now ].filter(
     ([ id, rect ]) =>
       id !== held.id &&
+      sheetOf(id) === sheet &&
       isWhole(rect, landing) &&
       // it lay there before
       !isWhole(rects.get(id) ?? rect, was) &&
@@ -116,9 +119,8 @@ export const STOPS = {
 } as const satisfies Record<Stop, string>;
 export const saysDrag = (hasWords: boolean) =>
   `drag to draw over it${ hasWords ? ', or press it twice to write in it' : '' }`;
-/** of ⌘D with nothing but an arrow picked */
-export const ARROW_ALONE =
-  'an arrow goes with the two parts it joins: pick those';
+/** of ⌘D with nothing but an arrow picked, a stray one too */
+export const ARROW_ALONE = 'an arrow goes with the parts it joins';
 export const saysCut = () =>
   `cut: ${ hintOf('paste') } puts it under your mouse, ${ hintOf('back') } leaves it here`;
 export const COPIED_ELSEWHERE =

@@ -118,11 +118,16 @@ const panel = () =>
         .join(),
       isOver: [
         ...document.querySelectorAll(
-          `.react-flow__node[data-id="${ picked }"], [data-handle], [data-end], [data-bubble], [data-about]`,
+          `.react-flow__node[data-id="${ picked }"], [data-handle], [data-end], [data-bubble], [data-about], main button`,
         ),
       ]
-        .filter((one) => isOver(rect(one)))
-        .map(({ dataset }) => ({ ...dataset })),
+        .filter(
+          (one) =>
+            !box.contains(one) &&
+            one.getClientRects().length > 0 &&
+            isOver(rect(one)),
+        )
+        .map(({ dataset, innerText }) => ({ ...dataset, says: innerText })),
       isWhole:
         own.x >= 0 &&
         own.y >= 0 &&
@@ -202,7 +207,7 @@ const rows = async () => {
         misses.push({ now, one });
     }
     check(
-      `each kind has its own rows at ${ w } px, no colour's name in sight or in a hover, over nothing of the part, no handle, no mark and no card, near and far`,
+      `each kind has its own rows at ${ w } px, no colour's name in sight or in a hover, over nothing of the part, no handle, no mark, no card and no button, near and far`,
       misses.length === 0,
       misses.slice(0, 3),
     );
@@ -304,6 +309,10 @@ const reads = async () => {
   await pause();
   const title = await spotOf(level, 14);
   await step('again', () => pressOn(title));
+  // it is open after a reload too, and a press beside it would close it alone
+  await hand.js(() =>
+    document.querySelector('[aria-label="close all that is open"]').click(),
+  );
   await open();
   await step('plain', async () => pressOn(await spotOf(plain)));
   await step('line', () => open(`/${ line }`));

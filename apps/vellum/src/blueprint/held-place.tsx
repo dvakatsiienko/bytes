@@ -2,6 +2,7 @@ import { useViewportStore, ViewportPortal } from '@xyflow/react';
 
 import type { Held } from '@/blueprint/hand.ts';
 import { apart } from '@/blueprint/hand.ts';
+import { onTop } from '@/blueprint/heights.ts';
 import type { Rect } from '@/geometry';
 
 /** the section he would drop it into, and where it will stand there when that is not where he holds it: an outline, and a line to it from afar */
@@ -35,6 +36,7 @@ const Into = (props: { rect: Rect }) => {
           outline:   `${ 2.5 / zoom }px solid var(--primary)`,
           transform: `translate(${ x }px, ${ y }px)`,
           width:     w,
+          zIndex:    onTop(0),
         }}
       />
     </ViewportPortal>
@@ -84,7 +86,7 @@ const Landing = (props: { held: Seen }) => {
 /** nearer than this, in window px, he sees what belongs together */
 const FAR_PX = 60;
 /** and under the part in his hand */
-const OVER_PARTS = 3400;
+const OVER_PARTS = onTop(3400);
 
 type Seen = Pick<
   Held,

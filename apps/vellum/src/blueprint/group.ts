@@ -1,7 +1,6 @@
 import { isOn, levelsAround } from '../../layout/index.ts';
 import { isLevel, isPlaced, kindOf } from '../../wire/index.ts';
 import { isCarried } from '@/blueprint/hand.ts';
-import { levelsHolding } from '@/blueprint/place.ts';
 import type { Parts } from '@/blueprint/place.ts';
 import type { Drawn } from '@/blueprint/view.ts';
 import type { Rect } from '@/geometry';
@@ -19,9 +18,9 @@ export const rootsOf = (parts: Parts, ids: readonly string[]) => {
   });
 };
 
-/** each part his frame touches; a section he sees into counts once the frame goes over its edge, for a frame in its room means what stands there */
+/** each part he can take hold of that his frame touches; a section he sees into counts once the frame goes over its edge, for a frame in its room means what stands there */
 export const touchedBy = (
-  { rects }: Pick<Drawn, 'rects'>,
+  { near: { rects } }: Pick<Drawn, 'near'>,
   file: Parts,
   open: ReadonlySet<string>,
   frame: Rect,
@@ -38,18 +37,11 @@ export const touchedBy = (
     return isOn(frame, rect, 0) && !(isRoom && isInside) ? [ id ] : [];
   });
 
-/** all parts of the level he is in: the one round what he picked, else the whole; what a level in it holds is that one's */
+/** all parts of the open level, or of the whole; what a level in it holds is that one's */
 export const allBeside = (
-  { rects }: Pick<Drawn, 'rects'>,
+  { near: { level, rects } }: Pick<Drawn, 'near'>,
   file: Parts,
-  picked: string | undefined,
-) => {
-  const levelOf = (id: string) => levelsAround(file, id).at(-1);
-  const level =
-    picked === undefined ? undefined : levelsHolding(file, picked).at(-1);
-
-  return [ ...rects.keys() ].filter((id) => levelOf(id) === level);
-};
+) => [ ...rects.keys() ].filter((id) => levelsAround(file, id).at(-1) === level);
 
 /** round all of them */
 export const roundAll = (

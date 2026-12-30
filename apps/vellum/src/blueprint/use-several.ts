@@ -15,7 +15,7 @@ import { isStep, outboxNow } from '@/outbox';
  * and says of each how he saw it: with one of them changed meanwhile none is.
  */
 export const useSeveral = (given: Given) => {
-  const { drawn, file, name, open, pick, picked, selected, setIds } = given;
+  const { drawn, file, name, open, pick, picked, setIds } = given;
   const { rects, seen } = drawn;
   const ids = useMemo(
     // one in a level he closed is out of his sight, and so of his hand
@@ -64,7 +64,7 @@ export const useSeveral = (given: Given) => {
     had,
     ids,
     /** all of the level he is in */
-    level: () => pickAll(allBeside(drawn, file, ids[ 0 ] ?? selected)),
+    level: () => pickAll(allBeside(drawn, file)),
     /** these, picked or not */
     move:  (moves: SeveralEdit[ 'edits' ]) =>
       editAll(moves, { saw: marksOf(moves.map(({ part }) => part)) }),
@@ -130,19 +130,18 @@ interface Taken {
 
 interface Given {
   /** what he drew and the server has not told of */
-  coming:   readonly string[] | undefined;
-  drawn:    Drawn;
-  file:     ReadonlyMap<string, BlueprintPart>;
-  ids:      readonly string[];
+  coming: readonly string[] | undefined;
+  drawn:  Drawn;
+  file:   ReadonlyMap<string, BlueprintPart>;
+  ids:    readonly string[];
   /** he picked one part or a comment since */
-  isOver:   boolean;
-  name:     string;
+  isOver: boolean;
+  name:   string;
   /** a step back of his is on its way, so nothing is done yet */
-  onWait:   () => void;
-  open:     ReadonlySet<string>;
-  pick:     (id: string | undefined, isInHand?: boolean) => void;
+  onWait: () => void;
+  open:   ReadonlySet<string>;
+  pick:   (id: string | undefined, isInHand?: boolean) => void;
   /** the one part that is picked and is no arrow */
-  picked:   string | undefined;
-  selected: string | undefined;
-  setIds:   (ids: readonly string[]) => void;
+  picked: string | undefined;
+  setIds: (ids: readonly string[]) => void;
 }

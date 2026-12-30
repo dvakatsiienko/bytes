@@ -1,5 +1,4 @@
 import {
-  groundsIn,
   linesIn,
   rectsOf,
   routesAfter,
@@ -18,6 +17,8 @@ import {
   middleOf,
   pointOf,
 } from '@/blueprint/place.ts';
+import { sheetsOf } from '@/blueprint/sheets.ts';
+import type { Laid } from '@/blueprint/sheets.ts';
 import type { Rect, Size, View } from '@/geometry';
 import {
   boundsOf,
@@ -383,12 +384,18 @@ const heldView = (
 export const freeIn = ({ h, w }: Size, isCovered = false): Size => {
   if (!isCovered) return { h, w };
 
-  return isNarrow({ w }) ? { h: h * 0.53, w } : { h, w: w - ABOUT_PX };
+  return isNarrow({ w })
+    ? { h: Math.min(h * 0.53, Math.max(LEAST_PX, h * 0.68 - BELOW_PX)), w }
+    : { h, w: w - ABOUT_PX };
 };
 /** the card stands below there */
 export const isNarrow = ({ w }: Pick<Size, 'w'>) => w < NARROW;
 /** with its air, in window px */
 const ABOUT_PX = 336;
+/** the buttons under the card (`card-beside.tsx`), less the air a view keeps by itself */
+const BELOW_PX = 132;
+/** a phone on its side is too low for both */
+const LEAST_PX = 200;
 const NARROW = 768;
 
 const isInSight = ({ rects, size }: Scene, { scale, x, y }: View) =>
@@ -429,6 +436,8 @@ export const drawnWith = (
   held?: Hold,
   /** he drags a part of it, so its arrows are worked out once he lets go */
   isInHand = false,
+  /** in a picture all else stands aside for an open level: it has to show what lies under one too */
+  isAside = false,
 ): Drawn => {
   const levels = [ ...open ].toSorted().join(' ');
   if (
@@ -438,13 +447,23 @@ export const drawnWith = (
     (isInHand || !lastDrawn.isRough)
   )
     return lastDrawn.drawn;
-  const seen = seenWith(file, open, held);
+  const seen = seenWith(file, open, held, undefined, !isAside);
   const { parts } = seen;
   const rects = rectsOf(parts);
-  const routes =
-    lastDrawn && (isInHand || !lastDrawn.isRough)
-      ? routesAfter(lastDrawn.drawn, parts, rects, isInHand)
-      : routesOf(parts, rects);
+  const last = isInHand || !lastDrawn?.isRough ? lastDrawn?.laid : undefined;
+  const { grounds, laid, routes, sheetOf, sheets } = sheetsOf(
+    file,
+    isAside ? NONE : open,
+    seen,
+    rects,
+    (at, its, itsRects) => {
+      const was = last?.[ at ];
+
+      return was
+        ? routesAfter(was, its, itsRects, isInHand)
+        : routesOf(its, itsRects);
+    },
+  );
   // an arrow and its words may stand past the outermost part
   const all = boundsOf([
     ...rects.values(),
@@ -453,14 +472,26 @@ export const drawnWith = (
       ...(words ? [ words ] : []),
     ]),
   ]);
-  const grounds = groundsIn(parts, rects);
-  const drawn = { all, grounds, parts, rects, routes, seen };
+  const drawn = {
+    all,
+    grounds,
+    near: sheets.at(-1) as Sheet,
+    parts,
+    rects,
+    routes,
+    seen,
+    sheetOf,
+    sheets,
+  };
   lastDrawn = {
     drawn,
     file,
     held,
     isRough:
-      isInHand && (lastDrawn?.isRough || routes !== lastDrawn?.drawn.routes),
+      isInHand &&
+      (lastDrawn?.isRough ||
+        laid.some((one, at) => one.routes !== lastDrawn?.laid[ at ]?.routes)),
+    laid,
     levels,
   };
 
@@ -473,6 +504,7 @@ let lastDrawn:
       held:    Hold | undefined;
       /** an arrow in it went the direct way, for he held a part */
       isRough: boolean;
+      laid:    readonly Laid[];
       levels:  string;
     }
   | undefined;
@@ -513,6 +545,8 @@ export const targetIn = (
     rect,
   };
 };
+
+const NONE: ReadonlySet<string> = new Set();
 
 /** words of 14 px are 12 px in the window */
 export const READABLE = 12 / 14;
@@ -570,16 +604,26 @@ interface AwakeScreen {
   sheet: Rect;
 }
 
+/** the drawing under all, or an open level that lies over it with what it holds */
+export interface Sheet extends Pick<Drawn, 'grounds' | 'rects' | 'routes'> {
+  level?: string | undefined;
+}
+
 /** a drawing with some of its levels open */
 export interface Drawn {
   /** the box round all of it */
   all:     Rect;
   /** the parts others stand on, a page he drew as a box, say */
   grounds: ReadonlySet<string>;
+  /** the sheet on top: what he can take hold of, for a press beside it closes it */
+  near:    Sheet;
   parts:   Parts;
   rects:   ReadonlyMap<string, Rect>;
   routes:  ReadonlyMap<string, Route>;
   seen:    Seen;
+  /** the sheet a part or an arrow lies on, the lowest is 0 */
+  sheetOf: (id: string) => number;
+  sheets:  readonly Sheet[];
 }
 
 export interface Scene extends Pick<Drawn, 'all' | 'rects'> {

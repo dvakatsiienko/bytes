@@ -1,6 +1,6 @@
 /**
  * What meets what under his hand: `node blueprint-round.mjs <port> round|covers|long`. `round`: a section drawn
- * round parts that are there, a level open and an agent beside him. `covers`: a part let go of over others. `long`: an arrow key
+ * round parts that are there, and an agent beside him. `covers`: a part let go of over others. `long`: an arrow key
  * held down, for a move and for a size, at the speed of a mac's keys. In its own temp folder. Exit 1 on a miss.
  */
 import { holdOf, near, openHandRoom, same } from './hand-room.mjs';
@@ -54,7 +54,7 @@ const boxAt = async (text, at, more = {}) =>
     })
   ).part;
 
-const round = async (ids) => {
+const round = async () => {
   const [ one, two, far ] = [
     await boxAt('a list', [ 400, -200 ]),
     await boxAt('a form', [ 640, -200 ]),
@@ -71,8 +71,8 @@ const round = async (ids) => {
     ],
   });
 
-  for (const isOpen of [ false, true ]) {
-    let now = await open(isOpen ? `/${ ids.inLevel }` : '');
+  {
+    let now = await open('');
     await tap('Escape');
 
     // small enough that no part of it has to come into view
@@ -132,7 +132,7 @@ const round = async (ids) => {
     const is = await filed();
     const [ made, ...more ] = newIn(was, is);
     check(
-      `${ isOpen ? 'beside an open level' : 'a section round two boxes' }: both are in it, the third is not, no line says so, one edit, and nothing in the window moved`,
+      'a section round two boxes: both are in it, the third is not, no line says so, one edit, and nothing in the window moved',
       more.length === 0 &&
         inOf(is, made).join() === [ one, two ].toSorted().join() &&
         said === '' &&
@@ -168,25 +168,23 @@ const round = async (ids) => {
       comments.every(({ place }) => place.is === 'here'),
       comments.map(({ place, spot }) => [ place, spot ]),
     );
-    if (!isOpen) {
-      // the section takes both along
-      const title = holdOf.title(after.parts[ made ]);
-      await hand.drag(title, [ title[ 0 ] + 40, title[ 1 ] - 40 ]);
-      const moved = await settled();
-      check(
-        'and the section moves with both in it',
-        [ one, two ].every((id) =>
-          near(
-            moved.parts[ id ].slice(0, 2),
-            [ after.parts[ id ][ 0 ] + 40, after.parts[ id ][ 1 ] - 40 ],
-            4,
-          ),
+    // the section takes both along
+    const title = holdOf.title(after.parts[ made ]);
+    await hand.drag(title, [ title[ 0 ] + 40, title[ 1 ] - 40 ]);
+    const moved = await settled();
+    check(
+      'and the section moves with both in it',
+      [ one, two ].every((id) =>
+        near(
+          moved.parts[ id ].slice(0, 2),
+          [ after.parts[ id ][ 0 ] + 40, after.parts[ id ][ 1 ] - 40 ],
+          4,
         ),
-        [ one, two ].map((id) => [ after.parts[ id ], moved.parts[ id ] ]),
-      );
-      await tap('z', COMMAND);
-      await settled();
-    }
+      ),
+      [ one, two ].map((id) => [ after.parts[ id ], moved.parts[ id ] ]),
+    );
+    await tap('z', COMMAND);
+    await settled();
     await tap('z', COMMAND);
     const back = await settled();
     const again = await filed();
@@ -200,7 +198,6 @@ const round = async (ids) => {
       same(was, again, []),
       newIn(was, again),
       {
-        isOpen,
         back: [ back.view, back.path, back.parts ],
         now:  [ now.view, now.path, now.parts ],
       },
@@ -485,7 +482,7 @@ const long = async (ids) => {
 };
 
 try {
-  const ids = { box: id('where you are now'), inLevel: id('number one') };
+  const ids = { box: id('where you are now') };
   await { covers, long, round }[ part ](ids);
 } catch (error) {
   check('it ran to its end', false, error.stack);

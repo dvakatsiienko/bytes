@@ -2,7 +2,7 @@
  * A new build under a drawing he reads: `node blueprint-back.mjs <port>`. It loads itself, and the place and zoom he found, his open
  * level and the part he picked are as they were; it waits while he draws a shape and writes in it. In its own temp folder. Exit 1 on a miss.
  */
-import { holdOf, middle, near, openHandRoom } from './hand-room.mjs';
+import { middle, near, openHandRoom } from './hand-room.mjs';
 
 const room = await openHandRoom();
 const { tap, check, filed, hand, id, look, open, rest, settled } = room;
@@ -71,49 +71,10 @@ try {
     { is, isLoaded, was },
   );
 
-  // a part he puts beside the open level: how the rest stands aside for it is in no file
-  const { parts: now } = await settled();
-  const within = [ 'number one', 'number two' ].map(id);
-  const put = Object.keys(now).find((part) => {
-    const [ x, y, w, h ] = now[ part ];
-
-    return (
-      ![ id('the store'), id('the shop') ].includes(part) &&
-      !within.includes(part) &&
-      x > 40 &&
-      y > 100 &&
-      x + w < 1100 &&
-      y + h < 780
-    );
-  });
-  const from = holdOf.low(now[ put ]);
-  await hand.drag(from, [ from[ 0 ] + 30, from[ 1 ] + 24 ]);
+  // a press beside the open level would only close it
+  await hand.down([ 60, 700 ]);
+  await hand.up();
   await settled();
-  const isStanding = await hand.js(
-    () => document.querySelector('[data-stands-aside]') !== null,
-  );
-  await build('one between');
-  const isTold = await until(saysNew, 14);
-  await rest(4500);
-  const isAside = await isOld();
-  await hand.js(
-    (path) => {
-      history.pushState({ isLed: true }, '', path);
-      window.dispatchEvent(new PopStateEvent('popstate'));
-    },
-    `/blueprint/map/${ id('the store') }`,
-  );
-  await settled();
-  await tap('x');
-  const isFree = await until(async () => !(await isOld()), 12);
-  await isDrawn();
-  await settled();
-  check(
-    'it waits while the rest stands aside for a part he put beside an open level, and loads once that is closed',
-    isStanding && isTold && isAside && isFree,
-    { isAside, isFree, isStanding, isTold, now, put },
-  );
-
   await build('the one after');
   await tap('t');
   await hand.down([ 60, 700 ]);

@@ -198,7 +198,7 @@ const beside = async () => {
   const why = await says();
   check(
     'an arrow alone is not copied, and a line says how',
-    hisEdits() === edits && why.includes('two parts it joins'),
+    hisEdits() === edits && why.includes('the parts it joins'),
     why,
   );
 
@@ -652,6 +652,9 @@ const cut = async () => {
   await undo();
 
   await open();
+  // the step back leads into the level, and a press beside an open one would only close it
+  await tap('x', SHIFT);
+  await settled();
   now = await look();
   await press(middle(now.parts[ you ]));
   await press(middle(now.parts[ ok ]), SHIFT);
@@ -672,9 +675,6 @@ const cut = async () => {
 
   // his tab stands open while the name goes to another drawing with the same numbers
   await open(`/${ one }`);
-  await tap('Escape');
-  now = await open();
-  await press(middle(now.parts[ you ]));
   await screen('x');
   const wasOpen = one in (await look()).parts;
   await room.call('/map/delete', {});
@@ -687,13 +687,12 @@ const cut = async () => {
   await screen('v');
   await settled();
   check(
-    'what he cut in a drawing that is deleted since moves nothing in the next one of its name, whose levels are all closed',
+    'what he cut in a drawing that is deleted since moves nothing in the next one of its name, though that has a part of the same number',
     wasOpen &&
-      !(one in seen.parts) &&
       hisEdits() === edits &&
-      you in later &&
+      one in later &&
       JSON.stringify(await filed()) === JSON.stringify(later),
-    { seen: Object.keys(seen.parts), wasOpen },
+    { edits: hisEdits() - edits, seen: Object.keys(seen.parts), wasOpen },
   );
 };
 
@@ -865,18 +864,17 @@ const drag = async () => {
   [ [ copy ] = [] ] = Object.entries(newIn(first, await filed())).filter(
     ([ , part ]) => part.text === 'the store',
   );
+  const beside = same(level.parts, seen.parts, []).filter(
+    (name) => name !== store && first[ name ].in !== store,
+  );
   check(
-    'an open level is copied to right where he lets go of it, and nothing else moves',
+    'an open level is copied to right where he lets go of it, the first closes into its tile, and nothing else moves',
     [ 0, 1 ].every(
       (axis) =>
         Math.abs(seen.parts[ copy ][ axis ] - large.parts[ `${ store }-copy` ][ axis ]) <=
         1.5,
-    ) && same(level.parts, seen.parts, []).length === 0,
-    {
-      held:  large.parts[ `${ store }-copy` ],
-      is:    seen.parts[ copy ],
-      moved: same(level.parts, seen.parts, []),
-    },
+    ) && beside.length === 0,
+    { beside, held: large.parts[ `${ store }-copy` ], is: seen.parts[ copy ] },
   );
   await undo();
 

@@ -268,11 +268,11 @@ const none = async () => {
   await tap('a');
   const [ x, y, w, h ] = parts[ you ];
   await drag([ x + 10, y + h / 2 ], [ x + w - 10, y + h / 2 ]);
-  await isNone('let go over its own part', 'needs two parts');
+  await isNone('let go over its own part', 'that is its own part');
   await hand.down(free);
   await hand.up();
   await hand.frame();
-  await isNone('a press alone on the desk', 'begins on a part');
+  await isNone('a press alone on the desk', 'drag to draw one');
   await hand.down(free);
   await hand.go(at(you));
   await tap('Escape');
@@ -305,7 +305,7 @@ const none = async () => {
     'the part it comes from is deleted under his mouse: no arrow, and why',
     newIn(was, await filed()).length === 0 &&
       now.line === null &&
-      now.says.includes('begins on a part'),
+      now.says.includes('began on is gone'),
     now,
   );
   await tap('Escape');
@@ -501,6 +501,10 @@ const page = async () => {
 };
 
 const stray = async () => {
+  const pressTip = async ({ at }) => {
+    await hand.down(at);
+    await hand.up();
+  };
   const { parts } = await open();
   const at = (one) => middle(parts[ one ]);
   const pathOf = (one) =>
@@ -581,10 +585,10 @@ const stray = async () => {
   }
   const shaken = hisEdits();
   await tap('a');
-  await hand.go([ 1200, 700 ], 1);
-  await hand.down([ 1200, 700 ]);
-  await hand.go([ 1260, 700 ], 4);
-  await hand.go([ 1202, 701 ], 4);
+  await hand.go([ 1300, 600 ], 1);
+  await hand.down([ 1300, 600 ]);
+  await hand.go([ 1360, 600 ], 4);
+  await hand.go([ 1302, 601 ], 4);
   await hand.up();
   await tap('Escape');
   await rest(300);
@@ -637,6 +641,75 @@ const stray = async () => {
       (await filed())[ first.made ].to === first.arrow.to,
     { end, held, now: await lastOf(first.made) },
   );
+
+  // with another part picked, by `v` and with the arrow's own tool still on
+  const tipAt = (one) =>
+    hand.js((id) => {
+      const tip = document.querySelector(`[data-tip="${ id }"]`);
+      if (!tip) return null;
+      const { height, width, x, y } = tip.getBoundingClientRect();
+      const at = [ x + width / 2, y + height / 2 ];
+
+      return {
+        at,
+        isOnTop: document.elementFromPoint(...at) === tip,
+        cursor:  getComputedStyle(tip).cursor,
+        shows:   getComputedStyle(tip, '::after').display !== 'none',
+      };
+    }, one);
+
+  for (const key of [ 'v', 'a' ]) {
+    await open(`/${ ok }`);
+    await tap(key);
+    await hand.go([ 700, 860 ], 1);
+    const before = await tipAt(first.made);
+    const [ was, count ] = [ await filed(), hisEdits() ];
+    await hand.go(before.at, 1);
+    const over = await tipAt(first.made);
+    await hand.down(before.at);
+    await hand.go([ before.at[ 0 ] - 70, before.at[ 1 ] - 30 ]);
+    await hand.up();
+    const after = await picked();
+    const is = await filed();
+    check(
+      `a loose end goes along at once with another part picked, with \`${ key }\`: one edit, no second arrow, picked after`,
+      before.isOnTop &&
+        !before.shows &&
+        over.shows &&
+        over.cursor === 'grab' &&
+        newIn(was, is).length === 0 &&
+        hisEdits() === count + 1 &&
+        is[ first.made ].to !== was[ first.made ].to &&
+        LOOSE.test(is[ first.made ].to) &&
+        after.path === `/${ first.made }`,
+      { after: after.path, before, is: is[ first.made ], over },
+    );
+    await tap('Escape');
+    await tap('z', COMMAND);
+    await settled();
+  }
+  await open(`/${ ok }`);
+  await pressTip(await tipAt(first.made));
+  check(
+    'a press alone on it picks its arrow',
+    (await picked()).path === `/${ first.made }`,
+    await settled(),
+  );
+  // a part he puts over it is what he takes there
+  const { at: spot } = await tipAt(all[ 1 ].made);
+  const covered = (await settled()).parts[ note ];
+  await hand.down(middle(covered));
+  await hand.go(spot);
+  await hand.up();
+  await settled();
+  const tipUnder = await tipAt(all[ 1 ].made);
+  check(
+    'under a part it is out of the way: a press there is on the part',
+    tipUnder !== null && !tipUnder.isOnTop,
+    { covered, spot, tipUnder },
+  );
+  await tap('z', COMMAND);
+  await settled();
 
   // by its grip: elsewhere, then onto a part
   await open(`/${ first.made }`);

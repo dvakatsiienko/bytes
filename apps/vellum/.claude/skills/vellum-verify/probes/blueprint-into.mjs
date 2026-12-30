@@ -121,20 +121,26 @@ try {
   }
 
   {
+    // what lies beside an open level takes no press, so the tenth is one he draws in it
     const now = await open(`/${ id('number 0') }`);
-    const done = await carry(circle, lowIn(now.parts[ full ]));
+    const was = await filed();
+    const [ x, y, w, h ] = now.parts[ full ];
+    await hand.tap('r');
+    await hand.down([ x + w / 2 - 60, y + h - 40 ]);
+    await hand.go([ x + w / 2 + 60, y + h - 8 ]);
+    await hand.up();
+    await hand.type('the tenth');
+    await hand.tap('Escape');
+    await settled();
+    const drawn = Object.entries(await filed()).filter(
+      ([ one ]) => !(one in was),
+    );
+    const said = await says();
     check(
       'the tenth part of a level lands, and nothing is said of it',
-      done.is[ circle ].in === full &&
-        done.said === '' &&
-        // at the size of what stands in a level
-        near(
-          done.after.parts[ circle ].slice(0, 2),
-          stoodAt(done, circle).slice(0, 2),
-        ),
-      done.said,
-      done.is[ circle ],
-      [ done.after.parts[ circle ], stoodAt(done, circle) ],
+      drawn.length === 1 && drawn[ 0 ][ 1 ].in === full && said === '',
+      said,
+      drawn,
     );
     await hand.key('keyDown', 'z', COMMAND);
     await hand.key('keyUp', 'z', COMMAND);
@@ -150,36 +156,34 @@ try {
     for (const one of tries) answers.push(await edit(one));
     check(
       'an agent’s tenth is refused, by an add and by a move, and he took his own out again by ⌘Z',
-      back[ circle ].in === undefined &&
+      !(drawn[ 0 ]?.[ 0 ] in back) &&
         answers.every(
           ({ is, why }) => is === 'refused' && why.includes('10 parts'),
         ) &&
         same(back, await filed(), []).length === 0,
-      back[ circle ],
+      Object.keys(back),
       answers,
     );
   }
 
-  // out of an open level that needs less room then, and in again
+  // out of an open level, which closes, so that he sees the part where it lies
   {
     await open(`/${ id('number 0') }`);
     const part = id('number 8');
     const out = await carry(part, [ 100, 760 ]);
-    const back = await carry(part, lowIn(out.after.parts[ full ]));
-    const gone = [ out, back ].map(({ after, mid }) =>
-      Object.keys(mid.parts).filter(
-        (one) =>
-          ![ part, full ].includes(one) &&
-          !near(after.parts[ one ], mid.parts[ one ], 0.5),
-      ),
+    const gone = Object.keys(out.after.parts).filter(
+      (one) =>
+        ![ part, full ].includes(one) &&
+        !near(out.after.parts[ one ], out.mid.parts[ one ], 0.5),
     );
     check(
-      'out of an open level and in again: nothing else moves as he lets go',
+      'out of an open level: it lies where he let go, the level is closed, and nothing else moves',
       out.is[ part ].in === undefined &&
-        back.is[ part ].in === full &&
-        gone.flat().length === 0,
+        near(out.after.parts[ part ], stoodAt(out, part), 2) &&
+        !(id('number 0') in out.after.parts) &&
+        gone.length === 0,
       out.is[ part ],
-      back.is[ part ],
+      [ out.after.parts[ part ], stoodAt(out, part) ],
       gone,
     );
   }

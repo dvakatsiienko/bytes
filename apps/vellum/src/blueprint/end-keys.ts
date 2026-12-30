@@ -41,7 +41,8 @@ export const endAfter = (
   const rect = endRect(drawn.rects, taken);
   if (!arrow || !isArrow(arrow) || !rect) return undefined;
   if (does === 'toPart') {
-    const others = new Map(drawn.rects).set(taken, rect);
+    // what an open level covers is no part he sees
+    const others = new Map(drawn.near.rects).set(taken, rect);
     others.delete(arrow[ end === 'from' ? 'to' : 'from' ]);
     const next = partBeside(others, taken, way);
 

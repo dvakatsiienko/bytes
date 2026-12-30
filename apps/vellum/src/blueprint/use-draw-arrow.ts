@@ -36,21 +36,16 @@ export const useDrawArrow = (given: Given) => {
   // it may be gone since, or away in a level
   const start = begun && isEnd(drawn, begun.id) ? begun : undefined;
 
-  const sayNone = (why: keyof typeof NO_ARROW) =>
-    given.onNone(
-      why === 'start'
-        ? `no ${ isLine ? 'line' : 'arrow' }: ${ NO_ARROW.start }`
-        : NO_ARROW[ why ],
-    );
+  const sayNone = (why: keyof typeof NO_ARROW) => given.onNone(NO_ARROW[ why ]);
   const make = (
-    from: string | undefined,
+    from: string,
     to: string | undefined,
     places: Pick<NewArrow, 'fromAt' | 'toAt'> = {},
     isByKey = false,
   ) => {
     const why = whyNone(from, to);
     if (why) sayNone(why);
-    else if (from !== undefined && to !== undefined) {
+    else if (to !== undefined) {
       // the next one begins anew
       setBegun(undefined);
       given.onArrow(
@@ -100,8 +95,7 @@ export const useDrawArrow = (given: Given) => {
       const one = isEnd(drawn, part) ? part : undefined;
       if (to) {
         const joins = joinedBy(drawn, stroke);
-        // what he began on is gone
-        if (!joins) return sayNone('start');
+        if (!joins) return sayNone('gone');
         if (joins === 'own')
           return part === undefined ? undefined : sayNone('own');
 
@@ -113,14 +107,14 @@ export const useDrawArrow = (given: Given) => {
       }
       // a press alone: the second one ends it
       if (start && !start.isPick) return make(start.id, one);
-      if (one === undefined) return sayNone('start');
+      if (one === undefined) return sayNone('press');
       setBegun({ id: one, isPick: false, lit });
     },
     shown,
     /** Enter on the part he picked */
     take: () => {
       if (start) return make(start.id, picked, {}, true);
-      if (picked === undefined) return sayNone('start');
+      if (picked === undefined) return sayNone('keys');
       setBegun({ id: picked, isPick: false, lit });
     },
   };

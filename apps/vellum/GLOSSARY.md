@@ -216,7 +216,7 @@ The answer to an edit while nobody can write the drawing's file, or while dima h
 _Avoid_: refused, failed
 
 **Level**:
-A section that opens and closes. Closed it is one tile that says how much it holds, and that is how the file has it; opening it writes nothing.
+A section that opens and closes. Closed it is one tile that says how much it holds, and that is how the file has it; opening it writes nothing. Open it lies over the drawing, one at a time, and what is open in it over that.
 _Avoid_: group, layer, folder, collapsed section
 
 **About**:
@@ -272,7 +272,7 @@ What stands at the side of a page: the asks or the comments, put away and back w
 _Avoid_: sidebar, inspector, popup
 
 **Landing**:
-The place a part in his hand will take once he lets go: the nearest one that lasts, also when the levels close.
+The place a part in his hand will take once he lets go.
 _Avoid_: drop spot, target
 
 **Picture**:
@@ -289,7 +289,11 @@ _Avoid_: press (that is dima's), operation
 
 **Loose end**:
 An end of an arrow on no part: a spot in a section or on the desk, `40,80 in s1`. It goes nowhere yet, until dima or an agent joins it.
-_Avoid_: stray arrow, dangling arrow, free end (that one is on a part, and the layout picks where)
+_Avoid_: dangling end, free end (that one is on a part, and the layout picks where)
+
+**Stray arrow**:
+An arrow or a line with a loose end, or two: it is drawn, and goes nowhere yet.
+_Avoid_: loose arrow, dangling arrow, unconnected arrow
 
 **Place of an end**:
 Where on its part an arrow ends: a side and how far along it, `right 25`, or the `centre`. An end with none is picked by the layout, anew each time.
@@ -307,9 +311,9 @@ _Avoid_: preferences, options
 How large a part's words are: small, normal or large. Normal stands in no file.
 _Avoid_: font size, text size
 
-**Loose arrow**:
-An arrow with an end that is not there. It stays in the file and is named, not drawn.
-_Avoid_: broken arrow, orphan
+**Arrow that lost its end**:
+An arrow to a part that is not there any more. It stays in the file and is named, not drawn; `looseArrows` in the code finds these.
+_Avoid_: loose arrow, stray arrow (that one is drawn), broken arrow, orphan
 
 **Kept drawing**:
 A blueprint as it was before git or a hand replaced it, one of the last twenty, or before dima deleted it; it can be recovered.

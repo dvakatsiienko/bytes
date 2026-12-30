@@ -1,7 +1,13 @@
 import { expect, it } from 'vitest';
 
 import type { BlueprintPart } from '../../wire/index.ts';
-import { endAt, endsOfDrag, inFile, placeAt } from '@/blueprint/draw-arrow.ts';
+import {
+  endAt,
+  endsOfDrag,
+  inFile,
+  looseAt,
+  placeAt,
+} from '@/blueprint/draw-arrow.ts';
 import { drawnWith } from '@/blueprint/view.ts';
 
 const at = (
@@ -126,15 +132,15 @@ it('a drag over empty room that comes back to where it began leaves nothing', ()
 it.each([
   [ 'a box', 'b4', [ 1080, 440 ], [ 1160, 440 ]],
   [ 'a page others stand on', 'b2', [ 400, 200 ], [ 500, 300 ]],
+  [ 'a closed level', 's2', [ 1020, 450 ], [ 1000, 430 ]],
 ] as const)('a drag from %s back onto it joins nothing', (_, id, from, to) => {
   const [ a, b ] = [ from, to ].map(([ x, y ]) => ({ x, y })) as [Spot, Spot];
   expect(endsOfDrag(drawn, id, { from: a, slack: 8, to: b })).toBeUndefined();
 });
 
-it('beside an open level the file has a spot where it is once that is closed', () => {
+it('beside an open level a loose end stays right where he lets go of it, in the file too', () => {
   const file = new Map(FILE).set('b9', at(0, 0, 900, 700, { in: 's2' }));
   const open = drawnWith(file, new Set([ 's2' ]));
-  const [ x, y ] = open.seen.seenAt(undefined, [ 1300, 700 ]);
-  expect(x).toBeGreaterThan(1300);
-  expect(inFile(open, `${ Math.round(x) },${ Math.round(y) }`)).toBe('1300,700');
+  expect(looseAt(open, { x: 1300, y: 1700 })).toBe('1300,1700');
+  expect(inFile(open, '1300,1700')).toBe('1300,1700');
 });

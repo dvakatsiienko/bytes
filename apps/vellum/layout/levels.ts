@@ -23,7 +23,8 @@ import { isOn, routesOf } from './routes.ts';
 /**
  * A level is a section that opens and closes. The file holds the closed places alone, and what sits in a level stands in it as it
  * does once it is open. How the drawing looks with some of them open is worked out here, for the page, the picture and
- * the check alike, so opening one writes nothing and closing it gives every place back.
+ * the check alike, so opening one writes nothing and closing it gives every place back. On his page it lies over the rest
+ * (`seenOver`); a picture and the check have no layers, so there the rest stands aside.
  */
 
 /** at most so many parts in the top view, and in each level */
@@ -40,13 +41,15 @@ export const seenWith = (
   held?: Hold,
   /** after an edit of his: how all goes on to stand aside, by its section; `isAnew` where only what he sized is taken along */
   carried?: ReadonlyMap<string | undefined, Frame & { isAnew: boolean }>,
+  /** an open level lies over all else, which stays where it is */
+  isOver = false,
 ): Seen => {
   const partsIn = heldBy(parts);
   // most drawings have none, and each edit asks
   if (![ ...parts.values() ].some(isLevel))
     return {
       // an undo may bring a level back
-      after:   (next) => seenWith(next, open, held),
+      after:   (next) => seenWith(next, open, held, undefined, isOver),
       axesOf:  () => undefined,
       beside:  () => [],
       bundles: new Map(),
@@ -85,15 +88,18 @@ export const seenWith = (
       // what it holds may be narrow, and its title is read too
       const title = titleSize(part)[ 0 ] + (isLevel(part) ? SIGN : 0);
       const least = larger === 1 ? 0 : onGrid(title * by);
+      const opened: Pair = [
+        Math.max(w, least, inside.reach[ 0 ] + MARGIN),
+        Math.max(h, inside.reach[ 1 ] + MARGIN),
+      ];
+      // what stands beside it knows its tile alone
+      if (isOver && isLevel(part)) return { id, opened, part, size: part.size };
 
       return {
         id,
         part,
         size: (isLevel(part)
-          ? [
-              Math.max(w, least, inside.reach[ 0 ] + MARGIN),
-              Math.max(h, inside.reach[ 1 ] + MARGIN),
-            ]
+          ? opened
           : [
               // its own edge moves with what stands in it, and by as much
               Math.max(least, inside.along.to(w)),
@@ -129,9 +135,9 @@ export const seenWith = (
       kept?.offs ?? (isRoomSame ? last.offs : new Map<string, Pair>());
     const reach: Pair = [ 0, 0 ];
 
-    for (const { id, part, size } of own) {
+    for (const { id, opened, part, size } of own) {
       const at = plus(seenBy({ along, down }, part.at), offs.get(id) ?? [ 0, 0 ]);
-      places.set(id, { at, part, size });
+      places.set(id, { at, part, size: opened ?? size });
       reach[ 0 ] = Math.max(reach[ 0 ], at[ 0 ] + size[ 0 ]);
       reach[ 1 ] = Math.max(reach[ 1 ], at[ 1 ] + size[ 1 ]);
     }
@@ -162,7 +168,7 @@ export const seenWith = (
   // larger parts make the drawing larger in turn, and by less each time
   for (
     let tries = 0;
-    held === undefined && open.size > 0 && tries < 8;
+    !isOver && held === undefined && open.size > 0 && tries < 8;
     tries += 1
   ) {
     // the page's letters are whole px
@@ -255,6 +261,7 @@ export const seenWith = (
             ] as const;
           }),
         ]),
+        isOver,
       ),
     axesOf: (section) => stretches.get(section),
     beside: (section) => stretches.get(section)?.own ?? [],
@@ -279,6 +286,13 @@ export const seenWith = (
     times,
   };
 };
+
+/** the drawing as his page shows it: an open level lies over the rest, which stays where it is, and closes into its tile again */
+export const seenOver = (
+  parts: Parts,
+  open: ReadonlySet<string>,
+  held?: Hold,
+) => seenWith(parts, open, held, undefined, true);
 
 /** his last edit after which the same parts stood there, where they do, and seen as large */
 const frameOf = (frames: readonly Frame[], own: readonly Beside[]) => {
@@ -853,6 +867,8 @@ export interface Beside {
   id:        string;
   /** drawn larger as a whole; none for a section, whose size comes from what it holds */
   isScaled?: boolean | undefined;
+  /** as large as he sees it, where it lies open over what stands beside it */
+  opened?:   Pair | undefined;
   part:      Placed;
   size:      Pair;
 }

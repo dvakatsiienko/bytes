@@ -1,6 +1,6 @@
 /**
  * What he sees while his hand is on a part: `node blueprint-seen.mjs <port>`. Its arrows in every frame, what is said in the room of a
- * section, the outline of a place where it will be larger, the words of the drop before, a handle over a neighbour, and a size that
+ * section, the words of the drop before, a handle over a neighbour, and a size that
  * lands as he saw it. In its own temp folder. Exit 1 on a miss.
  */
 import { near, openHandRoom } from './hand-room.mjs';
@@ -26,13 +26,12 @@ under -> next`,
 });
 const { call, check, edit, filed, hand, id, look, open, rest, settled } = room;
 const [ ALT, COMMAND ] = [ 1, 4 ];
-const [ box, circle, page, shop, store, one, under, beside ] = [
+const [ box, circle, page, shop, store, under, beside ] = [
   'where you are now',
   'the user opens shop page and pays for',
   'the user opens shop page and pays',
   'the shop',
   'the store',
-  'number one',
   'right under it',
   'next to it',
 ].map(id);
@@ -333,26 +332,6 @@ try {
       'a press on a handle that lies over a neighbour picks the neighbour',
       isOver && path === `/${ beside }`,
       [ isOver, path, far.zoom ],
-    );
-  }
-
-  // out of an open level onto a desk that is drawn larger
-  {
-    // a drawing this wide has larger letters while a level is open
-    await edit({ at: [ 3200, 0 ], does: 'move', part: beside });
-    let now = await open(`/${ one }`);
-    const [ x, y, w, h ] = now.parts[ one ];
-    const [ sx, sy, , sh ] = now.parts[ store ];
-    await hand.down([ x + w / 4, y + h / 2 ]);
-    await hand.go([ sx + 100, sy + sh + 90 ]);
-    now = await look();
-    await hand.up();
-    const after = await settled();
-    check(
-      'a part that will be larger where it lands has the outline of that size',
-      now.landing !== null &&
-        near(now.landing.slice(2), after.parts[ one ].slice(2), 1),
-      [ now.parts[ one ], now.landing, after.parts[ one ], now.zoom ],
     );
   }
 } finally {

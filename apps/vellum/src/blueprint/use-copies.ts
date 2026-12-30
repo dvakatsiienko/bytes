@@ -233,11 +233,12 @@ export const useCopies = (given: Given) => {
         roots.map(({ id }) => id),
       );
       const was = drawn.rects.get(first.id);
-      if (!what || !was) return;
+      if (!what || !was) return false;
       const by = { x: first.rect.x - was.x, y: first.rect.y - was.y };
       // back on the first one it is none
-      if (Math.hypot(by.x, by.y) < GRID) return;
-      make(
+      if (Math.hypot(by.x, by.y) < GRID) return false;
+
+      return make(
         what,
         {
           by,

@@ -296,6 +296,86 @@ try {
     { panned, pinched, small },
   );
 
+  // words longer than the card: a wheel up and down is theirs, sideways it is the drawing's, and a pan that began beside them goes on
+  await edit({
+    does: 'change',
+    part: idOf.middle,
+    set:  { description: 'a long line about it. '.repeat(80) },
+  });
+  await open(`/${ idOf.middle }`);
+  await calm();
+  const text = async () => ({
+    ...(await seen()),
+    down: await hand.js(() =>
+      Math.max(
+        ...[ ...document.querySelectorAll('[data-about] *') ].map(
+          (one) => one.scrollTop,
+        ),
+      ),
+    ),
+  });
+  const long = await text();
+  const onWords = [
+    (long.card.left + long.card.right) / 2,
+    (long.card.top + long.card.bottom) / 2,
+  ];
+  await hand.go(onWords, 1);
+  await hand.wheel(0, 60);
+  await calm();
+  const read = await text();
+  await rest(150);
+  await hand.wheel(30, 0);
+  await calm();
+  const across = await text();
+  check(
+    'over long words the wheel scrolls them, and sideways it moves the drawing',
+    read.down > 40 &&
+      Math.abs(read.own.left - long.own.left) < 1 &&
+      Math.abs(read.own.top - long.own.top) < 1 &&
+      across.down === read.down &&
+      Math.abs(across.own.left - read.own.left + 30) < 2,
+    { across, long, read },
+  );
+  await open(`/${ idOf.middle }`);
+  await calm();
+  const start = await text();
+  // the mouse rests over the card, and the pan brings that under it
+  const beyond = [
+    (start.card.left + start.card.right) / 2,
+    start.card.top - 60,
+  ];
+  await hand.go(beyond, 1);
+  await hand.js(() => {
+    globalThis.gaps = [];
+    addEventListener(
+      'wheel',
+      ({ isTrusted, timeStamp }) =>
+        isTrusted && globalThis.gaps.push(timeStamp),
+      true,
+    );
+  });
+
+  for (let step = 0; step < 30; step += 1) await hand.wheel(0, 8);
+  await rest(60);
+  const gone = await text();
+  const widest = await hand.js(() =>
+    Math.max(
+      ...globalThis.gaps.slice(1).map((one, at) => one - globalThis.gaps[ at ]),
+    ),
+  );
+  check(
+    'a pan goes on when it brings the long words under the still mouse',
+    gone.down === 0 && Math.abs(start.own.top - gone.own.top - 240) < 3,
+    { gone, start, widest },
+  );
+  await edit({
+    does: 'change',
+    part: idOf.middle,
+    set:  { description: 'what stands in the middle' },
+  });
+  await open(`/${ idOf.middle }`);
+  await calm();
+
   // the colours come second, and find their own room
   await tap('.');
   await calm();

@@ -107,15 +107,19 @@ export const shapeIn = (
 };
 /** the parts that he sees whole in a rect, and that a section there in `into` would take */
 export const partsWithin = (
-  { rects }: Pick<Drawn, 'rects'>,
+  { rects, sheetOf }: Pick<Drawn, 'rects' | 'sheetOf'>,
   file: Parts,
   { h, w, x, y }: Rect,
   into: string | undefined,
-) =>
-  [ ...rects ].flatMap(([ id, rect ]) => {
+) => {
+  const sheet = into === undefined ? 0 : sheetOf(into);
+
+  return [ ...rects ].flatMap(([ id, rect ]) => {
     const part = file.get(id);
 
-    return rect.x >= x &&
+    // what an open level covers there is none of it
+    return sheetOf(id) === sheet &&
+      rect.x >= x &&
       rect.y >= y &&
       rect.x + rect.w <= x + w &&
       rect.y + rect.h <= y + h &&
@@ -124,13 +128,14 @@ export const partsWithin = (
       ? [ id ]
       : [];
   });
+};
 const DESK: Rect = { h: 0, w: 0, x: 0, y: 0 };
 /** the file has no smaller one */
 const LEAST = 4;
 
 /** where one drawn without a mouse begins: in the section he is at, if it has room, else in the middle of what he sees, or as near to it as nothing is covered */
 export const freeSpot = (
-  { parts, rects, seen }: Drawn,
+  { near: { level, rects }, parts, seen }: Drawn,
   id: string,
   sight: Rect,
   lit?: string,
@@ -184,7 +189,7 @@ export const freeSpot = (
       ? lit
       : isPlaced(part)
         ? part.in
-        : undefined;
+        : level;
   const around =
     section === undefined || tiles.has(section)
       ? undefined
@@ -199,6 +204,10 @@ export const freeSpot = (
   return (
     (room && room.w >= own[ 0 ] && room.h >= own[ 1 ]
       ? spotIn(room, own)
+      : undefined) ??
+    // beside an open level it would lie under it, and that one grows with what it holds
+    (level !== undefined && around
+      ? { x: around.x + 2 * AIR, y: around.y + around.h - AIR }
       : undefined) ??
     spotIn(sight, wide) ??
     middleIn(sight, wide)

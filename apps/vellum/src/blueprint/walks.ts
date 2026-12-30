@@ -13,7 +13,9 @@ import type { Way } from '@/keys';
 /** the ways of his keys through a drawing: to the part beside, into what is picked, and out again */
 export const walksOf = (given: Given) => {
   const { drawn, file, from, open, pick, selected } = given;
-  const { parts, rects, routes } = drawn;
+  // what an open level lies over is out of his reach
+  const { parts } = drawn;
+  const { level, rects, routes } = drawn.near;
 
   return {
     closeOne: () => {
@@ -42,18 +44,22 @@ export const walksOf = (given: Given) => {
       pick(inner);
     },
     stepOut: () => {
+      // it lies over all else, and goes back into its tile first
+      if (selected !== undefined && open.has(selected))
+        return given.closeLevel(selected);
       const part = selected === undefined ? undefined : file.get(selected);
       pick(isPlaced(part) ? part.in : undefined);
     },
     walk: (way: Way) => {
       // the next Tab is for what he picks here, and not for the page's head
       given.toDesk();
-      if (from !== undefined && rects.has(from))
+      // all that is in the open level stands inside its edges, and no way leads there from them
+      if (from !== undefined && from !== level && rects.has(from))
         return pick(partBeside(rects, from, way) ?? from);
       // from an arrow to the next arrow, and there is no other way to those by keys
       if (from !== undefined && routes.has(from))
         return pick(arrowBeside(routes, from, way, given.coming) ?? from);
-      pick(partNear(parts, rects, given.middleNow()));
+      pick(partNear(parts, rects, given.middleNow(), level) ?? level);
     },
   };
 };

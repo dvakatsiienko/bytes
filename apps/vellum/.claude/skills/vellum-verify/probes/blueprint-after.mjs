@@ -133,16 +133,19 @@ try {
     });
     await rest(400);
     const { parts } = await settled();
-    const [ x, y, w, h ] = parts[ level ];
-    const under = [ box, circle, third, shop ].filter((one) => {
-      const [ left, top, wide, high ] = parts[ one ];
-
-      return left < x + w && left + wide > x && top < y + h && top + high > y;
-    });
+    const w = parts[ level ][ 2 ];
+    const moved = [ box, circle, third ].filter(
+      (one) =>
+        !near(
+          [ 0, 1 ].map((axis) => parts[ one ][ axis ] - parts[ level ][ axis ]),
+          [ 0, 1 ].map((axis) => now.parts[ one ][ axis ] - now.parts[ level ][ axis ]),
+          0.5,
+        ),
+    );
     check(
-      'an agent makes the level larger after his move in it: what stands beside it goes aside at once',
-      part in parts && under.length === 0 && w > 1200,
-      under,
+      'an agent makes the level larger after his move in it: what stands beside it stays where it is',
+      part in parts && moved.length === 0 && w > 1200,
+      moved,
       parts,
     );
     await edit({ does: 'delete', part });

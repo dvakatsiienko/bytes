@@ -24,6 +24,7 @@ import {
 import type { Arrow, BlueprintPart, EndPlace } from '../../wire/index.ts';
 import { NONE, sectionAt } from '@/blueprint/hand.ts';
 import type { Point } from '@/blueprint/place.ts';
+import { sheetAt } from '@/blueprint/sheets.ts';
 import type { Drawn } from '@/blueprint/view.ts';
 import type { Rect } from '@/geometry';
 
@@ -38,7 +39,8 @@ export const endAt = (
   slack: number,
   from?: string,
 ): string | undefined => {
-  const { grounds, parts, rects } = drawn;
+  const { parts } = drawn;
+  const { grounds, rects } = drawn.sheets[ sheetAt(drawn, at) ] ?? drawn;
   const tiles = tilesIn(parts);
   let part: Found | undefined;
   let floor: Found | undefined;
@@ -190,18 +192,20 @@ export const endsOfDrag = (
 
 /** why there is no arrow between these two; none where there can be one */
 export const whyNone = (
-  from: string | undefined,
+  from: string,
   to: string | undefined,
-): keyof typeof NO_ARROW | undefined => {
-  if (from === undefined) return 'start';
+): 'end' | 'own' | undefined => {
   if (to === undefined) return 'end';
 
   return from === to ? 'own' : undefined;
 };
 export const NO_ARROW = {
   end:   'no part there',
-  own:   'needs two parts',
-  start: 'it begins on a part',
+  gone:  'the part it began on is gone',
+  /** by keys it does begin on a part */
+  keys:  'pick a part first',
+  own:   'that is its own part',
+  press: 'drag to draw one',
 } as const;
 
 /** the way of an arrow, straight there and round nothing; with an end in his hand it goes to his mouse, and none is there over its own part */
@@ -244,7 +248,7 @@ const isOver = (
 
 /** as it will run once it is in the file, as long as it has no words */
 export const wayBetween = (
-  { parts, rects, seen }: Drawn,
+  { parts, rects, seen, sheetOf, sheets }: Drawn,
   ends: NewArrow,
 ): Route | undefined => {
   const [ from, to ] = [ seen.drawnAs(ends.from), seen.drawnAs(ends.to) ];
@@ -257,9 +261,17 @@ export const wayBetween = (
     ...(to === ends.to && ends.toAt ? { toAt: ends.toAt } : {}),
   };
 
-  return from === to || !endRect(rects, from) || !endRect(rects, to)
-    ? undefined
-    : routesOf(new Map(parts).set(NEW, arrow), rects).get(NEW);
+  if (from === to || !endRect(rects, from) || !endRect(rects, to))
+    return undefined;
+  // what an open level covers is in no way of it
+  const isNear = ([ id ]: readonly [string, unknown]) =>
+    sheetOf(id) === sheets.length - 1 ||
+    [ from, to ].some((end) => id === leansOn(end));
+
+  return routesOf(
+    new Map([ ...parts ].filter(isNear)).set(NEW, arrow),
+    new Map([ ...rects ].filter(isNear)),
+  ).get(NEW);
 };
 /** no part ever has these numbers */
 const [ NEW, MOUSE ] = [ 'a0', 'b0' ];

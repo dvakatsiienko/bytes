@@ -1,7 +1,7 @@
 /**
  * Levels of a drawing: `node blueprint-levels.mjs <port>`. Nine tiles, two of them dug, by the real command; opened and closed by
- * mouse and keys; what stands beside it moves aside and comes back; a reload, a link, a comment inside, a dig while he looks; the
- * picture; nine of nine open. The file's bytes never change by looking. All in its own temp folder. Exit 1 on a miss.
+ * mouse and keys, one at a time, with the rest where it was; a reload, a link, a comment inside, a dig while he looks; the
+ * picture; nine tiles in sight. The file's bytes never change by looking. All in its own temp folder. Exit 1 on a miss.
  */
 import { readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -122,22 +122,9 @@ const inkey = async (name) => {
 
   return settled();
 };
-const lie = ({ parts }) => {
-  const tops = Object.entries(parts).filter(([ id ]) => TOP.includes(id));
-
-  return tops.flatMap(([ a, one ], index) =>
-    tops
-      .slice(index + 1)
-      .filter(
-        ([ , two ]) =>
-          one.x + 1 < two.x + two.w &&
-          two.x + 1 < one.x + one.w &&
-          one.y + 1 < two.y + two.h &&
-          two.y + 1 < one.y + one.h,
-      )
-      .map(([ b ]) => `${ a } on ${ b }`),
-  );
-};
+/** every other tile stands where it stood */
+const stood = (before, now, level) =>
+  TOP.every((id) => id === level || before.places[ id ] === now.places[ id ]);
 let TOP = [];
 
 try {
@@ -173,46 +160,51 @@ try {
   );
   const opened = await pressPart('s1');
   check(
-    'a press opens it and picks it, its neighbours stand aside, and all of it is in sight',
+    'a press opens it and picks it, its neighbours stand where they stood, and all of it is in sight',
     Object.keys(opened.parts).length === 18 &&
       opened.picked === 's1' &&
-      lie(opened).length === 0 &&
+      stood(closed, opened, 's1') &&
       opened.parts.s1.x >= 0 &&
       opened.parts.s1.x + opened.parts.s1.w <= 1440 &&
       opened.parts.s1.y + opened.parts.s1.h <= 900,
-    lie(opened),
-    opened.parts,
+    closed.places,
+    opened.places,
+    opened.parts.s1,
   );
-  const both = await pressPart('s2');
+  // the first one lies over its tile, so a link leads to it
+  const other = await open('/blueprint/map/s2');
   check(
-    'a second one opens beside it, and no two tiles lie on each other',
-    Object.keys(both.parts).length === 27 && lie(both).length === 0,
-    lie(both),
+    'a second one opens, and the first closes into its tile',
+    Object.keys(other.parts).length === 18 &&
+      second in other.parts &&
+      !(first in other.parts) &&
+      stood(closed, other, 's2'),
+    Object.keys(other.parts),
   );
   ab('reload');
   const again = await settled();
   check(
-    'both are open after a reload',
-    Object.keys(again.parts).length === 27,
+    'it is open after a reload, and the first is not',
+    second in again.parts && !(first in again.parts),
     Object.keys(again.parts),
   );
 
   const shut = await pressFold('s2');
   // his zoom stayed, so it may stand out of sight
   await inkey('f');
-  await pressPart('s1', 'title');
-  const shutBoth = await inkey('x');
+  await pressPart('s1');
+  const shutLast = await inkey('x');
   check(
-    'its own key closes one, `x` the one that is picked, and with the last one every place is the old one, the view too',
-    shut.picked === 's2' &&
-      Object.keys(shut.parts).length === 18 &&
-      JSON.stringify(shutBoth.places) === JSON.stringify(closed.places) &&
-      // the last one: back at the whole, with nothing picked
-      shutBoth.picked === null &&
-      shutBoth.view === closed.view,
+    'its own key closes one, `x` the one that is picked, and every place is the old one, the view too',
+    // no other level is open now, so both lead back to the whole, with nothing picked
+    shut.picked === null &&
+      Object.keys(shut.parts).length === 9 &&
+      JSON.stringify(shutLast.places) === JSON.stringify(closed.places) &&
+      shutLast.picked === null &&
+      shutLast.view === closed.view,
     shut.picked,
     Object.keys(shut.parts).length,
-    shutBoth,
+    shutLast,
   );
 
   await open('/blueprint/map/s1');
@@ -501,7 +493,7 @@ try {
   };
   await open('/blueprint/deep/s1');
 
-  // the middle still in it, and nearer to what stands on its right, which moves aside
+  // the middle still in it, and nearer to what stands on its right
   for (let press = 0; press < 4; press += 1) key('+');
 
   for (const _press of [ 1, 2 ])
@@ -559,8 +551,8 @@ try {
   const away = (await settled()).places.b2;
   const home = (await inkey('x')).places.b2;
   check(
-    'one moved while the level is open stands aside, and once it is closed it is where it was put',
-    put.code === 0 && home.includes('(2000px, 0px)') && away !== home,
+    'one moved beside an open level is where it was put, open or closed',
+    put.code === 0 && home.includes('(2000px, 0px)') && away === home,
     put,
     away,
     home,
@@ -588,7 +580,7 @@ try {
     moved,
   );
 
-  // nine levels of nine, all of them open
+  // nine levels of nine
   const words = [
     'one',
     'two',
@@ -633,57 +625,42 @@ try {
       await levelsKey('big'),
       JSON.stringify({ drawing: 0, ids }),
     );
-  await keepOpen(Array.from({ length: 9 }, (_, index) => `s${ index + 1 }`));
-  await open('/blueprint/big');
-  const titles = js(() =>
-    [ ...document.querySelectorAll('.part-section > span') ].map((title) => {
-      const zoom = Number(
-        /scale\((?<zoom>[\d.]+)\)/u.exec(
-          document.querySelector('.react-flow__viewport').style.transform,
-        ).groups.zoom,
-      );
+  const titles = [];
 
-      return {
-        cut: title.scrollWidth > title.clientWidth + 1,
-        px:  Number.parseFloat(getComputedStyle(title).fontSize) * zoom,
-      };
-    }),
-  );
+  for (const ids of [[], [ 's1' ], [ 's5' ], [ 's9' ]]) {
+    await keepOpen(ids);
+    await open('/blueprint/big');
+    titles.push(
+      ...js(() => {
+        const zoom = Number(
+          /scale\((?<zoom>[\d.]+)\)/u.exec(
+            document.querySelector('.react-flow__viewport').style.transform,
+          ).groups.zoom,
+        );
+
+        return [ ...document.querySelectorAll('.react-flow__node [data-id]') ]
+          .filter((one) => /^s\d$/u.test(one.dataset.id))
+          .map((one) => {
+            const title = [ ...one.querySelectorAll('span') ].find((span) =>
+              span.textContent.endsWith(' tile'),
+            );
+
+            return [
+              one.dataset.id,
+              Number.parseFloat(getComputedStyle(title).fontSize) * zoom,
+              title.scrollWidth > title.clientWidth + 1,
+            ];
+          });
+      }),
+    );
+  }
   const shot = join(tmpdir(), `vellum-levels-${ port }.png`);
   ab('screenshot', shot);
   console.log(`   ${ shot }`);
   check(
-    'nine levels of nine, all open and all in sight: each title is 11 px high or more, and whole',
-    titles.length === 9 && titles.every(({ cut, px }) => px >= 11 && !cut),
+    'nine levels of nine in sight, none or any one open, with arrows round the outermost: each title is 11 px high or more, and whole',
+    titles.length === 36 && titles.every(([ , px, isCut ]) => px >= 11 && !isCut),
     titles,
-  );
-  await keepOpen([ 's1', 's3', 's5', 's6', 's7' ]);
-  await open('/blueprint/big');
-  const some = js(() => {
-    const zoom = Number(
-      /scale\((?<zoom>[\d.]+)\)/u.exec(
-        document.querySelector('.react-flow__viewport').style.transform,
-      ).groups.zoom,
-    );
-
-    return [ ...document.querySelectorAll('.react-flow__node [data-id]') ]
-      .filter((one) => /^s\d$/u.test(one.dataset.id))
-      .map((one) => {
-        const title = [ ...one.querySelectorAll('span') ].find((span) =>
-          span.textContent.endsWith(' tile'),
-        );
-
-        return [
-          one.dataset.id,
-          Number.parseFloat(getComputedStyle(title).fontSize) * zoom,
-          title.scrollWidth > title.clientWidth + 1,
-        ];
-      });
-  });
-  check(
-    'five of them open and four closed, with arrows round the outermost: the same',
-    some.length === 9 && some.every(([ , px, isCut ]) => px >= 11 && !isCut),
-    some,
   );
 
   // a comment on a level's own title, opened by its mark: Enter answers it, and the drawing hears nothing of it
@@ -761,6 +738,8 @@ try {
 
   // an agent takes the part away under his half-typed words
   await open('/blueprint/asked');
+  // a press beside the open one would only close it
+  await pressFold('s1');
   key('c');
   await pressPart('b2');
   js(() => document.execCommand('insertText', false, 'why is it here'));

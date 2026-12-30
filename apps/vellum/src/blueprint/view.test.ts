@@ -370,7 +370,8 @@ it('holds an arrow by the closed levels it runs between', () => {
   const [ was, is ] = [ before, after ].map(
     ({ rects }) => rects.get('s2') as Rect,
   ) as [Rect, Rect];
-  expect(is.x).toBeGreaterThan(was.x + 100);
+  // the level grows over it, and moves nothing
+  expect(is).toEqual(was);
   const { moves } = lookAfter(
     { ...looking, shown: 'place' },
     { is: 'drawn' },
@@ -426,8 +427,12 @@ it.each(PARTS)(
                 ({ id }) => id === one && !isGrown(id, was.rects, is.rects),
               ),
             )[ 0 ];
-            if (own && own.far + 2 < Math.max(...still.map(({ far }) => far)))
-              held += 1;
+            // with one level larger or smaller nothing beside it goes elsewhere in his window
+            expect(
+              Math.max(0, ...still.map(({ far }) => far)),
+              says,
+            ).toBeLessThan(2);
+            held += still.length;
             const least = Math.min(...still.map(({ far }) => far));
             if (still.length > 0)
               expect(own ? own.far : least, says).toBeLessThan(2);
@@ -438,7 +443,6 @@ it.each(PARTS)(
         expect(page.tell({ is: 'drawn' }).moves, says).toEqual([]);
       }
     }
-    // the others went elsewhere in his window, so there was something to hold
     expect(held).toBeGreaterThan(0);
   },
 );

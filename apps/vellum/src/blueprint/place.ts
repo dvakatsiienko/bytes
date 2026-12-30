@@ -12,6 +12,7 @@ import {
   isLevel,
   isLoose,
   isPlaced,
+  isWithin,
   kindOf,
   leansOn,
   placeOf,
@@ -53,7 +54,9 @@ export const partBeside = (
 
 /** the arrow his keys go to from this part: one that leaves it, else one that comes */
 export const arrowAt = (
-  { parts, routes }: { parts: Parts; routes: ReadonlyMap<string, unknown> },
+  parts: Parts,
+  /** those in his reach */
+  routes: ReadonlyMap<string, unknown>,
   from: string,
   /** with a number that is not theirs yet */
   coming: readonly string[] = [],
@@ -173,11 +176,16 @@ export const partNear = (
 };
 
 /** where Tab leads into the drawing: the outermost part that is read first, words alone after all others */
-export const partRead = (parts: Parts, rects: ReadonlyMap<string, Rect>) => {
+export const partRead = (
+  parts: Parts,
+  rects: ReadonlyMap<string, Rect>,
+  /** in the open level that lies over all else */
+  level?: string,
+) => {
   const outer = [ ...rects ].flatMap(([ id, rect ]) => {
     const part = parts.get(id);
 
-    return isPlaced(part) && part.in === undefined
+    return isPlaced(part) && part.in === level
       ? [{ ...rect, id, isSection: kindOf(id) === 'section' }]
       : [];
   });
@@ -199,6 +207,65 @@ export const neededFor = (
 
   return levelsHolding(parts, target.part);
 };
+
+/** of these the last one and those it stands in: one level is open at a time, and what is open in it */
+export const chainOf = (file: Parts, ids: readonly string[]) => {
+  const all = [ ...new Set(ids) ].filter((id) => isLevel(file.get(id)));
+  const last = all.at(-1);
+
+  return all.filter(
+    (id) => id === last || (last !== undefined && isWithin(file, last, id)),
+  );
+};
+/** it is this level, stands in it, or is an arrow with an end in there */
+const isLevelOf = (
+  file: Parts,
+  level: string,
+  spot: BlueprintSpot,
+): boolean => {
+  const id = 'part' in spot ? spot.part : spot.in;
+  if (id === undefined) return false;
+  const part = file.get(id);
+
+  return part && isArrow(part)
+    ? [ part.from, part.to ].some(
+        (end) =>
+          isWithin(file, leansOn(end) ?? '', level) ||
+          (isLoose(end) && leansOn(end) === level),
+      )
+    : id === level || isWithin(file, id, level);
+};
+
+/** what the path leads to is not left lying under this level; what is gone from the drawing, or not in it yet, lies nowhere */
+export const staysOpen = (
+  file: Parts,
+  level: string,
+  target: BlueprintSpot | undefined,
+) => {
+  const id = target && ('part' in target ? target.part : target.in);
+
+  return (
+    !target ||
+    (id !== undefined && !file.has(id)) ||
+    isLevelOf(file, level, target)
+  );
+};
+
+/** the open levels that would lie over a part he put there: never the one he moved, nor one in it */
+export const levelsOver = (
+  file: Parts,
+  open: ReadonlySet<string>,
+  moves: readonly { id: string; in: string | null }[],
+) =>
+  [ ...open ].filter((level) =>
+    moves.some(
+      ({ id, in: into }) =>
+        id !== level &&
+        !isWithin(file, level, id) &&
+        into !== level &&
+        (into === null || !isWithin(file, into, level)),
+    ),
+  );
 
 /** the open levels a part in sight stands in; an arrow stands in those that hold both its ends */
 export const levelsHolding = (parts: Parts, id: string) => {
