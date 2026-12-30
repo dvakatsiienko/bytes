@@ -165,8 +165,12 @@
         var(--from) calc(var(--from) + var(--cut));
     }
 
-    /* the ground behind the bar, so no word shows in the gap over it or past its corners */
-    .part-plate::before {
+    /*
+     * the ground behind the bar, so no word shows in the gap over it or past its corners. it reaches past the
+     * plate as far as that one's edge and shadow do, whole over the bar and fading out beside it
+     */
+    .part-strip {
+      --past: min(var(--side), 12px);
       --from: calc(var(--top) - var(--air));
 
       position: sticky;
@@ -174,13 +178,15 @@
       z-index: 2;
       display: block;
       height: 52px;
-      margin: 0 calc(-1 * var(--pad) - 1px) -52px;
-      background: var(--ground);
+      margin: 0 calc(-1 * var(--pad) - var(--past)) -52px;
+      background:
+        linear-gradient(var(--ground), var(--ground)) center /
+          calc(100% - 2 * var(--past) + 2px) 100% no-repeat,
+        linear-gradient(var(--ground) var(--air), transparent);
       opacity: 0;
       animation: show linear both;
       animation-timeline: scroll();
       animation-range: calc(var(--from) - 1px) var(--from);
-      content: '';
     }
   }
 }

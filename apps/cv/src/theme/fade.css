@@ -1,0 +1,58 @@
+/*
+ * from one page to another by a link or a hotkey. everything is the new page's from the first frame, and its content fades in on it.
+ * one animation and no more: with the old page still there, its bar and plate would have to change places at the same moment on both of
+ * the browser's threads, and on a busy phone they don't: words of the old page showed over the bar
+ */
+@layer components {
+  .part-plate > main {
+    view-transition-name: page;
+  }
+
+  /* over the page in the fade as without one, or a scroll in it brings words over the bar */
+  .part-strip {
+    view-transition-name: strip;
+  }
+
+  .part-bar {
+    view-transition-name: bar;
+  }
+}
+
+/* so a press reaches the ground under the fade, and `FadePress` finds what it was meant for */
+::view-transition {
+  pointer-events: none;
+}
+
+::view-transition-group(*),
+::view-transition-new(*) {
+  animation: none;
+}
+
+::view-transition-old(*) {
+  display: none;
+}
+
+::view-transition-group(page) {
+  z-index: 1;
+}
+
+::view-transition-group(strip) {
+  z-index: 2;
+}
+
+::view-transition-group(bar) {
+  z-index: 3;
+}
+
+/* never from nothing: an empty plate between two pages is a blink */
+@media (prefers-reduced-motion: no-preference) {
+  ::view-transition-new(page) {
+    animation: page-in 200ms ease-out;
+  }
+}
+
+@keyframes page-in {
+  from {
+    opacity: 0.25;
+  }
+}

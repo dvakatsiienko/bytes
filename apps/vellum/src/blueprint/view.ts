@@ -384,12 +384,18 @@ const heldView = (
 export const freeIn = ({ h, w }: Size, isCovered = false): Size => {
   if (!isCovered) return { h, w };
 
-  return isNarrow({ w }) ? { h: h * 0.53, w } : { h, w: w - ABOUT_PX };
+  return isNarrow({ w })
+    ? { h: Math.min(h * 0.53, Math.max(LEAST_PX, h * 0.68 - BELOW_PX)), w }
+    : { h, w: w - ABOUT_PX };
 };
 /** the card stands below there */
 export const isNarrow = ({ w }: Pick<Size, 'w'>) => w < NARROW;
 /** with its air, in window px */
 const ABOUT_PX = 336;
+/** the buttons under the card (`card-beside.tsx`), less the air a view keeps by itself */
+const BELOW_PX = 132;
+/** a phone on its side is too low for both */
+const LEAST_PX = 200;
 const NARROW = 768;
 
 const isInSight = ({ rects, size }: Scene, { scale, x, y }: View) =>

@@ -174,7 +174,7 @@ export const ScreenBar = (props: ScreenBarProps) => {
     <div
       data-screen-bar
       className = { cn(
-        'slab absolute z-10 flex w-max max-w-[calc(100%-1.5rem)] -translate-x-1/2 items-center gap-2 rounded-2xl p-1 text-sm [--under:8rem]',
+        'slab absolute z-10 flex w-max max-w-[calc(100%-1.5rem)] -translate-x-1/2 items-center gap-2 rounded-2xl p-1 text-sm [--under:8rem] max-md:[--under:16.5rem]',
         // over the tools; in a narrow window the card stands below them, and this over it
         props.isCovered && 'max-md:[--under:calc(32dvh+16.75rem)]',
       ) }

@@ -10,6 +10,7 @@
 - ✅ one plate holds every page, and one bar over them
   - given any width from 360 px up, light or dark, then nothing is cut and nothing scrolls sideways
   - given a page longer than the window, when the visitor scrolls, then the bar stays, lower and with round corners, and no line of the page moves by itself
+  - then nothing of the page shows in the gap above the bar: no text, and neither the plate's edge nor its shadow at its sides
 - ✅ the page keys: «Cover» and «CV»
   - then the key of the open page is down and its number is red; on one column it is a light
   - given a window from 940 px, when the visitor goes between `1` and `2`, then the name, the role, the status and «Me» stand on the same pixels, «Me» with the same line breaks
@@ -31,6 +32,12 @@
   - given a page load, then the status light comes on, and on the cover the ticks of the years count up, once; a walk between the pages repeats nothing
   - given the system asks for less motion, then nothing slides, counts or draws itself
   - decision: motion.dev does all of it; a key's press and the bar under a scroll are css, since they must answer before a script and without one
+- ✅ a move between two of the site's pages, by a link or a hotkey, fades the page's content, about 200 ms in all
+  - then the bar, the plate and the strip above it are the new page's from the first frame, only the content fades in, and no word shows over them
+  - when something is pressed during the fade, in the bar or on the new page, then the press counts once, and the site ends on the page asked for last
+  - given the key of the open page, then the page goes to its top and nothing fades
+  - given the browser's back or forward, less motion asked for, or a browser without page transitions, then the page changes at once
+  - decision: React's own `<ViewTransition>` (dima, 28 Dec); the browser's back never animates with it, and no second tool comes in for that
 - ✅ a screen reader hears each page in the order it reads: the name, who he is, the work, then the rest
   - then every picture that says something has its words, and what only decorates is silent
 - ✅ in a system's high-contrast mode a line draws each part, and the open page and app are underlined
@@ -58,9 +65,11 @@
   - then a year with a tool counts only once it has fully passed, by Kyiv's day, and the place says UTC+2 in winter and UTC+3 in summer
   - decision: full years only (dima, 23 Dec)
 - ✅ an address opens on a press and copies by its small button
-  - makes: the address on the clipboard
-  - given the browser copied, then a tick shows for 1.8 s; given it refused, then a cross for 4 s and the address is selected
-- ✅ the printed cover is light and flat, with no bar and no display
+  - makes: on the clipboard, a link's address whole, with its `https://`; the email as it is
+  - then the links read «GitHub», «LinkedIn», «Telegram», for a screen reader and a program that reads the page too, and the email is the email
+  - given the browser copied, then a tick shows for 1.8 s; given it refused, then a cross for 4 s, the name lit, and the whole address is selected, not the name; a screen reader hears either
+  - decision: the name shows and the full link lies under it; the PDF keeps `github.com/…` as its text, since a hiring program may read only what is visible (dima, 28 Dec)
+- ✅ the printed cover is light and flat, with no bar and no display, and each link is its short address, for nobody presses a name on paper
 
 ## /cv — the CV
 
@@ -71,14 +80,17 @@
 - ✅ a job says who, what and when in its first line
   - then the running job's dates are cut into the plate with a light on, and past ones are not
 - ✅ a tool's badge carries the light of its kind, eight kinds and a grey one
+- ✅ the links at the top read «GitHub», «LinkedIn», «Telegram», each with its full address under it
 - ✅ a link to another site opens in a new tab, on the cover too, so the CV stays open
   - decision: on one column a link inside a text is 29 px high, not 42: taller ones would take each other's press
-- ✅ a print from the browser is light, with no bar, and no job and no school is torn between two sheets
+- ✅ a print from the browser is light, with no bar; no job and no school is torn between two sheets; the links at the top are their short addresses
 
 ## any other address
 
-- ✅ a page that says nothing is here, and leads to the cover
-  - then the glass shows 404, its needle parked past the last track, and the answer's code is 404
+- ✅ «You may have reached aliens here.», and «Return» leads to the cover
+  - then the answer's code is 404, and «Return» stands at the window's bottom from the first moment, with no scroll at 390 × 660 or larger; a lower window scrolls
+  - then the cover's record hovers over it as a saucer: it drifts in once, within a second its light falls on «Return», and nothing moves after that
+  - given less motion asked for, then it stands there from the start; a screen reader hears nothing of it
 - ✅ the old `/cover` leads to `/` for good
 
 ## scripts

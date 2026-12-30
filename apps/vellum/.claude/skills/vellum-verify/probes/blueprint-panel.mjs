@@ -309,6 +309,10 @@ const reads = async () => {
   await pause();
   const title = await spotOf(level, 14);
   await step('again', () => pressOn(title));
+  // it is open after a reload too, and a press beside it would close it alone
+  await hand.js(() =>
+    document.querySelector('[aria-label="close all that is open"]').click(),
+  );
   await open();
   await step('plain', async () => pressOn(await spotOf(plain)));
   await step('line', () => open(`/${ line }`));

@@ -415,6 +415,14 @@
       color: var(--refused);
     }
 
+    /* its address is selected, which nobody sees: the name wears the site's own selection. the email is seen selected itself */
+    @media screen {
+      &[data-copy='refused']:not([data-look='red']) .part-address-words {
+        color: #fff;
+        background: var(--red);
+      }
+    }
+
     @variant column {
       height: 48px;
 

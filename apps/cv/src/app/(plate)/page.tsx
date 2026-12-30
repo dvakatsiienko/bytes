@@ -1,6 +1,6 @@
 import type { CSSProperties } from 'react';
 
-import { MAIL_TO, shortUrl } from '@/lib/links';
+import { MAIL_TO } from '@/lib/links';
 import { getNow } from '@/lib/now';
 
 import { content } from '@/content';
@@ -8,6 +8,7 @@ import { Address } from '@/parts/Address';
 import { Display } from '@/parts/Display';
 import { Head } from '@/parts/Head';
 import { linkIcons, MailIcon } from '@/parts/icons';
+import { LinkName } from '@/parts/Words';
 
 export default async function CoverPage() {
   const now = await getNow();
@@ -44,7 +45,7 @@ export default async function CoverPage() {
         href = { link.url }
         icon = { Icon && <Icon /> }
         label = { link.label }
-        words = { shortUrl(link.url) }
+        words = { <LinkName name = { link.label } url = { link.url } /> }
       />
     );
   });

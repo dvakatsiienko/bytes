@@ -653,6 +653,7 @@ const stray = async () => {
       return {
         at,
         isOnTop: document.elementFromPoint(...at) === tip,
+        cursor:  getComputedStyle(tip).cursor,
         shows:   getComputedStyle(tip, '::after').display !== 'none',
       };
     }, one);
@@ -675,6 +676,7 @@ const stray = async () => {
       before.isOnTop &&
         !before.shows &&
         over.shows &&
+        over.cursor === 'grab' &&
         newIn(was, is).length === 0 &&
         hisEdits() === count + 1 &&
         is[ first.made ].to !== was[ first.made ].to &&

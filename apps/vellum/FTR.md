@@ -468,7 +468,7 @@
   - then each fault stands in a line with its parts, «a1 runs behind b4», «the words of b3 are cut», and a sound drawing says that nothing reads badly
   - and what comes of a place an end was given, two arrows on each other or one behind a part, is named too, and stops no tidy, no dig and no drawing; an arrow with a free end goes round one whose end was put there
   - and the answer to a single edit names what reads badly round the part, and what the edit made worse anywhere; the edit is saved all the same
-- ⬜ a drawing begins with the whole, and goes deeper where he asks
+- ✅ a drawing begins with the whole, and goes deeper where he asks
   - makes: a section that is a level, `level` in a parts file or `--level yes`; the file holds it closed
   - given a map of nine tiles, two of them levels
   - when an agent runs `vellum blueprint <name> dig <level> <file>`
