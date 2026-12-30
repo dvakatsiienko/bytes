@@ -581,6 +581,10 @@
   ) {
   cursor: crosshair;
 }
+/* but an arrow's loose end, which it takes along */
+.drawing[data-tool] [data-tip] {
+  cursor: grab;
+}
 .drawing[data-hand]
   :is(
     .react-flow__pane,

@@ -39,6 +39,8 @@ export const EndGrips = (props: {
 
 /** an end that goes nowhere yet is there to be taken with its arrow not picked: over the arrows and under every part, so a press on a part stays that part's */
 export const LooseTips = (props: {
+  /** those with no number yet are in no hand */
+  coming: readonly string[] | undefined;
   drawn:  Drawn;
   /** it has its grips */
   picked: string | undefined;
@@ -62,7 +64,7 @@ export const LooseTips = (props: {
     [ parts, routes, seen ],
   );
   const tipListJSX = loose
-    .filter(({ id }) => id !== props.picked)
+    .filter(({ id }) => id !== props.picked && !props.coming?.includes(id))
     .flatMap(({ ends, from, id, to }) => {
       return apart(from, to, GRIP_PX / zoom)
         .filter(({ end }) => ends.includes(end))
