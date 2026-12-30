@@ -123,7 +123,7 @@ const ask = async (text) => {
     by:     'designer',
     writes: [
       {
-        screen: (await view()).asks[ 0 ].screen,
+        screen: (await view()).decisions[ 0 ].screen,
         id:     randomUUID(),
         kind:   'open at pin',
         pin:    'ask-1',

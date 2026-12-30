@@ -13,14 +13,14 @@ const { ab, check, js, tally, until, vellumOrThrow } = drive(
 );
 
 const LONG = 'which of the two rows of sliders stays, '.repeat(9).trim();
-const given = JSON.parse(readFileSync(join(design, 'asks.json'), 'utf8'));
+const given = JSON.parse(readFileSync(join(design, 'decisions.json'), 'utf8'));
 /** one more design beside the first, with its questions, and an agent's comment where it has one */
-const make = (name, asks, ...comments) => {
+const make = (name, decisions, ...comments) => {
   const dir = join(dirname(design), name);
   cpSync(design, dir, { recursive: true });
   writeFileSync(
-    join(dir, 'asks.json'),
-    JSON.stringify({ ...given, asks, round: 7 }),
+    join(dir, 'decisions.json'),
+    JSON.stringify({ ...given, decisions, round: 7 }),
   );
   const main = join(dir, 'screens/Main.dc.html');
   writeFileSync(
@@ -43,7 +43,7 @@ const make = (name, asks, ...comments) => {
       comment,
     ]);
 };
-const [ one ] = given.asks;
+const [ one ] = given.decisions;
 const more = [
   { ...one, id: 'ask-8' },
   { ...one, id: 'ask-9' },

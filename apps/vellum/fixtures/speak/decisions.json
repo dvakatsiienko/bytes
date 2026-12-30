@@ -1,7 +1,7 @@
 {
   "round": 1,
   "screens": "screens",
-  "asks": [
+  "decisions": [
     {
       "id": "ask-1",
       "screen": "Main.dc.html",

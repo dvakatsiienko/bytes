@@ -40,8 +40,8 @@ beforeEach(() => {
   );
   screen('<main><button data-vellum="n1">Play</button></main>');
   writeFileSync(
-    join(design, 'asks.json'),
-    JSON.stringify({ asks: [], screens: 'screens', round: 1 }),
+    join(design, 'decisions.json'),
+    JSON.stringify({ decisions: [], screens: 'screens', round: 1 }),
   );
 });
 
@@ -475,13 +475,13 @@ it('gives a wait that wakes on the first line of a handover its comments too', a
 it('opens nothing on a screen this design has not', async () => {
   await expect(
     writeDesignComments(design, 'dima', [
-      { ...opening('a'), screen: '../asks.json' } as CommentWrite,
+      { ...opening('a'), screen: '../decisions.json' } as CommentWrite,
     ]),
   ).rejects.toThrow('no screen');
   expect(existsSync(join(design, 'replies/comments.jsonl'))).toBe(false);
 });
 
-it('opens a note as a comment on the element that still has the pin of its ask, else on the whole screen', async () => {
+it('opens a note as a comment on the element that still has the pin of its decision, else on the whole screen', async () => {
   screen(
     '<helmet><style>p{}</style></helmet><main><p>see ask-1</p><p id="ask-1">Stop</p></main>',
   );
@@ -492,19 +492,19 @@ it('opens a note as a comment on the element that still has the pin of its ask, 
     pin,
     text:   'thinner',
   });
-  const ask = { id: 'ask-2', question: 'how thick?', round: 1 };
-  const notes = [ note('ask-1'), { ...note('ask-2'), ask }];
+  const decision = { id: 'ask-2', question: 'how thick?', round: 1 };
+  const notes = [ note('ask-1'), { ...note('ask-2'), decision }];
   const landed = await writeDesignComments(design, 'dima', notes);
   const { comments } = await readDesign(design);
   expect(
-    comments.map(({ address, ask: about, place }) => [
+    comments.map(({ address, decision: about, place }) => [
       address.text,
       place.is,
       about,
     ]),
   ).toEqual([
     [ 'Stop', 'here', undefined ],
-    [ expect.stringContaining('see ask-1'), 'here', ask ],
+    [ expect.stringContaining('see ask-1'), 'here', decision ],
   ]);
 
   // sent again after a lost reply, with their screen gone since
@@ -528,9 +528,9 @@ it('finishes a handover that was cut short when its press comes again, a wake an
 
   screen('<p id="ask-1">pinned</p>');
   writeFileSync(
-    join(design, 'asks.json'),
+    join(design, 'decisions.json'),
     JSON.stringify({
-      asks: [
+      decisions: [
         {
           screen:   'a.dc.html',
           id:       'ask-1',

@@ -1,7 +1,12 @@
 import { queryOptions, useQueries, useQuery } from '@tanstack/react-query';
 
-import type { AskView } from '../../wire/index.ts';
-import { askKeyOf, designApi, viewInOurs } from '../../wire/index.ts';
+import type { DecisionView } from '../../wire/index.ts';
+import {
+  decisionKeyOf,
+  decisionNameOf,
+  designApi,
+  viewInOurs,
+} from '../../wire/index.ts';
 import { nextLapse } from '@/clock';
 import {
   api,
@@ -51,7 +56,7 @@ export const useDesign = (design: string) => {
 
   return useQuery({
     ...designOptions(design),
-    // a tab in the background has no channel, and its title still counts the open asks
+    // a tab in the background has no channel, and its title still counts the open decisions
     refetchInterval: ({ state }) =>
       nextLook(state.error, isHidden, nextLapse(state.data?.comments ?? [])),
     select: (view) => designInForce(view, outbox),
@@ -92,26 +97,26 @@ const designsOptions = queryOptions({
 });
 
 /**
- * The asks as they stand this very moment, every press on its way included. A key can
+ * The decisions as they stand this very moment, every press on its way included. A key can
  * land before the page has drawn the one before it, so a press never reads what is drawn.
  */
-export const useReadAsks = (design: string) => {
+export const useReadDecisions = (design: string) => {
   return () => {
     const view = queryClient.getQueryData(designOptions(design).queryKey);
 
-    return view ? designInForce(view, outboxNow()).asks : [];
+    return view ? designInForce(view, outboxNow()).decisions : [];
   };
 };
 
-/** the asks with something of his that the server does not have */
-export const useUnsavedAsks = (design: string) => {
+/** the decisions with something of his that the server does not have */
+export const useUnsavedDecisions = (design: string) => {
   const unsaved = unsavedOf(useOutbox(), design);
 
   return {
-    asks: new Set(
+    decisions: new Set(
       unsaved.flatMap((press) =>
         press.call === 'answer' || press.call === 'reopen'
-          ? [ askKeyOf(press.body.id) ]
+          ? [ decisionKeyOf(press.body.id) ]
           : [],
       ),
     ),
@@ -120,14 +125,14 @@ export const useUnsavedAsks = (design: string) => {
 };
 
 /** takes an answer back that the designer has */
-export const reopenAsk = (design: string, ask: AskView) => {
+export const reopenDecision = (design: string, decision: DecisionView) => {
   const id = crypto.randomUUID();
   addPress({
-    body: { id: ask.id, key: id, sawApplied: ask.applied?.in ?? '' },
+    body: { id: decision.id, key: id, sawApplied: decision.applied?.in ?? '' },
     call: 'reopen',
     id,
     design,
-    says: `reopen ${ ask.id }`,
+    says: `reopen ${ decisionNameOf(decision.id) }`,
   });
 };
 

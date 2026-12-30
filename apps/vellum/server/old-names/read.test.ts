@@ -12,7 +12,7 @@ import { describe, expect, it } from 'vitest';
 
 import { inOurNames } from '../../wire/index.ts';
 import { openBlueprints as openDrawings } from '../blueprint/index.ts';
-import { readAsks } from '../store/index.ts';
+import { readDecisions } from '../store/index.ts';
 
 /**
  * Files as the build before the names changed wrote them, frozen: the script
@@ -149,12 +149,12 @@ describe.each(Object.entries(moves))('old files, %s', (_how, move) => {
   });
 
   it('are the same asks', async () => {
-    const { asks } = await readAsks(join(root, 'jobs/shop'));
+    const { decisions } = await readDecisions(join(root, 'jobs/shop'));
     expect(
-      asks.map((ask) => [
-        ask.id,
-        Object.values(ask).includes('Front.dc.html') ||
-          Object.values(ask).includes('Shelf.dc.html'),
+      decisions.map((decision) => [
+        decision.id,
+        Object.values(decision).includes('Front.dc.html') ||
+          Object.values(decision).includes('Shelf.dc.html'),
       ]),
     ).toEqual([
       [ 'ask-1', true ],

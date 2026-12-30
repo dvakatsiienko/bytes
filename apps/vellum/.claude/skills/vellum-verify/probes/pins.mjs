@@ -1,5 +1,5 @@
-// pins.mjs all <port> <design> <pid> <session> — an ask whose pin, question or screen goes away under him, one `✅` or `🐞`
-// line a check, by real presses and the real command. It adds asks to the design and drops one of its screens.
+// pins.mjs all <port> <design> <pid> <session> — a decision whose pin, question or screen goes away under him, one `✅` or `🐞`
+// line a check, by real presses and the real command. It adds decisions to the design and drops one of its screens.
 import {
   existsSync,
   readFileSync,
@@ -31,15 +31,15 @@ const {
   vellum,
 } = drive(port, design, session);
 
-const asksPath = join(design, 'asks.json');
-const readAsks = () => JSON.parse(readFileSync(asksPath, 'utf8'));
-const screens = join(design, readAsks().screens);
+const decisionsPath = join(design, 'decisions.json');
+const readDecisions = () => JSON.parse(readFileSync(decisionsPath, 'utf8'));
+const screens = join(design, readDecisions().screens);
 const edit = (path, change) =>
   writeFileSync(path, change(readFileSync(path, 'utf8')));
-const editAsks = (change) => {
-  const asks = readAsks();
-  change(asks);
-  writeFileSync(asksPath, JSON.stringify(asks));
+const editDecisions = (change) => {
+  const decisions = readDecisions();
+  change(decisions);
+  writeFileSync(decisionsPath, JSON.stringify(decisions));
 };
 const round = () => {
   const path = join(design, 'replies/round-1.jsonl');
@@ -63,7 +63,7 @@ const WAKE = 'wake the designer';
 
 ab('close');
 ab('set', 'viewport', '1440', '900');
-ab('open', `${ page }/ask/1`);
+ab('open', `${ page }/decision/1`);
 ab('wait', 'aside');
 await rest(700);
 
@@ -74,12 +74,12 @@ await until(
   () => round().some(({ ready }) => ready),
   (isTicked) => isTicked,
 );
-const main = join(screens, readAsks().asks[ 0 ].screen);
-const second = join(screens, readAsks().asks[ 1 ].screen);
+const main = join(screens, readDecisions().decisions[ 0 ].screen);
+const second = join(screens, readDecisions().decisions[ 1 ].screen);
 edit(second, (html) => html.replace('id="ask-2"', 'id="was-2"'));
 await rest(3500);
 check(
-  'a save that takes the pin of the last open ask wakes nobody, and the button stands for the one he ticked',
+  'a save that takes the pin of the last open decision wakes nobody, and the button stands for the one he ticked',
   sends() === 0 && button(WAKE) !== null,
   sends(),
   words().slice(-500),
@@ -88,7 +88,7 @@ edit(second, (html) => html.replace('id="was-2"', 'id="ask-2"'));
 edit(main, (html) => html.replace('id="ask-1"', 'id="was-1"'));
 await rest(600);
 const waits = words();
-await at('/ask/2');
+await at('/decision/2');
 key('1');
 key('Enter');
 await pressButton(WAKE);
@@ -101,11 +101,13 @@ check(
     waiter
       .said()
       .includes(
-        "stuck, dima's answer cannot be handed over: ask-1 (no pin on ",
+        "stuck, dima's answer cannot be handed over: decision-1 (no pin on ",
       ) &&
-    waiter.said().includes('ask-2@1') &&
-    !waiter.said().includes('ask-1@1') &&
-    announced.includes("stuck, dima's answer cannot be handed over: ask-1"),
+    waiter.said().includes('decision-2@1') &&
+    !waiter.said().includes('decision-1@1') &&
+    announced.includes(
+      "stuck, dima's answer cannot be handed over: decision-1",
+    ),
   waits.slice(-300),
   waiter.said(),
   announced,
@@ -113,18 +115,18 @@ check(
 edit(main, (html) => html.replace('id="was-1"', 'id="ask-1"'));
 await rest(600);
 await pressButton(WAKE);
-await until(waiter.said, (text) => text.includes('ask-1@1'));
+await until(waiter.said, (text) => text.includes('decision-1@1'));
 check(
   'the pin back: the button hands it over',
-  waiter.said().includes('ask-1@1'),
+  waiter.said().includes('decision-1@1'),
   waiter.said(),
 );
 
 // a question that goes away under typed words: in the line, and in a refused press
-const [ first ] = readAsks().asks;
+const [ first ] = readDecisions().decisions;
 const asked = (id, question) => ({ ...first, id, question, round: undefined });
-editAsks(({ asks }) =>
-  asks.push(asked('ask-7', 'how thick?'), asked('ask-8', 'how tall?')),
+editDecisions(({ decisions }) =>
+  decisions.push(asked('ask-7', 'how thick?'), asked('ask-8', 'how tall?')),
 );
 edit(main, (html) =>
   html
@@ -135,12 +137,12 @@ edit(main, (html) =>
     ),
 );
 await rest(700);
-await at('/ask/7');
+await at('/decision/7');
 ab('focus', 'aside textarea');
 type('half as thick');
 await rest(200);
-editAsks(({ asks }) => {
-  asks.find(({ id }) => id === 'ask-7').question = 'which colour?';
+editDecisions(({ decisions }) => {
+  decisions.find(({ id }) => id === 'ask-7').question = 'which colour?';
 });
 await until(words, (text) => text.includes('the question is gone'));
 const offered = button('make it a comment on its screen') !== null;
@@ -159,26 +161,26 @@ check(
   comments,
 );
 
-// pressed while asks.json is half written: held, not refused; and by then the question is another one
-const whole = readFileSync(asksPath, 'utf8');
-await at('/ask/8');
-writeFileSync(asksPath, whole.slice(0, 200));
+// pressed while decisions.json is half written: held, not refused; and by then the question is another one
+const whole = readFileSync(decisionsPath, 'utf8');
+await at('/decision/8');
+writeFileSync(decisionsPath, whole.slice(0, 200));
 ab('focus', 'aside textarea');
 type('very tall');
 key('Enter');
 await until(words, (text) => text.includes('1 of yours not saved'));
 const held = words();
-writeFileSync(asksPath, whole.replace('how tall?', 'how wide?'));
+writeFileSync(decisionsPath, whole.replace('how tall?', 'how wide?'));
 await until(words, (text) => text.includes('not done:'));
 const refused = words();
 const useless = [ button('press it again'), button('save the words alone') ];
 await pressButton('make it a comment on its screen');
 const two = await until(view, (design) => design.comments.length === 2);
 check(
-  'a press on a half-written asks.json waits; refused since the question changed, it offers only what can work, and its words land as a comment',
-  /asks\.json: line \d+ is no json/.test(held) &&
+  'a press on a half-written decisions.json waits; refused since the question changed, it offers only what can work, and its words land as a comment',
+  /decisions\.json: line \d+ is no json/.test(held) &&
     !held.includes('not done') &&
-    refused.includes('asks something else now') &&
+    refused.includes('something else now') &&
     useless.every((one) => one === null) &&
     two.comments[ 1 ]?.words[ 0 ].text === 'on «how tall?»:\nvery tall' &&
     !words().includes('not saved'),
@@ -188,9 +190,9 @@ check(
   two.comments.map((one) => one.words),
 );
 
-// an ask with no pin takes his answer as a comment that stays with it
+// a decision with no pin takes his answer as a comment that stays with it
 edit(main, (html) => html.replace('id="ask-8"', 'id="was-8"'));
-await at('/ask/8');
+await at('/decision/8');
 await until(words, (text) => text.includes('its spot is gone'));
 ab('focus', 'aside [data-open] textarea');
 type('as wide ');
@@ -201,44 +203,46 @@ type('as 2 ');
 edit(main, (html) => html.replace('id="ask-8"', 'id="was-8"'));
 await until(words, (text) => text.includes('its spot is gone'));
 type('rows');
-const { answer: early } = (await view()).asks.find(({ id }) => id === 'ask-8');
+const { answer: early } = (await view()).decisions.find(
+  ({ id }) => id === 'ask-8',
+);
 key('Enter');
 const tied = await until(words, (text) => text.includes('you answered in #3'));
-await at('/ask/1');
+await at('/decision/1');
 const row = js(
-  () => document.querySelector('[data-ask="ask-8"]').innerText,
+  () => document.querySelector('[data-decision="ask-8"]').innerText,
 ).replaceAll(/\s+/g, ' ');
 await pressButton(WAKE);
 await until(waiter.said, (text) => text.includes('as wide as 2 rows'));
 check(
-  'an answer to an ask with no pin: the ask and its row say «you answered in #3», and the designer reads it under the ask',
+  'an answer to a decision with no pin: the decision and its row say «you answered in #3», and the designer reads it under the decision',
   tied.includes('you answered in #3') &&
     row.includes('you answered in #3') &&
     early === undefined &&
-    /ask-8, answered in a comment since its pin was gone — how wide\?\n#3 on [^\n]+\n.*as wide as 2 rows/s.test(
+    /decision-8, answered in a comment since its pin was gone — how wide\?\n#3 on [^\n]+\n.*as wide as 2 rows/s.test(
       waiter.said(),
     ) &&
-    /ask-8 \(no pin on [^)]+, he answered in #3\)/.test(waiter.said()),
+    /decision-8 \(no pin on [^)]+, he answered in #3\)/.test(waiter.said()),
   tied.slice(0, 400),
   row,
   waiter.said().slice(-900),
 );
 
 // its round is over and cleared with words half typed under it: his to throw away, to have back, to make a comment
-editAsks(({ asks }) => asks.push(asked('ask-9', 'how deep?')));
+editDecisions(({ decisions }) => decisions.push(asked('ask-9', 'how deep?')));
 edit(main, (html) =>
   html.replace('<p id="ask-7">', '<p id="ask-9">nine</p><p id="ask-7">'),
 );
-await at('/ask/9');
+await at('/decision/9');
 ab('focus', 'aside [data-open] textarea');
 type('one more step');
 await rest(200);
 const replies = join(design, 'replies/round-1.jsonl');
 renameSync(replies, join(design, 'round-1.binned'));
-editAsks((file) => {
+editDecisions((file) => {
   file.round = 2;
 
-  for (const ask of file.asks) ask.round ??= 1;
+  for (const decision of file.decisions) decision.round ??= 1;
 });
 const cleared = await until(words, (text) => text.includes('cleared'));
 const kept = () => words().split('one more step').length - 1;
@@ -275,27 +279,27 @@ check(
   words().slice(0, 500),
 );
 renameSync(join(design, 'round-1.binned'), replies);
-editAsks((file) => {
+editDecisions((file) => {
   file.round = 1;
 });
 
 // its screen leaves the canvas, then a screen loses its file
 const canvas = join(screens, 'canvas.json');
-const third = readAsks().asks[ 2 ];
+const third = readDecisions().decisions[ 2 ];
 edit(canvas, (text) => {
   const json = JSON.parse(text);
   delete json.boards[ third.screen ];
 
   return JSON.stringify(json);
 });
-await at(`/ask/${ third.id.slice(4) }`);
+await at(`/decision/${ third.id.slice(4) }`);
 await until(words, (text) => text.includes('its screen is gone'));
 const gone = words();
-await at('/ask/1');
+await at('/decision/1');
 await rest(500);
 const ring = js(() => document.querySelector('[data-ring]')?.dataset.ring);
 check(
-  'a screen taken off the canvas: its ask says so, the page and the other asks stand',
+  'a screen taken off the canvas: its decision says so, the page and the other decisions stand',
   gone.includes('its screen is gone') &&
     gone.includes('the designer took its screen away') &&
     ring === 'ask-1' &&
@@ -304,7 +308,7 @@ check(
   ring,
 );
 const other = Object.keys(JSON.parse(readFileSync(canvas, 'utf8')).boards).find(
-  (file) => !readAsks().asks.some(({ screen }) => screen === file),
+  (file) => !readDecisions().decisions.some(({ screen }) => screen === file),
 );
 rmSync(join(screens, other));
 await rest(700);
@@ -316,7 +320,7 @@ check(
 );
 
 // a browser with no room: the words stay in their line too, until they land
-await at('/ask/1');
+await at('/decision/1');
 js(() => {
   Storage.prototype.setItem = () => {
     throw new Error('full');
@@ -329,7 +333,7 @@ await until(
   () => round().filter(({ note }) => note === 'no room for this').length,
   (many) => many === 1,
 );
-await at('/ask/1');
+await at('/decision/1');
 await rest(500);
 const line = js(() => document.querySelector('aside textarea')?.value);
 check(
@@ -351,7 +355,7 @@ const typeHere = async (text) => {
   await rest(400);
 };
 const isTold = () => words().includes('a reload loses these words');
-await at('/ask/2');
+await at('/decision/2');
 await typeHere('no tick, and more');
 const told = [
   isTold(),

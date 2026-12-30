@@ -1,12 +1,12 @@
 import type { ReactNode } from 'react';
 import { cn } from 'cn';
 
-import { askPath, designPath } from '../../wire/index.ts';
+import { decisionPath, designPath } from '../../wire/index.ts';
 import { focusFolded } from '@/keys';
 import { dropFocus, handleHeadClick, handleLinkClick } from '@/nav';
 
-/** a jump to an ask's spot, again after a pan too; as the head of its row it folds the open one */
-export const AskLink = (props: AskLinkProps) => {
+/** a jump to a decision's spot, again after a pan too; as the head of its row it folds the open one */
+export const DecisionLink = (props: DecisionLinkProps) => {
   const folds = props.isRow === true && props.isCurrent;
 
   return (
@@ -15,7 +15,6 @@ export const AskLink = (props: AskLinkProps) => {
       aria-expanded = { props.isRow ? props.isCurrent : undefined }
       data-row-link = { props.isRow }
       draggable = { false }
-      href = { folds ? designPath(props.design) : askPath(props.design, props.ask) }
       className = { cn(
         'rounded-sm outline-none transition-colors',
         // the whole row shows it
@@ -23,7 +22,12 @@ export const AskLink = (props: AskLinkProps) => {
           'focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset',
         props.className,
       ) }
-      // a pointer click lets go of the focus, so the next Enter answers the ask instead of following the link again
+      href = {
+        folds
+          ? designPath(props.design)
+          : decisionPath(props.design, props.decision)
+      }
+      // a pointer click lets go of the focus, so the next Enter answers the decision instead of following the link again
       onClick = { (event) => {
         if (folds && event.detail === 0) focusFolded();
         if (props.isRow) handleHeadClick(event, folds);
@@ -35,8 +39,8 @@ export const AskLink = (props: AskLinkProps) => {
   );
 };
 
-interface AskLinkProps {
-  ask:       string;
+interface DecisionLinkProps {
+  decision:  string;
   children:  ReactNode;
   className: string;
   isCurrent: boolean;

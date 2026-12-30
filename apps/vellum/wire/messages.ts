@@ -1,7 +1,7 @@
 import { z } from 'zod';
 
-import type { AskStand, Told } from './ask-state.ts';
 import type { CommentView } from './comments.ts';
+import type { DecisionStand, Told } from './decision-state.ts';
 
 /** what the page, the server and the command say to each other */
 
@@ -9,12 +9,12 @@ const pressKey = z.string().min(1).optional();
 /** the screen version he saw the answer applied in, '' for none: a press that waited for hours may meet a newer one */
 const sawApplied = z.string().optional();
 
-/** what dima says about one ask: a choice, a note, a tick, or all at once */
+/** what dima says about one decision: a choice, a note, a tick, or all at once */
 export const answerBody = z.object({
   id:      z.string(),
   /**
-   * The tick: true makes the ask ready, false takes that back. Left out, any
-   * change opens the ask, but one that brings back what the designer has.
+   * The tick: true makes the decision ready, false takes that back. Left out, any
+   * change opens the decision, but one that brings back what the designer has.
    */
   isReady: z.boolean().optional(),
   /** made by the page, one a press: the same press heard twice does nothing the second time */
@@ -47,14 +47,14 @@ export const sendBody = z.object({
 });
 
 /** `ask-1` for the last answer the designer was given, `ask-1@2` for its second one */
-const askVersions = z.array(z.string()).min(1);
+const decisionVersions = z.array(z.string()).min(1);
 /** the designer's side: the answers it was given are applied in a screen version; `seen` is for one that read them with no `wait`, whose print says it */
 export const markBody = z.discriminatedUnion('as', [
-  z.object({ as: z.literal('seen'), asks: askVersions }),
+  z.object({ as: z.literal('seen'), decisions: decisionVersions }),
   z.object({
-    as:      z.literal('applied'),
-    asks:    askVersions,
-    version: z.string().min(1),
+    as:        z.literal('applied'),
+    decisions: decisionVersions,
+    version:   z.string().min(1),
   }),
 ]);
 /** a `wait` printed this `sent` line; the pid is the waiting command's, never the server's */
@@ -63,7 +63,7 @@ export const deliveredBody = z.object({
   sent: z.string(),
 });
 
-/** `replies --new` printed these asks, each named by its last reply */
+/** `replies --new` printed these decisions, each named by its last reply */
 export const repliesReadBody = z.object({
   pid:     z.number().int().positive(),
   replies: z.array(z.string()),
@@ -73,21 +73,26 @@ export type AnswerInput = z.infer<typeof answerBody>;
 export type ReopenInput = z.infer<typeof reopenBody>;
 export type SendInput = z.infer<typeof sendBody>;
 
-export type AskState = 'open' | 'answered' | 'read' | 'applied' | 'cleared';
+export type DecisionState =
+  | 'open'
+  | 'answered'
+  | 'read'
+  | 'applied'
+  | 'cleared';
 
 export type Mark = z.infer<typeof markBody>;
 
-/** what a mark did: the asks it marked, and the ones it could not, each with the reason */
+/** what a mark did: the decisions it marked, and the ones it could not, each with the reason */
 export interface Marked {
   marked:  string[];
-  refused: { ask: string; why: string }[];
+  refused: { decision: string; why: string }[];
 }
 
 /** what `vellum round` did: a round is announced once, and after that only comments no link told of */
 export interface Announced extends NumberedScreens {
   /** the comments of the designer this link is the first to tell of */
   comments: number[];
-  /** the asks were announced before */
+  /** the decisions were announced before */
   isAgain:  boolean;
 }
 
@@ -103,7 +108,7 @@ export interface Cleared {
   kept:    { round: number; why: string }[];
 }
 
-/** where an ask's answer stands now */
+/** where a decision's answer stands now */
 export interface Answer {
   /** the ones in force; `isSent`: a handover took it, so a change of it is told as one. Undefined for one the server refused */
   notes:     { at: string; id: string; isSent?: boolean; text: string }[];
@@ -115,8 +120,8 @@ export interface Answer {
   youDecide: boolean;
 }
 
-/** an ask as the page shows it */
-export interface AskView {
+/** a decision as the page shows it */
+export interface DecisionView {
   answer:     Answer | undefined;
   /** the screen version the answer landed in */
   applied:    { in: string } | undefined;
@@ -137,8 +142,8 @@ export interface AskView {
   /** the lines on it, by id: a press the server has is not laid over it again */
   said?:      readonly string[] | undefined;
   /** the same against what the designer was told */
-  stand:      AskStand;
-  state:      AskState;
+  stand:      DecisionStand;
+  state:      DecisionState;
   /** what the designer reads of it at its next look */
   told?:      Told | undefined;
   why?:       string | undefined;
@@ -157,23 +162,26 @@ export interface ScreenView {
   y:       number;
 }
 
-/** a design as a server tells it that has the later names alone: a page of this build is open while the build is swapped */
-export const viewInOurs = ({ comments, ...view }: ToldView): DesignView => ({
+/** a design as the server of the build before tells it: a page of this one is open while the build is swapped, or put back */
+export const viewInOurs = ({
+  asks,
+  comments,
+  ...view
+}: ToldView): DesignView => ({
   ...view,
-  asks:     view.asks ?? view.decisions ?? [],
-  comments: comments.map(({ decision, ...comment }) =>
-    decision === undefined ? comment : { ...comment, ask: decision },
+  comments: comments.map(({ ask, ...comment }) =>
+    ask === undefined ? comment : { ...comment, decision: ask },
   ),
+  decisions: view.decisions ?? asks ?? [],
 });
-type ToldView = Omit<DesignView, 'asks' | 'comments'> & {
-  asks?:    AskView[];
-  comments: (CommentView & { decision?: CommentView[ 'ask' ] })[];
+type ToldView = Omit<DesignView, 'decisions' | 'comments'> & {
+  asks?:      DecisionView[];
+  comments:   (CommentView & { ask?: CommentView[ 'decision' ] })[];
+  decisions?: DecisionView[];
 };
 
 export interface DesignView {
-  asks:           AskView[];
-  /** the same list, for a page that knows no other name of it; the page itself reads `asks` */
-  decisions?:     AskView[];
+  decisions:      DecisionView[];
   /** a second list lies in the design, and nothing of it is read */
   leftFile?:      string | undefined;
   /** where its screens are served, locked in */
@@ -187,7 +195,7 @@ export interface DesignView {
   comments:       CommentView[];
   /** whether a `wait` runs for the designer; the server adds it, and right after its start it can't know */
   listens?:       'no' | 'unknown' | 'yes';
-  /** when a file of it last changed: a screen, an ask, or something somebody said */
+  /** when a file of it last changed: a screen, a decision, or something somebody said */
   movedAt:        string;
   name:           string;
   round:          number;
@@ -204,14 +212,14 @@ export interface DesignView {
     printedAt?: string | undefined;
     round:      number;
   }[];
-  /** answers no handover can take: their asks have no pin, or no screen */
+  /** answers no handover can take: their decisions have no pin, or no screen */
   stuck:            string[];
   title:            string;
-  /** the asks changed since the last handover */
+  /** the decisions changed since the last handover */
   unsent:           string[];
   /** the comments with a word of his for the designer that no handover carried */
   unsentComments:   number;
-  /** staged answers whose ask an earlier round held; the next handover takes them too */
+  /** staged answers whose decision an earlier round held; the next handover takes them too */
   unsentFromBefore: number;
 }
 

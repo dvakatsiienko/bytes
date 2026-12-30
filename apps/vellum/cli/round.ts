@@ -2,10 +2,11 @@ import { basename } from 'node:path';
 
 import { InputError } from '../server/store/index.ts';
 import {
-  askPath,
   BLUEPRINT,
   commentPath,
   commentsPath,
+  decisionNameOf,
+  decisionPath,
   NUMBER,
   OLD_VERB,
 } from '../wire/index.ts';
@@ -22,11 +23,13 @@ export const round = async (designDir: string) => {
     );
   // read first: a broken file fails here, before anything is stamped
   const design = await readFromServer(designDir);
-  const cleared = design.asks.filter((ask) => ask.state === 'cleared');
+  const cleared = design.decisions.filter(
+    (decision) => decision.state === 'cleared',
+  );
   // beside that line: an id given to another question under a cleared round would hide here
   if (cleared.length > 0)
     console.error(
-      `vellum: ${ cleared.length } ${ cleared.length === 1 ? 'ask reads' : 'asks read' } «cleared», dima does not see them as open: ${ cleared.map((ask) => ask.id).join(', ') }`,
+      `vellum: ${ cleared.length } ${ cleared.length === 1 ? 'decision reads' : 'decisions read' } «cleared», dima does not see them as open: ${ cleared.map(({ id }) => decisionNameOf(id)).join(', ') }`,
     );
 
   for (const line of [
@@ -35,9 +38,9 @@ export const round = async (designDir: string) => {
   ])
     console.error(`vellum: ${ line }`);
 
-  // a moved ask is locked until it is re-pinned, so it is not one to announce
-  const open = design.asks.filter(
-    (ask) => ask.state === 'open' && !ask.isMoved,
+  // a moved decision is locked until it is re-pinned, so it is not one to announce
+  const open = design.decisions.filter(
+    (decision) => decision.state === 'open' && !decision.isMoved,
   );
   const [ first ] = open;
   // a server from before this says nothing of links
@@ -61,19 +64,21 @@ export const round = async (designDir: string) => {
 
   for (const { screen, why } of failed)
     console.error(`vellum: no hidden numbers in ${ screen }: ${ why }`);
-  const asks = isAgain ? 0 : open.length;
+  const decisions = isAgain ? 0 : open.length;
   const [ comment ] = comments;
   const ofComments =
     comments.length === 1 && comment !== undefined
       ? commentPath(design.name, comment)
       : commentsPath(design.name);
   const counts = [
-    ...(asks > 0 ? [ `${ asks } ${ asks === 1 ? 'ask' : 'asks' }` ] : []),
+    ...(decisions > 0
+      ? [ `${ decisions } ${ decisions === 1 ? 'decision' : 'decisions' }` ]
+      : []),
     ...(comments.length > 0
       ? [ `${ comments.length } ${ comments.length === 1 ? 'comment' : 'comments' }` ]
       : []),
   ];
   console.log(
-    `${ design.name } · round ${ design.round }: ${ counts.join(', ') } → ${ origin }${ asks > 0 && first ? askPath(design.name, first.id) : ofComments }`,
+    `${ design.name } · round ${ design.round }: ${ counts.join(', ') } → ${ origin }${ decisions > 0 && first ? decisionPath(design.name, first.id) : ofComments }`,
   );
 };

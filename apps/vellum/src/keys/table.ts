@@ -133,9 +133,13 @@ export const TABLE = [
     on:    { blueprint: [ 'look around', 'close what is open' ] },
     press: '⇧ x',
   },
-  { act: 'option', on: { asks: [ 'answer', 'pick an option' ] }, press: '1–9' },
-  { act: 'youDecide', on: { asks: [ 'answer', 'you decide' ] }, press: '0' },
-  { act: 'tick', on: { asks: [ 'answer', 'tick' ] }, press: '⏎' },
+  {
+    act:   'option',
+    on:    { decisions: [ 'answer', 'pick an option' ] },
+    press: '1–9',
+  },
+  { act: 'youDecide', on: { decisions: [ 'answer', 'you decide' ] }, press: '0' },
+  { act: 'tick', on: { decisions: [ 'answer', 'tick' ] }, press: '⏎' },
   {
     act: 'answer',
     on:  {
@@ -147,7 +151,7 @@ export const TABLE = [
   {
     act: 'send',
     on:  {
-      asks:      [ 'answer', 'tick and wake the designer' ],
+      decisions: [ 'answer', 'tick and wake the designer' ],
       blueprint: [ 'comments', 'tick and wake' ],
       comments:  [ 'answer', 'tick and wake the designer' ],
     },
@@ -174,7 +178,7 @@ export const TABLE = [
   {
     act: 'next',
     on:  {
-      asks:      [ 'look around', 'next decision' ],
+      decisions: [ 'look around', 'next decision' ],
       blueprint: [ 'comments', 'next comment' ],
       comments:  [ 'look around', 'next comment' ],
     },
@@ -184,7 +188,7 @@ export const TABLE = [
   {
     act: 'previous',
     on:  {
-      asks:      [ 'look around', 'previous decision' ],
+      decisions: [ 'look around', 'previous decision' ],
       blueprint: [ 'comments', 'previous comment' ],
       comments:  [ 'look around', 'previous comment' ],
     },
@@ -194,7 +198,7 @@ export const TABLE = [
   {
     act: 'walkRows',
     on:  {
-      asks:      [ 'look around', 'up and down the list' ],
+      decisions: [ 'look around', 'up and down the list' ],
       blueprint: [ 'comments', 'up and down, in the list' ],
       comments:  [ 'look around', 'up and down the list' ],
     },
@@ -203,7 +207,7 @@ export const TABLE = [
   {
     act: 'foldRow',
     on:  {
-      asks:      [ 'look around', 'fold, unfold, in the list' ],
+      decisions: [ 'look around', 'fold, unfold, in the list' ],
       blueprint: [ 'comments', 'fold, unfold, in the list' ],
       comments:  [ 'look around', 'fold, unfold, in the list' ],
     },
@@ -211,15 +215,15 @@ export const TABLE = [
   },
   {
     act:         'settled',
-    on:          { asks: [ 'look around', 'settled ones: show, hide' ] },
+    on:          { decisions: [ 'look around', 'settled ones: show, hide' ] },
     outOfScreen: true,
     press:       's',
   },
   {
     act: 'decisions',
     on:  {
-      asks:     [ 'look around', 'decisions' ],
-      comments: [ 'look around', 'decisions' ],
+      decisions: [ 'look around', 'decisions' ],
+      comments:  [ 'look around', 'decisions' ],
     },
     outOfScreen: true,
     press:       'd',
@@ -227,7 +231,7 @@ export const TABLE = [
   {
     act: 'comments',
     on:  {
-      asks:      [ 'look around', 'comments' ],
+      decisions: [ 'look around', 'comments' ],
       blueprint: [ 'comments', 'the list' ],
       comments:  [ 'look around', 'comments' ],
     },
@@ -237,7 +241,7 @@ export const TABLE = [
   {
     act: 'panel',
     on:  {
-      asks:      [ 'look around', 'the panel: show, hide' ],
+      decisions: [ 'look around', 'the panel: show, hide' ],
       blueprint: [ 'comments', 'the list: show, hide' ],
       comments:  [ 'look around', 'the panel: show, hide' ],
     },
@@ -247,7 +251,7 @@ export const TABLE = [
   {
     act: 'comment',
     on:  {
-      asks:      [ 'look around', 'comment on what you click' ],
+      decisions: [ 'look around', 'comment on what you click' ],
       blueprint: [ 'comments', 'comment on what you click' ],
       comments:  [ 'look around', 'comment on what you click' ],
     },
@@ -257,7 +261,7 @@ export const TABLE = [
   {
     act: 'allComments',
     on:  {
-      asks:      [ 'look around', 'comments on or off' ],
+      decisions: [ 'look around', 'comments on or off' ],
       blueprint: [ 'comments', 'all on or off' ],
       comments:  [ 'look around', 'comments on or off' ],
     },
@@ -274,7 +278,7 @@ export const TABLE = [
   {
     act: 'settings',
     on:  {
-      asks:      [ 'look around', 'settings' ],
+      decisions: [ 'look around', 'settings' ],
       blueprint: [ 'look around', 'settings' ],
       comments:  [ 'look around', 'settings' ],
       list:      [ 'keys', 'settings' ],
@@ -285,7 +289,7 @@ export const TABLE = [
   {
     act: 'otherMode',
     on:  {
-      asks:      [ 'look around', 'over to blueprints' ],
+      decisions: [ 'look around', 'over to blueprints' ],
       blueprint: [ 'look around', 'over to designs' ],
       comments:  [ 'look around', 'over to blueprints' ],
       list:      [ 'keys', 'designs or blueprints' ],
@@ -296,7 +300,7 @@ export const TABLE = [
   {
     act: 'back',
     on:  {
-      asks:      [ 'look around', 'back to panning' ],
+      decisions: [ 'look around', 'back to panning' ],
       blueprint: [ 'pick', 'come back out' ],
       comments:  [ 'look around', 'line off; back to panning' ],
       list:      [ 'keys', 'close it' ],
@@ -427,7 +431,7 @@ const KEYS_OF: Record<string, readonly string[]> = {
 
 export type Way = 'ArrowDown' | 'ArrowLeft' | 'ArrowRight' | 'ArrowUp';
 export type KeyAct = (typeof TABLE)[ number ][ 'act' ];
-export type KeyPage = 'asks' | 'blueprint' | 'comments' | 'list';
+export type KeyPage = 'decisions' | 'blueprint' | 'comments' | 'list';
 export interface KeyGroup {
   rows:  readonly (readonly [press: string, does: string])[];
   title: string;

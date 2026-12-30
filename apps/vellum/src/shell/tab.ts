@@ -1,4 +1,4 @@
-/** what the browser tab says: the design, and how many asks are open */
+/** what the browser tab says: the design, and how many decisions are open */
 
 export const tabTitle = (design: string, open: number) =>
   open > 0 ? `(${ open }) ${ design } · vellum` : `${ design } · vellum`;
@@ -10,7 +10,7 @@ export const setTab = (title: string, open: number) => {
     icon.href = `data:image/svg+xml,${ encodeURIComponent(faviconSvg(open)) }`;
 };
 
-/** the lens mark; with open asks a count badge sits on it, «9+» past nine */
+/** the lens mark; with open decisions a count badge sits on it, «9+» past nine */
 export const faviconSvg = (open: number) => {
   const lens =
     '<circle cx="13" cy="13" r="8.5" fill="none" stroke="#9a3cc4" stroke-width="3.5"/><path d="M19.5 19.5 28 28" stroke="#9a3cc4" stroke-width="4" stroke-linecap="round"/>';

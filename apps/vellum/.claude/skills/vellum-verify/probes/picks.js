@@ -1,4 +1,4 @@
-// runs before the page's own script: every pick the open ask showed, in `window.picks`; and, once `window.lateBy` is set, every
+// runs before the page's own script: every pick the open decision showed, in `window.picks`; and, once `window.lateBy` is set, every
 // second reading of the design comes that many ms late, so the server's news arrives in the wrong order
 window.picks = [];
 const pickNow = () => {

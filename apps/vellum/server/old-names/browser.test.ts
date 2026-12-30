@@ -151,7 +151,7 @@ it('has all that waits in a browser of the build after it, for the way back', ()
   vi.stubGlobal('localStorage', new Kept(later));
   // what this build's own writer calls it
   const [ written ] = noteAsComment({
-    ask:      'ask-7',
+    decision: 'ask-7',
     id:       'n1',
     question: 'q?',
     round:    1,
@@ -188,5 +188,10 @@ it('has all that waits in a browser of the build after it, for the way back', ()
       { writes: [{ [ field ]: { id: 'ask-3' }, text: `comment ${ his }` }] },
       `comment ${ his }`,
     ],
+  ]);
+  // and the word of the build before
+  vi.stubGlobal('localStorage', new Kept(browser.local));
+  expect(linesIn('unsaved-notes').map((line) => line[ field ])).toEqual([
+    'ask-2',
   ]);
 });

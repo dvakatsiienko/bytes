@@ -26,19 +26,19 @@ const {
   startWait,
 } = drive(port, design, session);
 
-const asksPath = join(design, 'asks.json');
-const asks = JSON.parse(readFileSync(asksPath, 'utf8'));
+const decisionsPath = join(design, 'decisions.json');
+const decisions = JSON.parse(readFileSync(decisionsPath, 'utf8'));
 const IDS = [ 10, 11, 12, 13, 14, 15 ];
-const screen = join(design, asks.screens, asks.asks[ 0 ].screen);
+const screen = join(design, decisions.screens, decisions.decisions[ 0 ].screen);
 
 for (const id of IDS)
-  asks.asks.push({
-    ...asks.asks[ 0 ],
+  decisions.decisions.push({
+    ...decisions.decisions[ 0 ],
     id:        `ask-${ id }`,
     question:  `question ${ id }?`,
     recommend: 0,
   });
-writeFileSync(asksPath, JSON.stringify(asks));
+writeFileSync(decisionsPath, JSON.stringify(decisions));
 writeFileSync(
   screen,
   readFileSync(screen, 'utf8').replace(
@@ -52,7 +52,7 @@ const waiter = startWait();
 const LINE = 'aside [data-open] textarea';
 const words = () => panel().replaceAll(/\s+/g, ' ');
 const at = async (id) => {
-  move(`/ask/${ id }`);
+  move(`/decision/${ id }`);
   await rest(400);
 };
 const line = () =>
@@ -84,10 +84,10 @@ const add = (text) => {
   toEnd();
   type(text);
 };
-const ask = async (id) =>
-  (await view()).asks.find((one) => one.id === `ask-${ id }`);
+const decision = async (id) =>
+  (await view()).decisions.find((one) => one.id === `ask-${ id }`);
 const notes = async (id) =>
-  ((await ask(id)).answer?.notes ?? []).map(({ text }) => text);
+  ((await decision(id)).answer?.notes ?? []).map(({ text }) => text);
 const isPressed = () =>
   js(() => document.querySelector('[data-open] [data-tick]').ariaPressed) ===
   'true';
@@ -117,12 +117,12 @@ const given = () =>
     }),
   );
 const heard = async (id, version) =>
-  until(waiter.said, (now) => now.includes(`ask-${ id }@${ version }: `));
+  until(waiter.said, (now) => now.includes(`decision-${ id }@${ version }: `));
 const count = (text) => waiter.said().split(text).length - 1;
 
 ab('close');
 ab('set', 'viewport', '1440', '1100');
-ab('open', `${ page }/ask/10`);
+ab('open', `${ page }/decision/10`);
 await until(
   () => line()[ 0 ],
   (value) => value === '',
@@ -140,7 +140,7 @@ if (part === 'given') {
     lit(),
     given(),
     line()[ 0 ],
-    (await ask(10)).answer.youDecide,
+    (await decision(10)).answer.youDecide,
   ];
   check(
     'a note with no option, ticked, lights «you decide» and stands as text',
@@ -152,9 +152,9 @@ if (part === 'given') {
   js(() => document.activeElement.blur());
   key('0');
   await rest(500);
-  const off = [ lit(), line()[ 0 ], (await ask(10)).state ];
+  const off = [ lit(), line()[ 0 ], (await decision(10)).state ];
   check(
-    'pressed again it goes dark, the ask is open and the note is in its line',
+    'pressed again it goes dark, the decision is open and the note is in its line',
     JSON.stringify(off) === JSON.stringify([[], 'mine: keep both', 'open' ]),
     off,
   );
@@ -172,14 +172,14 @@ if (part === 'given') {
   await heard(10, 1);
   check(
     'the designer reads «his own answer» and the note, and never that it may decide',
-    waiter.said().includes('ask-10@1: his own answer — ') &&
+    waiter.said().includes('decision-10@1: his own answer — ') &&
       waiter.said().includes('note: mine: keep both, and the strip') &&
       !waiter.said().includes('you decide'),
     waiter.said(),
   );
 
   await until(
-    async () => (await ask(10)).state,
+    async () => (await decision(10)).state,
     (state) => state === 'read',
   );
   await at(10);
@@ -188,7 +188,12 @@ if (part === 'given') {
   const opened = line();
   add('. no, only the strip');
   await rest(300);
-  const half = [ (await ask(10)).state, await notes(10), words(), isPressed() ];
+  const half = [
+    (await decision(10)).state,
+    await notes(10),
+    words(),
+    isPressed(),
+  ];
   ab('reload');
   await until(() => line()[ 0 ], Boolean);
   await rest(600);
@@ -241,7 +246,7 @@ if (part === 'given') {
   );
 
   await until(
-    async () => (await ask(10)).state,
+    async () => (await decision(10)).state,
     (state) => state === 'read',
   );
   await at(10);
@@ -252,7 +257,7 @@ if (part === 'given') {
   const isOff = button('tick') === null;
   key('Enter');
   await rest(500);
-  const held = [ (await ask(10)).state, (await ask(10)).answer.picked ];
+  const held = [ (await decision(10)).state, (await decision(10)).answer.picked ];
   js(() => document.activeElement.blur());
   key('2');
   await rest(500);
@@ -266,7 +271,7 @@ if (part === 'given') {
     isOff &&
       held[ 0 ] === 'read' &&
       held[ 1 ] === null &&
-      /ask-10@3: «[^»]+» — .*\n\s+note taken away: «mine/u.test(
+      /decision-10@3: «[^»]+» — .*\n\s+note taken away: «mine/u.test(
         waiter.said(),
       ) &&
       line()[ 0 ] === '',
@@ -288,7 +293,7 @@ if (part === 'given') {
   check(
     '«you decide» with no note is told in those words',
     plain[ 0 ] === 'you decide' &&
-      waiter.said().includes('ask-11@1: you decide — '),
+      waiter.said().includes('decision-11@1: you decide — '),
     plain,
     waiter.said().slice(-300),
   );
@@ -442,7 +447,7 @@ if (part === 'given') {
   await pressButton('wake the designer');
   await heard(14, 1);
   await until(
-    async () => (await ask(14)).state,
+    async () => (await decision(14)).state,
     (state) => state === 'read',
   );
   await rest(300);
@@ -456,10 +461,10 @@ if (part === 'given') {
     setTimeout(() => first()?.click(), 100);
   });
   await rest(800);
-  const without = [ given().length, (await ask(14)).stand, lit().length ];
+  const without = [ given().length, (await decision(14)).stand, lit().length ];
   await pressButton('undo');
   await rest(500);
-  const withIt = [ given()[ 0 ], given().length, (await ask(14)).stand ];
+  const withIt = [ given()[ 0 ], given().length, (await decision(14)).stand ];
   check(
     '«delete» takes one note away, a double click no second one, the pick stays ticked; «undo» brings it back in its place and leaves nothing to tell',
     without.join() === '1,ready,1' && withIt.join() === 'short,2,read',
@@ -474,16 +479,16 @@ if (part === 'given') {
   await at(15);
   await pressButton('delete');
   await rest(500);
-  const emptied = [ (await ask(15)).state, given().length, line()[ 0 ] ];
+  const emptied = [ (await decision(15)).state, given().length, line()[ 0 ] ];
   await pressButton('undo');
   await rest(500);
   check(
     'an answer that was one note alone is open again without it, and ticked again with it',
     emptied.join() === 'open,0,' &&
-      (await ask(15)).state === 'answered' &&
+      (await decision(15)).state === 'answered' &&
       given().join() === 'all I say',
     emptied,
-    await ask(15),
+    await decision(15),
   );
   tally('edit given');
 }
@@ -506,13 +511,13 @@ const late = async (id, wait, text) => {
 await late(10, 300, 'LATE part');
 const landed = [ js(() => location.pathname), line(), await notes(10) ];
 check(
-  'words pasted after the tick: his ask opens again with them, the cursor after the last one, and what he ticked stands',
+  'words pasted after the tick: his decision opens again with them, the cursor after the last one, and what he ticked stands',
   JSON.stringify(landed) ===
     JSON.stringify([
-      '/speak/ask/10',
+      '/speak/decision/10',
       [ 'first part\nLATE part', true, true ],
       [ 'first part' ],
-    ]) && (await ask(10)).state === 'answered',
+    ]) && (await decision(10)).state === 'answered',
   landed,
 );
 check('the tick under them is his to press again', !isPressed(), words());
@@ -522,8 +527,8 @@ check(
   'his next Enter gives them, as one note',
   JSON.stringify(await notes(10)) ===
     JSON.stringify([ 'first part\nLATE part' ]) &&
-    (await ask(10)).state === 'answered',
-  await ask(10),
+    (await decision(10)).state === 'answered',
+  await decision(10),
 );
 
 await at(15);
@@ -615,7 +620,7 @@ ab('keyboard', 'inserttext', 'into thirteen');
 await rest(300);
 const drafts = js(() =>
   Object.values(JSON.parse(localStorage.getItem('unsaved-notes') ?? '{}')).map(
-    ({ ask: id, text }) => [ id, text ],
+    ({ decision: id, text }) => [ id, text ],
   ),
 );
 check(

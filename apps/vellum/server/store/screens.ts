@@ -7,14 +7,17 @@ import { InputError } from '../errors.ts';
 import { inDesigns, isInside } from '../inside.ts';
 import { readJson } from './json-file.ts';
 
-/** the screens folder `asks.json` names, and what is read out of a screen's text */
+/** the screens folder `decisions.json` names, and what is read out of a screen's text */
 
 /** it may lie in another design, and never outside their folder: all in it is served, and its screens get numbers written in */
-export const screensDirOf = (designDir: string, asks: { screens: string }) => {
-  const dir = resolve(designDir, asks.screens);
+export const screensDirOf = (
+  designDir: string,
+  decisions: { screens: string },
+) => {
+  const dir = resolve(designDir, decisions.screens);
   if (!isInside(dirname(resolve(designDir)), dir))
     throw new InputError(
-      `screens «${ asks.screens }» leads out of the designs folder`,
+      `screens «${ decisions.screens }» leads out of the designs folder`,
     );
 
   return dir;
@@ -75,7 +78,7 @@ export const askAgain = async <T>(look: () => Promise<T | undefined>) => {
   return undefined;
 };
 
-/** the asks a screen holds a pin for */
+/** the decisions a screen holds a pin for */
 export const pinsOf = (html: string) =>
   [ ...html.matchAll(pinId) ].map((match) => match.groups?.id ?? '');
 

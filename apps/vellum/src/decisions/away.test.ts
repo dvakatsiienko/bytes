@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
 
-import type { AskView } from '../../wire/index.ts';
+import type { DecisionView } from '../../wire/index.ts';
 import { awayAfter, isSettled } from './away.ts';
 
-const ask: AskView = {
+const decision: DecisionView = {
   answer:   undefined,
   applied:  undefined,
   screen:   'a.dc.html',
@@ -16,7 +16,7 @@ const ask: AskView = {
   state:    'answered',
 };
 const saidOnIt = (turn: 'agent' | 'dima') => ({
-  ask: { id: 'ask-1', question: 'which one?', round: 2 },
+  decision: { id: 'ask-1', question: 'which one?', round: 2 },
   turn,
 });
 
@@ -30,16 +30,16 @@ describe('isSettled', () => {
     [ 'taken back', 'open', false ],
     [ 'with him', 'open', false ],
   ] as const)('%s, %s: %s', (stand, state, is) => {
-    expect(isSettled({ ...ask, stand, state }, [], 2)).toBe(is);
+    expect(isSettled({ ...decision, stand, state }, [], 2)).toBe(is);
   });
 
   it('is not one whose pin is gone', () => {
-    expect(isSettled({ ...ask, isMoved: true }, [], 2)).toBe(false);
+    expect(isSettled({ ...decision, isMoved: true }, [], 2)).toBe(false);
   });
 
   it('is not one with an agent’s words that wait for him, until he answers', () => {
-    expect(isSettled(ask, [ saidOnIt('dima') ], 2)).toBe(false);
-    expect(isSettled(ask, [ saidOnIt('agent') ], 2)).toBe(true);
+    expect(isSettled(decision, [ saidOnIt('dima') ], 2)).toBe(false);
+    expect(isSettled(decision, [ saidOnIt('agent') ], 2)).toBe(true);
   });
 });
 
@@ -63,7 +63,7 @@ describe('awayAfter', () => {
     ).ids,
   ];
 
-  it('takes no ask away while he looks', () => {
+  it('takes no decision away while he looks', () => {
     expect(idsAfter({ ids: [ 'a' ] }, { settled: [ 'a', 'b' ] })).toEqual([ 'a' ]);
   });
 

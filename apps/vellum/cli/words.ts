@@ -6,8 +6,8 @@ import {
   versionsOf,
 } from '../server/store/index.ts';
 import type { Log, Reply, Thread } from '../server/store/index.ts';
-import { answeredIn, isAskSaid } from '../wire/index.ts';
-import type { AskView, DesignView } from '../wire/index.ts';
+import { answeredIn, decisionNameOf, isDecisionSaid } from '../wire/index.ts';
+import type { DecisionView, DesignView } from '../wire/index.ts';
 
 /** the log in the designer's words: a handover as `wait` prints it, and the replies it asks for */
 
@@ -59,10 +59,10 @@ export const describeHandover = (
     if (ready && !choice && notes.length === 0) return [];
 
     const lastId = thread.replies[ last ]?.id;
-    const version = versionsOf(log, thread.ask).find(
+    const version = versionsOf(log, thread.decision).find(
       ({ reply }) => reply.id === lastId,
     );
-    const name = `${ thread.ask }@${ version?.version }`;
+    const name = `${ decisionNameOf(thread.decision) }@${ version?.version }`;
 
     return {
       name,
@@ -141,10 +141,10 @@ export const describeLeftFile = ({ leftFile }: Partial<DesignView>) =>
         `${ leftFile } is not read, there is a newer list beside it: move what is only in it over, then move it away`,
       ];
 
-/** the asks with no pin on their screen: the answers no handover can take, and the open ones dima cannot answer */
+/** the decisions with no pin on their screen: the answers no handover can take, and the open ones dima cannot answer */
 export const describePinless = (
   {
-    asks = [],
+    decisions = [],
     screens = [],
     comments = [],
     round = 0,
@@ -152,25 +152,26 @@ export const describePinless = (
   }: Partial<DesignView>,
   withOpen: boolean,
 ) => {
-  const place = (ask: AskView) => {
-    const { screen, id } = ask;
-    const said = answeredIn(ask, { comments, round })
+  const place = (decision: DecisionView) => {
+    const { screen } = decision;
+    const name = decisionNameOf(decision.id);
+    const said = answeredIn(decision, { comments, round })
       .map((number) => `, he answered in #${ number }`)
       .join('');
 
     return screens.some(({ file }) => file === screen)
-      ? `${ id } (no pin on ${ screen }${ said })`
-      : `${ id } (the screen ${ screen } is gone${ said })`;
+      ? `${ name } (no pin on ${ screen }${ said })`
+      : `${ name } (the screen ${ screen } is gone${ said })`;
   };
-  const answered = asks.filter(({ id }) => stuck.includes(id));
+  const answered = decisions.filter(({ id }) => stuck.includes(id));
   const open = withOpen
-    ? asks.filter(({ isMoved, state }) => isMoved && state === 'open')
+    ? decisions.filter(({ isMoved, state }) => isMoved && state === 'open')
     : [];
 
   return [
     ...(answered.length > 0
       ? [
-          `stuck, dima's answer cannot be handed over: ${ answered.map(place).join(', ') } — put id="${ answered[ 0 ]?.id }" back on its element, and it goes with his next send`,
+          `stuck, dima's answer cannot be handed over: ${ answered.map(place).join(', ') } — put id="${ decisionNameOf(answered[ 0 ]?.id ?? '') }" back on its element, and it goes with his next send`,
         ]
       : []),
     ...(open.length > 0
@@ -190,7 +191,10 @@ export const shellWord = (text: string) =>
 /** the threads a question to the log picks out; every given filter must hold */
 export const findThreads = (log: Log, filter: RepliesFilter) =>
   log.threads.filter((thread) => {
-    if (filter.ask && !filter.ask.some((said) => isAskSaid(thread.ask, said)))
+    if (
+      filter.decision &&
+      !filter.decision.some((said) => isDecisionSaid(thread.decision, said))
+    )
       return false;
     if (
       filter.round !== undefined &&
@@ -211,14 +215,14 @@ export const findThreads = (log: Log, filter: RepliesFilter) =>
     ].some((text) => text.toLowerCase().includes(words));
   });
 
-/** one ask as a short block: where it stands, then every version, newest first */
+/** one decision as a short block: where it stands, then every version, newest first */
 export const describeThread = (log: Log, thread: Thread) => {
   const state = stateOf(log, thread);
   const standing =
     state === 'applied' ? `applied in ${ thread.applied?.in }` : state;
 
   return [
-    `${ thread.ask }, round ${ thread.round }, ${ standing } — ${ questionOf(thread) }`,
+    `${ decisionNameOf(thread.decision) }, round ${ thread.round }, ${ standing } — ${ questionOf(thread) }`,
     ...thread.replies
       .map((reply, index) => ({
         hasNotes: notesIn(thread.replies.slice(0, index + 1)).length > 0,
@@ -308,11 +312,11 @@ export const clockOf = (at: string) => {
 };
 
 export interface RepliesFilter {
-  ask:     readonly string[] | undefined;
-  round:   number | undefined;
-  search:  string | undefined;
+  decision: readonly string[] | undefined;
+  round:    number | undefined;
+  search:   string | undefined;
   /** only these: what nobody was given yet */
-  unread?: ReadonlySet<Thread> | undefined;
+  unread?:  ReadonlySet<Thread> | undefined;
 }
 
 export const warnBroken = (places: readonly string[]) => {

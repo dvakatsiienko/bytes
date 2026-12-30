@@ -1,10 +1,10 @@
 import { z } from 'zod';
 
 import type { Address } from './address.ts';
-import { isSameAsk } from './ask-id.ts';
 import { agentName, isArrow, kindOf, partId, sectionId } from './blueprint.ts';
 import type { Part } from './blueprint.ts';
 import type { Comment } from './comment-state.ts';
+import { isSameDecision } from './decision-id.ts';
 import { isLoose } from './loose-end.ts';
 import type { DesignView } from './messages.ts';
 import { whereTheyPart } from './one-line.ts';
@@ -143,8 +143,8 @@ export const handedOverBody = z.object({
   isAgain:  z.boolean().optional(),
 });
 
-/** the ask it was written from, one dima could not answer in place: its pin was gone. An id can be used again, so its question tells which; reworded in the round he answered it in, it is the same one still */
-const askSaidOn = z.object({
+/** the decision it was written from, one dima could not answer in place: its pin was gone. An id can be used again, so its question tells which; reworded in the round he answered it in, it is the same one still */
+const decisionSaidOn = z.object({
   id:       z.string().max(40),
   question: z.string().max(20_000),
   round:    z.number().int(),
@@ -153,19 +153,19 @@ const askSaidOn = z.object({
 /** what may be written about comments, by dima and by an agent alike; the store says who may do what */
 const commentWrite = z.discriminatedUnion('kind', [
   z.object({
-    address: addressBody,
-    ask:     askSaidOn.optional(),
-    asks:    asks.optional(),
-    screen:  z.string(),
+    address:  addressBody,
+    decision: decisionSaidOn.optional(),
+    asks:     asks.optional(),
+    screen:   z.string(),
     /** which of the drawings that had the blueprint's name, from 0; the server says it */
-    drawing: z.number().int().optional(),
+    drawing:  z.number().int().optional(),
     id,
-    kind:    z.literal('open'),
-    near:    nearPart.optional(),
+    kind:     z.literal('open'),
+    near:     nearPart.optional(),
     pictures,
     /** on a blueprint; `address` and `screen` say it in words then */
-    spot:    blueprintSpot.optional(),
-    text:    words,
+    spot:     blueprintSpot.optional(),
+    text:     words,
   }),
   /** with no `pictures` it keeps the ones it has */
   z.object({ comment, id, kind: z.literal('reword'), pictures, text: words }),
@@ -190,14 +190,14 @@ const commentWrite = z.discriminatedUnion('kind', [
   z.object({ comment, id, kind: z.literal('restore') }),
 ]);
 
-/** a note whose question is gone, as a comment: the server finds the element that still carries the ask's pin, or takes the whole screen */
+/** a note whose question is gone, as a comment: the server finds the element that still carries the decision's pin, or takes the whole screen */
 const openAtPin = z.object({
-  ask:    askSaidOn.optional(),
-  screen: z.string(),
+  decision: decisionSaidOn.optional(),
+  screen:   z.string(),
   id,
-  kind:   z.literal('open at pin'),
-  pin:    z.string(),
-  text:   words,
+  kind:     z.literal('open at pin'),
+  pin:      z.string(),
+  text:     words,
 });
 
 /** `dima`, or the agent's own name */
@@ -310,7 +310,7 @@ export interface BlueprintHandovers {
   fresh: (HandedOver & { handover: string })[];
 }
 
-type AskSaidOn = z.infer<typeof askSaidOn>;
+type DecisionSaidOn = z.infer<typeof decisionSaidOn>;
 
 export interface CommentWord {
   at:        string;
@@ -342,7 +342,7 @@ export type CommentStand =
 export type CommentFold = Omit<
   Comment,
   | 'address'
-  | 'ask'
+  | 'decision'
   | 'asks'
   | 'screen'
   | 'isNew'
@@ -358,11 +358,11 @@ export type CommentFold = Omit<
 };
 
 export interface CommentView {
-  address: Address;
+  address:  Address;
   /** the part its empty spot held to is gone, so it stands where it was last */
-  adrift?: { part: string; spoken: string } | undefined;
-  /** the ask it answers: he wrote it from there while the ask had no pin */
-  ask:     AskSaidOn | undefined;
+  adrift?:  { part: string; spoken: string } | undefined;
+  /** the decision it answers: he wrote it from there while the decision had no pin */
+  decision: DecisionSaidOn | undefined;
   /** an agent asks him something here, and where his answer stands; none is a plain comment */
   asks?:
     | { is: 'open' | 'replay' | 'ticked'; pick?: string | undefined }
@@ -422,15 +422,15 @@ export const saySaidThen = (
   return `${ then === '' ? 'it had no words then' : `it said «${ then }» then` }${ withToday ? today : '' }`;
 };
 
-/** the ask a comment was written from is this one, in the round the design is in now */
+/** the decision a comment was written from is this one, in the round the design is in now */
 export const isSaidOn = (
-  about: AskSaidOn | undefined,
-  ask: { id: string; question: string },
+  about: DecisionSaidOn | undefined,
+  decision: { id: string; question: string },
   round: number,
 ) =>
   about !== undefined &&
-  isSameAsk(about.id, ask.id) &&
-  isSameQuestion(about, { ...ask, round });
+  isSameDecision(about.id, decision.id) &&
+  isSameQuestion(about, { ...decision, round });
 
 /** the same question as far as an answer goes: reworded in one round it is, its id used again in a later round is not */
 export const isSameQuestion = (
@@ -438,13 +438,13 @@ export const isSameQuestion = (
   other: { question: string; round: number },
 ) => one.question === other.question || one.round === other.round;
 
-/** the comments that answer this ask, by number */
+/** the comments that answer this decision, by number */
 export const answeredIn = (
-  ask: { id: string; question: string },
+  decision: { id: string; question: string },
   { comments, round }: Pick<DesignView, 'comments' | 'round'>,
 ) =>
-  comments.flatMap(({ ask: about, number }) =>
-    isSaidOn(about, ask, round) ? [ number ] : [],
+  comments.flatMap(({ decision: about, number }) =>
+    isSaidOn(about, decision, round) ? [ number ] : [],
   );
 
 /** for him and for an agent: why a comment has a number far above the others */

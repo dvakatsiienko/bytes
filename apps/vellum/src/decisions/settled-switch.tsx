@@ -1,10 +1,10 @@
 import { Switch } from '@ui/kit/components/switch';
 
-import type { SettledAsks } from '@/asks/settled.ts';
+import type { SettledDecisions } from '@/decisions/settled.ts';
 import { hintOf, isKeyOf, KeyCaps } from '@/keys';
 
-/** the asks that are done with, away until he wants them */
-export const SettledSwitch = (props: { settled: SettledAsks }) => {
+/** the decisions that are done with, away until he wants them */
+export const SettledSwitch = (props: { settled: SettledDecisions }) => {
   const { count, isShown, toggle } = props.settled;
   if (!props.settled.hasLine) return null;
 
@@ -35,7 +35,7 @@ export const SettledSwitch = (props: { settled: SettledAsks }) => {
           size = 'sm'
           onCheckedChange = { toggle }
           onKeyDown = { (event) => {
-            // ⌘Enter sends the open ask, wherever the focus is
+            // ⌘Enter sends the open decision, wherever the focus is
             if (isKeyOf(event, 'send')) event.preventBaseUIHandler();
           } }
         />

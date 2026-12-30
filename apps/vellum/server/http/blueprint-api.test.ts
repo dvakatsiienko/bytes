@@ -761,7 +761,7 @@ it('keeps a spot in place when its section went wider, git brought the older dra
 });
 
 it('runs a design’s screen under a key of its own, with the files of its folder alone', async () => {
-  const asks = { asks: [], round: 1 };
+  const decisions = { decisions: [], round: 1 };
   const list = { boards: { 'a.dc.html': { h: 9, w: 9, x: 0, y: 0 } } };
   const put = (path: string, said: unknown) =>
     writeFileSync(
@@ -774,11 +774,14 @@ it('runs a design’s screen under a key of its own, with the files of its folde
     [ 'bare', '.' ],
   ] as const) {
     mkdirSync(join(root, design, screens), { recursive: true });
-    put(`${ design }/asks.json`, { ...asks, screens });
+    put(`${ design }/decisions.json`, { ...decisions, screens });
     put(`${ design }/${ screens }/canvas.json`, list);
     put(`${ design }/${ screens }/a.dc.html`, '<head></head>a');
   }
-  symlinkSync(join(root, 'one/asks.json'), join(root, 'one/takes/linked.json'));
+  symlinkSync(
+    join(root, 'one/decisions.json'),
+    join(root, 'one/takes/linked.json'),
+  );
   await call('/api/blueprints', {
     draw: [
       'screen a one/a.dc.html: a',

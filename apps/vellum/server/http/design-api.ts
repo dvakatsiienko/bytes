@@ -20,12 +20,12 @@ import {
   clearRounds,
   designCommentsToAgents,
   InputError,
-  markAsks,
+  markDecisions,
   markDelivered,
   markRepliesRead,
   readDesignAfterWrites,
   readHandedOver,
-  reopenAsk,
+  reopenDecision,
   sendToDesigner,
   spendCalls,
   writeAnswer,
@@ -70,7 +70,7 @@ export const routeDesign = async (
     case 'POST reopen': {
       const body = reopenBody.safeParse(await readBody(req));
       if (!body.success) throw new InputError('a reopen is {id}');
-      await reopenAsk(design.dir, body.data);
+      await reopenDecision(design.dir, body.data);
 
       return send(res, 200, { ok: true });
     }
@@ -99,10 +99,10 @@ export const routeDesign = async (
       const body = markBody.safeParse(await readBody(req));
       if (!body.success)
         throw new InputError(
-          'a mark is {asks, as, and a version for «applied»}',
+          'a mark is {decisions, as, and a version for «applied»}',
         );
 
-      return send(res, 200, await markAsks(design.dir, body.data));
+      return send(res, 200, await markDecisions(design.dir, body.data));
     }
     case 'POST comments': {
       const { by, writes } = asked(commentsBody, await readBody(req));

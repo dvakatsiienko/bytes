@@ -15,18 +15,18 @@ const ready = async () => {
   await rest(250);
 };
 const picks = () => js(() => window.picks);
-const answer = async () => (await view()).asks[ 1 ].answer?.pick ?? null;
+const answer = async () => (await view()).decisions[ 1 ].answer?.pick ?? null;
 
 ab(
   '--init-script',
   join(import.meta.dirname, 'picks.js'),
   'open',
-  `${ page }/ask/2`,
+  `${ page }/decision/2`,
 );
 await ready();
 key('1');
 await until(answer, (one) => one === 0);
-ab('tab', 'new', `${ page }/ask/2`);
+ab('tab', 'new', `${ page }/decision/2`);
 await ready();
 const [ one, other ] = tabs();
 

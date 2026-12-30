@@ -4,7 +4,7 @@ import { goesOutOfScreen, isKeyOf } from '@/keys/table.ts';
 import { isTyping, letterOf, UNREAD_MS } from '@/nav/keys.ts';
 
 /**
- * A screen can end its own turn or step to another ask while he types in it, and
+ * A screen can end its own turn or step to another decision while he types in it, and
  * his next key would then answer here what he never read. So once a screen had his
  * keys, one that answers counts only after a press on the page, or a second of rest.
  */
@@ -66,7 +66,7 @@ const takeBack = (frame: HTMLIFrameElement, field: HTMLElement | undefined) => {
 };
 /** the browser tells of the screen a moment after it tells of the line */
 const TAKEN_MS = 60;
-/** a screen put another ask or a panel there: what lies under his hand now he has not read */
+/** a screen put another decision or a panel there: what lies under his hand now he has not read */
 export const holdPresses = () => {
   steppedAt = performance.now();
 };

@@ -11,7 +11,7 @@ import type {
 } from '../../wire/index.ts';
 import {
   addedPicture,
-  askKeyOf,
+  decisionKeyOf,
   homeApi,
   homeBefore,
   inOldNames,
@@ -389,7 +389,7 @@ const RETRY_MS = 2000;
 /** longer than a call waits for its answer; many large pictures may take more, and the same one sent twice is one */
 const TURN_MS = 15_000;
 
-/** the newest press that landed on each ask and comment, from any tab: one thrown away must not come back on top of it */
+/** the newest press that landed on each decision and comment, from any tab: one thrown away must not come back on top of it */
 const landedOf = (design: string): Record<string, string> => {
   try {
     const landed: Record<string, string> = {};
@@ -580,14 +580,14 @@ export const goesWith = (presses: readonly Press[], press: Press) => [
   ...(isStopped(press) ? [] : stepsBehind(press, waitingAfter(press, presses))),
 ];
 
-/** about the same ask or comment, or a press that wakes: a send, and a tick that does; plain words lean on nothing, and on an edit of a drawing its own steps back alone */
+/** about the same decision or comment, or a press that wakes: a send, and a tick that does; plain words lean on nothing, and on an edit of a drawing its own steps back alone */
 const leansOn = (later: Press, before: Press) =>
   before.call !== 'edit' &&
   (later.call === 'send' ||
     (later.call === 'answer' && later.body.sendNow === true) ||
     (!isOnlyWords(later) && isSameSubject(later, before)));
 
-/** both are about one ask or one comment */
+/** both are about one decision or one comment */
 export const isSameSubject = (one: Press, other: Press) =>
   subjectsOf(one).some((subject) => subjectsOf(other).includes(subject));
 
@@ -603,7 +603,7 @@ const subjectsOf = (press: Press): readonly (number | string)[] => {
   switch (press.call) {
     case 'answer':
     case 'reopen':
-      return [ askKeyOf(press.body.id) ];
+      return [ decisionKeyOf(press.body.id) ];
     case 'comments':
       return press.body.writes.flatMap((write) =>
         'comment' in write ? [ write.comment ] : [],
@@ -658,7 +658,7 @@ type Call =
 type HisEdit = BlueprintEdit & { by: typeof DIMA };
 
 export type NewPress = Call & {
-  /** where the ask of an answer stands, so its note can still land there with the question gone */
+  /** where the decision of an answer stands, so its note can still land there with the question gone */
   screen?:  string;
   id:       string;
   /** nothing he pressed himself, so it is neither counted nor asked about */

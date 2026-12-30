@@ -92,7 +92,7 @@ const WAKE = 'wake the designer';
 const CALLED = /^\|unlit\|called \d\d:\d\d$/;
 const UNHEARD = /^\|unlit\|called \d\d:\d\d, waits for the designer$/;
 const QUIET = '|unlit|';
-const { screen } = (await view()).asks[ 0 ];
+const { screen } = (await view()).decisions[ 0 ];
 const comment = (text) => ({
   screen,
   id:   randomUUID(),
@@ -260,7 +260,7 @@ check(
 // nobody listens: what is sent is kept, and one line says so
 waiter.kill('SIGKILL');
 await heard('no');
-await at('/ask/2');
+await at('/decision/2');
 await pressButton('reopen');
 const reopened = [
   await until(foot, (now) => now.startsWith(WAKE)),
@@ -289,7 +289,7 @@ const pickAt = async (index) => {
 };
 const isTicked = () =>
   js(() => document.querySelector('[data-tick]').ariaPressed) === 'true';
-const openAsk = () =>
+const openDecision = () =>
   js(() =>
     document
       .querySelector('aside [data-open]')
@@ -313,16 +313,16 @@ check(
 await pickAt(1);
 const picked = [
   await until(foot, (now) => now === QUIET),
-  openAsk(),
+  openDecision(),
   js(() => document.querySelector('[data-tick]').matches('.key-lit')),
-  vellum('', 'replies', design, '--ask', 'ask-2').split('\n')[ 0 ],
+  vellum('', 'replies', design, '--decision', 'ask-2').split('\n')[ 0 ],
 ];
 await pickAt(0);
 picked.push(await until(isTicked, Boolean), foot());
 check(
   'another option on a read answer: the pressed option, a lit «tick» and «read», no other word, and nothing to wake for; the old one again, it is ticked as before',
   picked[ 0 ] === QUIET &&
-    picked[ 1 ].startsWith('read ask-2 ') &&
+    picked[ 1 ].startsWith('read decision-2 ') &&
     !/ready|changed|taken back|not ticked|you sent/.test(picked[ 1 ]) &&
     picked[ 2 ] &&
     picked[ 4 ] &&
@@ -360,7 +360,7 @@ check(
     missed[ 1 ] === `${ WAKE }|unlit|` &&
     UNHEARD.test(missed[ 2 ]) &&
     missed[ 3 ] === QUIET &&
-    firstSaid.includes('ask-2') &&
+    firstSaid.includes('decision-2') &&
     firstSaid.includes('taken back') &&
     !said.includes('handed over'),
   missed,
@@ -369,7 +369,7 @@ check(
 );
 
 // two wait for him, and the call is of another day: its line is long
-await at('/ask/1');
+await at('/decision/1');
 await rest(700);
 await pressButton('reopen');
 await until(foot, (now) => now.startsWith(WAKE));
@@ -465,7 +465,7 @@ await rest(2000);
 waiter.kill('SIGKILL');
 check(
   'ticked and said with no call: a `wait` that starts names both, with the two calls; called with nobody there, both calls spend it and the next `wait` prints nothing of it',
-  loud.includes(`nobody read it: ask-1, #${ last } — `) &&
+  loud.includes(`nobody read it: decision-1, #${ last } — `) &&
     loud.includes('--new; ') &&
     loud.includes(`--as designer ${ last }`) &&
     !loud.includes('handed over') &&
@@ -522,7 +522,7 @@ const late = [];
 
 for (const way of [ 'keys', 'hold' ]) {
   await say('dima', comment(`by ${ way }`));
-  await at('/ask/2');
+  await at('/decision/2');
   late.push(await until(foot, (now) => now.startsWith(WAKE)));
   await rest(700);
   if (way === 'keys') command('Enter');
@@ -567,7 +567,7 @@ const told = () =>
 const once = [ told() ];
 await at('/comments');
 once.push(told());
-await at('/ask/1');
+await at('/decision/1');
 await pickAt(0);
 await until(words, (text) => text.includes('not saved'));
 once.push(told());

@@ -30,11 +30,11 @@ const {
 const url = `http://localhost:${ port }`;
 
 const long = `${ url }/none/${ 'deep/'.repeat(12) }page_(old)?of=1`;
-const file = join(design, 'asks.json');
-const asks = JSON.parse(readFileSync(file, 'utf8'));
-asks.asks[ 0 ].question = `keep it dark? [try](${ url }/none/try) or [this](javascript:alert(1)) first`;
-asks.asks[ 0 ].why = `the page reads as one frame, as in ${ long }. try it at localhost:${ port }/none/cv/deep/try.html, or see ask.tsx:136`;
-writeFileSync(file, JSON.stringify(asks));
+const file = join(design, 'decisions.json');
+const decisions = JSON.parse(readFileSync(file, 'utf8'));
+decisions.decisions[ 0 ].question = `keep it dark? [try](${ url }/none/try) or [this](javascript:alert(1)) first`;
+decisions.decisions[ 0 ].why = `the page reads as one frame, as in ${ long }. try it at localhost:${ port }/none/cv/deep/try.html, or see decision.tsx:136`;
+writeFileSync(file, JSON.stringify(decisions));
 process.kill(pid);
 await rest(500);
 const server = serve();
@@ -158,9 +158,11 @@ const tabToLink = (words) =>
   ).trim();
 
 ab('set', 'viewport', '1440', '900');
-ab('open', `${ page }/ask/1`);
-const [ first, second, third, ...more ] = await shown('[data-ask=ask-1]');
-const said = js(() => document.querySelector('[data-ask=ask-1]').innerText);
+ab('open', `${ page }/decision/1`);
+const [ first, second, third, ...more ] = await shown('[data-decision=ask-1]');
+const said = js(
+  () => document.querySelector('[data-decision=ask-1]').innerText,
+);
 check(
   "a named link shows its word, a bare address its page's name, one with no http too, and the name of a file is text",
   first?.text === 'try' &&
@@ -170,7 +172,7 @@ check(
     third?.text === 'try' &&
     third.href === `${ url }/none/cv/deep/try.html` &&
     more.length === 0 &&
-    said.includes('see ask.tsx:136') &&
+    said.includes('see decision.tsx:136') &&
     !said.includes('](http'),
   first,
   second,
@@ -184,15 +186,15 @@ check(
 press(first.at);
 const byPress = await newTab();
 await rest(500);
-const [ ask ] = (await view()).asks;
+const [ decision ] = (await view()).decisions;
 check(
   'a press opens a new tab that knows nothing of vellum, and answers nothing',
   isAlone(byPress, '/none/try') &&
-    ask.state === 'open' &&
-    !ask.answer &&
-    (await path()).endsWith('/ask/1'),
+    decision.state === 'open' &&
+    !decision.answer &&
+    (await path()).endsWith('/decision/1'),
   byPress,
-  ask,
+  decision,
 );
 
 ab('open', `${ page }/comment/${ comment }`);
@@ -224,9 +226,9 @@ check(
   words,
 );
 
-ab('open', `${ page }/ask/1`);
-await shown('[data-ask=ask-1]');
-js(() => document.querySelector('[data-ask=ask-1] [data-link]').focus());
+ab('open', `${ page }/decision/1`);
+await shown('[data-decision=ask-1]');
+js(() => document.querySelector('[data-decision=ask-1] [data-link]').focus());
 const steps = tabToLink('deep');
 // the hint of the one he leaves goes a moment later
 const byKeys = await until(hint, (now) => now?.includes('deep'));
@@ -239,12 +241,12 @@ check(
   steps !== 'missed' &&
     byKeys === long &&
     isAlone(byEnter, new URL(long).pathname) &&
-    (await view()).asks[ 0 ].state === before.asks[ 0 ].state,
+    (await view()).decisions[ 0 ].state === before.decisions[ 0 ].state,
   steps,
   byKeys,
   byEnter,
 );
-const [ x, y ] = (await shown('[data-ask=ask-1]'))[ 1 ].at;
+const [ x, y ] = (await shown('[data-decision=ask-1]'))[ 1 ].at;
 js(() => document.activeElement.blur());
 await rest(300);
 ab('mouse', 'move', '5', '5');
@@ -346,8 +348,8 @@ const ends = (within) =>
   }, within);
 
 for (const [ name, at, within ] of [
-  [ 'an open question', '/ask/1', '[data-ask=ask-1] [data-question]' ],
-  [ 'a closed question', '/ask/2', '[data-ask=ask-1] [data-question]' ],
+  [ 'an open question', '/decision/1', '[data-decision=ask-1] [data-question]' ],
+  [ 'a closed question', '/decision/2', '[data-decision=ask-1] [data-question]' ],
   [ 'a closed comment', '/comments', `[data-comment="${ near }"] [data-topic]` ],
 ]) {
   ab('open', `${ page }${ at }`);
@@ -506,10 +508,10 @@ const cardIn = (within) =>
       text:  words.innerText,
     };
   }, within);
-ab('open', `${ page }/ask/1`);
-await shown('[data-ask=ask-1]');
+ab('open', `${ page }/decision/1`);
+await shown('[data-decision=ask-1]');
 await rest(500);
-const why = cardIn('[data-ask=ask-1]');
+const why = cardIn('[data-decision=ask-1]');
 const picks = {
   double: await selected(why.first, 2),
   down:   await selected(why.rim, 1, why.below),
@@ -539,22 +541,22 @@ check(
   fromDrawing,
 );
 
-ab('open', `${ page }/ask/1`);
-await shown('[data-ask=ask-1]');
-js(() => document.querySelector('[data-ask=ask-1] textarea').focus());
+ab('open', `${ page }/decision/1`);
+await shown('[data-decision=ask-1]');
+js(() => document.querySelector('[data-decision=ask-1] textarea').focus());
 type(`like localhost:${ port }/none/of/mine/here.html`);
 await rest(300);
-const typed = (await shown('[data-ask=ask-1]')).length;
+const typed = (await shown('[data-decision=ask-1]')).length;
 js(() =>
   document.activeElement.dispatchEvent(
     new KeyboardEvent('keydown', { bubbles: true, key: 'Enter' }),
   ),
 );
 await rest(700);
-ab('open', `${ page }/ask/1`);
-await shown('[data-ask=ask-1]');
+ab('open', `${ page }/decision/1`);
+await shown('[data-decision=ask-1]');
 await rest(800);
-const mine = links('[data-ask=ask-1] [aria-label=notes]');
+const mine = links('[data-decision=ask-1] [aria-label=notes]');
 const box = mine[ 0 ]?.box ?? [ 0, 0, 0, 0 ];
 js(() => {
   document.addEventListener('copy', (event) => {

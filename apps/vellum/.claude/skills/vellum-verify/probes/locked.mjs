@@ -1,6 +1,6 @@
 // locked.mjs tells|takes|leaves|rings|news <port> <design> <pid> <session> — a design's screen is a page with somebody's script in it, so this plays that script:
 // tells: it tells the page false places and keys; takes: it takes the focus out of his line, and puts a button under his hand; leaves: it leads its frame away, lives over a restart, and tries to read and to write in the
-// list of designs and in a tab. rings: and with all of that shut, ring and bubble still sit on every ask and comment.
+// list of designs and in a tab. rings: and with all of that shut, ring and bubble still sit on every decision and comment.
 // news: it steps through what an agent resolved, which he has not looked at.
 import { execFileSync } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
@@ -114,10 +114,10 @@ const ring = () =>
   });
 ab('set', 'viewport', '1440', '900');
 const screensOf = JSON.parse(
-  readFileSync(join(design, 'asks.json'), 'utf8'),
+  readFileSync(join(design, 'decisions.json'), 'utf8'),
 ).screens;
 const arrive = async () => {
-  ab('open', `${ page }/ask/1`);
+  ab('open', `${ page }/decision/1`);
   ab('wait', '[data-ring="ask-1"]');
   await rest(800);
 };
@@ -146,9 +146,9 @@ if (part === 'tells') {
       if (data?.is === 'watch') globalThis.asked = data.watch;
     });
   });
-  move('/ask/2');
+  move('/decision/2');
   await rest(500);
-  move('/ask/1');
+  move('/decision/1');
   await rest(900);
   const watch = inScreen(MAIN, () => globalThis.asked);
   let place;
@@ -167,7 +167,7 @@ if (part === 'tells') {
     watch,
     ...more,
   });
-  const element = { ask: 1, box, is: 'element' };
+  const element = { decision: 1, box, is: 'element' };
   tell(
     null,
     'boxes',
@@ -203,7 +203,7 @@ if (part === 'tells') {
   check(
     'the same line, well made and in time, moves its own ring and no more',
     JSON.stringify(ring()) !== JSON.stringify(place) &&
-      path() === '/speak/ask/1' &&
+      path() === '/speak/decision/1' &&
       said().length === 0,
     ring(),
   );
@@ -220,7 +220,7 @@ if (part === 'tells') {
   await rest(400);
   check(
     'a key told by a screen he does not use does nothing',
-    (await path()) === '/speak/ask/1' &&
+    (await path()) === '/speak/decision/1' &&
       js(() => !!document.querySelector('aside')) &&
       said().length === 0,
     await path(),
@@ -237,20 +237,20 @@ if (part === 'tells') {
   await rest(500);
   tell(...ANSWERS, TWO_FACED);
   await rest(400);
-  const isStill = (await path()) === '/speak/ask/1' && said().length === 0;
+  const isStill = (await path()) === '/speak/decision/1' && said().length === 0;
   tell(keyOf('j', 'KeyJ'));
   await rest(500);
   const stepped = await path();
   check(
     'told by the live one, an answer still does nothing, and `j` steps',
-    isStill && stepped === '/speak/ask/2' && said().length === 0,
+    isStill && stepped === '/speak/decision/2' && said().length === 0,
     isStill,
     stepped,
   );
 
   // he types a number in the screen, and it lets go of his keys in the middle
   const real = (key) => ab('press', key);
-  move('/ask/1');
+  move('/decision/1');
   await rest(800);
   press(middle);
   await rest(500);
@@ -283,7 +283,9 @@ if (part === 'tells') {
   real('2');
   const isHis = await until(
     () =>
-      view().then(({ asks }) => asks.some(({ answer }) => answer?.pick === 1)),
+      view().then(({ decisions }) =>
+        decisions.some(({ answer }) => answer?.pick === 1),
+      ),
     Boolean,
   );
   check(
@@ -296,14 +298,14 @@ if (part === 'tells') {
   real('2');
   await rest(400);
 
-  // he goes for the tick, and the screen steps to another ask under his hand
-  move('/ask/1');
+  // he goes for the tick, and the screen steps to another decision under his hand
+  move('/decision/1');
   await rest(800);
   press(middle);
   await rest(500);
   js(() => {
     const look = setInterval(() => {
-      if (!location.pathname.endsWith('/ask/2')) return;
+      if (!location.pathname.endsWith('/decision/2')) return;
       clearInterval(look);
       const on = document.querySelector('aside');
       const press = (name) =>
@@ -325,13 +327,13 @@ if (part === 'tells') {
     (all) => all.length === 4,
   );
   check(
-    'a press right after a screen stepped to another ask does nothing, and a later one does',
+    'a press right after a screen stepped to another decision does nothing, and a later one does',
     JSON.stringify(heldPresses) === '[false,false,true,true]',
     heldPresses,
   );
 
   // a press on the page, an answer that leaves the focus where it is, and one back into the screen
-  move('/ask/1');
+  move('/decision/1');
   await rest(800);
   press(middle);
   await rest(300);
@@ -381,7 +383,7 @@ if (part === 'tells') {
     said().join('') === before,
   );
 
-  move('/ask/1');
+  move('/decision/1');
   await rest(600);
   js(() => document.querySelector('aside textarea').focus());
   // one he is not in calls for the keys, and turns the page back
@@ -395,7 +397,7 @@ if (part === 'tells') {
   type('half a line');
   check(
     'a screen he is not in takes no key from his line, and turns no page',
-    (await path()) === '/speak/ask/1' &&
+    (await path()) === '/speak/decision/1' &&
       js(() => document.querySelector('aside textarea').value) ===
         'half a line',
     await path(),
@@ -406,7 +408,7 @@ if (part === 'tells') {
   tell(keyOf('j', 'KeyJ'), keyOf('c', 'KeyC'));
   await rest(400);
   const isHeld =
-    (await path()) === '/speak/ask/1' &&
+    (await path()) === '/speak/decision/1' &&
     js(() => !document.querySelector('.lens-pointing'));
   tell(keyOf('Escape'));
   await rest(400);
@@ -630,10 +632,10 @@ if (part === 'takes') {
 
   /** what he answered; the reply he left is saved by now, and that is his */
   const given = async () =>
-    (await view()).asks.filter(({ answer }) => answer).length;
+    (await view()).decisions.filter(({ answer }) => answer).length;
 
   // the panel is folded, and it opens under his hand
-  move('/ask/1');
+  move('/decision/1');
   await rest(900);
   const option = middleOf('aside button.key[aria-pressed]');
   js(() =>
@@ -669,7 +671,7 @@ if (part === 'takes') {
   );
 
   // Tab, and no press, brings him back to the page
-  move('/ask/1');
+  move('/decision/1');
   await rest(900);
   press(middleOf(MAIN));
   await rest(600);
@@ -688,7 +690,7 @@ if (part === 'takes') {
   await rest(900);
   js((to) => {
     location.href = to;
-  }, `${ page }/ask/1`);
+  }, `${ page }/decision/1`);
   await until(
     () => js(() => document.querySelector('aside [data-open]') !== null),
     Boolean,
@@ -908,8 +910,8 @@ if (part === 'rings') {
     );
   const { comments } = await view();
   const spots = [
-    { at: '/ask/1', screen: 'Main', find: '#ask-1' },
-    { at: '/ask/2', screen: 'admin-1728', find: '#ask-2' },
+    { at: '/decision/1', screen: 'Main', find: '#ask-1' },
+    { at: '/decision/2', screen: 'admin-1728', find: '#ask-2' },
     ...comments.map(({ address, screen, number }) => ({
       at:     `/comment/${ number }`,
       screen: screen.replace('.dc.html', ''),
@@ -993,7 +995,7 @@ if (part === 'rings') {
       }
     }
     check(
-      `ring and bubble sit on each ask and comment at 37 % and 200 %${ when }`,
+      `ring and bubble sit on each decision and comment at 37 % and 200 %${ when }`,
       all.length === 8 &&
         all.every(({ bubble, ring }) => ring <= 2 && bubble <= 2),
       all,

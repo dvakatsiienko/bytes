@@ -1,4 +1,9 @@
-import type { Answer, AnswerInput, AskState, AskView } from './messages.ts';
+import type {
+  Answer,
+  AnswerInput,
+  DecisionState,
+  DecisionView,
+} from './messages.ts';
 
 /**
  * Where an answer stands, as plain functions: what he said now, held against
@@ -25,7 +30,7 @@ export interface Told extends Standing {
 export interface Held {
   /** what a handover took, the last of it */
   heard?: Told | undefined;
-  stand:  AskStand;
+  stand:  DecisionStand;
   /** what the designer reads at its next look: the last tick, or the last tick taken off */
   told?:  Told | undefined;
 }
@@ -35,7 +40,7 @@ export interface Held {
  * next wake. «changed»: he ticked one and says another since, which goes nowhere before its tick; the ticked one goes.
  * The next three are how far the last handover came.
  */
-export type AskStand =
+export type DecisionStand =
   | 'applied'
   | 'changed'
   | 'read'
@@ -233,17 +238,18 @@ const STATE_OF = {
   sent:         'answered',
   'taken back': 'open',
   'with him':   'open',
-} as const satisfies Record<AskStand, AskState>;
+} as const satisfies Record<DecisionStand, DecisionState>;
 
-export const stateOfStand = (stand: AskStand): AskState => STATE_OF[ stand ];
+export const stateOfStand = (stand: DecisionStand): DecisionState =>
+  STATE_OF[ stand ];
 
-/** the ask with one press of his that the server did not tell of yet; laid twice it changes nothing more */
+/** the decision with one press of his that the server did not tell of yet; laid twice it changes nothing more */
 export const withAnswer = (
-  ask: AskView,
+  decision: DecisionView,
   press: { at: string; body: AnswerInput; id: string } | 'reopen',
   hasFile = true,
-): AskView => {
-  const before: Answer = ask.answer ?? {
+): DecisionView => {
+  const before: Answer = decision.answer ?? {
     notes:     [],
     pick:      null,
     picked:    null,
@@ -251,16 +257,16 @@ export const withAnswer = (
   };
   // its answers are gone, or a question of another round has its name
   if (
-    ask.state === 'cleared' ||
+    decision.state === 'cleared' ||
     (press !== 'reopen' &&
       press.body.question !== undefined &&
-      press.body.question !== ask.question)
+      press.body.question !== decision.question)
   )
-    return ask;
+    return decision;
   const notes =
     press === 'reopen'
       ? before.notes
-      : notesAfter(before, press, ask.heard?.notes ?? []);
+      : notesAfter(before, press, decision.heard?.notes ?? []);
   // the server took none that it refused
   const inForce = notes.filter(({ isSent }) => isSent !== undefined);
   const { isChanged, ...now } =
@@ -274,28 +280,28 @@ export const withAnswer = (
       : afterPress(
           {
             pick:      before.picked,
-            ready:     ask.state !== 'open',
+            ready:     decision.state !== 'open',
             youDecide: before.youDecide,
           },
           {
-            choice:   choiceIn(ask, press.body),
+            choice:   choiceIn(decision, press.body),
             // landed already, its words still took the tick off
             hasWords: notes !== before.notes || press.body.note.trim() !== '',
             isReady:  press.body.isReady,
             notes:    inForce,
           },
-          backTo(ask),
+          backTo(decision),
         );
   const held = heldAfter(
-    ask,
+    decision,
     now,
     inForce,
-    press === 'reopen' || (ask.state !== 'open' && !isChanged),
+    press === 'reopen' || (decision.state !== 'open' && !isChanged),
   );
-  const index = now.pick === null ? -1 : ask.options.indexOf(now.pick);
+  const index = now.pick === null ? -1 : decision.options.indexOf(now.pick);
 
   return {
-    ...ask,
+    ...decision,
     answer: {
       ...before,
       notes,
@@ -304,11 +310,11 @@ export const withAnswer = (
       youDecide: now.youDecide,
     },
     heard:   held.heard,
-    isMoved: isMovedAsk({
+    isMoved: isMovedDecision({
       hasFile,
-      hasPin:     !ask.isMoved,
+      hasPin:     !decision.isMoved,
       stand:      held.stand,
-      wasApplied: ask.applied !== undefined,
+      wasApplied: decision.applied !== undefined,
     }),
     stand: held.stand,
     state: stateOfStand(held.stand),
@@ -316,25 +322,26 @@ export const withAnswer = (
   };
 };
 
-/** the ask once a send took what stands; one with nothing to tell stays as it is, and so does what he says over a tick */
-export const withAskSent = (ask: AskView): AskView => {
-  if (!(ask.answer && ask.told && goesWithSend(ask))) return ask;
-  const took = new Set(ask.told.notes.map(({ id }) => id));
+/** the decision once a send took what stands; one with nothing to tell stays as it is, and so does what he says over a tick */
+export const withDecisionSent = (decision: DecisionView): DecisionView => {
+  if (!(decision.answer && decision.told && goesWithSend(decision)))
+    return decision;
+  const took = new Set(decision.told.notes.map(({ id }) => id));
   const heard: Told = {
-    ...ask.told,
+    ...decision.told,
     as:    'sent',
-    notes: ask.told.notes.map((note) => ({ isRead: false, ...note })),
+    notes: decision.told.notes.map((note) => ({ isRead: false, ...note })),
   };
   const held =
-    ask.stand === 'changed'
-      ? { ...ask, heard, told: heard }
+    decision.stand === 'changed'
+      ? { ...decision, heard, told: heard }
       : { told: undefined, ...heldFrom(heard) };
 
   return {
-    ...ask,
+    ...decision,
     answer: {
-      ...ask.answer,
-      notes: ask.answer.notes.map((note) =>
+      ...decision.answer,
+      notes: decision.answer.notes.map((note) =>
         took.has(note.id) ? { ...note, isSent: true } : note,
       ),
     },
@@ -346,21 +353,21 @@ export const withAskSent = (ask: AskView): AskView => {
 };
 
 /** no pin, or no screen: locked. One applied loses its pin on purpose, so it is moved only once it is open again and has no screen */
-export const isMovedAsk = (ask: {
+export const isMovedDecision = (decision: {
   hasFile:    boolean;
   hasPin:     boolean;
-  stand:      AskStand;
+  stand:      DecisionStand;
   wasApplied: boolean;
 }) =>
-  ask.wasApplied
-    ? !ask.hasFile && ask.stand !== 'applied'
-    : !(ask.hasFile && ask.hasPin);
+  decision.wasApplied
+    ? !decision.hasFile && decision.stand !== 'applied'
+    : !(decision.hasFile && decision.hasPin);
 
-const choiceIn = (ask: AskView, { pick }: AnswerInput) => {
+const choiceIn = (decision: DecisionView, { pick }: AnswerInput) => {
   if (pick === null) return undefined;
 
   return {
-    pick:      typeof pick === 'number' ? (ask.options[ pick ] ?? null) : null,
+    pick:      typeof pick === 'number' ? (decision.options[ pick ] ?? null) : null,
     youDecide: pick === 'you decide',
   };
 };

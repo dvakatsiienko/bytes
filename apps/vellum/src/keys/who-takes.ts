@@ -126,18 +126,18 @@ const OWN = new Set([
   'Tab',
 ]);
 
-/** a focused button or link takes Enter as its own press, but for the one that sends the open ask */
-const button: Taker = (press, { asks }) =>
+/** a focused button or link takes Enter as its own press, but for the one that sends the open decision */
+const button: Taker = (press, { decisions }) =>
   press.on === 'button' &&
   press.key === 'Enter' &&
-  !(asks?.open && isKey(press, 'send'))
+  !(decisions?.open && isKey(press, 'send'))
     ? 'its own'
     : undefined;
 
 /** with ⌘ or ⌥ a key is the browser's, but for the one that sends and those that change a drawing */
 const command: Taker = (press, now) => {
   const { hasAlt, hasCommand, isAgain } = press;
-  const { asks, comments, drawing: blueprint, pointer, tools } = now;
+  const { decisions, comments, drawing: blueprint, pointer, tools } = now;
   // of a closed level ⏎ alone opens it
   if (isKey(press, 'reword') && !hasCommand && blueprint)
     return !isAgain &&
@@ -151,7 +151,7 @@ const command: Taker = (press, now) => {
   if (changes) return changes;
   const sends = isKey(press, 'send') && !hasAlt && !isAgain;
   if (sends && comments?.open === 'asks') return [ 'comments', 'tick', true ];
-  if (sends && asks?.open) return [ 'asks', 'tick', true ];
+  if (sends && decisions?.open) return [ 'decisions', 'tick', true ];
 
   return hasAlt || hasCommand ? 'its own' : undefined;
 };
@@ -317,7 +317,7 @@ const tie: Taker = (press, now) =>
 const cut: Taker = (press, { drawing }) =>
   isKey(press, 'back') && drawing?.hasCut ? [ 'drawing', 'endCut' ] : undefined;
 
-const list: Taker = (press, { asks, comments, drawing, panel }) => {
+const list: Taker = (press, { decisions, comments, drawing, panel }) => {
   // Esc steps out of what is picked first
   if (isKey(press, 'back') && drawing && drawing.picked === undefined)
     return panel && !panel.isAway ? [ 'panel', 'putAway' ] : undefined;
@@ -328,20 +328,20 @@ const list: Taker = (press, { asks, comments, drawing, panel }) => {
 
   if (comments) return [ 'comments', 'step', isNext ? 1 : -1 ];
 
-  return asks && [ 'asks', 'step', isNext ? 1 : -1 ];
+  return decisions && [ 'decisions', 'step', isNext ? 1 : -1 ];
 };
 
-/** the asks beside the screens, while their list is there */
-const ask: Taker = (press, { asks }) => {
-  if (!asks || press.isAgain) return undefined;
-  if (isKey(press, 'settled')) return [ 'asks', 'toggleSettled' ];
-  if (!asks.open) return undefined;
-  if (isKey(press, 'youDecide')) return [ 'asks', 'pick', 'you decide' ];
+/** the decisions beside the screens, while their list is there */
+const decision: Taker = (press, { decisions }) => {
+  if (!decisions || press.isAgain) return undefined;
+  if (isKey(press, 'settled')) return [ 'decisions', 'toggleSettled' ];
+  if (!decisions.open) return undefined;
+  if (isKey(press, 'youDecide')) return [ 'decisions', 'pick', 'you decide' ];
   if (isKey(press, 'option'))
-    return [ 'asks', 'pick', keysOf('option').indexOf(press.key) ];
+    return [ 'decisions', 'pick', keysOf('option').indexOf(press.key) ];
 
-  return isKey(press, 'tick') && asks.open === 'to tick'
-    ? [ 'asks', 'tick', false ]
+  return isKey(press, 'tick') && decisions.open === 'to tick'
+    ? [ 'decisions', 'tick', false ]
     : undefined;
 };
 
@@ -434,7 +434,7 @@ const TAKERS: readonly Taker[] = [
   tie,
   cut,
   list,
-  ask,
+  decision,
   drawing,
   letters,
   page,
@@ -461,7 +461,7 @@ export interface Press extends Pressed {
 
 /** each part of a page that takes keys: how it stands, which says whether a key is for it, and what it does with one */
 export interface KeyParts {
-  asks: {
+  decisions: {
     does: {
       /** an option by its place, from 0, or the one before the options */
       pick:          (choice: number | 'you decide') => void;

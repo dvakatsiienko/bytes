@@ -1,6 +1,10 @@
 import { Button } from '@ui/kit/components/button';
 
-import { addedPicture, isHomeBefore } from '../../wire/index.ts';
+import {
+  addedPicture,
+  decisionNameOf,
+  isHomeBefore,
+} from '../../wire/index.ts';
 import { timeOf } from '@/clock';
 import { SERVER_AWAY } from '@/http';
 import { isStopped } from '@/outbox/in-force.ts';
@@ -38,8 +42,8 @@ export const UnsavedPresses = (props: {
   isBesideDrawing?: boolean;
   /** on a page that is not the design's own */
   isNamed?:         boolean;
-  /** where the ask of a press is now; `moved` has no pin, and takes a comment alone */
-  placeOf?: (ask: {
+  /** where the decision of a press is now; `moved` has no pin, and takes a comment alone */
+  placeOf?: (decision: {
     id:        string;
     question?: string | undefined;
   }) => 'gone' | 'here' | 'moved';
@@ -108,7 +112,7 @@ export const UnsavedPresses = (props: {
               onClick = { () =>
                 outbox.pressAgain(press, (one) => {
                   if (one.call === 'send') return undefined;
-                  // what he did on another ask or comment leaned on nothing here
+                  // what he did on another decision or comment leaned on nothing here
                   if (one.place !== press.place && !isSameSubject(one, press))
                     return one;
                   const words = asWords(one);
@@ -263,7 +267,7 @@ const asComment = (
   call === 'answer' && screen && body.note !== ''
     ? {
         ...noteAsComment({
-          ask:      body.id,
+          decision: body.id,
           screen,
           id:       crypto.randomUUID(),
           question: body.question ?? body.id,
@@ -317,7 +321,7 @@ const goWith = (
       : one,
   );
 
-/** what he pressed can't be any more, and his words still can: a note under the ask, an answer under the comment */
+/** what he pressed can't be any more, and his words still can: a note under the decision, an answer under the comment */
 const asWords = (press: Press): Press => {
   if (press.call === 'answer') {
     const { id, key, note, over, pick, question, isReady } = press.body;
@@ -327,7 +331,7 @@ const asWords = (press: Press): Press => {
       ? {
           ...press,
           body: { id, key, note, over, pick: null, question },
-          says: `a note on ${ id }`,
+          says: `a note on ${ decisionNameOf(id) }`,
         }
       : press;
   }

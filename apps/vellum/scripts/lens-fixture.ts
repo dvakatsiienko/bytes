@@ -17,9 +17,9 @@ import { DESIGN_FOLDERS } from '../wire/index.ts';
 const usage = `lens:fixture [--if-missing] [<take project dir>] — the test design, made from real screens
 
   copies a studio take's screens into fixtures/speak/screens (gitignored) and plants the pins
-  fixtures/speak/asks.json points at: ask-1 and ask-2 get an element, ask-3 gets none, so it
+  fixtures/speak/decisions.json points at: ask-1 and ask-2 get an element, ask-3 gets none, so it
   says that its spot is gone. the studio files are never touched. it also clears replies/, so
-  every run starts from three open asks. with --if-missing it leaves screens that are there alone.
+  every run starts from three open decisions. with --if-missing it leaves screens that are there alone.
 
   default dir: speak/takes/merge/project in the studio's folder of designs, under either of its names`;
 

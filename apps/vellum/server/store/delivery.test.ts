@@ -19,17 +19,17 @@ import {
   designCommentsToAgents,
   heldOf,
   leftOf,
-  markAsks,
+  markDecisions,
   markDelivered,
   markRepliesRead,
   movedOnDisk,
-  readAsks,
+  readDecisions,
   readDesign,
   readDesignLog,
-  reopenAsk,
+  reopenDecision,
   sendToDesigner,
   spendCalls,
-  threadsOfAsks,
+  threadsOfDecisions,
   unreadOf,
   writeAnswer,
   writeDesignComments,
@@ -45,7 +45,7 @@ const pin = (...ids: string[]) =>
     ids.map((id) => `<p id="${ id }">pinned</p>`).join(''),
   );
 
-const ask = (id: string, question: string, options = [ 'x', 'y' ]) => ({
+const decision = (id: string, question: string, options = [ 'x', 'y' ]) => ({
   screen: 'a.dc.html',
   id,
   kind:   'pick',
@@ -53,10 +53,10 @@ const ask = (id: string, question: string, options = [ 'x', 'y' ]) => ({
   question,
 });
 
-const writeAsks = (round: number, asks: object[]) =>
+const writeDecisions = (round: number, decisions: object[]) =>
   writeFileSync(
-    join(design, 'asks.json'),
-    JSON.stringify({ asks, screens: 'screens', round }),
+    join(design, 'decisions.json'),
+    JSON.stringify({ decisions, screens: 'screens', round }),
   );
 
 /** what the designer reads: every handover so far, as `wait` prints it */
@@ -71,7 +71,7 @@ const printed = async () => {
   );
 };
 
-const firstAsk = async () => (await readDesign(design)).asks[ 0 ];
+const firstDecision = async () => (await readDesign(design)).decisions[ 0 ];
 
 beforeEach(() => {
   design = mkdtempSync(join(tmpdir(), 'lens-delivery-'));
@@ -81,7 +81,10 @@ beforeEach(() => {
     JSON.stringify({ boards: { 'a.dc.html': { h: 1, w: 1, x: 0, y: 0 } } }),
   );
   pin('ask-1', 'ask-2');
-  writeAsks(1, [ ask('ask-1', 'x or y?'), ask('ask-2', 'and now?') ]);
+  writeDecisions(1, [
+    decision('ask-1', 'x or y?'),
+    decision('ask-2', 'and now?'),
+  ]);
 });
 
 describe('a handover', () => {
@@ -100,7 +103,7 @@ describe('a handover', () => {
     });
     await sendToDesigner(design);
     expect(await printed()).toEqual([
-      'round 1 handed over (send to designer): 1 answer\n  ask-1@1: «x» — x or y?\n    note: first\n    note: second',
+      'round 1 handed over (send to designer): 1 answer\n  decision-1@1: «x» — x or y?\n    note: first\n    note: second',
     ]);
   });
 
@@ -118,7 +121,7 @@ describe('a handover', () => {
       note:    '',
       pick:    1,
     });
-    expect((await printed())[ 0 ]).toContain('ask-1@1: «x»');
+    expect((await printed())[ 0 ]).toContain('decision-1@1: «x»');
   });
 
   it('tells the designer an answer was taken back, and nothing of the words after it', async () => {
@@ -129,8 +132,8 @@ describe('a handover', () => {
       pick:    0,
     });
     await sendToDesigner(design);
-    await reopenAsk(design, { id: 'ask-1' });
-    const theyHave = async () => (await firstAsk())?.heard;
+    await reopenDecision(design, { id: 'ask-1' });
+    const theyHave = async () => (await firstDecision())?.heard;
     expect(await theyHave()).toMatchObject({ pick: 'x', ready: true });
     await sendToDesigner(design);
     expect(await theyHave()).toMatchObject({ ready: false });
@@ -138,7 +141,7 @@ describe('a handover', () => {
     await sendToDesigner(design);
     expect(await printed()).toHaveLength(2);
     expect((await printed())[ 1 ]).toContain(
-      'ask-1@2: taken back, open again — x or y?',
+      'decision-1@2: taken back, open again — x or y?',
     );
     expect((await printed())[ 1 ]).not.toContain('not this');
   });
@@ -159,7 +162,7 @@ describe('a handover', () => {
       pick:    0,
       sendNow: true,
     });
-    const left = (await firstAsk())?.answer?.notes ?? [];
+    const left = (await firstDecision())?.answer?.notes ?? [];
     expect(left).toMatchObject([{ isSent: false, text: 'left' }]);
     await writeAnswer(design, {
       id:      'ask-1',
@@ -172,7 +175,7 @@ describe('a handover', () => {
     const [ , second, third ] = await printed();
     expect(second).not.toContain('ask-1');
     expect(third).toContain(
-      'ask-1@2: «x» — x or y?\n    note: left and edited',
+      'decision-1@2: «x» — x or y?\n    note: left and edited',
     );
     expect(third?.split('note:')).toHaveLength(2);
   });
@@ -181,13 +184,13 @@ describe('a handover', () => {
     const tick = { id: 'ask-1', isReady: true, note: '', pick: 0 };
     await writeAnswer(design, tick);
     await sendToDesigner(design);
-    await markAsks(design, { as: 'seen', asks: [ 'ask-1' ] });
+    await markDecisions(design, { as: 'seen', decisions: [ 'ask-1' ] });
     await writeAnswer(design, { ...tick, isReady: false });
     expect((await readDesign(design)).unsent).toEqual([ 'ask-1' ]);
     await writeAnswer(design, tick);
     expect([
       (await readDesign(design)).unsent,
-      (await firstAsk())?.state,
+      (await firstDecision())?.state,
     ]).toEqual([[], 'read' ]);
   });
 
@@ -218,9 +221,9 @@ describe('a handover', () => {
       pick:    1,
     });
     pin('ask-3');
-    writeAsks(2, [ ask('ask-3', 'something new?') ]);
+    writeDecisions(2, [ decision('ask-3', 'something new?') ]);
     await sendToDesigner(design);
-    expect((await printed())[ 0 ]).toContain('ask-1@1: «y» — x or y?');
+    expect((await printed())[ 0 ]).toContain('decision-1@1: «y» — x or y?');
   });
 
   it('of two rounds is given whole when a wait reads between its parts', async () => {
@@ -231,7 +234,7 @@ describe('a handover', () => {
       pick:    0,
     });
     pin('ask-3');
-    writeAsks(2, [ ask('ask-3', 'something new?') ]);
+    writeDecisions(2, [ decision('ask-3', 'something new?') ]);
     await writeAnswer(design, {
       id:      'ask-3',
       isReady: true,
@@ -257,10 +260,10 @@ describe('a handover', () => {
       answerBody.parse({ id, isAnswer: true, note: `${ id } words`, pick: 1 });
     await writeAnswer(design, oldPage('ask-1'));
     await writeAnswer(design, oldPage('ask-2'));
-    const { asks } = await readDesign(design);
+    const { decisions } = await readDesign(design);
     expect([
       await printed(),
-      asks.map((one) => [
+      decisions.map((one) => [
         one.state,
         one.answer?.picked,
         one.answer?.notes[ 0 ]?.text,
@@ -274,11 +277,11 @@ describe('a handover', () => {
     ]);
   });
 
-  it('leaves a picked ask nobody ticked, whatever sends it', async () => {
-    writeAsks(1, [
-      ask('ask-1', 'x or y?'),
-      ask('ask-2', 'and now?'),
-      ask('ask-3', 'and then?'),
+  it('leaves a picked decision nobody ticked, whatever sends it', async () => {
+    writeDecisions(1, [
+      decision('ask-1', 'x or y?'),
+      decision('ask-2', 'and now?'),
+      decision('ask-3', 'and then?'),
     ]);
     pin('ask-1', 'ask-2', 'ask-3');
     await writeAnswer(design, {
@@ -297,14 +300,17 @@ describe('a handover', () => {
     });
     expect([ await printed(), (await readDesign(design)).unsent ]).toEqual([
       [
-        'round 1 handed over (send to designer): 2 answers\n  ask-1@1: «x» — x or y?\n  ask-3@1: you decide — and then?',
+        'round 1 handed over (send to designer): 2 answers\n  decision-1@1: «x» — x or y?\n  decision-3@1: you decide — and then?',
       ],
       [],
     ]);
   });
 
-  it('takes a pick or a note nobody ticked once its round dropped the ask, and says so', async () => {
-    writeAsks(1, [ ask('ask-1', 'x or y?'), ask('ask-2', 'and now?') ]);
+  it('takes a pick or a note nobody ticked once its round dropped the decision, and says so', async () => {
+    writeDecisions(1, [
+      decision('ask-1', 'x or y?'),
+      decision('ask-2', 'and now?'),
+    ]);
     await writeAnswer(design, { id: 'ask-1', note: '', pick: 1 });
     await writeAnswer(design, { id: 'ask-2', note: 'wider', pick: null });
     const replies = async () => {
@@ -316,16 +322,19 @@ describe('a handover', () => {
     };
     expect(await replies()).toContain('a note, not ticked + note: wider');
     pin('ask-3');
-    writeAsks(2, [ ask('ask-3', 'something new?') ]);
+    writeDecisions(2, [ decision('ask-3', 'something new?') ]);
     await sendToDesigner(design);
     const [ block ] = await printed();
-    expect(block).toContain('ask-1@1: «y», not ticked');
-    expect(block).toContain('ask-2@1: a note, not ticked');
+    expect(block).toContain('decision-1@1: «y», not ticked');
+    expect(block).toContain('decision-2@1: a note, not ticked');
     expect(await replies()).toContain('a note, not ticked + note: wider');
   });
 
   it('calls a note not ticked under an answer he took back, and never one he ticked later', async () => {
-    writeAsks(1, [ ask('ask-1', 'x or y?'), ask('ask-2', 'and now?') ]);
+    writeDecisions(1, [
+      decision('ask-1', 'x or y?'),
+      decision('ask-2', 'and now?'),
+    ]);
     pin('ask-1', 'ask-2');
     await writeAnswer(design, { id: 'ask-2', note: 'wider', pick: null });
     await writeAnswer(design, {
@@ -342,24 +351,24 @@ describe('a handover', () => {
       sendNow: true,
     });
     const log = await readDesignLog(design);
-    const second = log.threads.find((thread) => thread.ask === 'ask-2');
+    const second = log.threads.find((thread) => thread.decision === 'ask-2');
     expect(second && describeThread(log, heldOf(log, second))).not.toContain(
       'not ticked',
     );
 
-    await reopenAsk(design, { id: 'ask-1' });
+    await reopenDecision(design, { id: 'ask-1' });
     await writeAnswer(design, { id: 'ask-1', note: 'smaller', pick: null });
     pin('ask-3');
-    writeAsks(2, [ ask('ask-3', 'something new?') ]);
+    writeDecisions(2, [ decision('ask-3', 'something new?') ]);
     await sendToDesigner(design);
     const block = (await printed()).at(-1);
     expect(block).toContain(
-      'ask-1@2: taken back, now «x», not ticked — x or y?\n    note: smaller',
+      'decision-1@2: taken back, now «x», not ticked — x or y?\n    note: smaller',
     );
   });
 
   it('calls a pick ticked only when it is the one he ticked, whatever became of the note beside it', async () => {
-    writeAsks(1, [ ask('ask-1', 'x or y?') ]);
+    writeDecisions(1, [ decision('ask-1', 'x or y?') ]);
     pin('ask-1');
     const say = async (
       pick: AnswerInput[ 'pick' ],
@@ -388,7 +397,7 @@ describe('a handover', () => {
         id:      'ask-1',
         isReady: true,
         note,
-        over:    (await firstAsk())?.answer?.notes.map(({ id }) => id),
+        over:    (await firstDecision())?.answer?.notes.map(({ id }) => id),
         pick,
       });
     await say('first try');
@@ -404,8 +413,8 @@ describe('a handover', () => {
     await sendToDesigner(design);
     const [ , ...changes ] = await printed();
     expect(changes).toEqual([
-      'round 1 handed over (send to designer): 1 answer\n  ask-1@2: his own answer — x or y?\n    note, changed, before it was «told»: told anew\n    he changed or took away this note since: a later handover says how',
-      'round 1 handed over (send to designer): 1 answer\n  ask-1@3: «y» — x or y?\n    note taken away: «told anew»',
+      'round 1 handed over (send to designer): 1 answer\n  decision-1@2: his own answer — x or y?\n    note, changed, before it was «told»: told anew\n    he changed or took away this note since: a later handover says how',
+      'round 1 handed over (send to designer): 1 answer\n  decision-1@3: «y» — x or y?\n    note taken away: «told anew»',
     ]);
     const log = await readDesignLog(design);
     expect(
@@ -422,7 +431,7 @@ describe('a handover', () => {
         isReady,
         note,
         over: note
-          ? (await firstAsk())?.answer?.notes.map(({ id }) => id)
+          ? (await firstDecision())?.answer?.notes.map(({ id }) => id)
           : undefined,
         pick: null,
       });
@@ -441,9 +450,11 @@ describe('a handover', () => {
     expect((await readDesignLog(design)).handovers).toHaveLength(length);
     const all = (await printed()).join('\n');
     expect(all).not.toContain('never said');
-    expect(all.split('\n').filter((line) => line.includes('ask-1@'))).toEqual([
-      expect.stringContaining('ask-1@1: his own answer'),
-      expect.stringContaining('ask-1@2: his own answer'),
+    expect(
+      all.split('\n').filter((line) => line.includes('decision-1@')),
+    ).toEqual([
+      expect.stringContaining('decision-1@1: his own answer'),
+      expect.stringContaining('decision-1@2: his own answer'),
     ]);
     expect(all).toContain('note, changed, before it was «told»: new');
   });
@@ -463,7 +474,9 @@ describe('a handover', () => {
     await say('two', 'told?', 'one');
     await say('three', 'told', 'two');
     await say('four', 'new', 'three');
-    expect((await firstAsk())?.answer?.notes).toMatchObject([{ text: 'new' }]);
+    expect((await firstDecision())?.answer?.notes).toMatchObject([
+      { text: 'new' },
+    ]);
     await sendToDesigner(design);
     expect((await printed()).join('\n')).toContain(
       'note, changed, before it was «told»: new',
@@ -477,12 +490,15 @@ describe('a handover', () => {
         isReady,
         note,
         over: note
-          ? (await firstAsk())?.answer?.notes.map(({ id }) => id)
+          ? (await firstDecision())?.answer?.notes.map(({ id }) => id)
           : undefined,
         pick: null,
       });
     const nextRound = (round: number) =>
-      writeAsks(round, [ ask('ask-1', 'x or y?'), ask('ask-2', 'and now?') ]);
+      writeDecisions(round, [
+        decision('ask-1', 'x or y?'),
+        decision('ask-2', 'and now?'),
+      ]);
     await say('first try');
     nextRound(2);
     await say('told');
@@ -498,7 +514,7 @@ describe('a handover', () => {
     expect(all).not.toContain('try');
     expect(all).toContain('note: told');
     expect(all).toContain('note, changed, before it was «told»: told anew');
-    expect((await firstAsk())?.answer?.notes).toMatchObject([
+    expect((await firstDecision())?.answer?.notes).toMatchObject([
       { isSent: true, text: 'told anew' },
     ]);
   });
@@ -509,13 +525,16 @@ describe('a handover', () => {
         id,
         isReady,
         note,
-        over: (await readDesign(design)).asks
+        over: (await readDesign(design)).decisions
           .find((one) => one.id === id)
           ?.answer?.notes.map((one) => one.id),
         pick: null,
       });
     const nextRound = (round: number) =>
-      writeAsks(round, [ ask('ask-1', 'x or y?'), ask('ask-2', 'and now?') ]);
+      writeDecisions(round, [
+        decision('ask-1', 'x or y?'),
+        decision('ask-2', 'and now?'),
+      ]);
     await say('one');
     await sendToDesigner(design);
     nextRound(2);
@@ -528,7 +547,7 @@ describe('a handover', () => {
     expect((await printed()).join('\n')).toContain(
       'note, changed, before it was «one»: three',
     );
-    expect((await firstAsk())?.answer?.notes).toMatchObject([
+    expect((await firstDecision())?.answer?.notes).toMatchObject([
       { text: 'three' },
     ]);
 
@@ -582,15 +601,19 @@ describe('a mark', () => {
       note:    '',
       pick:    1,
     });
-    const { marked, refused } = await markAsks(design, {
-      as:   'seen',
-      asks: [ 'ask-1@1', 'ask-9', 'ask-2@1' ],
+    const { marked, refused } = await markDecisions(design, {
+      as:        'seen',
+      decisions: [ 'decision-1@1', 'ask-9', 'decision-2@1' ],
     });
     expect([
       marked,
-      refused.map((one) => one.ask),
-      (await readDesign(design)).asks.map((one) => one.state),
-    ]).toEqual([[ 'ask-2@1' ], [ 'ask-1@1', 'ask-9' ], [ 'answered', 'read' ]]);
+      refused.map((one) => one.decision),
+      (await readDesign(design)).decisions.map((one) => one.state),
+    ]).toEqual([
+      [ 'decision-2@1' ],
+      [ 'decision-1@1', 'ask-9' ],
+      [ 'answered', 'read' ],
+    ]);
   });
 });
 
@@ -602,8 +625,8 @@ describe('a pick', () => {
       note:    '',
       pick:    0,
     });
-    writeAsks(1, [ ask('ask-1', 'x or y?', [ 'y', 'x' ]) ]);
-    expect((await firstAsk())?.answer?.pick).toBe(1);
+    writeDecisions(1, [ decision('ask-1', 'x or y?', [ 'y', 'x' ]) ]);
+    expect((await firstDecision())?.answer?.pick).toBe(1);
   });
 
   it('is refused when its option changed under the click', async () => {
@@ -619,7 +642,7 @@ describe('a pick', () => {
   });
 });
 
-describe('a reused ask id', () => {
+describe('a reused decision id', () => {
   it('is refused by name when it kept its old round', async () => {
     await claimPush(design);
     await writeAnswer(design, {
@@ -628,9 +651,9 @@ describe('a reused ask id', () => {
       note:    '',
       pick:    0,
     });
-    writeAsks(2, [{ ...ask('ask-1', 'a new question?'), round: 1 }]);
+    writeDecisions(2, [{ ...decision('ask-1', 'a new question?'), round: 1 }]);
     await expect(claimPush(design)).rejects.toThrow(
-      'ask-1 asks something new under an old round',
+      'decision-1 asks something new under an old round',
     );
   });
 
@@ -641,9 +664,9 @@ describe('a reused ask id', () => {
       note:    '',
       pick:    0,
     });
-    writeAsks(3, [{ ...ask('ask-1', 'a new question?'), round: 2 }]);
+    writeDecisions(3, [{ ...decision('ask-1', 'a new question?'), round: 2 }]);
     await claimPush(design);
-    expect((await readAsks(design)).pushed).toBe(3);
+    expect((await readDecisions(design)).pushed).toBe(3);
   });
 
   it('hands over the old answer and the new one apart', async () => {
@@ -653,7 +676,7 @@ describe('a reused ask id', () => {
       note:    'old',
       pick:    0,
     });
-    writeAsks(2, [ ask('ask-1', 'a new question?') ]);
+    writeDecisions(2, [ decision('ask-1', 'a new question?') ]);
     await writeAnswer(design, {
       id:      'ask-1',
       isReady: true,
@@ -662,7 +685,7 @@ describe('a reused ask id', () => {
       sendNow: true,
     });
     expect(await printed()).toEqual([
-      'round 2 handed over (send to designer): 2 answers\n  ask-1@1: «x» — x or y?\n    note: old\n  ask-1@2: «y» — a new question?\n    note: new',
+      'round 2 handed over (send to designer): 2 answers\n  decision-1@1: «x» — x or y?\n    note: old\n  decision-1@2: «y» — a new question?\n    note: new',
     ]);
   });
 });
@@ -671,9 +694,9 @@ describe('what is left for the designer', () => {
   it('reads as read once printed, and is left until it is applied or taken back', async () => {
     const left = async () => {
       const log = await readDesignLog(design);
-      const asks = await readAsks(design);
+      const decisions = await readDecisions(design);
 
-      return leftOf(log, threadsOfAsks(asks, log, new Set())).map(
+      return leftOf(log, threadsOfDecisions(decisions, log, new Set())).map(
         ({ name }) => name,
       );
     };
@@ -691,16 +714,23 @@ describe('what is left for the designer', () => {
       sendNow: true,
     });
     const [ handover ] = (await readDesignLog(design)).handovers;
-    expect([ await left(), (await firstAsk())?.state ]).toEqual([[], 'answered' ]);
+    expect([ await left(), (await firstDecision())?.state ]).toEqual([
+      [],
+      'answered',
+    ]);
 
     await markDelivered(design, handover?.id ?? '', 1);
-    expect([ await left(), (await firstAsk())?.state ]).toEqual([
-      [ 'ask-1@1', 'ask-2@1' ],
+    expect([ await left(), (await firstDecision())?.state ]).toEqual([
+      [ 'decision-1@1', 'decision-2@1' ],
       'read',
     ]);
 
-    await markAsks(design, { as: 'applied', asks: [ 'ask-1' ], version: 'v2' });
-    await reopenAsk(design, { id: 'ask-2' });
+    await markDecisions(design, {
+      as:        'applied',
+      decisions: [ 'ask-1' ],
+      version:   'v2',
+    });
+    await reopenDecision(design, { id: 'ask-2' });
     expect(await left()).toEqual([]);
   });
 });
@@ -709,19 +739,19 @@ describe('what nobody read yet', () => {
   const tick = async (id: string, pick: number | null = 0, more = {}) =>
     writeAnswer(design, { id, isReady: true, note: '', pick, ...more });
   const stands = async () =>
-    (await readDesign(design)).asks.map(({ stand }) => stand);
-  /** as `replies --new` does it: what it prints, by ask, then marked */
+    (await readDesign(design)).decisions.map(({ stand }) => stand);
+  /** as `replies --new` does it: what it prints, by decision, then marked */
   const readNew = async (
     whilePrinting?: () => Promise<unknown>,
     told: string[] = [],
     only?: string,
   ) => {
     const log = await readDesignLog(design);
-    const asks = await readAsks(design);
-    const moved = await movedOnDisk(design, asks, log);
+    const decisions = await readDecisions(design);
+    const moved = await movedOnDisk(design, decisions, log);
     const news = [
-      ...unreadOf(log, threadsOfAsks(asks, log, moved)).values(),
-    ].filter(({ ask }) => only === undefined || ask === only);
+      ...unreadOf(log, threadsOfDecisions(decisions, log, moved)).values(),
+    ].filter(({ decision }) => only === undefined || decision === only);
     told.push(...news.map((thread) => describeThread(log, thread)));
     await whilePrinting?.();
     await markRepliesRead(design, {
@@ -729,7 +759,7 @@ describe('what nobody read yet', () => {
       replies: news.flatMap(({ replies }) => replies.at(-1)?.id ?? []),
     });
 
-    return news.map((thread) => thread.ask);
+    return news.map((thread) => thread.decision);
   };
   /** what a `wait` that starts now prints */
   const waitPrints = async () => {
@@ -762,7 +792,7 @@ describe('what nobody read yet', () => {
       return told.join('\n');
     };
     const notes = async () =>
-      (await firstAsk())?.answer?.notes.map(({ id, text }) => [ id, text ]);
+      (await firstDecision())?.answer?.notes.map(({ id, text }) => [ id, text ]);
     await writeAnswer(design, {
       id:      'ask-1',
       isReady: true,
@@ -836,7 +866,7 @@ describe('what nobody read yet', () => {
       [ 'changed', 'with him' ],
     ]);
     await tick('ask-1');
-    await reopenAsk(design, { id: 'ask-1' });
+    await reopenDecision(design, { id: 'ask-1' });
     await writeAnswer(design, { id: 'ask-1', note: '', pick: 1 });
     // the tick he took off is told, whatever he looks at next
     expect(await readNew()).toEqual([ 'ask-1' ]);
@@ -844,12 +874,12 @@ describe('what nobody read yet', () => {
     // the same once a wake took it and no `wait` came, with another pick since, and that one untold
     await tick('ask-1');
     await readNew();
-    await reopenAsk(design, { id: 'ask-1' });
+    await reopenDecision(design, { id: 'ask-1' });
     await sendToDesigner(design);
     await writeAnswer(design, { id: 'ask-1', note: '', pick: 0 });
     const taken: string[] = [];
     expect(await readNew(undefined, taken)).toEqual([ 'ask-1' ]);
-    expect(taken.join()).toMatch(/^ask-1[^\n]*\n[^\n]*reopened\n/u);
+    expect(taken.join()).toMatch(/^decision-1[^\n]*\n[^\n]*reopened\n/u);
     expect([ await readNew(), await waitPrints() ]).toEqual([[], []]);
   });
 
@@ -864,20 +894,22 @@ describe('what nobody read yet', () => {
 
     await writeAnswer(design, { id: 'ask-1', note: '', pick: 1 });
     pin('ask-3');
-    writeAsks(2, [ ask('ask-3', 'something new?') ]);
+    writeDecisions(2, [ decision('ask-3', 'something new?') ]);
     const told: string[] = [];
     await readNew(undefined, told);
     expect(told.join()).toContain('«y», not ticked');
     expect(await readNew()).toEqual([]);
   });
 
-  it('is read an ask at a time, and marked by its bare name', async () => {
+  it('is read a decision at a time, and marked by its bare name', async () => {
     await tick('ask-1');
     await tick('ask-2', 0, { sendNow: true });
     await readNew(undefined, [], 'ask-1');
     expect(await stands()).toEqual([ 'read', 'sent' ]);
     const mark = { as: 'applied' as const, version: 'v2' };
-    expect(await markAsks(design, { ...mark, asks: [ 'ask-1' ] })).toEqual({
+    expect(
+      await markDecisions(design, { ...mark, decisions: [ 'ask-1' ] }),
+    ).toEqual({
       marked:  [ 'ask-1' ],
       refused: [],
     });
@@ -893,7 +925,7 @@ describe('what nobody read yet', () => {
     expect(await waitPrints()).toEqual([]);
     // one that wakes and was read before its wake went out still wakes
     await tick('ask-1', 0, { key: 'k1', sendNow: true });
-    expect((await waitPrints()).join()).toContain('ask-2@1');
+    expect((await waitPrints()).join()).toContain('decision-2@1');
   });
 
   it('is read once, and wakes no wait', async () => {
@@ -907,7 +939,7 @@ describe('what nobody read yet', () => {
     ]);
 
     await tick('ask-1', 1, { sendNow: true });
-    expect((await waitPrints()).join('\n')).toMatch(/ask-1@2: «y»/u);
+    expect((await waitPrints()).join('\n')).toMatch(/decision-1@2: «y»/u);
     expect((await waitPrints()).join('\n')).not.toContain('ask-2');
   });
 
@@ -955,7 +987,7 @@ describe('what nobody read yet', () => {
     await tick('ask-2', 0, { sendNow: true });
     expect(await readNew()).toEqual([ 'ask-2' ]);
     expect(await stands()).toEqual([ 'read', 'read' ]);
-    expect((await waitPrints()).join('\n')).toContain('ask-2@1');
+    expect((await waitPrints()).join('\n')).toContain('decision-2@1');
   });
 
   it('spends a call with a comment in it once both its parts were read, in either order', async () => {
@@ -1000,7 +1032,7 @@ describe('what nobody read yet', () => {
       ]);
       await tick('ask-1', 0, { sendNow: true });
       await readNew();
-      expect((await waitPrints()).join('\n')).toContain('ask-1@1');
+      expect((await waitPrints()).join('\n')).toContain('decision-1@1');
       await list();
       expect((await waitPrints()).length > 0).toBe(isKept);
     },
@@ -1018,7 +1050,7 @@ describe('what nobody read yet', () => {
     await tick('ask-1', 0, { sendNow: true });
     await readNew();
     await spendCalls(design);
-    expect((await waitPrints()).join('\n')).toContain('ask-1@1');
+    expect((await waitPrints()).join('\n')).toContain('decision-1@1');
   });
 
   it('is nothing while he has only changed what the designer has', async () => {
@@ -1034,15 +1066,19 @@ describe('what nobody read yet', () => {
           /\d\d.{14}/gu,
           'then',
         ),
-    ]).toEqual([[], 'ask-1, round 1, read — x or y?\n  then  «x»' ]);
-    await markAsks(design, { as: 'applied', asks: [ 'ask-1' ], version: 'v2' });
-    expect((await firstAsk())?.applied).toEqual({ in: 'v2' });
+    ]).toEqual([[], 'decision-1, round 1, read — x or y?\n  then  «x»' ]);
+    await markDecisions(design, {
+      as:        'applied',
+      decisions: [ 'ask-1' ],
+      version:   'v2',
+    });
+    expect((await firstDecision())?.applied).toEqual({ in: 'v2' });
   });
 
   it('is an answer he took back', async () => {
     await tick('ask-1');
     await readNew();
-    await reopenAsk(design, { id: 'ask-1' });
+    await reopenDecision(design, { id: 'ask-1' });
     expect([ await readNew(), await stands() ]).toEqual([
       [ 'ask-1' ],
       [ 'with him', 'with him' ],
@@ -1052,7 +1088,7 @@ describe('what nobody read yet', () => {
   it('is an answer he took back and called, with no word of what he picks since', async () => {
     await tick('ask-1');
     await readNew();
-    await reopenAsk(design, { id: 'ask-1' });
+    await reopenDecision(design, { id: 'ask-1' });
     await sendToDesigner(design);
     await writeAnswer(design, { id: 'ask-1', note: 'smaller', pick: 1 });
     const told: string[] = [];
@@ -1072,7 +1108,7 @@ describe('the log', () => {
     };
     await writeAnswer(design, save);
     await writeAnswer(design, save);
-    expect((await firstAsk())?.answer?.notes).toHaveLength(1);
+    expect((await firstDecision())?.answer?.notes).toHaveLength(1);
   });
 
   it('takes a press heard before no second time, and ends the handover it was cut from', async () => {
@@ -1081,7 +1117,7 @@ describe('the log', () => {
     await writeAnswer(design, { id: 'ask-1', key: 'k2', note: '', pick: 1 });
     // newer words stand
     await writeAnswer(design, tick);
-    expect((await firstAsk())?.answer?.picked).toBe('y');
+    expect((await firstDecision())?.answer?.picked).toBe('y');
 
     const last = { ...tick, id: 'ask-2', key: 'k4', sendNow: true };
     await writeAnswer(design, { ...tick, key: 'k3' });
@@ -1095,8 +1131,8 @@ describe('the log', () => {
     await writeAnswer(design, last);
     expect(await printed()).toHaveLength(1);
 
-    await reopenAsk(design, { id: 'ask-1', key: 'k5' });
-    await reopenAsk(design, { id: 'ask-1', key: 'k5' });
+    await reopenDecision(design, { id: 'ask-1', key: 'k5' });
+    await reopenDecision(design, { id: 'ask-1', key: 'k5' });
     await sendToDesigner(design, 'k6');
     await sendToDesigner(design, 'k6');
     expect(await printed()).toHaveLength(2);
@@ -1111,7 +1147,7 @@ describe('the log', () => {
       pick:   0,
     };
     await writeAnswer(design, press);
-    writeAsks(1, [ ask('ask-1', 'x or y?', [ 'x, but smaller', 'y' ]) ]);
+    writeDecisions(1, [ decision('ask-1', 'x or y?', [ 'x, but smaller', 'y' ]) ]);
     pin();
     await expect(writeAnswer(design, press)).resolves.toBeUndefined();
 
@@ -1128,12 +1164,16 @@ describe('the log', () => {
     const pick = { id: 'ask-1', isReady: true, note: '', pick: 0 };
     await writeAnswer(design, pick);
     await sendToDesigner(design);
-    await markAsks(design, { as: 'applied', asks: [ 'ask-1' ], version: 'v2' });
+    await markDecisions(design, {
+      as:        'applied',
+      decisions: [ 'ask-1' ],
+      version:   'v2',
+    });
     await expect(
       writeAnswer(design, { ...pick, pick: 1, sawApplied: '' }),
     ).rejects.toThrow('applied in v2 since');
     await writeAnswer(design, { ...pick, pick: 1, sawApplied: 'v2' });
-    expect((await firstAsk())?.answer?.picked).toBe('y');
+    expect((await firstDecision())?.answer?.picked).toBe('y');
   });
 
   it('reads what two servers wrote twice as said once', async () => {
@@ -1149,7 +1189,7 @@ describe('the log', () => {
     appendFileSync(path, `${ reply }\n${ sent?.replace('"id":"', '"id":"2') }\n`);
     expect([
       (await printed()).length,
-      (await firstAsk())?.answer?.notes.length,
+      (await firstDecision())?.answer?.notes.length,
     ]).toEqual([ 1, 1 ]);
   });
 
@@ -1167,7 +1207,7 @@ describe('the log', () => {
       note:    'after',
       pick:    null,
     });
-    const notes = (await firstAsk())?.answer?.notes ?? [];
+    const notes = (await firstDecision())?.answer?.notes ?? [];
     expect(notes.map((note) => note.text)).toEqual([ 'before', 'after' ]);
     expect((await readDesign(design)).brokenReplies).toEqual([
       'round-1.jsonl line 2',
@@ -1176,7 +1216,7 @@ describe('the log', () => {
 
   it('keeps every line when two writers add at once', async () => {
     const line = (id: string) => ({
-      ask:      'ask-1',
+      decision: 'ask-1',
       at:       '2026-12-22T12:00:00.000Z',
       author:   'dima',
       id,
@@ -1214,16 +1254,18 @@ describe('clearing', () => {
       pick:    0,
       sendNow: true,
     });
-    const file = JSON.parse(readFileSync(join(design, 'asks.json'), 'utf8'));
+    const file = JSON.parse(
+      readFileSync(join(design, 'decisions.json'), 'utf8'),
+    );
     pin('ask-1', 'ask-2', 'ask-3');
-    writeAsks(2, [ ...file.asks, ask('ask-3', 'something new?') ]);
+    writeDecisions(2, [ ...file.decisions, decision('ask-3', 'something new?') ]);
   };
   const clear = () =>
     clearRounds(design, async (paths) => {
       for (const path of paths) rmSync(path);
     });
   const states = async () =>
-    (await readDesign(design)).asks.map((one) => one.state);
+    (await readDesign(design)).decisions.map((one) => one.state);
 
   it('refuses a round no wait has printed', async () => {
     await finishRound();
@@ -1233,7 +1275,7 @@ describe('clearing', () => {
     });
   });
 
-  it('leaves the old asks closed and the new one open', async () => {
+  it('leaves the old decisions closed and the new one open', async () => {
     await finishRound();
     const [ handover ] = (await readDesignLog(design)).handovers;
     await markDelivered(design, handover?.id ?? '', process.pid);
@@ -1241,18 +1283,18 @@ describe('clearing', () => {
     expect(await states()).toEqual([ 'cleared', 'cleared', 'open' ]);
   });
 
-  it('takes a pick off an ask opened again whose round is gone, with no tick on nothing', async () => {
+  it('takes a pick off a decision opened again whose round is gone, with no tick on nothing', async () => {
     await finishRound();
-    await reopenAsk(design, { id: 'ask-1' });
+    await reopenDecision(design, { id: 'ask-1' });
     rmSync(join(design, 'replies/round-1.jsonl'));
 
     for (const pick of [ 1, 'none' ] as const)
       await writeAnswer(design, { id: 'ask-1', note: '', pick });
 
-    expect(await firstAsk()).toMatchObject({ stand: 'taken back' });
+    expect(await firstDecision()).toMatchObject({ stand: 'taken back' });
   });
 
-  it('keeps a round whose ask is open and holds his notes', async () => {
+  it('keeps a round whose decision is open and holds his notes', async () => {
     await claimPush(design);
     await writeAnswer(design, {
       id:      'ask-1',
@@ -1261,16 +1303,18 @@ describe('clearing', () => {
       pick:    null,
     });
     await sendToDesigner(design);
-    await reopenAsk(design, { id: 'ask-1' });
+    await reopenDecision(design, { id: 'ask-1' });
     await sendToDesigner(design);
 
     for (const { id } of (await readDesignLog(design)).handovers)
       await markDelivered(design, id, process.pid);
 
-    const file = JSON.parse(readFileSync(join(design, 'asks.json'), 'utf8'));
-    writeAsks(2, file.asks);
+    const file = JSON.parse(
+      readFileSync(join(design, 'decisions.json'), 'utf8'),
+    );
+    writeDecisions(2, file.decisions);
     expect((await clear()).kept).toEqual([
-      { round: 1, why: "ask-1 is still open and holds dima's replies" },
+      { round: 1, why: "decision-1 is still open and holds dima's replies" },
     ]);
   });
 
@@ -1278,7 +1322,7 @@ describe('clearing', () => {
     await finishRound();
     const [ first ] = (await readDesignLog(design)).handovers;
     const old = await printed();
-    writeAsks(2, [ ask('ask-1', 'a new question?') ]);
+    writeDecisions(2, [ decision('ask-1', 'a new question?') ]);
     await writeAnswer(design, {
       id:      'ask-1',
       isReady: true,
@@ -1289,8 +1333,8 @@ describe('clearing', () => {
     await markDelivered(design, first?.id ?? '', process.pid);
     expect((await clear()).cleared).toEqual([ 1 ]);
     expect([ old[ 0 ], (await printed())[ 0 ] ]).toEqual([
-      expect.stringContaining('ask-1@1: «x»'),
-      expect.stringContaining('ask-1@2: «y»'),
+      expect.stringContaining('decision-1@1: «x»'),
+      expect.stringContaining('decision-1@2: «y»'),
     ]);
   });
 
@@ -1322,10 +1366,12 @@ describe('clearing', () => {
     await expect(readDesignLog(design)).rejects.toThrow('EISDIR');
   });
 
-  it('leaves an ask nobody answered open', async () => {
+  it('leaves a decision nobody answered open', async () => {
     await claimPush(design);
-    const file = JSON.parse(readFileSync(join(design, 'asks.json'), 'utf8'));
-    writeAsks(2, file.asks);
+    const file = JSON.parse(
+      readFileSync(join(design, 'decisions.json'), 'utf8'),
+    );
+    writeDecisions(2, file.decisions);
     await clear();
     expect(await states()).toEqual([ 'open', 'open' ]);
   });

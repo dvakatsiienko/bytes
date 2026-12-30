@@ -9,7 +9,7 @@ import { isInside, realOf } from '../inside.ts';
 import {
   askAgain,
   InputError,
-  readAsks,
+  readDecisions,
   screensDirOf,
 } from '../store/index.ts';
 import type { OpenDesign } from './designs.ts';
@@ -69,7 +69,7 @@ export const sendScreen = async (
 
     return;
   }
-  const dir = screensDirOf(design.dir, await readAsks(design.dir));
+  const dir = screensDirOf(design.dir, await readDecisions(design.dir));
   // the design's own folder holds what he said in it, and a screen can read all of the folder it lies in
   if (dirname(realOf(dir)) === realOf(dirname(design.dir)))
     throw new InputError(`${ name } has no folder of its own for its screens`);

@@ -1,7 +1,7 @@
 // words another tab holds in ask-5's line: the store the tabs share, and the event it sends
 (() => {
   const draft = {
-    ask:      'ask-5',
+    decision: 'ask-5',
     design:   'speak',
     key:      crypto.randomUUID(),
     question: 'what else?',

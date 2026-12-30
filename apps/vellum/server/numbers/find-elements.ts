@@ -1,5 +1,5 @@
 import type { Address, Part } from '../../wire/index.ts';
-import { addressOf, isSameAsk, pinFor } from '../../wire/index.ts';
+import { addressOf, isSameDecision, pinFor } from '../../wire/index.ts';
 import { readMarkup } from './markup.ts';
 
 /**
@@ -15,7 +15,7 @@ export const findElements = (html: string, said: string): FoundElement[] => {
     ? parts.slice(Number(place) - 1, Number(place))
     : parts.filter(({ attrs, number }) => number === said || attrs.id === said);
   const pinned = parts.filter(
-    ({ attrs }) => attrs.id && isSameAsk(attrs.id, said),
+    ({ attrs }) => attrs.id && isSameDecision(attrs.id, said),
   );
   const words = said.toLowerCase();
   const holds = (part: Part) =>
@@ -41,7 +41,7 @@ export const findElements = (html: string, said: string): FoundElement[] => {
   }));
 };
 
-/** the element that carries an ask's pin; with the pin gone, the whole screen */
+/** the element that carries a decision's pin; with the pin gone, the whole screen */
 export const addressOfPin = (html: string, pin: string) => {
   const parts = allIn(readMarkup(html).body);
   const id = pinFor(

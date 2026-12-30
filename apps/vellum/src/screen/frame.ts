@@ -70,7 +70,7 @@ export const useScreenFrame = (
     if (!isLive || document.activeElement !== frame) return;
     if (said.key === 'Escape') return options.onLeave();
     const key = letterOf(said);
-    // half a line is open: a move would leave it, or change which ask his next key means
+    // half a line is open: a move would leave it, or change which decision his next key means
     if (!goesOutOfScreen(key) || hasHalfLine()) return;
     const { pathname } = location;
     const press = new KeyboardEvent('keydown', { key, repeat: said.repeat });

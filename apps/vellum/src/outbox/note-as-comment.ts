@@ -1,8 +1,9 @@
+import { decisionNameOf } from '../../wire/index.ts';
 import type { NewPress } from '@/outbox/outbox.ts';
 
-/** a note its ask cannot take goes to the element it was asked about: tied to the ask while that stands, else with the question, since nothing else tells it */
+/** a note its decision cannot take goes to the element it was asked about: tied to the decision while that stands, else with the question, since nothing else tells it */
 export const noteAsComment = ({
-  ask,
+  decision,
   screen,
   id,
   round,
@@ -17,25 +18,25 @@ export const noteAsComment = ({
           screen,
           id,
           kind: 'open at pin',
-          pin:  ask,
+          pin:  decision,
           ...(round !== undefined
-            ? { ask: { id: ask, question, round }, text }
+            ? { decision: { id: decision, question, round }, text }
             : { text: `on «${ question }»:\n${ text }` }),
         },
       ],
     },
     call: 'comments',
     id,
-    says: `a comment, from a note on ${ ask }`,
+    says: `a comment, from a note on ${ decisionNameOf(decision) }`,
     text,
   }) satisfies Omit<NewPress, 'design'>;
 
 interface LeftNote {
-  ask:      string;
+  decision: string;
   screen:   string;
   /** the id the written line will carry */
   id:       string;
-  /** the ask is still there and has no pin: the round it is asked in */
+  /** the decision is still there and has no pin: the round it is asked in */
   round?:   number | undefined;
   question: string;
   text:     string;

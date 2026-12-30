@@ -1,5 +1,5 @@
-# the places where an old word is right: canvas, job, board, loupe. a reason, then its places: the file, and the words around the old one.
-# server/old-words.test.ts reads it. a drawing is a blueprint, a designed app a design, its pictures screens, their mode the lens: GLOSSARY.md
+# the places where an old word is right: canvas, job, board, loupe, ask. a reason, then its places: the file, and the words around the old one.
+# server/old-words.test.ts reads it. a drawing is a blueprint, a designed app a design, its pictures screens, their mode the lens, a question to dima a decision: GLOSSARY.md
 
 # the folder of designs by its name before, still read
 AGENTS.md: `studio/jobs`, its name
@@ -90,7 +90,7 @@ server/http/handler.test.ts: writeFileSync(join(outside, 'canvas.json'), '{"boar
 server/http/handler.test.ts: join(root, 'nested/screens/canvas.json'),
 server/http/handler.test.ts: writeFileSync(join(root, design, 'screens/canvas.json'), '{"boards":{}}');
 server/http/handler.test.ts: join(root, 'strays/screens/canvas.json'),
-server/http/handler.test.ts: writeFileSync(join(root, 'asks-out/screens/canvas.json'), '{"boards":{}}');
+server/http/handler.test.ts: join(root, 'decisions-out/screens/canvas.json')
 server/http/handler.test.ts: 'canvas.json',
 server/http/handler.test.ts: writeFileSync(join(outside, 'canvas.json'), '{"boards":{},"title":"SECRET"}');
 server/http/handler.test.ts: 'screens/canvas.json': { boards:
@@ -117,10 +117,10 @@ server/http/handler.test.ts: writeFileSync(join(outside, 'canvas.json'), '{"boar
 server/http/handler.test.ts: '{"boards":{"sub/b.dc.html":{"h":1,"w":1,"x":0,"y":0}}}',
 server/http/handler.test.ts: design, 'screens/canvas.json'), '{"boards":{}}');
 server/http/handler.test.ts: '{"boards":{"b.dc.html":{"h":1,"w":1,"x":0,"y":0}}}',
-server/http/handler.test.ts: writeFileSync(join(root, 'asks-out/screens/canvas.json'), '{"boards":{}}');
+server/http/handler.test.ts: '{"boards":{}}'
 server/http/handler.test.ts: writeFileSync(join(outside, 'canvas.json'), '{"boards":{},"title":"SECRET"}');
 server/http/handler.test.ts: 'screens/canvas.json': { boards: { 'b.html':
-server/store/ask-state.ts: const { boards: screens }
+server/store/decision-state.ts: const { boards: screens }
 server/store/comments.test.ts: JSON.stringify({ boards: { 'a.dc.html':
 server/store/comments.test.ts: writeFileSync(join(design, 'screens/canvas.json'), '{"boards":{}}');
 server/store/delivery.test.ts: JSON.stringify({ boards: { 'a.dc.html':
@@ -144,13 +144,13 @@ server/store/states.test.ts: JSON.stringify({ boards: { 'a.dc.html':
 # the one surface of a design
 .claude/skills/vellum-verify/SKILL.md: is a canvas: a screen
 .claude/skills/vellum-verify/probes/pins.mjs: leaves the canvas, then a
-.claude/skills/vellum-verify/probes/pins.mjs: off the canvas: its ask
+.claude/skills/vellum-verify/probes/pins.mjs: off the canvas: its decision
 FTR.md: left the canvas, or lost
 GLOSSARY.md: left the canvas is locked
 server/http/handler.test.ts: in the canvas
 server/store/design-writes.ts: a `canvas.json` half saved
 server/store/screens.ts: on the canvas */
-src/asks/note-line.tsx: on the canvas */
+src/decisions/note-line.tsx: on the canvas */
 src/geometry/view.test.ts: on the canvas, near in
 src/geometry/view.ts: in, in canvas units; screens
 src/screen/screen.tsx: at its canvas place. It
@@ -161,7 +161,7 @@ src/surface/surface.tsx: of the canvas under it
 .claude/skills/vellum-verify/probes/pins.mjs: const canvas = join(screens,
 .claude/skills/vellum-verify/probes/pins.mjs: edit(canvas, (text) =>
 .claude/skills/vellum-verify/probes/pins.mjs: other = Object.keys(JSON.parse(readFileSync(canvas, 'utf8')).boards).find(
-server/store/ask-state.ts: readCanvas
+server/store/decision-state.ts: readCanvas
 server/store/design-comments.ts: readCanvas
 server/store/design-view.ts: readCanvas
 server/store/design-view.ts: const canvas = await
@@ -323,3 +323,391 @@ server/blueprint/model.test.ts: {\n"canvas": "${
 
 # his own words
 FTR.md: shown on the canvas at all
+
+# an ADR's old text, on what was called an ask then
+docs/adr/0001-the-stack.md: asks.json
+docs/adr/0002-the-log.md: per ask
+docs/adr/0002-the-log.md: ask in `asks
+docs/adr/0003-a-server-of-its-own.md: and asks
+docs/adr/0004-a-canvas-is-gits-file.md: asks no
+docs/adr/0007-every-board-is-locked-in.md: ask or
+docs/adr/0007-every-board-is-locked-in.md: asks, and
+
+# a quote of dima's, on a decision
+FTR.md: asks are
+FTR.md: the ask's
+FTR.md: ticked ask
+
+# the names a decision had before, still read: the list, its key, the id, the link, the flag, and what calls a skill
+.claude/skills/vellum-run/SKILL.md: speak/ask
+.claude/skills/vellum-run/SKILL.md: an ask in the
+AGENTS.md: s `asks
+AGENTS.md: or an `asks.json` as
+FTR.md: asks.json
+FTR.md: ask` and
+FTR.md: ask» and
+FTR.md: key `asks
+FTR.md: speak/ask
+GLOSSARY.md: ask (its
+cli/replies.ts: values.ask
+cli/replies.ts: ask:
+scripts/rename-files.ts: s asks
+scripts/rename-files.ts: asks» too
+server/rename-files.ts: text, 'asks
+server/rename-files.ts: 'asks')
+server/store/both-forms.test.ts: asks.json
+server/store/both-forms.test.ts: asks":
+server/store/both-forms.test.ts: ask-
+server/store/both-forms.test.ts: ask":
+server/store/both-forms.test.ts: asks` and
+server/store/both-forms.test.ts: :ask
+server/store/both-forms.test.ts: asks:
+server/store/both-forms.test.ts: ask’s own
+server/store/both-forms.test.ts: asks\.json
+server/store/both-forms.test.ts: toHaveProperty('asks
+server/store/decisions-file.ts: asks.json
+server/store/decisions-file.ts: asks:
+server/store/decisions-file.ts: asks?:
+server/store/decisions-file.ts: asks)?.
+server/store/decisions-file.ts: asks` and
+server/store/decisions-file.ts: "asks"')
+server/store/screens.ts: askAgain
+server/store/screens.ts: :ask
+wire/decision-id.ts: :ask
+wire/decision-id.ts: ask-
+wire/messages.ts: { ask
+wire/messages.ts: asks?:
+wire/messages.ts: decision: ask
+wire/messages.ts: decisions ?? asks
+wire/messages.ts: asks,
+wire/messages.ts: ask ===
+
+# the flag of a comment that asks him
+.claude/skills/vellum-verify/probes/asking.mjs: -ask
+.claude/skills/vellum-verify/probes/links.mjs: -ask
+AGENTS.md: -ask
+FTR.md: -ask
+cli/blueprint.ts: ask
+cli/comment-words.ts: -ask
+cli/comments.ts: -ask
+cli/comments.ts: ask:
+cli/comments.ts: ask?:
+cli/comments.ts: ask ? {
+cli/comments.ts: ask, in
+cli/vellum.ts: -ask
+
+# a comment that asks him: an agent's, which he can tick
+.claude/skills/vellum-verify/SKILL.md: that asks
+.claude/skills/vellum-verify/probes/asking.mjs: ask(
+.claude/skills/vellum-verify/probes/asking.mjs: asks.is
+.claude/skills/vellum-verify/probes/asking.mjs: askAs
+.claude/skills/vellum-verify/probes/asking.mjs: .asks
+.claude/skills/vellum-verify/probes/asking.mjs: that asks
+.claude/skills/vellum-verify/probes/asking.mjs: { asks
+.claude/skills/vellum-verify/probes/asking.mjs: a` asks
+.claude/skills/vellum-verify/probes/asking.mjs: ask with
+.claude/skills/vellum-verify/probes/asking.mjs: const ask
+.claude/skills/vellum-verify/probes/asking.mjs: asks.pick
+.claude/skills/vellum-verify/probes/asking.mjs: asks anew
+.claude/skills/vellum-verify/probes/blueprint-awake.mjs: asks
+.claude/skills/vellum-verify/probes/blueprint-awake.mjs: ask
+.claude/skills/vellum-verify/probes/blueprint-called.mjs: asks
+.claude/skills/vellum-verify/probes/blueprint-keys.mjs: asks
+.claude/skills/vellum-verify/probes/blueprint-keys.mjs: askAndKeys
+.claude/skills/vellum-verify/probes/blueprint-keys.mjs: askAndPoint
+.claude/skills/vellum-verify/probes/blueprint-keys.mjs: askAndButton
+.claude/skills/vellum-verify/probes/blueprint-keys.mjs: ask1
+.claude/skills/vellum-verify/probes/blueprint-keys.mjs: ask2
+.claude/skills/vellum-verify/probes/blueprint-keys.mjs: ask3
+.claude/skills/vellum-verify/probes/chat.mjs: that asks
+.claude/skills/vellum-verify/probes/notes.mjs: asksIt
+.claude/skills/vellum-verify/probes/sitting.mjs: asksAnew
+.claude/skills/vellum-verify/probes/sitting.mjs: asks:
+.claude/skills/vellum-verify/probes/sitting.mjs: that asks
+.claude/skills/vellum-verify/probes/sitting.mjs: .asks
+.claude/skills/vellum-verify/probes/sitting.mjs: asks` one
+.claude/skills/vellum-verify/probes/sitting.mjs: text, asks
+.claude/skills/vellum-verify/probes/sitting.mjs: asks, kind
+.claude/skills/vellum-verify/probes/sitting.mjs: agent asks
+.claude/skills/vellum-verify/probes/sitting.mjs: sitting asks
+.claude/skills/vellum-verify/probes/told.mjs: { asks
+.claude/skills/vellum-verify/probes/told.mjs: asks.is
+.claude/skills/vellum-verify/probes/told.mjs: asks:
+.claude/skills/vellum-verify/probes/two-hands.mjs: asks:
+.claude/skills/vellum-verify/probes/two-hands.mjs: { asks
+.claude/skills/vellum-verify/probes/two-hands.mjs: asks?.is
+.claude/skills/vellum-verify/probes/two-hands.mjs: designer', asks
+.claude/skills/vellum-verify/probes/two-hands.mjs: asks,
+AGENTS.md: that asks
+FTR.md: that asks
+GLOSSARY.md: that asks
+cli/blueprint-comments.ts: asks
+cli/blueprint-comments.ts: asksOf
+cli/blueprint-comments.ts: checkAsks
+cli/blueprint.ts: asksOf
+cli/blueprint.ts: asks
+cli/comment-words.ts: (asks
+cli/comment-words.ts: asks.is
+cli/comment-words.ts: { asks
+cli/comment-words.ts: asks?.is
+cli/comment-words.ts: (!asks
+cli/comment-words.ts: it asks
+cli/comment-words.ts: asks,
+cli/comments.test.ts: asks
+cli/comments.ts: asks: Asks
+cli/comments.ts: (asks
+cli/comments.ts: { asks
+cli/comments.ts: asksOf
+cli/comments.ts: : Asks
+cli/comments.ts: checkAsks
+cli/comments.ts: args, asks
+cli/comments.ts: before.asks
+cli/comments.ts: asks?:
+cli/comments.ts: it asks
+cli/comments.ts: type Asks
+cli/comments.ts: rest, asks
+cli/comments.ts: asks?.pick
+cli/comments.ts: comment, asks
+cli/comments.ts: 'asks'
+server/comments/comment-file.ts: asks
+server/comments/comment-log.ts: asks
+server/comments/comment-log.ts: ask
+server/store/comments.test.ts: asks:
+server/store/comments.test.ts: ask(
+server/store/comments.test.ts: not ask
+server/store/comments.test.ts: const ask
+server/store/design-comments.ts: asks for
+src/comments/client.ts: asks
+src/comments/comment-order.ts: asks
+src/comments/comment-panel.tsx: answerAsk
+src/comments/comment-panel.tsx: (asks
+src/comments/comment-panel.tsx: { asks
+src/comments/comment-panel.tsx: that asks
+src/comments/comment-panel.tsx: .asks
+src/comments/comment-panel.tsx: (!asks
+src/comments/comment-panel.tsx: it asks
+src/comments/comment-panel.tsx: asks.is
+src/comments/comment-panel.tsx: asks' :
+src/comments/comment-panel.tsx: ask and
+src/comments/comment-panel.tsx: const asks
+src/comments/comment-panel.tsx: asks && state
+src/comments/comment.tsx: asks.is
+src/comments/comment.tsx: that asks
+src/comments/comment.tsx: { asks
+src/comments/comment.tsx: : asks
+src/comments/comment.tsx: asks the
+src/comments/comment.tsx: asks ? (
+src/comments/comment.tsx: comment.asks
+src/comments/comment.tsx: isAsking = asks
+src/comments/drafts.ts: CommentView, 'asks
+src/comments/drafts.ts: { asks
+src/comments/drafts.ts: (!asks
+src/comments/drafts.ts: asks it
+src/comments/standing.ts: asks
+src/keys/who-takes.test.ts: open: 'asks
+src/keys/who-takes.ts: open: 'asks
+wire/comment-lines.ts: asks = z
+wire/comment-lines.ts: asks,
+wire/comment-state.ts: comment.asks
+wire/comment-state.ts: asks !==
+wire/comment-state.ts: asks,
+wire/comment-state.ts: 'asks'
+wire/comment-state.ts: line.asks
+wire/comment-state.ts: { asks
+wire/comment-state.ts: asks:
+wire/comment-state.ts: (asks
+wire/comment-state.ts: asks.
+wire/comment-state.ts: : Asks
+wire/comment-state.ts: asks.is
+wire/comment-state.ts: all ask
+wire/comment-state.ts: it asks
+wire/comment-state.ts: asks?.is
+wire/comment-state.ts: asks too
+wire/comment-state.ts: is: Asks
+wire/comment-state.ts: type Asks
+wire/comment-state.ts: asker, asks
+wire/comment-state.ts: Asks | undefined
+wire/comment-state.ts: CommentView[ 'asks
+wire/comments.ts: asks:
+wire/comments.ts: asks.optional
+wire/comments.ts: asks him
+wire/comments.ts: that asks
+wire/comments.ts: asks?:
+wire/comments.ts: ask for
+wire/comments.ts: it asks
+wire/comments.ts: all ask
+wire/comments.ts: asks = z
+wire/comments.ts: asks what
+wire/comments.ts: 'asks'
+
+# the number of a call to a screen, and those that wait
+src/in-screen/in-screen.ts: ask
+src/screen/frame.ts: asksRef
+src/screen/frame.ts: askRef
+src/screen/frame.ts: delete(ask
+src/screen/frame.ts: { ask
+src/screen/frame.ts: get(ask
+src/screen/frame.ts: set(ask
+src/screen/frame.ts: ask, box
+src/screen/frame.ts: const ask
+src/screen/frame.ts: // the ask
+src/screen/frame.ts: const asks
+src/screen/frame.ts: asks.clear
+src/screen/frame.ts: asks.values(
+wire/screen-talk.ts: ask
+wire/screen-talk.ts: asks
+
+# the plain verb: a page, a check or a hand asks something
+.claude/skills/vellum-verify/SKILL.md: asks (8
+.claude/skills/vellum-verify/kit.sh: asks by
+.claude/skills/vellum-verify/probes/bar.mjs: it, asks
+.claude/skills/vellum-verify/probes/blueprint-after.mjs: asks
+.claude/skills/vellum-verify/probes/blueprint-arrow.mjs: asks
+.claude/skills/vellum-verify/probes/blueprint-comments.mjs: ask
+.claude/skills/vellum-verify/probes/blueprint-levels.mjs: asks
+.claude/skills/vellum-verify/probes/blueprint-modes.mjs: asks
+.claude/skills/vellum-verify/probes/blueprint-over.mjs: asks
+.claude/skills/vellum-verify/probes/blueprint-page.mjs: asks
+.claude/skills/vellum-verify/probes/blueprint-panel.mjs: asks
+.claude/skills/vellum-verify/probes/blueprint-rename.mjs: asks
+.claude/skills/vellum-verify/probes/blueprint-typed.mjs: asks
+.claude/skills/vellum-verify/probes/comment-pictures.mjs: await ask
+.claude/skills/vellum-verify/probes/comment-pictures.mjs: asks:
+.claude/skills/vellum-verify/probes/comment-pictures.mjs: const ask
+.claude/skills/vellum-verify/probes/full.mjs: reload asks
+.claude/skills/vellum-verify/probes/head.mjs: asks for
+.claude/skills/vellum-verify/probes/in-screen.mjs: asks
+.claude/skills/vellum-verify/probes/line.mjs: later than this asks
+.claude/skills/vellum-verify/probes/links.mjs: it asks
+.claude/skills/vellum-verify/probes/pins.mjs: and asks
+.claude/skills/vellum-verify/probes/still.mjs: he asks
+AGENTS.md: asks it
+AGENTS.md: may ask
+AGENTS.md: asks the
+AGENTS.md: page asks
+AGENTS.md: asks.
+AGENTS.md: ask it
+AGENTS.md: it asks
+AGENTS.md: and asks
+AGENTS.md: part: ask
+AGENTS.md: asks them
+AGENTS.md: part asks
+AGENTS.md: asks what
+AGENTS.md: asks first
+AGENTS.md: write asks
+DESIGN.md: asks has
+FTR.md: asks for
+FTR.md: agent asks
+FTR.md: he asks
+FTR.md: it asks
+FTR.md: asks him
+FTR.md: page asks
+GLOSSARY.md: asks for
+PRODUCT.md: to ask
+PRODUCT.md: asks him
+cli/ensure-server.ts: askHealth
+cli/one-at-a-time.ts: asks
+cli/replies.ts: asks for
+cli/vellum.ts: it asks
+cli/wait-core.test.ts: asks
+cli/words.ts: it asks
+layout/arrow-ends.test.ts: asks
+layout/arrow-ways.test.ts: asks
+layout/copy.test.ts: asks
+layout/edit.ts: asks
+layout/levels.test.ts: asks
+layout/levels.ts: asks
+layout/parts-file.ts: asks
+layout/samples/mods.parts: asks
+layout/samples/two-sections.parts: asks
+scripts/page-build.ts: asks
+scripts/words-measure.ts: ask
+server/awake/find-screen.ts: askAgain
+server/awake/pictures.ts: ask
+server/awake/seal.ts: asks
+server/blueprint/blueprints.ts: asks
+server/blueprint/edit-log.ts: asks
+server/blueprint/holds.test.ts: asks
+server/blueprint/two-writers.test.ts: asks
+server/blueprint/two-writers.test.ts: ask
+server/blueprint/unseen.ts: asks
+server/errors.ts: asks
+server/http/blueprint-api.test.ts: asks(
+server/http/blueprint-api.test.ts: asks = (id
+server/http/blueprint-api.test.ts: one asks for a
+server/http/blueprint-api.test.ts: 'asks');
+server/http/blueprint-api.ts: ask
+server/http/blueprint-api.ts: asks
+server/http/designs.ts: they ask
+server/http/handler.test.ts: await ask
+server/http/handler.test.ts: const ask
+server/http/handler.ts: asks for
+server/http/respond.ts: asks
+server/http/screens-api.ts: askAgain
+server/http/screens-api.ts: asks for
+server/http/screens-api.ts: asks, so
+server/inside.ts: asks
+server/numbers/last-round.ts: asks
+server/store/delivery.test.ts: it('asks
+server/store/delivery.test.ts: decision-1 asks
+server/store/design-writes.ts: id) } asks
+server/store/index.ts: askAgain
+server/store/log.ts: all ask
+server/store/states.test.ts: asks, he
+server/store/states.test.ts: asks:
+server/store/states.test.ts: designer asks
+server/store/states.test.ts: asks anew
+src/blueprint/arrow-ends.test.ts: asks
+src/blueprint/drawing.tsx: askPanel
+src/blueprint/panel-spot.ts: asks
+src/blueprint/says.ts: asks
+src/blueprint/typed-part.tsx: ask
+src/blueprint/use-part-line.ts: ask
+src/blueprint/use-part-line.ts: askOf
+src/blueprint/use-press.ts: askPanel
+src/blueprint/view.test.ts: asks
+src/decisions/away.ts: asks for
+src/decisions/client.ts: asks again
+src/disk/index.ts: ask
+src/http/follow.ts: ask
+src/http/follow.ts: asks
+src/http/home-reads.test.ts: asks
+src/http/home-reads.ts: asks
+src/http/index.ts: asks
+src/keys/table.ts: ask for
+src/keys/table.ts: it asks
+src/keys/use-keys.ts: asks
+src/keys/who-takes.ts: it asks
+src/keys/who-takes.ts: asks') return
+src/keys/who-takes.ts: 'asks'
+src/outbox/outbox.test.ts: ask-1 asks
+src/outbox/outbox.ts: it asks
+src/outbox/outbox.ts: asks about
+src/outbox/refused-words.test.ts: asks
+src/outbox/refused-words.ts: ask
+src/pictures/kept.ts: ask
+src/screen/heard.test.ts: ask
+src/screen/heard.ts: ask
+src/shell/archive.ts: asks
+src/shell/archive.ts: Asks
+src/shell/archive.ts: ask
+src/shell/archive.ts: askName
+src/shell/blueprint-card.tsx: askName
+src/shell/blueprint-list.tsx: asks
+src/shell/deleted-blueprints.tsx: asks
+src/shell/deleted-blueprints.tsx: onAsk
+src/shell/deleted-blueprints.tsx: ask
+src/shell/head.tsx: asks
+src/shell/leader.tsx: ask, true
+src/shell/leader.tsx: ask(
+src/shell/leader.tsx: ask = (
+src/shell/leader.tsx: ResizeObserver(ask
+src/shell/new-build.tsx: ASK_MS
+src/shell/tie.ts: asks
+src/struck-words.test.ts: asks
+src/words/copy-link.ts: asks
+wire/address.ts: asks
+wire/blueprint.ts: asks
+wire/decision-state.ts: asks with
+wire/links.ts: ask for
+wire/parts.ts: ask

@@ -3,9 +3,9 @@ import { cn } from 'cn';
 
 import type { DesignView } from '../../wire/index.ts';
 import { designPath } from '../../wire/index.ts';
-import { isOpenToHim, useDesignGlances, useDesigns } from '@/asks';
 import { timeOf } from '@/clock';
 import { firstNeedsYou } from '@/comments';
+import { isOpenToHim, useDesignGlances, useDesigns } from '@/decisions';
 import { SERVER_AWAY } from '@/http';
 import { handleLinkClick } from '@/nav';
 import { unsavedOf, UnsavedPresses, useOutbox } from '@/outbox';
@@ -201,9 +201,9 @@ const DesignPicture = (props: {
 const SHEET = { h: 200, lift: 14, shift: 22, w: 236, x: 16, y: 32 };
 
 /** two are enough to know a design by, and a list of designs stays light */
-const sheetsOf = ({ asks, screens, comments }: DesignView) => {
+const sheetsOf = ({ decisions, screens, comments }: DesignView) => {
   const first =
-    asks.find(isOpenToHim)?.screen ?? firstNeedsYou(comments)?.screen;
+    decisions.find(isOpenToHim)?.screen ?? firstNeedsYou(comments)?.screen;
   const front = screens.find(({ file }) => file === first) ?? screens[ 0 ];
 
   return front
@@ -212,18 +212,18 @@ const sheetsOf = ({ asks, screens, comments }: DesignView) => {
 };
 
 /** what waits for him in a design: the first of it in its own words, a decision before a comment, and how many of each */
-const waitsOf = ({ asks, comments }: DesignView) => {
-  const decisions = asks.filter(isOpenToHim);
+const waitsOf = ({ decisions, comments }: DesignView) => {
+  const open = decisions.filter(isOpenToHim);
   const waiting = comments.filter(({ turn }) => turn === 'dima');
   const first =
     // its screen is in the picture, and a click on the card opens it
-    decisions[ 0 ]?.question ?? firstNeedsYou(comments)?.words[ 0 ]?.text;
+    open[ 0 ]?.question ?? firstNeedsYou(comments)?.words[ 0 ]?.text;
 
   return first === undefined
     ? undefined
     : {
         counts: [
-          ...countOf(decisions.length, 'decision'),
+          ...countOf(open.length, 'decision'),
           ...countOf(waiting.length, 'comment'),
         ],
         words: plainWords(first),

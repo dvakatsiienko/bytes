@@ -1,12 +1,13 @@
 import { z } from 'zod';
 
-import type { AskState, Held, Standing, Told } from '../../wire/index.ts';
+import type { DecisionState, Held, Standing, Told } from '../../wire/index.ts';
 import {
+  decisionNameOf,
   goesWithSend,
   heldAfter,
   heldFrom,
   isNews,
-  isSameAsk,
+  isSameDecision,
   isSameQuestion,
   isSomething,
   NOTHING_SAID,
@@ -31,14 +32,14 @@ const base = z.object({
   round:  z.number().int().positive(),
 });
 
-const aboutAsk = base.extend({
-  ask:      z.string(),
-  /** the ask's words at that moment, so a reply still makes sense once the ask is gone */
+const aboutDecision = base.extend({
+  decision: z.string(),
+  /** the decision's words at that moment, so a reply still makes sense once the decision is gone */
   question: z.string(),
 });
 
 const replySchema = z.discriminatedUnion('kind', [
-  aboutAsk.extend({
+  aboutDecision.extend({
     kind:      z.literal('answer'),
     /** '' for none */
     note:      z.string(),
@@ -46,7 +47,7 @@ const replySchema = z.discriminatedUnion('kind', [
     over:      z.array(z.string()).optional(),
     /** the pick in force, by the option's own words: a note repeats it, so the line reads whole alone */
     pick:      z.string().nullable(),
-    /** ticked: the ask is answered; a pick or a note without the tick leaves it open, unless it brings back what the designer has */
+    /** ticked: the decision is answered; a pick or a note without the tick leaves it open, unless it brings back what the designer has */
     ready:     z.boolean(),
     /** the screen's revision */
     rev:       z.string(),
@@ -55,7 +56,7 @@ const replySchema = z.discriminatedUnion('kind', [
     /** he leaves the choice to the designer; a field of its own, so no option can be mistaken for it */
     youDecide: z.boolean().optional(),
   }),
-  aboutAsk.extend({ kind: z.literal('reopen') }),
+  aboutDecision.extend({ kind: z.literal('reopen') }),
 ]);
 
 const messageSchema = z.discriminatedUnion('kind', [
@@ -69,7 +70,7 @@ const messageSchema = z.discriminatedUnion('kind', [
     isRead:   z.boolean().optional(),
     kind:     z.literal('sent'),
     replies:  z.array(z.string()),
-    /** an ask's last reply in here → the version number `wait` prints; written down, so a cleared round shifts none */
+    /** a decision's last reply in here → the version number `wait` prints; written down, so a cleared round shifts none */
     versions: z.record(z.string(), z.number().int().positive()).optional(),
   }),
   /** `wait` printed that `sent` line; its pid tells a wait still running from one that ended */
@@ -86,8 +87,8 @@ const messageSchema = z.discriminatedUnion('kind', [
     sent: z.string(),
   }),
   /** the designer read an answer, or applied it; `reply` is the version it means */
-  aboutAsk.extend({ kind: z.literal('seen'), reply: z.string() }),
-  aboutAsk.extend({
+  aboutDecision.extend({ kind: z.literal('seen'), reply: z.string() }),
+  aboutDecision.extend({
     kind:    z.literal('applied'),
     reply:   z.string(),
     version: z.string(),
@@ -97,21 +98,21 @@ const messageSchema = z.discriminatedUnion('kind', [
 export const parseLog = (files: Parameters<typeof parseLines>[ 0 ]) =>
   parseLines(files, messageSchema);
 
-/** everything the log says, folded once: a thread per ask, the handovers, what was delivered */
+/** everything the log says, folded once: a thread per decision, the handovers, what was delivered */
 export const foldLog = (messages: readonly Message[]): Log => {
   const threads: Thread[] = [];
   const handovers: Handover[] = [];
   const delivered = new Map<string, Delivery[]>();
   const printing = new Map<string, Delivery[]>();
   const sentReplies = new Set<string>();
-  const lastThreadOf = (ask: string) =>
-    threads.findLast((thread) => isSameAsk(thread.ask, ask));
+  const lastThreadOf = (decision: string) =>
+    threads.findLast((thread) => isSameDecision(thread.decision, decision));
 
   for (const message of messages) {
     switch (message.kind) {
       case 'answer':
       case 'reopen': {
-        let thread = lastThreadOf(message.ask);
+        let thread = lastThreadOf(message.decision);
         if (!(thread && isSameQuestion(thread, message))) {
           thread = {
             ...message,
@@ -341,31 +342,39 @@ const readUpTo = (thread: Thread, id: string | undefined) => {
 
 /**
  * What the designer was given and has not built: its last version is a ticked
- * answer, printed, and not applied. An ask the designer dropped is behind it.
+ * answer, printed, and not applied. A decision the designer dropped is behind it.
  */
-export const leftOf = (log: Log, { current }: Pick<ThreadsOfAsks, 'current'>) =>
+export const leftOf = (
+  log: Log,
+  { current }: Pick<ThreadsOfDecisions, 'current'>,
+) =>
   log.threads.flatMap((thread) => {
     if (!current.has(thread) || stateOf(log, heldOf(log, thread)) !== 'read')
       return [];
-    const version = versionsOf(log, thread.ask).at(-1);
+    const version = versionsOf(log, thread.decision).at(-1);
 
     return version
-      ? [{ name: `${ thread.ask }@${ version.version }`, thread }]
+      ? [
+          {
+            name: `${ decisionNameOf(thread.decision) }@${ version.version }`,
+            thread,
+          },
+        ]
       : [];
   });
 
 /** ticked or taken back, and nobody was given it yet, whether he woke the designer or not: each thread, with as much of it as is told */
-export const unreadOf = (log: Log, asks: ThreadsOfAsks) => {
-  const waiting = new Set(waitingThreads(log, asks));
+export const unreadOf = (log: Log, decisions: ThreadsOfDecisions) => {
+  const waiting = new Set(waitingThreads(log, decisions));
 
   return new Map(
     log.threads.flatMap((thread) => {
-      const going = goingOf(log, asks, thread);
+      const going = goingOf(log, decisions, thread);
       const { heard, stand } = foldThread(log, going);
       const isCalled =
         stand === 'sent' || (stand === 'with him' && heard?.as === 'sent');
 
-      return waiting.has(thread) || (asks.current.has(thread) && isCalled)
+      return waiting.has(thread) || (decisions.current.has(thread) && isCalled)
         ? [ [ thread, going ] as const ]
         : [];
     }),
@@ -373,10 +382,13 @@ export const unreadOf = (log: Log, asks: ThreadsOfAsks) => {
 };
 
 /** what goes to the designer of it; one its round dropped goes with all that was said, for he can't tick it any more */
-export const goingOf = (log: Log, { current }: ThreadsOfAsks, thread: Thread) =>
-  current.has(thread) ? heldOf(log, thread) : thread;
+export const goingOf = (
+  log: Log,
+  { current }: ThreadsOfDecisions,
+  thread: Thread,
+) => (current.has(thread) ? heldOf(log, thread) : thread);
 
-/** the ask as the designer has it, or gets it: what he says over that and does not tick is not for it yet */
+/** the decision as the designer has it, or gets it: what he says over that and does not tick is not for it yet */
 export const heldOf = (log: Log, thread: Thread): Thread => {
   const { at, heard, stand } = foldThread(log, thread);
   // taken back, and a wake told of it: that stands, whatever he looks at since
@@ -394,22 +406,23 @@ export const heldOf = (log: Log, thread: Thread): Thread => {
     : thread;
 };
 
-/** the open ask's thread, or undefined when nothing was said about this question */
+/** the open decision's thread, or undefined when nothing was said about this question */
 export const threadOf = (
   log: Log,
-  ask: { id: string; question: string },
+  decision: { id: string; question: string },
   round: number,
 ) => {
   const thread = log.threads.findLast((candidate) =>
-    isSameAsk(candidate.ask, ask.id),
+    isSameDecision(candidate.decision, decision.id),
   );
 
-  return thread && isSameQuestion(thread, { question: ask.question, round })
+  return thread &&
+    isSameQuestion(thread, { question: decision.question, round })
     ? thread
     : undefined;
 };
 
-/** where a run of replies leaves the ask: the last answer says it whole */
+/** where a run of replies leaves the decision: the last answer says it whole */
 export const standingOf = (replies: readonly Reply[]): Standing => {
   const last = replies.findLast((reply) => reply.kind === 'answer');
 
@@ -423,7 +436,7 @@ export const standingOf = (replies: readonly Reply[]): Standing => {
     : NOTHING_SAID;
 };
 
-/** where the last handover left the ask, as the designer knows it, and how far that came; undefined when none told of it */
+/** where the last handover left the decision, as the designer knows it, and how far that came; undefined when none told of it */
 const heardOf = (log: Log, thread: Thread): Told | undefined => {
   const sent = thread.replies.filter(({ id }) => log.sentReplies.has(id));
   const last = thread.replies.findLastIndex((reply) => sent.includes(reply));
@@ -517,12 +530,15 @@ export const stagedOf = (log: Log, thread: Thread) => {
 };
 
 /**
- * What the next handover takes: every ask ticked since the last one, and one
- * whose answer the designer has and dima took back. Any other ask not ticked
+ * What the next handover takes: every decision ticked since the last one, and one
+ * whose answer the designer has and dima took back. Any other decision not ticked
  * stays, with all that was said, unless its round dropped it: he can't tick it
- * any more, so it goes as it is. A moved ask is locked and waits for its pin.
+ * any more, so it goes as it is. A moved decision is locked and waits for its pin.
  */
-export const waitingThreads = (log: Log, { current, locked }: ThreadsOfAsks) =>
+export const waitingThreads = (
+  log: Log,
+  { current, locked }: ThreadsOfDecisions,
+) =>
   log.threads.filter(
     (thread) =>
       !locked.has(thread) &&
@@ -544,9 +560,11 @@ export const isLatest = (log: Log, thread: Thread, id: string | undefined) => {
   );
 };
 
-/** what the designer was given of one ask, oldest first: a version a handover, as its last reply */
-export const versionsOf = (log: Log, ask: string) => {
-  const threads = log.threads.filter((thread) => isSameAsk(thread.ask, ask));
+/** what the designer was given of one decision, oldest first: a version a handover, as its last reply */
+export const versionsOf = (log: Log, decision: string) => {
+  const threads = log.threads.filter((thread) =>
+    isSameDecision(thread.decision, decision),
+  );
   const versions: { reply: Reply; version: number }[] = [];
 
   for (const parts of Map.groupBy(
@@ -571,11 +589,15 @@ export const versionsOf = (log: Log, ask: string) => {
 };
 
 /** what the thread alone says; a cleared round is told by its missing file, in `design.ts` */
-export const stateOf = (log: Log, thread: Thread | undefined): AskState =>
+export const stateOf = (log: Log, thread: Thread | undefined): DecisionState =>
   thread ? stateOfStand(standOf(log, thread)) : 'open';
 
 /** the version the designer has read: never a reply still staged, or one no `wait` printed yet */
-export const readReplyOf = (log: Log, ask: string, wasCleared: boolean) => {
+export const readReplyOf = (
+  log: Log,
+  decision: string,
+  wasCleared: boolean,
+) => {
   const read = new Set(
     log.handovers
       .filter(
@@ -588,7 +610,7 @@ export const readReplyOf = (log: Log, ask: string, wasCleared: boolean) => {
   );
 
   return log.threads
-    .filter((thread) => isSameAsk(thread.ask, ask))
+    .filter((thread) => isSameDecision(thread.decision, decision))
     .flatMap((thread) => thread.replies)
     .findLast((reply) => read.has(reply.id) || log.readReplies.has(reply.id));
 };
@@ -630,10 +652,10 @@ export type Reply = z.infer<typeof replySchema> & {
 
 type Handover = Extract<Message, { kind: 'sent' }>;
 
-/** the threads of the asks in today's `asks.json` */
-export interface ThreadsOfAsks {
+/** the threads of the decisions in today's `decisions.json` */
+export interface ThreadsOfDecisions {
   current: ReadonlySet<Thread>;
-  /** the ones of moved asks */
+  /** the ones of moved decisions */
   locked:  ReadonlySet<Thread>;
 }
 
@@ -649,10 +671,10 @@ export interface Delivery {
   pid: number;
 }
 
-/** all that was said about one ask, oldest first */
+/** all that was said about one decision, oldest first */
 export interface Thread {
   applied:  { in: string; reply: string } | undefined;
-  ask:      string;
+  decision: string;
   question: string;
   replies:  Reply[];
   /** the last reply the designer has read */

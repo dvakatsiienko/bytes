@@ -304,8 +304,8 @@ try {
     recursive: true,
   });
   writeFileSync(
-    join(designs, 'other/asks.json'),
-    JSON.stringify({ asks: [], screens: 'v2', round: 2 }),
+    join(designs, 'other/decisions.json'),
+    JSON.stringify({ decisions: [], screens: 'v2', round: 2 }),
   );
   let moved = old;
 

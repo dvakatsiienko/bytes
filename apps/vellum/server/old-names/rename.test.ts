@@ -3,6 +3,7 @@ import {
   mkdtempSync,
   readdirSync,
   readFileSync,
+  rmSync,
   statSync,
   symlinkSync,
   utimesSync,
@@ -72,9 +73,17 @@ const opened = async (root: string) => {
 
 it('moves every file once, whole, and back again to the letter', async () => {
   const root = copied();
+  const listFile = join(root, 'jobs/shop/asks.json');
+  // the same word deeper in the list, before its own key
+  writeFileSync(
+    listFile,
+    readFileSync(listFile, 'utf8').replace('{', '{ "note": { "asks": 1 },'),
+  );
   const before = filesOf(root);
+  // the page says when a design last changed by the time of its list, to the millisecond
+  utimesSync(listFile, 1000, 2000.0186);
   const { copy = '', files, left, moved } = await move(root);
-  expect({ files, left, moved }).toEqual({ files: 9, left: [], moved: 5 });
+  expect({ files, left, moved }).toEqual({ files: 10, left: [], moved: 6 });
   expect(
     Object.keys(filesOf(root)).filter((path) => !path.startsWith('jobs/')),
   ).toEqual([
@@ -91,10 +100,101 @@ it('moves every file once, whole, and back again to the letter', async () => {
   expect(readdirSync(copy, { recursive: true }).join()).toContain(
     'last.canvas.json',
   );
-  expect(await move(root)).toEqual({ left: [], moved: 0, turned: 0 });
+  // the designer's list: its own key and its name, and no letter more
+  const { 'jobs/shop/asks.json': list = '', ...drawings } = before;
+  const turned = list.replace('"asks": [', '"decisions": [');
+  expect(filesOf(root)[ 'jobs/shop/decisions.json' ]).toBe(turned);
+  const { mtimeMs } = statSync(join(root, 'jobs/shop/decisions.json'));
+  expect(Math.floor(mtimeMs)).toBe(2_000_018);
+  expect(await move(root)).toEqual({
+    kept:   [],
+    left:   [],
+    moved:  0,
+    turned: 0,
+  });
 
+  const { kept } = await move(root, true);
+  expect(kept).toEqual([ join(root, 'jobs/shop/decisions.json') ]);
+  expect(filesOf(root)).toEqual({
+    ...drawings,
+    'jobs/shop/decisions.json': turned,
+  });
+});
+
+/** runs right behind the first look at a file, before its swap */
+const inThatMoment = (act: () => void) => {
+  let isDone = false;
+
+  return () => {
+    if (!isDone) queueMicrotask(act);
+    isDone = true;
+  };
+};
+
+it('leaves what he saves in that moment, and a list behind a link out of the folder', async () => {
+  const root = copied();
+  const list = join(root, 'jobs/shop/asks.json');
+  const now = join(root, 'jobs/shop/decisions.json');
+  const far = mkdtempSync(join(tmpdir(), 'vellum-far-'));
+  cpSync(list, join(far, 'asks.json'));
+  symlinkSync(far, join(root, 'jobs/far'));
+  symlinkSync('loop', join(root, 'jobs/loop'));
+  const saved = readFileSync(list, 'utf8').replace('greeting', 'word');
+  const save = (path: string) => () => writeFileSync(path, saved);
+
+  await expect(move(root, false, inThatMoment(save(list)))).rejects.toThrow(
+    'run it again',
+  );
+  expect(readFileSync(list, 'utf8')).toBe(saved);
+  // the new name, begun beside the old one
+  await expect(move(root, false, inThatMoment(save(now)))).rejects.toThrow(
+    'run it again',
+  );
+  expect(readFileSync(now, 'utf8')).toBe(saved);
+  expect(readFileSync(list, 'utf8')).toBe(saved);
+  rmSync(now);
+
+  await move(root);
+  expect(readFileSync(now, 'utf8')).toBe(
+    saved.replace('"asks"', '"decisions"'),
+  );
+  expect(readdirSync(far)).toEqual([ 'asks.json' ]);
+});
+
+it('leaves what he saves behind a list’s turn, and says so', async () => {
+  const root = copied();
+  const list = join(root, 'jobs/shop/asks.json');
+  const saved = readFileSync(list, 'utf8').replace('greeting', 'word');
+  await expect(
+    move(root, false, () => {
+      if (readFileSync(list, 'utf8').includes('"decisions"'))
+        writeFileSync(list, saved);
+    }),
+  ).rejects.toThrow('decisions.json: saved while the files moved');
+  expect(readFileSync(join(root, 'jobs/shop/decisions.json'), 'utf8')).toBe(
+    saved,
+  );
+});
+
+it('goes back with a list that has its name from before and today’s fields', async () => {
+  const root = copied();
+  await move(root);
+  const list = join(root, 'jobs/shop/asks.json');
+  writeFileSync(
+    list,
+    '{"asks":[{"id":"ask-1","screen":"Front.dc.html"}],"round":1}',
+  );
+  const saved = '{"asks":[{"id":"ask-2","screen":"Front.dc.html"}],"round":1}';
+  await expect(
+    move(
+      root,
+      true,
+      inThatMoment(() => writeFileSync(list, saved)),
+    ),
+  ).rejects.toThrow('run it again');
+  expect(readFileSync(list, 'utf8')).toBe(saved);
   await move(root, true);
-  expect(filesOf(root)).toEqual(before);
+  expect(readFileSync(list, 'utf8')).toContain('"board":"Front.dc.html"');
 });
 
 it.each([ false, true ])(
@@ -111,7 +211,8 @@ it.each([ false, true ])(
     await move(whole, isBack);
     const moved = Object.keys(filesOf(whole));
 
-    for (let step = 0; step < 5; step += 1) {
+    // the list takes two: its key, then its name
+    for (let step = 0; step < (isBack ? 5 : 7); step += 1) {
       const root = await start();
       let steps = 0;
       await expect(

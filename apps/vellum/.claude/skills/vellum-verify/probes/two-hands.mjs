@@ -63,9 +63,10 @@ const round = () =>
         return [];
       }
     });
-const ticks = (ask) =>
+const ticks = (decision) =>
   round().filter(
-    (line) => line.kind === 'answer' && line.ask === ask && line.ready,
+    (line) =>
+      line.kind === 'answer' && line.decision === decision && line.ready,
   ).length;
 const sends = () => round().filter(({ kind }) => kind === 'sent').length;
 const isTicked = () =>
@@ -149,7 +150,7 @@ const parts = {
   // the last tick: the one place where no other question opens under his hand, and it wakes nobody
   async tick() {
     await write('answer', { id: 'ask-2', isReady: true, note: '', pick: 0 });
-    await go('/ask/1', '[data-open] [data-tick]');
+    await go('/decision/1', '[data-open] [data-tick]');
     key('1');
     await rest(500);
     ab('dblclick', TICK);
@@ -225,7 +226,7 @@ const parts = {
     const [ byKey, byLink, byClose, killed ] = plain;
     const ways = [
       [ 'j', byKey, () => key('j') ],
-      [ 'a link', byLink, () => move('/ask/1') ],
+      [ 'a link', byLink, () => move('/decision/1') ],
       [ 'closing the tab', byClose, (tab) => ab('tab', 'close', tab) ],
     ];
 
@@ -370,7 +371,7 @@ const parts = {
       '\n',
     );
     writeFileSync(path, cut);
-    await go('/ask/1', '[data-open]');
+    await go('/decision/1', '[data-open]');
     const notice = () =>
       js(
         () =>
@@ -479,7 +480,7 @@ const parts = {
     await rest(500);
     key('Enter');
     await rest(600);
-    move('/ask/2');
+    move('/decision/2');
     await rest(900);
     js(() => document.querySelector('[data-open] textarea').focus());
     type('a note behind it');
@@ -535,7 +536,7 @@ const parts = {
   // what he did later stays on top, and words of a tab that is gone stay in sight
   async later() {
     const answerTwo = async (pick, note, wakes = false) => {
-      await move('/ask/2');
+      await move('/decision/2');
       await rest(900);
       key(pick);
       await rest(300);
@@ -578,7 +579,7 @@ const parts = {
       appendFileSync(join(design, 'replies/comments.jsonl'), `${ now }\n`);
       await start();
       await until(unsaved, (text) => text.includes('not done'));
-      await move('/ask/1');
+      await move('/decision/1');
       await rest(900);
       await answerTwo('2', `new ${ index }`);
       await until(last, (text) => text.includes(`new ${ index }`));
@@ -603,7 +604,7 @@ const parts = {
     await rest(300);
     type(' and half');
     await rest(300);
-    ab('tab', 'new', `${ page }/ask/1`);
+    ab('tab', 'new', `${ page }/decision/1`);
     await rest(700);
     const other = tabs().find((tab) => tab !== his);
     ab('tab', his);

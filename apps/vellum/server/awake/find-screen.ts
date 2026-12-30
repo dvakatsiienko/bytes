@@ -5,7 +5,7 @@ import type { ScreenOnBlueprint } from '../../wire/index.ts';
 import { isInside, realOf } from '../inside.ts';
 import {
   askAgain,
-  readAsks,
+  readDecisions,
   readScreenList,
   screensDirOf,
 } from '../store/index.ts';
@@ -26,7 +26,7 @@ export const findScreen = async (
     const designDir = await dirOf(design);
     if (designDir === undefined)
       return { why: `there is no design ${ design } here` };
-    const dir = screensDirOf(designDir, await readAsks(designDir));
+    const dir = screensDirOf(designDir, await readDecisions(designDir));
     // the design's own folder holds what he said in it, and a screen can read all of the folder it lies in
     if (dirname(realOf(dir)) === realOf(dirname(designDir)))
       return { why: `${ design } has no folder of its own for its screens` };

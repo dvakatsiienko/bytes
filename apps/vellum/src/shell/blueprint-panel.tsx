@@ -8,7 +8,7 @@ import { pressSend, UnsavedPresses, WAKE } from '@/outbox';
 import { FoldButton } from '@/shell/fold';
 import { UndoLines } from '@/undo';
 
-/** what is said on a blueprint, beside it: the same list and the same turns as on a design's screens, with no asks and no round */
+/** what is said on a blueprint, beside it: the same list and the same turns as on a design's screens, with no decisions and no round */
 export const BlueprintPanel = (props: BlueprintPanelProps) => {
   const { home } = props;
 

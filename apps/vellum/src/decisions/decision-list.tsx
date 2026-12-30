@@ -2,17 +2,23 @@ import { useRef } from 'react';
 import { cn } from 'cn';
 import { CheckCheckIcon, CheckIcon } from 'lucide-react';
 
-import type { AskView, DesignView } from '../../wire/index.ts';
-import { answeredIn, askKeyOf, askPath, designPath } from '../../wire/index.ts';
-import { Ask } from '@/asks/ask';
-import { AskLink } from '@/asks/ask-link';
+import type { DecisionView, DesignView } from '../../wire/index.ts';
+import {
+  answeredIn,
+  decisionKeyOf,
+  decisionNameOf,
+  decisionPath,
+  designPath,
+} from '../../wire/index.ts';
+import { useUnsavedDecisions } from '@/decisions/client.ts';
+import { Decision } from '@/decisions/decision';
+import { DecisionLink } from '@/decisions/decision-link';
 import {
   hasChoice,
   isLocked,
-  nextOpenAsk,
-  shownAsks,
-} from '@/asks/ask-order.ts';
-import { useUnsavedAsks } from '@/asks/client.ts';
+  nextOpenDecision,
+  shownDecisions,
+} from '@/decisions/decision-order.ts';
 import {
   draftKey,
   dropDraft,
@@ -24,15 +30,15 @@ import {
   restoreDraft,
   typeDraft,
   useDrafts,
-} from '@/asks/drafts.ts';
-import { focusLineOf } from '@/asks/focus-line.ts';
-import { addLateWords } from '@/asks/late-words.ts';
-import type { TickedAsk } from '@/asks/late-words.ts';
-import { LeftDrafts } from '@/asks/note-line';
-import { restOverLine } from '@/asks/over-the-line.ts';
-import type { SettledAsks } from '@/asks/settled.ts';
-import { useAskKeys } from '@/asks/use-ask-keys.ts';
-import { useSaveAnswer } from '@/asks/use-save-answer.ts';
+} from '@/decisions/drafts.ts';
+import { focusLineOf } from '@/decisions/focus-line.ts';
+import { addLateWords } from '@/decisions/late-words.ts';
+import type { TickedDecision } from '@/decisions/late-words.ts';
+import { LeftDrafts } from '@/decisions/note-line';
+import { restOverLine } from '@/decisions/over-the-line.ts';
+import type { SettledDecisions } from '@/decisions/settled.ts';
+import { useDecisionKeys } from '@/decisions/use-decision-keys.ts';
+import { useSaveAnswer } from '@/decisions/use-save-answer.ts';
 import { useRowKeys } from '@/keys';
 import { handleRowClick, useInSight } from '@/nav';
 import { isPressed } from '@/outbox';
@@ -42,27 +48,27 @@ import { offerUndo } from '@/undo';
 import { LinkedWords, plainWords } from '@/words';
 
 /**
- * The round's asks, one open at a time. A question is text to read, copy or have
+ * The round's decisions, one open at a time. A question is text to read, copy or have
  * read aloud, so it is never inside a link: a click anywhere on a closed row
  * opens it, a drag over its words selects them.
  */
-export const AskList = (props: AskListProps) => {
+export const DecisionList = (props: DecisionListProps) => {
   const drafts = useDrafts();
   const { active, design, settled } = props;
   const designName = design.name;
-  const lateWords = useLateWords<TickedAsk>((ticked, words) =>
-    addLateWords(designName, design.asks, ticked, words),
+  const lateWords = useLateWords<TickedDecision>((ticked, words) =>
+    addLateWords(designName, design.decisions, ticked, words),
   );
   const { comment, deleteNote, hasWords, pick, tick, untick } = useSaveAnswer(
     design,
-    (ask, note) => lateWords({ ask, note }),
+    (decision, note) => lateWords({ decision, note }),
   );
-  const unsaved = useUnsavedAsks(designName);
+  const unsaved = useUnsavedDecisions(designName);
   const foldPath = designPath(designName);
   useRowKeys(foldPath);
-  useAskKeys({ hasWords, designName, pick, settled, tick });
+  useDecisionKeys({ hasWords, designName, pick, settled, tick });
 
-  // the whole questions make a long list: an ask opened by a key shows its tick too, and stays when others come over it
+  // the whole questions make a long list: a decision opened by a key shows its tick too, and stays when others come over it
   const activeRef = useRef<HTMLLIElement>(null);
   useInSight(
     activeRef,
@@ -72,36 +78,41 @@ export const AskList = (props: AskListProps) => {
   );
 
   // with none open the lamp shows where to begin
-  const next = active ? undefined : nextOpenAsk(design.asks);
+  const next = active ? undefined : nextOpenDecision(design.decisions);
 
-  const shown = shownAsks(design.asks, settled.hidden, active?.id);
-  const askListJSX = shown.map((ask) => {
-    const isActive = ask.id === active?.id;
+  const shown = shownDecisions(design.decisions, settled.hidden, active?.id);
+  const decisionListJSX = shown.map((decision) => {
+    const isActive = decision.id === active?.id;
     // under a cleared one they stand above the list, with what he can do with them
     const draft =
-      ask.state === 'cleared' ? undefined : drafts[ draftKey(designName, ask) ];
-    const line = lineOf(ask, draft);
-    const said = answeredIn(ask, design);
+      decision.state === 'cleared'
+        ? undefined
+        : drafts[ draftKey(designName, decision) ];
+    const line = lineOf(decision, draft);
+    const said = answeredIn(decision, design);
     const word = wordOf(
-      ask,
+      decision,
       said,
-      design.screens.some(({ file }) => file === ask.screen),
+      design.screens.some(({ file }) => file === decision.screen),
     );
     // done with: the question on one line, his answer whole under it
     const isBrief =
-      !(isActive || ask.isMoved) &&
-      ask.state !== 'open' &&
-      saidOf(ask).length > 0;
-    const name = ask.applied ? `${ ask.id }, ${ ask.applied.in }` : ask.id;
+      !(isActive || decision.isMoved) &&
+      decision.state !== 'open' &&
+      saidOf(decision).length > 0;
+    const called = decisionNameOf(decision.id);
+    const name = decision.applied
+      ? `${ called }, ${ decision.applied.in }`
+      : called;
 
     return (
       // by keyboard its link opens it, and the arrow keys
       // oxlint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-noninteractive-element-interactions
       <li
-        key = { ask.id }
+        key = { decision.id }
         ref = { isActive ? activeRef : undefined }
         data-row
-        data-ask = { ask.id }
+        data-decision = { decision.id }
         data-open = { isActive || undefined }
         tabIndex = { -1 }
         className = { cn(
@@ -113,7 +124,8 @@ export const AskList = (props: AskListProps) => {
         onClick = {
           isActive
             ? undefined
-            : (event) => handleRowClick(event, askPath(designName, ask.id))
+            : (event) =>
+                handleRowClick(event, decisionPath(designName, decision.id))
         }>
         { /* oxlint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions */ }
         <div
@@ -127,25 +139,29 @@ export const AskList = (props: AskListProps) => {
               ? (event) => handleRowClick(event, foldPath, true)
               : undefined
           }>
-          <AskLink
+          <DecisionLink
             isRow
-            ask = { ask.id }
+            decision = { decision.id }
             design = { designName }
             isCurrent = { isActive }
             className = { cn(
               'flex items-center gap-2 px-3.5 text-xs text-muted-foreground hover:text-foreground',
               isBrief ? 'h-9 shrink-0 pr-2' : 'pt-3 pb-1',
             ) }>
-            <StateMark ask = { ask } isActive = { isActive } isNext = { ask.id === next } />
+            <StateMark
+              decision = { decision }
+              isActive = { isActive }
+              isNext = { decision.id === next }
+            />
             <span
               className = { cn('font-medium tabular-nums', isBrief && 'sr-only') }>
-              { isBrief ? name : ask.id }
+              { isBrief ? name : called }
             </span>
             { word ? <span className = 'ml-auto'>{ word }</span> : null }
             { isActive ? null : (
               <UnsavedMark
-                hasError = { unsaved.asks.has(askKeyOf(ask.id)) }
-                hasWords = { isUnticked(ask, draft) }
+                hasError = { unsaved.decisions.has(decisionKeyOf(decision.id)) }
+                hasWords = { isUnticked(decision, draft) }
               />
             ) }
             { isBrief ? null : (
@@ -154,10 +170,10 @@ export const AskList = (props: AskListProps) => {
                 isOpen = { isActive }
               />
             ) }
-          </AskLink>
+          </DecisionLink>
           <p
             data-question
-            title = { isBrief ? `${ ask.question }\n${ name }` : undefined }
+            title = { isBrief ? `${ decision.question }\n${ name }` : undefined }
             className = { cn(
               'select-text',
               isBrief
@@ -168,9 +184,9 @@ export const AskList = (props: AskListProps) => {
               !(isActive || isBrief) && 'pl-8.5 text-sm',
             ) }>
             { isBrief ? (
-              plainWords(ask.question)
+              plainWords(decision.question)
             ) : (
-              <LinkedWords>{ ask.question }</LinkedWords>
+              <LinkedWords>{ decision.question }</LinkedWords>
             ) }
           </p>
           { isBrief ? <FoldMark className = 'ml-2' isOpen = { false } /> : null }
@@ -179,7 +195,7 @@ export const AskList = (props: AskListProps) => {
           <div
             data-said
             className = '-mt-1 flex flex-col gap-1 pr-3.5 pb-2.5 pl-8.5 text-sm wrap-anywhere whitespace-pre-wrap select-text'>
-            { saidOf(ask).map(({ id, text }, index) => {
+            { saidOf(decision).map(({ id, text }, index) => {
               return (
                 <p
                   key = { id }
@@ -193,35 +209,37 @@ export const AskList = (props: AskListProps) => {
           </div>
         ) : null }
         { isActive ? (
-          <Ask
+          <Decision
             answeredIn = { said }
-            ask = { ask }
+            decision = { decision }
             design = { design.name }
-            edited = { editedIn(ask, draft) }
-            isUnsaved = { unsaved.asks.has(askKeyOf(ask.id)) }
-            isUnticked = { isUnticked(ask, draft) }
+            edited = { editedIn(decision, draft) }
+            isUnsaved = { unsaved.decisions.has(decisionKeyOf(decision.id)) }
+            isUnticked = { isUnticked(decision, draft) }
             line = { line }
-            notes = { notesBeside(ask, draft) }
-            screen = { design.screens.find((screen) => screen.file === ask.screen) }
+            notes = { notesBeside(decision, draft) }
             unsavedNotes = { unsaved.ids }
-            onComment = { () => comment(ask) }
-            onDelete = { (note) => deleteNote(ask, note) }
+            screen = { design.screens.find(
+              (screen) => screen.file === decision.screen,
+            ) }
+            onComment = { () => comment(decision) }
+            onDelete = { (note) => deleteNote(decision, note) }
             onEdit = { (note) => {
-              editNote(designName, ask, note);
-              focusLineOf(ask.id);
+              editNote(designName, decision, note);
+              focusLineOf(decision.id);
             } }
-            onPick = { (choice) => pick(ask, choice) }
+            onPick = { (choice) => pick(decision, choice) }
             onPutBack = { () => {
               if (!draft) return;
-              dropDraft(draftKey(designName, ask));
-              if (!isUnticked(ask, draft)) return;
-              offerUndo(`your change on ${ ask.id } is thrown away`, () =>
-                restoreDraft(draftKey(designName, ask), draft, isPressed),
+              dropDraft(draftKey(designName, decision));
+              if (!isUnticked(decision, draft)) return;
+              offerUndo(`your change on ${ called } is thrown away`, () =>
+                restoreDraft(draftKey(designName, decision), draft, isPressed),
               );
             } }
-            onTick = { (sendNow) => tick(ask, sendNow) }
-            onType = { (text) => typeDraft(designName, ask, text) }
-            onUntick = { () => untick(ask) }
+            onTick = { (sendNow) => tick(decision, sendNow) }
+            onType = { (text) => typeDraft(designName, decision, text) }
+            onUntick = { () => untick(decision) }
           />
         ) : null }
       </li>
@@ -236,18 +254,19 @@ export const AskList = (props: AskListProps) => {
           ([ key, draft ]) =>
             draft.design === designName &&
             draft.text.trim() !== '' &&
-            !design.asks.some(
-              (ask) =>
-                ask.state !== 'cleared' && draftKey(designName, ask) === key,
+            !design.decisions.some(
+              (decision) =>
+                decision.state !== 'cleared' &&
+                draftKey(designName, decision) === key,
             ),
         ) }
       />
-      <ol>{ askListJSX }</ol>
+      <ol>{ decisionListJSX }</ol>
     </>
   );
 };
 
-/** what waits on an ask he has left: a press the server did not hear, or words that wait for the tick */
+/** what waits on a decision he has left: a press the server did not hear, or words that wait for the tick */
 const UnsavedMark = (props: { hasError: boolean; hasWords: boolean }) => {
   if (props.hasError)
     return <span className = 'text-destructive'>your answer is not saved</span>;
@@ -257,21 +276,21 @@ const UnsavedMark = (props: { hasError: boolean; hasWords: boolean }) => {
   ) : null;
 };
 
-/** where the ask stands, as a shape with its name on hover; the open one has the line to its spot begin here */
+/** where the decision stands, as a shape with its name on hover; the open one has the line to its spot begin here */
 const StateMark = (props: {
-  ask:      AskView;
+  decision: DecisionView;
   isActive: boolean;
   isNext:   boolean;
 }) => {
-  const { ask, isActive } = props;
-  if (isLocked(ask))
+  const { decision, isActive } = props;
+  if (isLocked(decision))
     return (
       <span
         aria-hidden
         className = 'size-3 shrink-0 rounded-full border border-dashed border-current'
       />
     );
-  const reach = reachOf(ask);
+  const reach = reachOf(decision);
 
   return (
     <span
@@ -288,7 +307,7 @@ const StateMark = (props: {
             ? 'lamp'
             : cn(LOOK_OF[ reach ], isActive && 'lamp-round'),
           reach === WAITS &&
-            hasChoice(ask) &&
+            hasChoice(decision) &&
             'bg-linear-to-t from-current from-50% to-transparent to-50%',
         ) }>
         { reach === 'sent' || reach === 'built' ? (
@@ -303,21 +322,25 @@ const StateMark = (props: {
 };
 
 /** what stands beside the mark: only what no mark says */
-const wordOf = (ask: AskView, said: readonly number[], hasScreen: boolean) => {
-  if (ask.isMoved && said.length > 0)
+const wordOf = (
+  decision: DecisionView,
+  said: readonly number[],
+  hasScreen: boolean,
+) => {
+  if (decision.isMoved && said.length > 0)
     return `you answered in ${ said.map((number) => `#${ number }`).join(', ') }`;
-  if (ask.isMoved && ask.state === 'open')
+  if (decision.isMoved && decision.state === 'open')
     return hasScreen ? 'its spot is gone' : 'the designer took its screen away';
-  if (ask.state === 'cleared') return 'cleared';
+  if (decision.state === 'cleared') return 'cleared';
 
   // locked, it has no mark that says it
-  return ask.isMoved ? reachOf(ask) : undefined;
+  return decision.isMoved ? reachOf(decision) : undefined;
 };
 
 const WAITS = 'waits for you';
 
 /** how far the answer came that the designer has, also while he picks another; with none it waits for him */
-const reachOf = ({ stand, told }: AskView) => {
+const reachOf = ({ stand, told }: DecisionView) => {
   switch (stand === 'changed' ? told?.as : stand) {
     case 'ready':
     case 'sent':
@@ -339,7 +362,7 @@ const LOOK_OF = {
 } as const;
 
 /** all he said: his pick first, then his notes */
-const saidOf = ({ answer }: AskView) => {
+const saidOf = ({ answer }: DecisionView) => {
   const notes = answer?.notes ?? [];
   const pick =
     answer?.picked ??
@@ -351,8 +374,8 @@ const saidOf = ({ answer }: AskView) => {
   ];
 };
 
-interface AskListProps {
-  active:  AskView | undefined;
+interface DecisionListProps {
+  active:  DecisionView | undefined;
   design:  DesignView;
-  settled: SettledAsks;
+  settled: SettledDecisions;
 }

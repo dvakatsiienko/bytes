@@ -20,21 +20,21 @@ local only, on dima's mac: no deploy, no login. dima opens a round's link in his
 
 ## Stack
 
-react + typescript inside the bytes monorepo, every control from `packages/kit`, motion.dev for motion. vite builds the page; a small node server of the app's own hands it out with the designs and the screens (ADR-0003). the surface is `react-zoom-pan-pinch` (zoom to an element, minimap, unmount out of sight); screen frames follow tldraw's iframe recipe as a pattern, never its sdk. a drawing is shown by React Flow, laid out by a layout of the app's own (ADR-0005). screens and asks are read from the studio files on disk, served from the app's own address.
+react + typescript inside the bytes monorepo, every control from `packages/kit`, motion.dev for motion. vite builds the page; a small node server of the app's own hands it out with the designs and the screens (ADR-0003). the surface is `react-zoom-pan-pinch` (zoom to an element, minimap, unmount out of sight); screen frames follow tldraw's iframe recipe as a pattern, never its sdk. a drawing is shown by React Flow, laid out by a layout of the app's own (ADR-0005). screens and decisions are read from the studio files on disk, served from the app's own address.
 
 ## Users
 
-- **dima** — the operator. he answers the designer's asks, one round at a time, without hunting a canvas, comments on any element, and reads and draws drawings.
-- **the designer** (a `~/projects/studio` session dima drives) — writes the asks, reads the answers and the comments, applies them.
+- **dima** — the operator. he answers the designer's decisions, one round at a time, without hunting a canvas, comments on any element, and reads and draws drawings.
+- **the designer** (a `~/projects/studio` session dima drives) — writes the decisions, reads the answers and the comments, applies them.
 - **any other agent** — takes on dima's comments on its own, answers them, or leaves one, a question to him too; draws him how something works, and is told what he drew.
 
 ## Product Purpose
 
 vellum exists because of one problem: an agent that wants to ask about a spot on a picture can only describe it in words, or draw an arrow on a screenshot. dima, 2026-11-22: «without your ability to put your own comments and precise spot at the whiteboard - you can only describe in words (bad) or in worst case, draw a screenshot with an arrow (meh, clunky). the whole problem and back-and-forths with designer.»
 
-its first mode is the lens, for design work, and the first one built (dima, 2026-11-26: a «view» or «mode» for designing work). the Claude Design canvas lets only a person open a comment, so a designer's questions get lost on a big canvas. vellum carries them the other way: the designer ends a round with its asks pinned to elements on its screens; dima clicks a link, lands on the exact spot with the question beside it, and answers in place. his own words on an element go the same road back (dima, 2026-12-22: «the most important part of vellum is comments. They should work both ways»).
+its first mode is the lens, for design work, and the first one built (dima, 2026-11-26: a «view» or «mode» for designing work). the Claude Design canvas lets only a person open a comment, so a designer's questions get lost on a big canvas. vellum carries them the other way: the designer ends a round with its decisions pinned to elements on its screens; dima clicks a link, lands on the exact spot with the question beside it, and answers in place. his own words on an element go the same road back (dima, 2026-12-22: «the most important part of vellum is comments. They should work both ways»).
 
-success: a design round costs dima minutes of deciding, not an hour of canvas juggling, and no ask is ever lost.
+success: a design round costs dima minutes of deciding, not an hour of canvas juggling, and no decision is ever lost.
 
 its second mode is for blueprints: an agent explains how something works by drawing it, writes only what is in it, and dima looks, comments on the drawing itself, and draws in it with his own hand.
 
@@ -44,7 +44,7 @@ Claude Design's canvas stays where dima explores; vellum is where he decides and
 
 ## The cut — today
 
-- in, the lens: every design in studio's designs folder, listed at `/` · live screens on pan/zoom · a deep link `/<design>/ask/N` that zooms and rings · an ask whose spot is gone says so · the ask panel (question, outcome buttons, the recommendation and why, `1`–`9` for an option, `0` for «you decide», Enter, `j`/`k`, a text line) · settled asks out of the list, back with one switch · comments, both ways: dima or an agent leaves one on any element, the other answers under it, and dima's go to the designer by the same button · a comment that asks him, by any agent, answered with a tick or a replay · his own pictures with his words · the reply log: every reply a line, a file per round · waits for you → sent → read → built, and one button that wakes the designer · the open count in the tab title and favicon · one link per round, in the designer's chat
+- in, the lens: every design in studio's designs folder, listed at `/` · live screens on pan/zoom · a deep link `/<design>/decision/N` that zooms and rings · a decision whose spot is gone says so · the decision panel (question, outcome buttons, the recommendation and why, `1`–`9` for an option, `0` for «you decide», Enter, `j`/`k`, a text line) · settled decisions out of the list, back with one switch · comments, both ways: dima or an agent leaves one on any element, the other answers under it, and dima's go to the designer by the same button · a comment that asks him, by any agent, answered with a tick or a replay · his own pictures with his words · the reply log: every reply a line, a file per round · waits for you → sent → read → built, and one button that wakes the designer · the open count in the tab title and favicon · one link per round, in the designer's chat
 - in, blueprints: every drawing of his repos, listed at `/blueprint`, and a new one from there; one is renamed, deleted and recovered there · an agent draws from a short text file and changes one part a command; vellum lays it out · levels that open and close, a card about a part · dima draws too: boxes, circles, sections, texts, arrows and lines, by mouse and by keys; he moves, sizes, colours, words and deletes a part, puts an arrow's end where he wants it, leaves an arrow that goes nowhere yet, and takes any of it back · nobody goes over what they did not see, and what his hand placed stays · a design's screen in the drawing, awake at a press · comments on a part or an empty spot, and «wake an agent», which tells what he drew
 - on every page: light, dark or by his Mac, behind the gear
 - out: tabs or filters over designs · any cloud store, any login, other people · changing a design's screen here: that is the designer's, in its files · an app for his phone: it runs on his mac alone, in a window as narrow as he likes · a pill or menubar presence · free colours, fonts and line widths in a drawing

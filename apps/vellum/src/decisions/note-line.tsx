@@ -1,15 +1,20 @@
 import { Button } from '@ui/kit/components/button';
 import { Textarea } from '@ui/kit/components/textarea';
 
-import type { Answer, AskView, ScreenView } from '../../wire/index.ts';
-import { hasChoice, isHandedOver, isLocked } from '@/asks/ask-order.ts';
-import type { Draft } from '@/asks/drafts.ts';
+import type { Answer, DecisionView, ScreenView } from '../../wire/index.ts';
+import { decisionNameOf } from '../../wire/index.ts';
+import {
+  hasChoice,
+  isHandedOver,
+  isLocked,
+} from '@/decisions/decision-order.ts';
+import type { Draft } from '@/decisions/drafts.ts';
 import {
   dropDraft,
   restoreDraft,
   settleDraft,
   useIsKept,
-} from '@/asks/drafts.ts';
+} from '@/decisions/drafts.ts';
 import { NOT_KEPT } from '@/drafts';
 import type { Words } from '@/drafts';
 import { Beside } from '@/drafts/beside';
@@ -20,22 +25,22 @@ import { offerUndo } from '@/undo';
 import { LinkedWords } from '@/words';
 
 /**
- * The line under an ask, and its tick: the words stay in it, through a reload
- * too, and go with the tick alone. An ask with no pin takes no answer, so Enter
+ * The line under a decision, and its tick: the words stay in it, through a reload
+ * too, and go with the tick alone. A decision with no pin takes no answer, so Enter
  * there writes a comment that belongs to it; any other locked one only keeps them.
  */
 export const NoteLine = (props: NoteLineProps) => {
   const isKept = useIsKept();
-  const { ask } = props;
+  const { decision } = props;
   const hasDraft = props.isUnticked;
   const isAsGiven = !(hasDraft || props.edited);
   const canTick =
-    props.line.trim() !== '' || hasChoice(ask) || props.notes.length > 0;
+    props.line.trim() !== '' || hasChoice(decision) || props.notes.length > 0;
   const canTickNow = canTick && (hasDraft || !props.edited);
-  const isTicked = ask.state !== 'open' && isAsGiven;
+  const isTicked = decision.state !== 'open' && isAsGiven;
   // the one line for both, so a pin that comes back while he types leaves it under his hands
-  const isComment = ask.isMoved && props.hasScreen;
-  if (isLocked(ask) && !isComment)
+  const isComment = decision.isMoved && props.hasScreen;
+  if (isLocked(decision) && !isComment)
     return (
       <>
         { props.line ? (
@@ -55,7 +60,7 @@ export const NoteLine = (props: NoteLineProps) => {
   const placeholder = (() => {
     if (isComment) return 'your answer, as a comment';
 
-    return ask.options.length > 0 ? 'add a note' : 'your answer';
+    return decision.options.length > 0 ? 'add a note' : 'your answer';
   })();
 
   return (
@@ -74,10 +79,10 @@ export const NoteLine = (props: NoteLineProps) => {
           value = { props.line }
           aria-label = {
             isComment
-              ? `answer ${ ask.id } in a comment`
+              ? `answer ${ decisionNameOf(decision.id) } in a comment`
               : props.edited
-                ? `change your note on ${ ask.id }`
-                : `add a note to ${ ask.id }`
+                ? `change your note on ${ decisionNameOf(decision.id) }`
+                : `add a note to ${ decisionNameOf(decision.id) }`
           }
           onChange = { (event) => props.onType(event.target.value) }
           onKeyDown = { (event) => {
@@ -99,7 +104,7 @@ export const NoteLine = (props: NoteLineProps) => {
               event.currentTarget.blur();
             } else if (!isKeyOf(event, 'send'))
               event.currentTarget.form?.requestSubmit();
-            else if (hasDraft || !isHandedOver(ask)) props.onTick(true);
+            else if (hasDraft || !isHandedOver(decision)) props.onTick(true);
             else wakeForRest();
           } }
         />
@@ -113,16 +118,16 @@ export const NoteLine = (props: NoteLineProps) => {
           { isComment ? null : (
             <TickButton
               canTick = { canTickNow }
-              isHandedOver = { isHandedOver(ask) && isAsGiven }
+              isHandedOver = { isHandedOver(decision) && isAsGiven }
               isLit = { canTickNow }
               isTicked = { isTicked }
               // what he said, never how it is written: an earlier press that lands changes nothing here
               holding = { JSON.stringify([
-                ask.id,
-                ask.state,
-                ask.answer?.picked,
-                ask.answer?.youDecide,
-                ask.answer?.notes.map(({ id }) => id),
+                decision.id,
+                decision.state,
+                decision.answer?.picked,
+                decision.answer?.youDecide,
+                decision.answer?.notes.map(({ id }) => id),
               ]) }
               onTick = { props.onTick }
               onUntick = { props.onUntick }
@@ -151,7 +156,7 @@ export const LeftDrafts = (props: {
 }) => {
   if (props.drafts.length === 0) return null;
   const draftListJSX = props.drafts.map(([ key, draft ]) => {
-    const { ask, screen, design, question, text } = draft;
+    const { decision, screen, design, question, text } = draft;
     const hasScreen = props.screens.some(({ file }) => file === screen);
 
     return (
@@ -171,7 +176,7 @@ export const LeftDrafts = (props: {
                 addPress(
                   {
                     ...noteAsComment({
-                      ask,
+                      decision,
                       screen,
                       id: draft.key,
                       question,
@@ -190,8 +195,9 @@ export const LeftDrafts = (props: {
             variant = 'ghost'
             onClick = { () => {
               dropDraft(key);
-              offerUndo(`thrown away: your words on ${ ask }`, () =>
-                restoreDraft(key, draft, isPressed),
+              offerUndo(
+                `thrown away: your words on ${ decisionNameOf(decision) }`,
+                () => restoreDraft(key, draft, isPressed),
               );
             } }>
             throw away
@@ -214,7 +220,7 @@ export const LeftDrafts = (props: {
 };
 
 interface NoteLineProps {
-  ask:        AskView;
+  decision:   DecisionView;
   /** other words of this line */
   beside:     Words | undefined;
   /** its screen is on the canvas */
@@ -227,7 +233,7 @@ interface NoteLineProps {
   line:       string;
   /** what he said on it that is not in the line */
   notes:      Answer[ 'notes' ];
-  /** the words are a comment that belongs to the ask */
+  /** the words are a comment that belongs to the decision */
   onComment:  () => void;
   /** the words he gave stand again */
   onPutBack:  () => void;

@@ -2,18 +2,22 @@ import { watch } from 'node:fs';
 
 import {
   handoversFor,
-  isAsksFile,
+  isDecisionsFile,
   leftOf,
   movedOnDisk,
-  readAsks,
+  readDecisions,
   readDesignLog,
   repliesDir,
-  threadsOfAsks,
+  threadsOfDecisions,
   waitingThreads,
 } from '../server/store/index.ts';
 import type { Log } from '../server/store/index.ts';
 import type { DesignView, HandedOver } from '../wire/index.ts';
-import { isAnswerToOther, waitsForSend } from '../wire/index.ts';
+import {
+  decisionNameOf,
+  isAnswerToOther,
+  waitsForSend,
+} from '../wire/index.ts';
 import { designPath, follow, post, readFromServer } from './client.ts';
 import { describeHandedOver, designCall } from './comment-words.ts';
 import { hands, isRunning } from './hands.ts';
@@ -84,7 +88,7 @@ const sourceOf = (designDir: string): WaitSource => {
     },
     watch: (look) => {
       watch(designDir, { recursive: true }, (_event, name) => {
-        if (isAsksFile(name) || name?.startsWith(repliesDir)) look();
+        if (isDecisionsFile(name) || name?.startsWith(repliesDir)) look();
       });
     },
   };
@@ -100,9 +104,9 @@ const leftBefore = async (
 ) => {
   // those are printed whole beside this line
   const again = new Set(taken.flatMap(({ replies }) => replies));
-  const asks = leftOf(
+  const decisions = leftOf(
     log,
-    threadsOfAsks(await readAsks(designDir), log, new Set()),
+    threadsOfDecisions(await readDecisions(designDir), log, new Set()),
   ).flatMap(({ name, thread }) =>
     thread.replies.some(({ id }) => again.has(id)) ? [] : [ name ],
   );
@@ -115,12 +119,12 @@ const leftBefore = async (
       ? [ comment.number ]
       : [],
   );
-  if (asks.length + numbers.length === 0) return [];
+  if (decisions.length + numbers.length === 0) return [];
   const design = shellWord(designDir);
   const calls = [
-    ...(asks.length > 0
+    ...(decisions.length > 0
       ? [
-          `bun run vellum replies ${ design } ${ asks.map((name) => `--ask ${ name.split('@')[ 0 ] }`).join(' ') }`,
+          `bun run vellum replies ${ design } ${ decisions.map((name) => `--decision ${ name.split('@')[ 0 ] }`).join(' ') }`,
         ]
       : []),
     ...(numbers.length > 0
@@ -129,7 +133,7 @@ const leftBefore = async (
   ];
 
   return [
-    `given before, not applied or answered yet: ${ [ ...asks, ...numbers.map((number) => `#${ number }`) ].join(', ') } — ${ calls.join('; ') }`,
+    `given before, not applied or answered yet: ${ [ ...decisions, ...numbers.map((number) => `#${ number }`) ].join(', ') } — ${ calls.join('; ') }`,
   ];
 };
 
@@ -142,11 +146,15 @@ const unreadBefore = async (
   designDir: string,
   { comments = [] }: Partial<DesignView>,
 ) => {
-  const asks = await readAsks(designDir);
+  const decisions = await readDecisions(designDir);
   const ticked = waitingThreads(
     log,
-    threadsOfAsks(asks, log, await movedOnDisk(designDir, asks, log)),
-  ).map(({ ask }) => ask);
+    threadsOfDecisions(
+      decisions,
+      log,
+      await movedOnDisk(designDir, decisions, log),
+    ),
+  ).map(({ decision }) => decisionNameOf(decision));
   // by number, for the list alone leaves out one he settled
   const said = comments.flatMap((comment) =>
     waitsForSend(comment) ? [ comment.number ] : [],

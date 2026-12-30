@@ -51,9 +51,9 @@ const linesOf = (file) => {
 };
 const round = () => linesOf('round-1.jsonl');
 const comments = () => linesOf('comments.jsonl');
-const picks = (ask) =>
+const picks = (decision) =>
   round().flatMap((line) =>
-    line.kind === 'answer' && line.ask === ask ? [ line.pick ] : [],
+    line.kind === 'answer' && line.decision === decision ? [ line.pick ] : [],
   );
 const unsaved = () =>
   js(() =>
@@ -132,10 +132,10 @@ const gone = async () => {
   );
 
   // the plan's own replay
-  await open('/ask/1');
+  await open('/decision/1');
   await kill();
   key('2');
-  await at('/ask/2');
+  await at('/decision/2');
   key('Enter');
   await at('/comment/1');
   // one that opened by itself takes no «settle» in its first moment
@@ -145,7 +145,7 @@ const gone = async () => {
   await pressButton('take back');
   const count = await until(unsaved, (many) => many === 4);
   const said = panel();
-  await at('/ask/1');
+  await at('/decision/1');
   const drawn = js(() =>
     [ ...document.querySelectorAll('aside button[aria-pressed]') ].map((one) =>
       one.getAttribute('aria-pressed'),
@@ -166,10 +166,10 @@ const gone = async () => {
       drawn[ 1 ] === 'true' &&
       before.join() === '0,6' &&
       round().length === 2 &&
-      one.ask === 'ask-1' &&
+      one.decision === 'ask-1' &&
       one.pick === 'put the strip on the page' &&
       !one.ready &&
-      two.ask === 'ask-2' &&
+      two.decision === 'ask-2' &&
       two.ready &&
       comments().length === 8 &&
       resolved.kind === 'resolve' &&
@@ -184,8 +184,8 @@ const gone = async () => {
   );
 
   // two tabs: the older press stands behind no newer one
-  await open('/ask/2');
-  const [ first, second ] = await newTab('/ask/2');
+  await open('/decision/2');
+  const [ first, second ] = await newTab('/decision/2');
   const from = round().length;
   await kill();
   const seen = [];
@@ -207,7 +207,7 @@ const gone = async () => {
   await until(allSaved, (many) => many === 0);
   const three = round().slice(from);
   check(
-    'two tabs press the same ask: each tab counts all three, and with the first tab closed the other sends them, once, in the order he pressed',
+    'two tabs press the same decision: each tab counts all three, and with the first tab closed the other sends them, once, in the order he pressed',
     seen.join() === '3,3' &&
       three.length === 3 &&
       three[ 0 ].pick === 'stretch the header full width' &&
@@ -219,7 +219,7 @@ const gone = async () => {
   );
 
   // killed over and over while thirty presses go out
-  await open('/ask/1');
+  await open('/decision/1');
   await kill();
   const already = picks('ask-1').length;
 
@@ -269,8 +269,8 @@ const gone = async () => {
   const written = comments().length;
   key('Enter');
   await rest(100);
-  // a tick leads on to the next ask
-  await at('/ask/1');
+  // a tick leads on to the next decision
+  await at('/decision/1');
   await pressButton('wake the designer');
   // the list of what is not saved comes and goes above it, so not by its place
   js(() => document.querySelector('[data-open] [data-tick]').click());
@@ -297,7 +297,7 @@ const gone = async () => {
   );
 
   // a browser with no room, and the designs page
-  await open('/ask/2');
+  await open('/decision/2');
   await kill();
   js(() => {
     Storage.prototype.setItem = () => {
@@ -339,7 +339,7 @@ const hung = async () => {
   await kill();
   await start();
   // it hangs: it takes the call and never answers
-  await open('/ask/2');
+  await open('/decision/2');
   process.kill(server, 'SIGSTOP');
   key('1');
   await rest(300);
@@ -362,7 +362,7 @@ const hung = async () => {
   );
 
   // a tab frozen in its turn
-  const [ first, second ] = await newTab('/ask/2');
+  const [ first, second ] = await newTab('/decision/2');
   ab('tab', first);
   process.kill(server, 'SIGSTOP');
   key('2');
@@ -390,7 +390,7 @@ const hung = async () => {
   await say('dima', comment('one'), comment('two'));
   await write('comments/read', { by: 'clio' });
   await say('clio', { comment: 1, kind: 'reply', text: 'which?' });
-  await open('/ask/1');
+  await open('/decision/1');
   await kill();
   ab('focus', 'aside textarea');
   type('only on wide screens');
@@ -398,7 +398,7 @@ const hung = async () => {
   key('2');
   await rest(150);
   await pressButton('tick');
-  await at('/ask/2');
+  await at('/decision/2');
   // sooner than he can have read it, a key answers nothing
   await rest(500);
   key('Enter');
@@ -412,16 +412,16 @@ const hung = async () => {
   key('Escape');
   await rest(200);
   ab('open', 'about:blank');
-  const path = join(design, 'asks.json');
-  const asks = JSON.parse(readFileSync(path, 'utf8'));
-  asks.asks[ 0 ].options.reverse();
-  writeFileSync(path, JSON.stringify(asks));
+  const path = join(design, 'decisions.json');
+  const decisions = JSON.parse(readFileSync(path, 'utf8'));
+  decisions.decisions[ 0 ].options.reverse();
+  writeFileSync(path, JSON.stringify(decisions));
   await start();
   await write('comments/read', { by: 'clio' });
   await say('clio', { comment: 1, kind: 'reply', text: 'one question first' });
   await say('clio', { comment: 2, kind: 'resolve', text: 'fixed' });
   const lines = round().length;
-  await open('/ask/1');
+  await open('/decision/1');
   await rest(1500);
   const stopped = unsaved();
   const said = panel().replace(/\s+/g, ' ');
@@ -432,17 +432,17 @@ const hung = async () => {
   });
   await rest(400);
   const home = js(() => document.querySelector('main').innerText);
-  await at('/ask/1');
+  await at('/decision/1');
   const wordsOf = ({ words }) => words.map(({ text }) => text).join('|');
   check(
-    'his options turned round and clio asked meanwhile: the pick and its tick stand on the page, and the tick on the next ask goes; the resolve says why, the designs page counts them; his words on another comment go all the same',
+    'his options turned round and clio asked meanwhile: the pick and its tick stand on the page, and the tick on the next decision goes; the resolve says why, the designs page counts them; his words on another comment go all the same',
     stopped === 3 &&
       home.includes('3 not saved yet') &&
       round().length === lines + 1 &&
-      round().at(-1).ask === 'ask-2' &&
+      round().at(-1).decision === 'ask-2' &&
       round().at(-1).ready &&
       said.includes('only on wide screens') &&
-      said.includes("ask-1's options changed: pick again") &&
+      said.includes("decision-1's options changed: pick again") &&
       said.includes('clio said more since') &&
       said.includes('done, thanks') &&
       wordsOf(after.comments[ 0 ]) === 'one|which?|one question first' &&
@@ -474,25 +474,25 @@ const hung = async () => {
     talked.words,
   );
 
-  // one that waits is thrown away by itself; the words alone of a refused one take no other ask's tick with them
+  // one that waits is thrown away by itself; the words alone of a refused one take no other decision's tick with them
   await kill();
-  await at('/ask/3');
+  await at('/decision/3');
   key('1');
   await until(unsaved, (many) => many === 1);
   await pressButton('throw away');
   const none = await until(unsaved, (many) => many === 0);
-  await at('/ask/1');
+  await at('/decision/1');
   ab('focus', 'aside textarea');
   type('only my words');
   await pressButton('tick');
   await rest(150);
-  await at('/ask/2');
+  await at('/decision/2');
   await rest(500);
   key('2');
   key('Enter');
   await until(unsaved, (many) => many === 3);
-  asks.asks[ 0 ].options.reverse();
-  writeFileSync(path, JSON.stringify(asks));
+  decisions.decisions[ 0 ].options.reverse();
+  writeFileSync(path, JSON.stringify(decisions));
   const had = round().length;
   await start();
   await until(panel, (text) => text.includes('options changed'));
@@ -500,13 +500,13 @@ const hung = async () => {
   await until(allSaved, (many) => many === 0);
   const last = round().slice(had);
   check(
-    'a press that waits can be thrown away; «save the words alone» saves the words and still ticks the other ask',
+    'a press that waits can be thrown away; «save the words alone» saves the words and still ticks the other decision',
     none === 0 &&
       picks('ask-3').length === 0 &&
       last.length === 3 &&
       last.at(-1).note === 'only my words' &&
       !last.at(-1).ready &&
-      last[ 1 ].ask === 'ask-2' &&
+      last[ 1 ].decision === 'ask-2' &&
       last[ 1 ].ready,
     none,
     last,

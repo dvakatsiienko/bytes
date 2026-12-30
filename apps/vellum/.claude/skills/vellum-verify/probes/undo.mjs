@@ -37,11 +37,11 @@ const offers = () =>
       (one) => one.innerText,
     ),
   );
-const decided = async () => (await view()).asks[ 0 ].answer?.youDecide;
-const pick = async (index) => (await view()).asks[ index ].answer?.pick;
+const decided = async () => (await view()).decisions[ 0 ].answer?.youDecide;
+const pick = async (index) => (await view()).decisions[ index ].answer?.pick;
 
 ab('set', 'viewport', '1440', '900');
-ab('open', `${ page }/ask/1`);
+ab('open', `${ page }/decision/1`);
 ab('wait', 'aside');
 await rest(1500);
 
@@ -90,10 +90,10 @@ check(
   JSON.stringify(lists),
 );
 
-// the words of a closed ask: a drag selects them, a click opens it
+// the words of a closed decision: a drag selects them, a click opens it
 const box = js(() => {
   const { height, x, y } = document
-    .querySelector('[data-ask=ask-3] [data-question]')
+    .querySelector('[data-decision=ask-3] [data-question]')
     .getBoundingClientRect();
 
   return { x: x + 40, y: y + height / 2 - 6 };
@@ -107,15 +107,18 @@ await rest(300);
 const selected = js(() => getSelection().toString());
 check(
   'a drag over a closed question selects its words and opens nothing',
-  selected.length > 5 && (await path()) === 'ask/1',
+  selected.length > 5 && (await path()) === 'decision/1',
   selected,
   await path(),
 );
 press([ box.x - 20, box.y ]);
-check('a click beside them opens it', (await at('ask/3')) === 'ask/3');
+check(
+  'a click beside them opens it',
+  (await at('decision/3')) === 'decision/3',
+);
 
 // the panel put away: nothing in it answers unseen
-move('/ask/1');
+move('/decision/1');
 await rest(500);
 key('p');
 await until(isFolded, (is) => is);
@@ -143,9 +146,9 @@ press(spotOf('[data-panel-fold]'));
 await until(isFolded, (is) => !is);
 await rest(400);
 check(
-  'its button brings it back, the same ask open and its line drawn',
+  'its button brings it back, the same decision open and its line drawn',
   !isFolded() &&
-    (await path()) === 'ask/1' &&
+    (await path()) === 'decision/1' &&
     js(() => !document.querySelector('[data-leader]').hasAttribute('hidden')),
 );
 // he looks somewhere else on the screens, and puts the panel away there
@@ -182,7 +185,7 @@ key('p');
 await rest(300);
 key('j');
 await rest(300);
-check('and so does `j`', !isFolded() && (await path()) === 'ask/1');
+check('and so does `j`', !isFolded() && (await path()) === 'decision/1');
 
 // comments: three of an agent, one of his
 const say = (words, ...line) =>
@@ -288,7 +291,7 @@ await rest(300);
 check('the bubble of the open comment brings the panel back', !isFolded());
 
 // a press thrown away while the server is gone, and wanted again
-move('/ask/1');
+move('/decision/1');
 await rest(600);
 process.kill(pid);
 await rest(500);

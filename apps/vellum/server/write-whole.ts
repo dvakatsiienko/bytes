@@ -4,8 +4,7 @@ import { basename, dirname, join } from 'node:path';
 
 /** it is on the disk under a second name before it takes the file's place, so a death leaves the one or the other, whole */
 export const writeWhole = async (path: string, text: string | Uint8Array) => {
-  const made = await makeBeside(path, text);
-  await rename(made, path);
+  await rename(await makeBeside(path, text), path);
 };
 
 /** the same, but only while `isStill` says so, before anything is written and again at the end: the last look and the swap have nothing between them; false when `isStill` says no */

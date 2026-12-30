@@ -1,7 +1,7 @@
-import { askNumberOf, isSameAsk } from './ask-id.ts';
+import { decisionNumberOf, isSameDecision } from './decision-id.ts';
 
 /**
- * The path is the place: `/speak/ask/2` opens an ask, `/speak/screen/Main`
+ * The path is the place: `/speak/decision/2` opens a decision, `/speak/screen/Main`
  * frames a screen, `/speak/comments` lists the comments and `/speak/comment/5` opens one, anything else is the overview.
  * `/blueprint` lists the blueprints, `/blueprint/map` is one and `/blueprint/map/b4` a part of it, so no design can be named blueprint; its comments have
  * the same two places as a design's, `/blueprint/map/comments` and `/blueprint/map/comment/5`. The page and
@@ -19,8 +19,8 @@ export const parseRoute = (path: string): Route => {
     return { blueprint, kind: 'blueprint', part: rest || undefined };
   }
   const design = textOf(name);
-  if (kind === 'ask' && ONLY_DIGITS.test(rest))
-    return { ask: `ask-${ rest }`, design, kind: 'ask' };
+  if (kind === 'decision' && ONLY_DIGITS.test(rest))
+    return { decision: `decision-${ rest }`, design, kind: 'decision' };
   if (kind === 'comment' && ONLY_DIGITS.test(rest))
     return { comment: Number(rest), design, kind: 'comment' };
   if (kind === 'comments') return { design, kind: 'comments' };
@@ -41,8 +41,8 @@ const textOf = (part: string) => {
 
 export const designPath = (design: string) => `/${ encodeURIComponent(design) }`;
 
-export const askPath = (design: string, askId: string) =>
-  `${ designPath(design) }/ask/${ askNumberOf(askId) ?? askId }`;
+export const decisionPath = (design: string, decisionId: string) =>
+  `${ designPath(design) }/decision/${ decisionNumberOf(decisionId) ?? decisionId }`;
 
 /** what a screen is called in a link: its file, less what every screen's file ends on */
 export const screenNameOf = (file: string) => file.replace(/\.dc\.html$/u, '');
@@ -78,9 +78,13 @@ const homePath = (home: string) => {
 };
 
 /** the id in the design's own form; one the design has no more is as the link says it */
-export const askIdOf = (route: Route, asks: readonly { id: string }[]) =>
-  route.kind === 'ask'
-    ? (asks.find(({ id }) => isSameAsk(id, route.ask))?.id ?? route.ask)
+export const decisionIdOf = (
+  route: Route,
+  decisions: readonly { id: string }[],
+) =>
+  route.kind === 'decision'
+    ? (decisions.find(({ id }) => isSameDecision(id, route.decision))?.id ??
+      route.decision)
     : undefined;
 
 const ONLY_DIGITS = /^\d+$/u;
@@ -96,7 +100,7 @@ export type Route =
   | DesignRoute;
 
 export type DesignRoute =
-  | { kind: 'ask'; ask: string; design: string }
+  | { kind: 'decision'; decision: string; design: string }
   | { kind: 'screen'; screen: string; design: string }
   | { kind: 'comment'; comment: number; design: string }
   | { kind: 'comments'; design: string }

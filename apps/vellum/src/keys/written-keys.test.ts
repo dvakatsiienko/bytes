@@ -7,7 +7,7 @@ const app = join(import.meta.dirname, '../..');
 
 /** the keys that stand outside the table on purpose: held in a gesture, the browser's own, or read where the table can't be */
 const KEPT = {
-  'src/asks/ask.tsx':             [ '<Kbd>' ],
+  'src/decisions/decision.tsx':   [ '<Kbd>' ],
   'src/blueprint/drawing.tsx':    [ "event.key !== 'Tab'" ],
   'src/blueprint/part-panel.tsx': [ 'WAYS[ event.key as keyof typeof WAYS ]' ],
   'src/blueprint/use-by-tab.ts':  [ "key === 'Tab'", "key !== 'Tab'" ],

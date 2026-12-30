@@ -84,7 +84,7 @@ export const plainWords = (text: string) =>
     .join('');
 
 /**
- * A site with no `http` before it. A port says that it is one, and so does an ending no file has: `ask.tsx:136`,
+ * A site with no `http` before it. A port says that it is one, and so does an ending no file has: `decision.tsx:136`,
  * `try.html` and `e.g.` are none. An ending that a file or a sentence may have too needs a way behind it: `claude.ai/code`.
  */
 const NAME = String.raw`(?:[a-z\d](?:[a-z\d-]*[a-z\d])?\.)+`;

@@ -1,5 +1,6 @@
 import { expect, it } from 'vitest';
 
+import { viewInOurs } from './messages.ts';
 import {
   addressInOurs,
   argsInOurs,
@@ -85,6 +86,26 @@ it.each(decided)(
   },
 );
 
+it('takes a design from a server of either build', () => {
+  type Told = Parameters<typeof viewInOurs>[ 0 ];
+  const decisions = [{ id: 'ask-3' }];
+  const decision = { id: 'ask-3' };
+  const read = {
+    comments: [{ decision, number: 1 }, { number: 2 }],
+    decisions,
+    round:    2,
+  };
+
+  expect(viewInOurs(read as unknown as Told)).toEqual(read);
+  expect(
+    viewInOurs({
+      asks:     decisions,
+      comments: [{ ask: decision, number: 1 }, { number: 2 }],
+      round:    2,
+    } as unknown as Told),
+  ).toEqual(read);
+});
+
 it('leaves his own words and everybody else’s names alone', () => {
   const his = [
     '{"text":"\\"board\\": the canvas","pick":"board","options":["job","canvas/map"]}',
@@ -132,12 +153,11 @@ it.each([
   [ '/canvas/map/comment/5', '/blueprint/map/comment/5' ],
   [ '/canvas/board/b4', '/blueprint/board/b4' ],
   [ '/shop/board/Front', '/shop/screen/Front' ],
-  [ '/shop/ask/2', '/shop/ask/2' ],
-  [ '/canvases/ask/2', '/canvases/ask/2' ],
-  [ '/shop/decision/2', '/shop/ask/2' ],
-  [ '/ask/decision/2', '/ask/ask/2' ],
-  [ '/shop/decision/two', '/shop/decision/two' ],
-  [ '/blueprint/decision/2', '/blueprint/decision/2' ],
+  [ '/shop/ask/2', '/shop/decision/2' ],
+  [ '/canvases/ask/2', '/canvases/decision/2' ],
+  [ '/ask/ask/2', '/ask/decision/2' ],
+  [ '/shop/ask/two', '/shop/ask/two' ],
+  [ '/blueprint/ask/2', '/blueprint/ask/2' ],
 ])('leads an old link to its page: %s', (old, now) => {
   expect(pathInOurs(old)).toBe(now);
   expect(pathInOurs(now)).toBe(now);

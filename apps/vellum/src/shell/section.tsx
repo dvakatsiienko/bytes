@@ -11,7 +11,7 @@ import { devCrash, isDev } from '@/shell/dev-crash.ts';
 export const Section = (props: SectionProps) => {
   return (
     <ErrorBoundary
-      // a new ask or screen in the path clears the error by itself
+      // a new decision or screen in the path clears the error by itself
       resetKeys = { [ usePath() ] }
       // fallbackRender is react-error-boundary's render prop: the boundary calls it as a function and it needs this section's name, so it is not a component with state
       // oxlint-disable-next-line react/no-unstable-nested-components

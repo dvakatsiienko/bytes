@@ -274,7 +274,7 @@
       {
         "name": "tile",
         "value": "inset 0 1px 0 var(--edge-light), 0 1px 2px rgb(var(--cast) / 0.12), 0 10px 22px -10px rgb(var(--cast) / calc(var(--cast-slab) * 0.7))",
-        "purpose": "the open ask or comment, the current tab, a design card."
+        "purpose": "the open decision or comment, the current tab, a design card."
       },
       {
         "name": "well",
@@ -370,18 +370,18 @@
       "css": ".ds-well { width: 100%; min-height: 44px; padding: 12px; border: 1px solid transparent; border-radius: 14px; resize: none; field-sizing: content; background: var(--grain) 0 0 / 120px var(--muted); color: var(--foreground); font: 400 14px/20px 'Hanken Grotesk Variable', system-ui, sans-serif; box-shadow: inset 0 1px 2px var(--sink), inset 0 0 0 1px color-mix(in srgb, var(--sink) 45%, transparent); } .ds-well::placeholder { color: var(--muted-foreground); } .ds-well:focus-visible { border-color: var(--ring); outline: none; }"
     },
     {
-      "name": "Open Ask",
+      "name": "Open Decision",
       "kind": "card",
       "refersTo": "tile",
       "description": "the tile raised for him: the lamp, the id, the large question.",
-      "html": "<div class=\"ds-tile\"><div class=\"ds-head\"><span class=\"ds-lamp\"></span>ask-5</div><p class=\"ds-question\">the settings open as a small window over the page. or should they get a page of their own?</p></div>",
+      "html": "<div class=\"ds-tile\"><div class=\"ds-head\"><span class=\"ds-lamp\"></span>decision-5</div><p class=\"ds-question\">the settings open as a small window over the page. or should they get a page of their own?</p></div>",
       "css": ".ds-tile { padding: 12px 14px; border-radius: 18px; background: var(--grain) 0 0 / 120px var(--card); color: var(--foreground); font-family: 'Hanken Grotesk Variable', system-ui, sans-serif; box-shadow: inset 0 1px 0 var(--edge-light), 0 1px 2px rgb(var(--cast) / 0.12), 0 10px 22px -10px rgb(var(--cast) / calc(var(--cast-slab) * 0.7)); } .ds-head { display: flex; align-items: center; gap: 10px; padding-bottom: 4px; color: var(--muted-foreground); font-size: 12px; font-weight: 500; } .ds-question { margin: 0; font-size: 17px; line-height: 24px; font-weight: 600; letter-spacing: -0.01em; } .ds-lamp { width: 8px; height: 8px; flex: none; border-radius: 999px; background: var(--lens); box-shadow: 0 0 0 3px color-mix(in srgb, var(--lens) 20%, transparent); }"
     },
     {
       "name": "Answered Line",
       "kind": "custom",
       "refersTo": "answered-line",
-      "description": "an answered ask that is built: its question on one line, his answer whole under it.",
+      "description": "an answered decision that is built: its question on one line, his answer whole under it.",
       "html": "<div class=\"ds-line\"><span class=\"ds-done\"><svg width=\"10\" height=\"10\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"4\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M20 6 9 17l-5-5\"/></svg></span><span class=\"ds-q\">the strip with the numbers sits in a dark footer. keep it dark?</span><span class=\"ds-a\">keep the dark footer</span></div>",
       "css": ".ds-line { display: grid; grid-template-columns: 14px minmax(0, 1fr); gap: 4px 8px; padding: 8px 14px; border-radius: 18px; color: var(--muted-foreground); font: 400 14px/20px 'Hanken Grotesk Variable', system-ui, sans-serif; transition: background-color 150ms; } .ds-line:hover { background: color-mix(in srgb, var(--card) 60%, transparent); } .ds-done { display: grid; place-items: center; flex: none; width: 14px; height: 14px; margin-top: 3px; border-radius: 999px; background: var(--done); color: var(--done-ink); } .ds-q { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; } .ds-a { grid-column: 2; color: var(--foreground); font-weight: 500; overflow-wrap: break-word; }"
     },
@@ -402,7 +402,7 @@
     {
       "name": "Ring",
       "kind": "custom",
-      "description": "the zoom-proof purple line around the element an ask is about.",
+      "description": "the zoom-proof purple line around the element a decision is about.",
       "html": "<div class=\"ds-desk\"><div class=\"ds-pin\">sample line</div></div>",
       "css": ".ds-desk { --zoom: 1; padding: 28px; background: var(--grain) 0 0 / 120px var(--desk); } .ds-pin { position: relative; width: fit-content; padding: 10px 16px; border-radius: 10px; background: #1f1f1f; color: #fff; font: 500 14px 'Hanken Grotesk Variable', system-ui, sans-serif; } .ds-pin::after { content: ''; position: absolute; inset: calc(-5px / var(--zoom)); border: calc(2.5px / var(--zoom)) solid var(--ring-line); border-radius: 15px; outline: calc(1.5px / var(--zoom)) solid rgb(255 255 255 / 0.9); box-shadow: 0 4px 16px 2px rgb(0 0 0 / 0.22); }"
     },
@@ -419,7 +419,7 @@
       "kind": "custom",
       "refersTo": "part",
       "description": "two parts of a drawing and the arrow between them, in a tray cut into the desk.",
-      "html": "<div class=\"ds-tray\"><b>a section</b><div class=\"ds-row\"><span class=\"ds-part\">a hook</span><svg width=\"64\" height=\"12\" aria-hidden=\"true\"><path d=\"M0 6H58\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\"/><path d=\"M54 1.5 64 6 54 10.5 56 6Z\" fill=\"currentColor\"/></svg><span class=\"ds-part\">the asks file</span></div></div>",
+      "html": "<div class=\"ds-tray\"><b>a section</b><div class=\"ds-row\"><span class=\"ds-part\">a hook</span><svg width=\"64\" height=\"12\" aria-hidden=\"true\"><path d=\"M0 6H58\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\"/><path d=\"M54 1.5 64 6 54 10.5 56 6Z\" fill=\"currentColor\"/></svg><span class=\"ds-part\">the decisions file</span></div></div>",
       "css": ".ds-tray { display: grid; gap: 12px; width: fit-content; padding: 10px 16px 20px; border-radius: 22px; background: var(--tray); color: var(--desk-ink); font: 600 14px/20px 'Hanken Grotesk Variable', system-ui, sans-serif; box-shadow: inset 0 0 0 1px var(--edge-dark); } .ds-row { display: flex; align-items: center; } .ds-part { padding: 10px 16px; border-radius: 14px; background: var(--card); color: var(--card-foreground); font-weight: 500; box-shadow: 0 0 0 1px var(--edge-dark), 0 2px 0 1px rgb(var(--cast) / calc(var(--cast-key) * 0.4)); }"
     },
     {
@@ -444,7 +444,7 @@
     "rules": [
       {
         "name": "The One Lamp Rule",
-        "body": "purple means «waits for you» and is the only lamp: the dot of the open or next ask, the number's mark of the open or next comment, the hairline and the ring or the corners at its spot, the tick with something to take, «wake the designer» while a ticked answer is unread, a design that waits. three named exceptions are just vellum's own colour: the favicon, the caret and the text selection. nothing else is purple.",
+        "body": "purple means «waits for you» and is the only lamp: the dot of the open or next decision, the number's mark of the open or next comment, the hairline and the ring or the corners at its spot, the tick with something to take, «wake the designer» while a ticked answer is unread, a design that waits. three named exceptions are just vellum's own colour: the favicon, the caret and the text selection. nothing else is purple.",
         "section": "colors"
       },
       {
@@ -454,7 +454,7 @@
       },
       {
         "name": "The Small Lime Rule",
-        "body": "lime is small and rare: the check of a ticked key, and the mark of an ask that is built. it is a fill with dark ink on it, never text on a light ground.",
+        "body": "lime is small and rare: the check of a ticked key, and the mark of a decision that is built. it is a fill with dark ink on it, never text on a light ground.",
         "section": "colors"
       },
       {
@@ -469,7 +469,7 @@
       },
       {
         "name": "The One Large Question Rule",
-        "body": "of the asks only the open one is 17px semibold in the panel, and a closed one never competes with it. a comment is the other way round: its opening words are large while it is folded, and open all its words are one size.",
+        "body": "of the decisions only the open one is 17px semibold in the panel, and a closed one never competes with it. a comment is the other way round: its opening words are large while it is folded, and open all its words are one size.",
         "section": "typography"
       },
       {
@@ -479,7 +479,7 @@
       },
       {
         "name": "The One Line When Answered Rule",
-        "body": "an answered ask has its mark and its question on one line, cut short at the end, and under it his answer whole: the pick in ink, then his notes. its id and its version are on hover alone.",
+        "body": "an answered decision has its mark and its question on one line, cut short at the end, and under it his answer whole: the pick in ink, then his notes. its id and its version are on hover alone.",
         "section": "layout"
       },
       {

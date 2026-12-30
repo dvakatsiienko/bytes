@@ -10,14 +10,15 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
+import { decisionNameOf } from '../../wire/index.ts';
 import { addressOfPin, findElements } from '../numbers/find-elements.ts';
 import {
   claimPush,
-  markAsks,
-  readAsks,
+  markDecisions,
+  readDecisions,
   readDesign,
   readDesignLog,
-  reopenAsk,
+  reopenDecision,
   sendToDesigner,
   writeAnswer,
 } from './index.ts';
@@ -55,19 +56,21 @@ const change = (
   writeFileSync(path, next);
 };
 
-it('reads a design in the later words just as in today’s', async () => {
+it('reads a design in the words of before just as in today’s', async () => {
   const [ now, later ] = await Promise.all(
     [ false, true ].map(async (isLater) => {
-      const { asks, comments, unsent } = await readDesign(designIn(isLater));
+      const { comments, decisions, unsent } = await readDesign(
+        designIn(isLater),
+      );
 
       return {
-        asks: asks.map(({ pin: _pin, ...ask }) => ask),
         comments,
+        decisions: decisions.map(({ pin: _pin, ...decision }) => decision),
         unsent,
       };
     }),
   );
-  expect(now?.asks.some(({ answer }) => answer !== undefined)).toBe(true);
+  expect(now?.decisions.some(({ answer }) => answer !== undefined)).toBe(true);
   expect(later).toEqual(now);
 });
 
@@ -94,17 +97,17 @@ it('writes its rounds into the file that is there, under the key it has', async 
 it('finds a decision by its number, whichever form is typed', async () => {
   const design = designIn(false);
   const { threads } = await readDesignLog(design);
-  const id = threads[ 0 ]?.ask ?? '';
+  const id = threads[ 0 ]?.decision ?? '';
   const number = id.replace('ask-', '');
-  const { marked, refused } = await markAsks(design, {
-    as:   'seen',
-    asks: [ `decision-${ number }@9`, `${ number }@9`, 'decision-900' ],
+  const { marked, refused } = await markDecisions(design, {
+    as:        'seen',
+    decisions: [ `decision-${ number }@9`, `${ number }@9`, 'decision-900' ],
   });
   expect(marked).toEqual([]);
   expect(refused.map(({ why }) => why)).toEqual([
     'you were given no version 9 of it',
     'you were given no version 9 of it',
-    'there is no such ask',
+    'there is no such decision',
   ]);
 });
 
@@ -114,7 +117,7 @@ it('announces nothing while two lists lie in a design, reads the newer one and n
     join(design, 'asks.json'),
     '{ "asks": [], "round": 7, "screens": "takes" }',
   );
-  expect((await readAsks(design)).round).toBe(1);
+  expect((await readDecisions(design)).round).toBe(1);
   expect((await readDesign(design)).leftFile).toBe('asks.json');
   await expect(claimPush(design)).rejects.toThrow(/two lists.*asks\.json/u);
 });
@@ -208,13 +211,17 @@ describe('one number asked in the other form', () => {
       question,
     });
     const {
-      asks: [ ask ],
+      decisions: [ decision ],
     } = await readDesign(design);
-    expect(ask).toMatchObject({ id: ID, isMoved: false, state: 'answered' });
-    expect(ask?.answer?.notes.map(({ text }) => text)).toEqual([ 'a', 'b' ]);
+    expect(decision).toMatchObject({
+      id:      ID,
+      isMoved: false,
+      state:   'answered',
+    });
+    expect(decision?.answer?.notes.map(({ text }) => text)).toEqual([ 'a', 'b' ]);
     const said = readFileSync(join(design, 'replies/round-1.jsonl'), 'utf8');
-    expect(said).toContain('"ask":"decision-60"');
-    expect(said).not.toContain('"decision"');
+    expect(said).toContain('"decision":"decision-60"');
+    expect(said).not.toContain('"ask":"decision-60"');
   });
 
   it('its spot is gone: an answer and a reopening in the old form are refused too', async () => {
@@ -224,7 +231,9 @@ describe('one number asked in the other form', () => {
     await expect(
       writeAnswer(design, { ...press, note: 'b', pick: null }),
     ).rejects.toThrow(/spot is gone/u);
-    await expect(reopenAsk(design, press)).rejects.toThrow(/spot is gone/u);
+    await expect(reopenDecision(design, press)).rejects.toThrow(
+      /spot is gone/u,
+    );
   });
 });
 
@@ -234,7 +243,9 @@ it('refuses a file with a list under each name, and touches nothing in it', asyn
     text.replace('"asks":', '"decisions": [], "asks":'),
   );
   const before = readFileSync(join(design, 'asks.json'), 'utf8');
-  await expect(readAsks(design)).rejects.toThrow(/under `asks` and under/u);
+  await expect(readDecisions(design)).rejects.toThrow(
+    /under `asks` and under/u,
+  );
   await expect(claimPush(design)).rejects.toThrow(/under `asks` and under/u);
   expect(readFileSync(join(design, 'asks.json'), 'utf8')).toBe(before);
 });
@@ -244,8 +255,8 @@ it('of a pin in each form the ask’s own is lit, and a comment lands there', as
   change(design, 'takes/Front.dc.html', (text) =>
     text.replace(/(?=<[^<>]*id="ask-1")/u, '<p id="decision-1">other</p>'),
   );
-  const { asks } = await readDesign(design);
-  expect(asks.find(({ id }) => id === 'ask-1')?.pin).toBe('ask-1');
+  const { decisions } = await readDesign(design);
+  expect(decisions.find(({ id }) => id === 'ask-1')?.pin).toBe('ask-1');
 
   const both = '<main><p id="decision-1">other</p><p id="ask-1">own</p></main>';
   expect(addressOfPin(both, 'ask-1')?.text).toBe('own');
@@ -257,4 +268,19 @@ it('an agent finds a pin by its number in either form', () => {
   expect(
     findElements(html, 'ask-3').map(({ address }) => address.text),
   ).toEqual([ 'here' ]);
+});
+
+it('says «decision-3» of either form, with the version behind it, and leaves any other name', () => {
+  expect(
+    [ 'ask-3', 'decision-3', 'ask-3@2', 'ask-3b', 'task-3', 'ask-' ].map(
+      decisionNameOf,
+    ),
+  ).toEqual([
+    'decision-3',
+    'decision-3',
+    'decision-3@2',
+    'ask-3b',
+    'task-3',
+    'ask-',
+  ]);
 });

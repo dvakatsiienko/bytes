@@ -41,7 +41,7 @@ export const addLine = (comments: Comments, line: CommentLine) => {
     }
     comments.set(number, {
       address:    line.address,
-      ask:        line.ask,
+      decision:   line.decision,
       asks:       line.asks && { is: 'open', pick: line.asks.pick },
       screen:     line.screen,
       claim:      undefined,
@@ -583,7 +583,7 @@ export const viewOf = (
 ): Omit<CommentView, 'fold' | 'place'> & { fold: CommentFold } => {
   const {
     address,
-    ask,
+    decision,
     asks,
     screen,
     isNew,
@@ -602,7 +602,7 @@ export const viewOf = (
 
   return {
     address,
-    ask,
+    decision,
     asker,
     ...(asks ? { asks } : {}),
     screen,
@@ -704,7 +704,7 @@ const laid = (comment: CommentView, act: (now: Comment) => boolean) => {
   const {
     address,
     adrift,
-    ask,
+    decision,
     asks,
     screen,
     isNew,
@@ -720,7 +720,7 @@ const laid = (comment: CommentView, act: (now: Comment) => boolean) => {
   const now: Comment = structuredClone({
     ...fold,
     address,
-    ask,
+    decision,
     asks,
     screen,
     isNew,
@@ -756,7 +756,7 @@ type Asks = NonNullable<CommentView[ 'asks' ]>;
 
 export interface Comment {
   address:       CommentView[ 'address' ];
-  ask:           CommentView[ 'ask' ];
+  decision:      CommentView[ 'decision' ];
   asks:          Asks | undefined;
   /** he took it back and no agent was told yet: how it stood until then */
   before?:       ReturnType<typeof keptOf> | undefined;

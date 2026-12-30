@@ -333,7 +333,7 @@
   color: inherit;
   box-shadow: none;
 }
-/* the lamp: a lit point, and the ring of an ask that waits unlit */
+/* the lamp: a lit point, and the ring of a decision that waits unlit */
 .lamp {
   width: 8px;
   height: 8px;
@@ -693,7 +693,7 @@
 }
 /* the line and its tick stay whole while a long question scrolls behind them; where the list is
    short they would cover the choices, so there they scroll with the rest */
-.ask-list {
+.decision-list {
   container-type: size;
 }
 @container (min-height: 240px) {
@@ -718,12 +718,12 @@
     }
   }
   /* a choice reached by Tab comes out from behind it */
-  .ask-list ol .key {
+  .decision-list ol .key {
     scroll-margin-block: 0.5rem 8rem;
   }
 }
 
-/* the switch of the settled asks stays at hand over a long list; in a low window its height would cost the open ask
+/* the switch of the settled decisions stays at hand over a long list; in a low window its height would cost the open decision
    its tick, so there it scrolls with the rest */
 @container (min-height: 360px) {
   .settled-bar {

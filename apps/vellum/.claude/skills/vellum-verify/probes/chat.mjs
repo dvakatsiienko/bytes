@@ -14,7 +14,7 @@ const shoot = (name) =>
 
 const say = (by, one) =>
   write('comments', { by, writes: [{ id: randomUUID(), ...one }] });
-const { screen } = (await view()).asks[ 0 ];
+const { screen } = (await view()).decisions[ 0 ];
 const open = (by, text, more = {}) =>
   say(by, { kind: 'open at pin', pin: 'ask-1', screen, text, ...more });
 /** an agent reads it before it answers */
@@ -138,7 +138,7 @@ ab('set', 'viewport', '1440', '900');
 ab('open', `${ page }/comment/2`);
 await until(() => js(() => !!document.querySelector('[data-replay]')), Boolean);
 await rest(700);
-shoot('asks');
+shoot('decisions');
 const before = await sawNow(2);
 key('Enter');
 await until(

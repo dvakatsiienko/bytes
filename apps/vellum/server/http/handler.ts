@@ -39,15 +39,15 @@ import { sendScreen } from './screens-api.ts';
  *
  *   GET  /api/health                 which server this is, which code it runs, and which build of the page it hands out
  *   GET  /api/designs                   the names of the designs
- *   GET  /api/designs/<design>             the design: screens, asks, answers, states
+ *   GET  /api/designs/<design>             the design: screens, decisions, answers, states
  *   GET  /api/designs/<design>/events      a line each time the design changes; `?wait` says that a `vellum wait` follows it
  *   POST /api/designs/<design>/answer      {id, pick, note, …} — dima's answer, or a note saved on leaving the line
  *   POST /api/designs/<design>/reopen      {id} — drops the answer
  *   POST /api/designs/<design>/send        {} — «send to designer»: hands the round's answers to the designer
- *   POST /api/designs/<design>/round       {} — the designer's round is announced, its new asks stamped
+ *   POST /api/designs/<design>/round       {} — the designer's round is announced, its new decisions stamped
  *   POST /api/designs/<design>/printing    {sent, pid} — a `wait` begins to print that handover
  *   POST /api/designs/<design>/delivered   {sent, pid} — a `wait` printed that handover
- *   POST /api/designs/<design>/mark        {asks, as, version} — answers are seen, or applied; says which it could not mark
+ *   POST /api/designs/<design>/mark        {decisions, as, version} — answers are seen, or applied; says which it could not mark
  *   POST /api/designs/<design>/comments    {by, writes} — what dima or an agent says about elements; says which it could not take
  *   POST /api/designs/<design>/comments/claim        {by} — an agent takes on all that wait for one
  *   POST /api/designs/<design>/comments/read         {by, comments?} — an agent reads them, all open ones or the named
