@@ -161,15 +161,18 @@ try {
     );
   }
 
-  await opened('/shop');
+  // `/shop` goes on to the first decision that waits
+  const came = await opened('/shop');
   js((path) => location.assign(path), `/canvas/map/${ box }`);
   const there = await seen();
   js(() => history.back());
   const back = await seen();
   check(
     'Back from an old link leads to where he came from',
-    there.path === `/blueprint/map/${ box }` && back.path === '/shop',
-    { back, there },
+    there.path === `/blueprint/map/${ box }` &&
+      back.path === came.path &&
+      came.path.startsWith('/shop'),
+    { back, came, there },
   );
 
   // a tab whose history was made by the build before
