@@ -128,7 +128,7 @@ and its own folders, never `server/` or `cli/`, and inside `src/` only downwards
    version of decision-1 you were given; a bare `decision-1` means the last one. A decision dima ticked anew since is named and not
    marked: read the new answer, and leave its pin on the screen. Take a pin id off once its decision is applied.
    «stuck» in a block, or from `vellum round`: he answered that decision and its pin or its screen is gone, so put `id="decision-N"` back on the element.
-   «ask-3, answered in a comment since its pin was gone» in a block: that comment is his answer. Act on it, put the pin back, and resolve the comment.
+   «decision-3, answered in a comment since its pin was gone» in a block: that comment is his answer. Act on it, put the pin back, and resolve the comment.
    «taken back» means: do not build that answer, the decision is open again. What he picks anew and does not tick is told nowhere.
    A long one comes as «part 1 of 6»: read them all before you start. A `\` at a line's end means the next line goes on with it, four spaces further in. If a part is missing, or the last one says «too long for here», run its last line.
 5. `bun run vellum replies <design>` — what dima said in this round, one short block a decision, each time all of it: the way back when a session died with
