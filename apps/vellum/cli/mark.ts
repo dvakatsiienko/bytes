@@ -19,15 +19,16 @@ export const mark = async (designDir: string, args: string[]) => {
   });
   if (marked.length > 0)
     console.log(
-      `vellum: ${ marked.map(decisionNameOf).join(', ') } ${ as }${ version ? ` in ${ version }` : '' }`,
+      `vellum: ${ marked.map(nameOf).join(', ') } ${ as }${ version ? ` in ${ version }` : '' }`,
     );
   if (refused.length > 0)
     throw new InputError(
       refused
-        .map(
-          ({ decision, why }) =>
-            `${ decisionNameOf(decision) } not marked: ${ why }`,
-        )
+        .map(({ decision, why }) => `${ nameOf(decision) } not marked: ${ why }`)
         .join('\n        '),
     );
 };
+
+/** the number alone names one too */
+const nameOf = (said: string) =>
+  decisionNameOf(said.replace(/^(?=\d)/u, 'decision-'));

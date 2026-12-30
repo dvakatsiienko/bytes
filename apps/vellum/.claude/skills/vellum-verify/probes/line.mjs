@@ -244,7 +244,7 @@ for (const { id, isMoved } of decisions) {
   let seen = { arrows: 0, frames: 0, loading: 0, onSpot: 0, wrong: [] };
 
   for (const scale of [ 0.3, 0.7, 1.6 ]) {
-    ab('open', `${ page }/decision/${ id.replace('decision-', '') }`);
+    ab('open', `${ page }/decision/${ id.split('-').at(-1) }`);
     ab('wait', '[data-ring]');
     await rest(700);
     startReading();

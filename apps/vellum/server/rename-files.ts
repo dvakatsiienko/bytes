@@ -9,6 +9,7 @@ import {
   renameSync,
   rmdirSync,
 } from 'node:fs';
+import { utimes } from 'node:fs/promises';
 import { basename, dirname, join } from 'node:path';
 
 import {
@@ -20,8 +21,9 @@ import {
 } from '../wire/index.ts';
 import { FOLDER } from './blueprint/index.ts';
 import { InputError } from './errors.ts';
+import { isInside } from './inside.ts';
 import { holdFolder } from './one-server.ts';
-import { writeWhole } from './write-whole.ts';
+import { besideOf, swapIf, writeWhole } from './write-whole.ts';
 
 /**
  * The files of the build before under the names they have now, or back for that
@@ -113,7 +115,18 @@ export const renameFiles = async (
           continue;
         }
         if (next !== text) {
-          await writeWhole(from, next, lstatSync(from));
+          const { atimeMs, mtimeMs } = lstatSync(from);
+          // the lock holds no designer: what he saves in this very moment stands
+          const isTurned = await swapIf(
+            from,
+            next,
+            () => existsSync(from) && readFileSync(from, 'utf8') === text,
+            () => utimes(besideOf(from), atimeMs / 1000, mtimeMs / 1000),
+          );
+          if (!isTurned)
+            throw new InputError(
+              `${ from } was saved in this moment, and stays as it was saved: run it again`,
+            );
           onStep();
         }
       }
@@ -229,7 +242,7 @@ const sumsOf = (paths: readonly string[]) =>
       const bytes = readFileSync(file);
       const text = bytes.toString('utf8');
       const said = [ LIST, OLD_LIST ].some((name) => file.endsWith(name))
-        ? (withTopKey(text, 'decisions', 'asks') ?? text)
+        ? oldTextOf(withTopKey(text, 'decisions', 'asks') ?? text)
         : /\.jsonl?$/u.test(file)
           ? oldTextOf(text)
           : bytes;
@@ -263,11 +276,13 @@ const objectIn = (text: string) => {
 };
 
 const [ LIST, OLD_LIST ] = DECISION_FILES;
-/** a design's own, right in its folder */
+/** a design's own, right in its folder; a link that leads out of the folder is no design */
 const listsIn = (folders: readonly string[], name: string) =>
   folders
     .flatMap((folder) =>
-      namesIn(folder).map((design) => join(folder, design, name)),
+      namesIn(folder)
+        .filter((design) => isInside(folder, join(folder, design)))
+        .map((design) => join(folder, design, name)),
     )
     .filter((list) => existsSync(list) && isFile(list));
 

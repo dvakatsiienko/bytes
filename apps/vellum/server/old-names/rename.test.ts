@@ -114,6 +114,41 @@ it('moves every file once, whole, and back again to the letter', async () => {
   });
 });
 
+it('leaves alone a list he saves in that moment, and one behind a link out of the folder', async () => {
+  const root = copied();
+  const list = join(root, 'jobs/shop/asks.json');
+  const far = mkdtempSync(join(tmpdir(), 'vellum-far-'));
+  cpSync(list, join(far, 'asks.json'));
+  symlinkSync(far, join(root, 'jobs/far'));
+  const saved = readFileSync(list, 'utf8').replace('greeting', 'word');
+  let isSaved = false;
+  // it lands once the list is read, before its swap
+  const save = () => {
+    if (!isSaved) queueMicrotask(() => writeFileSync(list, saved));
+    isSaved = true;
+  };
+  await expect(move(root, false, save)).rejects.toThrow('run it again');
+  expect(readFileSync(list, 'utf8')).toBe(saved);
+
+  await move(root);
+  expect(filesOf(root)[ 'jobs/shop/decisions.json' ]).toBe(
+    saved.replace('"asks"', '"decisions"'),
+  );
+  expect(readdirSync(far)).toEqual([ 'asks.json' ]);
+});
+
+it('goes back with a list that has its name from before and today’s fields', async () => {
+  const root = copied();
+  await move(root);
+  const list = join(root, 'jobs/shop/asks.json');
+  writeFileSync(
+    list,
+    '{"asks":[{"id":"ask-1","screen":"Front.dc.html"}],"round":1}',
+  );
+  await move(root, true);
+  expect(readFileSync(list, 'utf8')).toContain('"board":"Front.dc.html"');
+});
+
 it.each([ false, true ])(
   'goes on where a stop left it, after any step, on the way back: %s',
   async (isBack) => {

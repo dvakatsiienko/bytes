@@ -255,8 +255,8 @@ const shown = () =>
 const pathOf = (place) =>
   typeof place === 'number'
     ? `/comment/${ place }`
-    : place.startsWith('decision-')
-      ? `/decision/${ place.slice('decision-'.length) }`
+    : /-\d+$/u.test(place)
+      ? `/decision/${ place.split('-').at(-1) }`
       : '/comments';
 
 /** each word once, where he said it, in the log or in sight as not sent */

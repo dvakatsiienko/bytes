@@ -180,7 +180,7 @@ check(
   'a press on a half-written decisions.json waits; refused since the question changed, it offers only what can work, and its words land as a comment',
   /decisions\.json: line \d+ is no json/.test(held) &&
     !held.includes('not done') &&
-    refused.includes('decisions something else now') &&
+    refused.includes('something else now') &&
     useless.every((one) => one === null) &&
     two.comments[ 1 ]?.words[ 0 ].text === 'on «how tall?»:\nvery tall' &&
     !words().includes('not saved'),

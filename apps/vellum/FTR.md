@@ -865,7 +865,7 @@
   - makes: `decisions.json` in each design that had an `asks.json`, and a copy of what it was beside the other copies
   - given vellum's server is stopped
   - when an agent runs `bun run files:rename`
-  - then the one key at its top is turned with it and all else is byte for byte as before; run again it says nothing is left, and one that was killed is ended by the next run
+  - then the one key at its top is turned with it and all else is byte for byte as before; run again it says nothing is left, and one that was killed is ended by the next run; a list that the designer saves in that very moment stays as saved and is named, and the next run moves it
   - and a design with both files is named and nothing is moved; `--back` leaves a `decisions.json` and says so
 - ⬜ words that wait in the browser live through a change of the build, on and back
   - given half-typed notes and replies, an answer and a comment not sent, made on the build before or on the one after

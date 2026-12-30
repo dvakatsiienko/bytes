@@ -110,7 +110,7 @@ and its own folders, never `server/` or `cli/`, and inside `src/` only downwards
 
 ## The designer's loop
 
-1. write `decisions.json` in the design: `round`, `screens` (the take's project folder, relative to the
+1. write `decisions.json` in the design (`decision.md` beside it is your own log of picks, and vellum never reads it): `round`, `screens` (the take's project folder, relative to the
    design, never outside the designs folder), and the decisions — `id` (`decision-N`), `screen`, `kind`, `question`, `options`, `recommend`, `why`.
    A web link in a question, its `why` or a comment is written `[one word](https://…)`: he sees the word and it opens in a new tab; a bare address, `localhost:5181/x` too, shows its page's name, «x». In an option it is short text and no link.
    Mark each pin in its screen's markup as `id="decision-N"` — that a spot is gone is read from the file's

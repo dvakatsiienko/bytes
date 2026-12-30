@@ -183,8 +183,12 @@ try {
     ].map((flags) => command('replies', shop, ...flags)),
   );
   const [{ id }] = JSON.parse(readFileSync(list, 'utf8')).asks;
+  const marks = [
+    await command('mark', shop, '1@1', 'seen'),
+    await command('mark', shop, '1@9', 'seen'),
+  ];
   check(
-    'an answer sent under the old id lands, the old flag and either form find it, every line says decision-1 and the id on disk is as it was',
+    'an answer sent under the old id lands, the old flag and either form find it, the number alone marks it, every line says decision-1 and the id on disk is as it was',
     answered.status === 200 &&
       byFlag.every(
         ({ code, out }) =>
@@ -193,8 +197,10 @@ try {
           out.includes('dark') &&
           !out.includes('ask-'),
       ) &&
-      id === 'ask-1',
-    { answer: await answered.text(), byFlag, id },
+      id === 'ask-1' &&
+      marks[ 0 ].out === 'vellum: decision-1@1 seen' &&
+      marks[ 1 ].err.includes('decision-1@9 not marked'),
+    { answer: await answered.text(), byFlag, id, marks },
   );
 
   await command('blueprint', 'ask', 'new', 'frame');

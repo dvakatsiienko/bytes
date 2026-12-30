@@ -32,7 +32,7 @@ const usage = `vellum <verb> <design dir> — the agents' side of vellum
   clear <design>                   move the finished rounds' files to the Trash; a round with a reply not sent
                                    or not printed by a wait, a decision still open, or a line that cannot be
                                    read is kept and named, exit 1
-  mark <design> <decision>… seen        the designer read these answers, any number in one call; <decision> is decision-1,
+  mark <design> <decision>… seen   the designer read these answers, any number in one call; <decision> is decision-1,
                                    or decision-1@2 as wait prints it: the version you were given. wait and
                                    replies --new do it by themselves
   mark <design> <decision>… applied <v> they landed in screen version <v> (e.g. v1.20); a decision that cannot be
@@ -102,7 +102,7 @@ const runVerb = async (name: string) => {
   const designDir = resolve(designArg ?? '');
   await sayPlace();
   if (decisionsFilesOf(designDir).length === 0)
-    fail(`no decisions.json or decisions.json in ${ designDir }`);
+    fail(`no decisions.json in ${ designDir }`);
   await verb(designDir, rest);
 };
 
