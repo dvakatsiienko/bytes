@@ -63,6 +63,7 @@ const ids = Object.fromEntries(
     [ 'house', 'the house' ],
     [ 'cellar', 'the cellar' ],
     [ 'one', 'number one' ],
+    [ 'two', 'number two' ],
     [ 'four', 'number four' ],
     [ 'redact', 'hidden keys' ],
     [ 'wind', 'a fresh start' ],
@@ -476,6 +477,50 @@ try {
   );
   await tap('z', 4);
   await settled();
+
+  // two of them, or a copy of the two: the path leads to none, so nothing else would close it
+  for (const [ what, alt ] of [
+    [ 'two parts', 0 ],
+    [ 'a copy of two parts', 1 ],
+  ]) {
+    await open(`/${ ids.stash }`);
+    await settled();
+
+    for (const [ index, part ] of [ ids.one, ids.two ].entries()) {
+      const at = holdOf.low((await settled()).parts[ part ]);
+      const shift = { modifiers: index * 8 };
+      await hand.mouse('mousePressed', at, shift);
+      await hand.mouse('mouseReleased', at, shift);
+    }
+    const from = holdOf.low((await settled()).parts[ ids.one ]);
+    const old = await filed();
+    const held = { modifiers: alt };
+    await hand.mouse('mousePressed', from, held);
+
+    for (let step = 1; step <= 8; step += 1)
+      await hand.mouse(
+        'mouseMoved',
+        from.map((one, axis) => one + ((beyond[ axis ] - one) * step) / 8),
+        { buttons: 1, ...held },
+      );
+    await hand.mouse('mouseReleased', beyond, held);
+    await settled();
+    const now = await filed();
+    const landed = alt
+      ? Object.keys(now).filter((one) => !(one in old))
+      : [ ids.one, ids.two ];
+    check(
+      `${ what } he drags out of the open level: on the desk, and the level closes`,
+      landed.length === 2 &&
+        landed.every((one) => now[ one ].in === undefined) &&
+        (await openNow()).length === 0,
+      landed.map((one) => now[ one ]),
+      await openNow(),
+    );
+    await tap('z', 4);
+    await settled();
+  }
+  await open(`/${ ids.stash }`);
   await call('/map/comments', {
     by:     'dima',
     writes: [
