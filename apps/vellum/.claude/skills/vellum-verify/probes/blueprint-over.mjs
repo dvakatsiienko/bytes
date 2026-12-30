@@ -11,6 +11,7 @@ import { holdOf, middle, openHandRoom, same } from './hand-room.mjs';
 
 const {
   ab,
+  call,
   check,
   close,
   file,
@@ -446,6 +447,59 @@ try {
       tiles.every((one) => one in old.parts) &&
       readFileSync(file, 'utf8') === bytes,
     await openNow(),
+  );
+
+  // a part he drags out of it, and a comment he reads in it
+  await open(`/${ ids.stash }`);
+  await tap('-');
+  const full = await settled();
+  const beyond = await hand.js(() => {
+    for (let y = innerHeight - 120; y > 80; y -= 10)
+      for (let x = 40; x < innerWidth - 200; x += 10)
+        if (
+          [ 0, 160 ].every((off) =>
+            document.elementFromPoint(x + off, y)?.closest('[data-veil=on]'),
+          )
+        )
+          return [ x + 80, y ];
+
+    return null;
+  });
+  await hand.drag(holdOf.low(full.parts[ ids.one ]), beyond);
+  await settled();
+  const out = (await filed())[ ids.one ];
+  check(
+    'a part he drags out of the open level lies on the desk, and the level closes',
+    out.in === undefined && (await openNow()).length === 0,
+    out,
+    await openNow(),
+  );
+  await tap('z', 4);
+  await settled();
+  await call('/map/comments', {
+    by:     'dima',
+    writes: [
+      {
+        id:   'over-1',
+        kind: 'open',
+        spot: { part: ids.four },
+        text: 'this one',
+      },
+    ],
+  });
+  await open('/comment/1');
+  await press(await dimmedSpot(ids.far));
+  await settled();
+  const why = await hand.js(() =>
+    [ ...document.querySelectorAll('.drawing > output') ]
+      .map((one) => one.innerText)
+      .join(),
+  );
+  check(
+    'with a comment open in it a press on another level beside it opens none, and a line says why',
+    (await openNow()).join() === ids.stash && why === 'a comment is open here',
+    await openNow(),
+    why,
   );
 
   // a window as narrow as a phone, with less motion asked for

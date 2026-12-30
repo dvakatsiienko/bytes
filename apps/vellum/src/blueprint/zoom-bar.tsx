@@ -59,10 +59,10 @@ export const ZoomBar = (props: ZoomBarProps) => {
       </Button>
       { props.canClose === undefined ? null : (
         <Button
-          aria-label = 'close all that is open'
+          aria-label = 'close what is open'
           className = 'size-9 rounded-xl max-md:size-11'
           disabled = { !props.canClose }
-          title = { `close all that is open (${ hintOf('closeAll') })` }
+          title = { `close what is open (${ hintOf('closeAll') })` }
           variant = 'ghost'
           onClick = { props.onCloseAll }>
           <ChevronsDownUpIcon />

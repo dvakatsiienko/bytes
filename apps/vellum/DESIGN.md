@@ -351,7 +351,7 @@ motion is short and one-shot: a press 120ms, what opens rises 4px in 160ms, the 
 
 ### Drawing
 - it lies on the bare desk over the whole window, with the head at the top left and the zoom keys at the bottom left. notices stand under the head, in the middle.
-- **Zoom keys:** out, the zoom in percent, in, the whole drawing. a drawing with levels has one more, «close all that is open», disabled while nothing is open.
+- **Zoom keys:** out, the zoom in percent, in, the whole drawing. a drawing with levels has one more, «close what is open», disabled while nothing is open.
 - **Part:** a tile with its words in the middle. a box has 14px corners; a card starts at the top left with a semibold first line and muted ink under it; a pill and a circle are round. a text lies on the desk with no tile.
 - **A design's screen:** a tile with 8px corners, its title on top and the picture of its whole page under it, edge to edge, in the page's own shape and colours. with no picture yet it shows its name, and «screen of a design» under it in muted ink unless the name says screen; one that is gone keeps its picture and says «gone since 23 Dec» there. picked, it has a small slab under it with «wake it» and «open in the lens». awake, the page itself fills the window in place of its picture, with a 2px line in primary round it, and the slab says that nothing is kept, and «let it go».
 - **Section:** a tray with 22px corners, its name semibold at the top left. a section in a section lies over it in the same tone, told apart by its edge.
