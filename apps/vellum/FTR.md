@@ -808,7 +808,7 @@
   - given the page open and no `vellum wait` on the design
   - then a hollow dot stands at the foot, a full one within seconds of a `wait`, its name on hover and for a screen reader: «nobody listens», «the designer is listening»; another page never counts, and a server just started says neither for 5 s
   - given the server dies
-  - then «the local server does not answer» stands in the bar within 5 s; the screens and the words stay
+  - then «the local server does not answer» stands in the bar within 5 s; the screens and the words stay; a drawing or a design opened first meanwhile says it too, with no blink at each try
   - and with something not saved, the block that names it says it instead, so it is said in one place
 - ✅ the designer marks many answers in one call
   - given ten answers handed over

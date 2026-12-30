@@ -1,6 +1,7 @@
 /** what the page asks of its server, and how it says that nobody answered */
 
 import { HIDDEN_MS } from './follow.ts';
+export { useFirstRead } from './first-read.ts';
 export { useFollow } from './follow.ts';
 export {
   homeKey,

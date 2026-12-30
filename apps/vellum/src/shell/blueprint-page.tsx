@@ -22,7 +22,7 @@ import {
   useLeftLines,
   useWriteComment,
 } from '@/comments';
-import { isMissing, isUnreachable, SERVER_AWAY } from '@/http';
+import { isMissing, isUnreachable, SERVER_AWAY, useFirstRead } from '@/http';
 import type { Mode } from '@/keys';
 import { useKeys } from '@/keys';
 import { forgetDrawing, leadOn } from '@/nav';
@@ -56,7 +56,8 @@ import { FoldedToolbar, Toolbar } from '@/shell/toolbar';
 /** one drawing over the whole window; the path says which, and which of its parts is selected */
 export const BlueprintPage = (props: BlueprintPageProps) => {
   const blueprint = useBlueprint(props.name);
-  const { data: view, error } = blueprint;
+  const { data: view } = blueprint;
+  const { error, isPending } = useFirstRead(blueprint);
   const isMade = view !== undefined;
   const waiting = needsYou(view?.comments ?? []);
   // he is back, so the lens has no way back to say
@@ -68,7 +69,7 @@ export const BlueprintPage = (props: BlueprintPageProps) => {
   );
 
   const picture = pictureIn(location.search);
-  if (blueprint.isPending)
+  if (isPending)
     return (
       <main aria-busy className = 'lens-desk @container relative h-dvh'>
         { picture ? null : (
