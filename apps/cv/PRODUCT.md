@@ -33,6 +33,7 @@ answers at once, and still reads as plain text to a machine.
 
 - public, no login, no data store, no analytics, no cookies; the visitor's theme and hotkey choice stay in their browser
 - the words come from dima's private source by a script, and the site and the PDF print the same file; nothing is typed twice
+- the cover's voice is set beside those words in that source, never here
 - bytes is public and the source is private: the script lets a fixed list of fields through and stops at any other
 - a merge to main changes his public address, so it waits for his word
 

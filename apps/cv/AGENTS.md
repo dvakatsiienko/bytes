@@ -10,6 +10,7 @@
 - `src/content.ts` is written by `bun run content:write` from dima's private cv source on this mac, never by hand;
   `bun run content:check` (also a pre-push job) is red when it is behind. a new field starts in `script/content-schema.ts`
 - that source is his private repo lookout, `~/projects/lookout/cv`: read its `AGENTS.md` before a word changes, and its `places.md` after a change went live, since other places hold the CV too
+- the cover's voice is his own, casual and quiet, never the CV's words again: lookout's `style.md` § cover-voice, read before a cover word changes
 - styles: `src/theme/tokens.css` names every colour with a meaning once, light then dark (the glass's own shades are in `display.css`); `frame.css`, `parts.css`, `cv.css` and
   `display.css` draw the parts as `part-*` classes; layout is tailwind in the components
 - widths go by the page, never the window: `body` is the container `fit`, and `site.css` names its steps (`tight`,
