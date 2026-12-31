@@ -60,9 +60,10 @@ const draftable = job.extend({
 
 export const sourceSchema = z.strictObject({
   cover: z.strictObject({
-    apps:    z.array(app),
-    mission: z.string(),
-    years:   z.array(z.string()),
+    apps:  z.array(app),
+    /** his own words, a paragraph a line; `{years}` is filled at the read */
+    me:    z.array(z.string()).min(1),
+    years: z.array(z.string()),
   }),
   earlier:    z.array(draftable),
   education:  z.array(school.extend({ logos_stacked: z.boolean().optional() })),
@@ -106,7 +107,7 @@ export const contentSchema = z.strictObject({
   kinds:      z.record(z.string(), z.enum(kindList)),
   languages:  z.array(language),
   links:      z.array(z.strictObject({ label: z.string(), url })),
-  mission:    z.string(),
+  me:         z.array(z.string()).min(1),
   name:       z.string(),
   place:      z.strictObject({
     city:    z.string(),

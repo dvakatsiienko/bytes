@@ -117,7 +117,7 @@ const job = {
   title:   'Engineer',
 };
 const source = {
-  cover:      { apps: [], mission: 'Build.', years: [ 'React', 'Next.js' ] },
+  cover:      { apps: [], me: [ 'Hey.' ], years: [ 'React', 'Next.js' ] },
   earlier:    [],
   education:  [],
   email:      'a@b.co',

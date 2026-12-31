@@ -282,8 +282,12 @@ export const content: Content = {
       url:   'https://t.me/shining1477',
     },
   ],
-  mission:
-    'Build a consumer product people use, with a team that cares about it as much as I do. A startup would be great.',
+  me: [
+    'Hey, I’m Dima, an agentic product and frontend engineer from Kyiv, Ukraine. I’ve been tinkering with tech since my early years, and building software professionally for {years} years.',
+    'I build software and the tooling around it with my own hand-crafted fleet of AI agents, which works 24/7. I author what I make, and the agents help bring it to life.',
+    'I like exceptionally shaped software, tools and products, and that’s how I build mine. Check out my craft: [bytes](https://github.com/dvakatsiienko/bytes).',
+    'I’d be glad to take ownership of an interesting product. I like startups.',
+  ],
   name:  'Dima Vakatsiienko',
   place: {
     city:    'Kyiv',

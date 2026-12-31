@@ -29,7 +29,7 @@
   - given they are off, then no key does anything, also on the next visit, and «Hotkeys» in the bar, seen when Tab reaches it, opens the list again
   - decision: the bar is drawn without that button, so it shows on keyboard focus alone (codie, dima sees it at the look)
 - ✅ what slides does it once, in 200 ms at most: the needle, an app's words, a knob, the copied tick
-  - given a page load, then the status light comes on, and on the cover the ticks of the years count up, once; a walk between the pages repeats nothing
+  - given a page load, then the status light comes on, once, and nothing else moves; a walk between the pages repeats nothing
   - given the system asks for less motion, then nothing slides, counts or draws itself
   - decision: motion.dev does all of it; a key's press and the bar under a scroll are css, since they must answer before a script and without one
 - ✅ a move between two of the site's pages, by a link or a hotkey, fades the page's content, about 200 ms in all
@@ -48,7 +48,7 @@
 ## / — the cover
 
 - ✅ who he is in one screen
-  - given a window of 1280 × 720 or larger, then the name, the role, the status, Me, Mission, the display, the years and the addresses all show without a scroll
+  - given a window of 1280 × 720 or larger, then the name, the role, the status, Me, the display, the years and the addresses all show without a scroll
 - ✅ the display shows four apps, one at a time
   - when the visitor presses a name on the ruler or an arrow key under the glass
   - then the needle stands at that app, its track is brighter, and its name, line and tools show

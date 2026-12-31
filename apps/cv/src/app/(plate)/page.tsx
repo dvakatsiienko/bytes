@@ -8,7 +8,7 @@ import { Address } from '@/parts/Address';
 import { Display } from '@/parts/Display';
 import { Head } from '@/parts/Head';
 import { linkIcons, MailIcon } from '@/parts/icons';
-import { LinkName } from '@/parts/Words';
+import { LinkName, Words } from '@/parts/Words';
 
 export default async function CoverPage() {
   const now = await getNow();
@@ -35,6 +35,14 @@ export default async function CoverPage() {
       </li>
     );
   });
+  const fullYears = String(Math.max(...now.years.map(({ count }) => count)));
+  const meListJSX = content.me.map((line) => {
+    return (
+      <p key = { line }>
+        <Words text = { line.replace('{years}', fullYears) } />
+      </p>
+    );
+  });
   const linkListJSX = content.links.map((link) => {
     const Icon = linkIcons[ link.label ];
 
@@ -53,25 +61,19 @@ export default async function CoverPage() {
   return (
     <main>
       <div className = 'grid h-[540px] grid-cols-[minmax(0,1fr)_var(--right)] gap-x-[var(--gap)] pt-[16px] tight:h-auto tight:pt-[14px] column:block column:h-auto'>
-        <div className = 'tight:pb-[42px]'>
+        <div className = 'tight:pb-[20px]'>
           <Head />
           <section className = 'mt-[40px] tight:mt-[32px] narrow:mt-[36px] column:mt-[48px]'>
             <h2 className = 'text-[15px] leading-none font-semibold'>Me</h2>
-            <p className = 'mt-[11px] text-[18px] leading-[1.5] tight:mt-[10px] tight:text-[17px] column:text-[17px] tablet:max-w-[600px] tablet:text-[18px]'>
-              { content.summary }
-            </p>
-          </section>
-          <section className = 'mt-[36px] tight:mt-[26px] narrow:mt-[28px]'>
-            <h2 className = 'text-[15px] leading-none font-semibold'>Mission</h2>
-            <p className = 'mt-[11px] text-[18px] leading-[1.5] text-balance tight:mt-[10px] tight:text-[17px] column:text-[17px] tablet:max-w-[600px] tablet:text-[18px]'>
-              { content.mission }
-            </p>
+            <div className = 'part-me mt-[11px] space-y-[9px] text-[17px] leading-[1.42] tight:mt-[8px] tight:space-y-[6px] tight:text-[16px] tight:leading-[1.36] tablet:max-w-[600px]'>
+              { meListJSX }
+            </div>
           </section>
         </div>
         <Display apps = { content.apps } kinds = { content.kinds } />
       </div>
       <div aria-hidden className = 'part-cut' />
-      <div className = 'grid grid-cols-[minmax(0,1fr)_var(--right)] gap-x-[var(--gap)] pt-[41px] pb-[27px] tight:pt-[28px] tight:pb-[24px] column:block column:pt-[30px] column:pb-[22px]'>
+      <div className = 'grid grid-cols-[minmax(0,1fr)_var(--right)] gap-x-[var(--gap)] pt-[41px] pb-[27px] tight:pt-[24px] tight:pb-[17px] column:block column:pt-[30px] column:pb-[22px]'>
         <section aria-label = 'Facts'>
           <ul className = 'grid grid-cols-[168px_repeat(4,92px)] content-start items-start tight:grid-cols-[minmax(0,1.75fr)_repeat(4,minmax(0,1fr))] narrow:grid-cols-[repeat(3,1fr)_auto] column:grid-cols-[repeat(3,1fr)_auto] facts-tight:grid-cols-[minmax(0,1.28fr)_repeat(4,minmax(0,1fr))]'>
             <li className = 'narrow:col-span-full narrow:mb-[26px] narrow:flex narrow:items-baseline narrow:justify-between column:col-span-full column:mb-[26px] column:flex column:items-baseline column:justify-between'>

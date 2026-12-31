@@ -1,13 +1,25 @@
 {
-  "file": "8c5ca1e9f5629bf3",
+  "file": "c5a0963d035837ab",
   "now": {
     "place": "Kyiv, UTC+2, remote",
     "years": [
-      { "count": 10, "name": "React" },
-      { "count": 10, "name": "TypeScript" },
-      { "count": 8, "name": "Next.js" },
-      { "count": 3, "name": "Tailwind" }
+      {
+        "count": 10,
+        "name": "React"
+      },
+      {
+        "count": 10,
+        "name": "TypeScript"
+      },
+      {
+        "count": 8,
+        "name": "Next.js"
+      },
+      {
+        "count": 3,
+        "name": "Tailwind"
+      }
     ]
   },
-  "words": "85b2e3feb2191ad4"
+  "words": "2df72a2d85fe81d8"
 }

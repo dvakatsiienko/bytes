@@ -22,7 +22,8 @@
     }
   }
 
-  .part-cv a:not(.part-key) {
+  .part-cv a:not(.part-key),
+  .part-me a {
     color: var(--link);
     transition: color 0.12s ease-out;
 
@@ -48,6 +49,12 @@
   .part-note a:not(.part-key) {
     @variant column {
       padding-block: calc(3 * var(--pt));
+    }
+  }
+
+  .part-me a {
+    @variant column {
+      padding-block: 5px;
     }
   }
 

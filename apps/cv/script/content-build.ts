@@ -38,7 +38,7 @@ export const buildContent = (
     links:     source.links
       .filter((link) => link.label !== SITE_LINK)
       .map(({ label, url }) => ({ label, url })),
-    mission:   source.cover.mission,
+    me:        source.cover.me,
     name:      source.name,
     place:     { city, country, mode },
     role:      headline,

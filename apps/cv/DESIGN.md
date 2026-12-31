@@ -91,7 +91,7 @@ each app is one track, the open one brighter. the disc never turns, its light go
 ## Motion
 
 - 200 ms at most, once, and only as an answer: the needle, an app's words, the knob, the copied tick, the record's light
-- at the load the status light comes on and the cover's years count up, once
+- at the load the status light comes on, once; the years' ticks stand still (dima, 2026-12-31)
 - a page fades into another in 200 ms; the bar and the plate stand still through it
 - the one longer move is the saucer's on the page of a wrong address: once, within a second
 - a press and the bar under a scroll are css, so they answer before a script. less motion asked for: nothing slides at all
