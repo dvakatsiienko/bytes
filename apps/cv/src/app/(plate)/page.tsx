@@ -65,7 +65,7 @@ export default async function CoverPage() {
           <Head />
           <section className = 'mt-[40px] tight:mt-[32px] narrow:mt-[36px] column:mt-[48px]'>
             <h2 className = 'text-[15px] leading-none font-semibold'>Me</h2>
-            <div className = 'part-me mt-[11px] space-y-[9px] text-[17px] leading-[1.42] tight:mt-[8px] tight:space-y-[6px] tight:text-[16px] tight:leading-[1.36] tablet:max-w-[600px]'>
+            <div className = 'part-me mt-[11px] space-y-[7px] text-[16.5px] leading-[1.38] tight:mt-[8px] tight:space-y-[6px] tight:text-[16px] tight:leading-[1.36] tablet:max-w-[600px]'>
               { meListJSX }
             </div>
           </section>

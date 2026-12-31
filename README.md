@@ -47,7 +47,7 @@
 
 **cv** — who dima is in one screen, his CV behind it, and the same words as a PDF.
 
-[live](https://ripeluokte.vercel.app) | [source](apps/cv)
+[live](https://heydima.vercel.app) | [source](apps/cv)
 
 <details><summary>peek</summary><img src="assets/apps/cv.webp" width="100%" alt="cv: who dima is, the record with his four apps, and his addresses"></details>
 
