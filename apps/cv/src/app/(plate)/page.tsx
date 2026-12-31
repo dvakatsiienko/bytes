@@ -61,11 +61,11 @@ export default async function CoverPage() {
   return (
     <main>
       <div className = 'grid h-[540px] grid-cols-[minmax(0,1fr)_var(--right)] gap-x-[var(--gap)] pt-[16px] tight:h-auto tight:pt-[14px] column:block column:h-auto'>
-        <div className = 'tight:pb-[20px]'>
+        <div className = 'tight:pb-[14px]'>
           <Head />
           <section className = 'mt-[40px] tight:mt-[32px] narrow:mt-[36px] column:mt-[48px]'>
             <h2 className = 'text-[15px] leading-none font-semibold'>Me</h2>
-            <div className = 'part-me mt-[11px] space-y-[7px] text-[16.5px] leading-[1.38] tight:mt-[8px] tight:space-y-[6px] tight:text-[16px] tight:leading-[1.36] tablet:max-w-[600px]'>
+            <div className = 'part-me mt-[11px] space-y-[7px] text-[16.5px] leading-[1.38] tight:mt-[8px] tight:space-y-[6px] tight:text-[16px] tight:leading-[1.33] tablet:max-w-[600px]'>
               { meListJSX }
             </div>
           </section>
@@ -73,7 +73,7 @@ export default async function CoverPage() {
         <Display apps = { content.apps } kinds = { content.kinds } />
       </div>
       <div aria-hidden className = 'part-cut' />
-      <div className = 'grid grid-cols-[minmax(0,1fr)_var(--right)] gap-x-[var(--gap)] pt-[41px] pb-[27px] tight:pt-[24px] tight:pb-[17px] column:block column:pt-[30px] column:pb-[22px]'>
+      <div className = 'grid grid-cols-[minmax(0,1fr)_var(--right)] gap-x-[var(--gap)] pt-[41px] pb-[27px] tight:pt-[20px] tight:pb-[13px] column:block column:pt-[30px] column:pb-[22px]'>
         <section aria-label = 'Facts'>
           <ul className = 'grid grid-cols-[168px_repeat(4,92px)] content-start items-start tight:grid-cols-[minmax(0,1.75fr)_repeat(4,minmax(0,1fr))] narrow:grid-cols-[repeat(3,1fr)_auto] column:grid-cols-[repeat(3,1fr)_auto] facts-tight:grid-cols-[minmax(0,1.28fr)_repeat(4,minmax(0,1fr))]'>
             <li className = 'narrow:col-span-full narrow:mb-[26px] narrow:flex narrow:items-baseline narrow:justify-between column:col-span-full column:mb-[26px] column:flex column:items-baseline column:justify-between'>
