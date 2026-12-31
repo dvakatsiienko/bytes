@@ -41,7 +41,7 @@
         "@fontsource-variable/azeret-mono": "5.3.1",
         "@fontsource-variable/hanken-grotesk": "5.3.1",
         "@react-three/fiber": "9.8.2",
-        "@tanstack/react-query": "5.108.10",
+        "@tanstack/react-query": "5.108.11",
         "@ui/kit": "workspace:*",
         "cn": "0.5.2",
         "jotai": "3.1.1",
@@ -76,7 +76,7 @@
         "@dnd-kit/react": "0.5.4",
         "@fontsource/ibm-plex-mono": "5.3.2",
         "@fontsource/ibm-plex-sans": "5.3.1",
-        "@tanstack/react-query": "5.108.10",
+        "@tanstack/react-query": "5.108.11",
         "@ui/kit": "workspace:*",
         "react": "19.3.1",
         "react-dom": "19.3.1",
@@ -134,10 +134,10 @@
       "version": "0.0.0",
       "dependencies": {
         "@heroicons/react": "2.2.0",
-        "@hookform/resolvers": "7.0.29",
+        "@hookform/resolvers": "7.0.37",
         "@prisma/adapter-pg": "7.10.1",
         "@prisma/client": "7.10.1",
-        "@tanstack/react-query": "5.108.10",
+        "@tanstack/react-query": "5.108.11",
         "@ui/kit": "workspace:*",
         "better-auth": "1.7.32",
         "dotenv": "18.0.10",
@@ -153,7 +153,7 @@
       "devDependencies": {
         "@tailwindcss/forms": "0.5.11",
         "@tailwindcss/turbopack": "4.3.5",
-        "@tanstack/react-query-devtools": "5.108.10",
+        "@tanstack/react-query-devtools": "5.108.11",
         "@types/pg": "8.23.1",
         "@workspace/typescript-config": "workspace:*",
         "babel-plugin-react-compiler": "1.0.0",
@@ -219,7 +219,7 @@
         "@apollo/client": "4.3.12",
         "@fontsource-variable/jetbrains-mono": "5.3.1",
         "@graphql-typed-document-node/core": "3.3.0",
-        "@hookform/resolvers": "7.0.29",
+        "@hookform/resolvers": "7.0.37",
         "@ui/kit": "workspace:*",
         "cva": "1.0.0-beta.12",
         "debug": "4.4.3",
@@ -250,7 +250,7 @@
         "@dnd-kit/helpers": "0.5.4",
         "@dnd-kit/react": "0.5.4",
         "@fontsource-variable/inter": "5.3.2",
-        "@tanstack/react-query": "5.108.10",
+        "@tanstack/react-query": "5.108.11",
         "@ui/kit": "workspace:*",
         "lucide-react": "1.96.0",
         "react": "19.3.1",
@@ -269,7 +269,7 @@
       "name": "trophy-sys",
       "version": "1.0.0",
       "dependencies": {
-        "@tanstack/react-query": "5.108.10",
+        "@tanstack/react-query": "5.108.11",
         "@tanstack/react-router": "1.172.1",
         "@ui/kit": "workspace:*",
         "@upstash/redis": "1.41.1",
@@ -302,7 +302,7 @@
       "version": "0.0.0",
       "dependencies": {
         "@fontsource-variable/hanken-grotesk": "5.3.1",
-        "@tanstack/react-query": "5.108.10",
+        "@tanstack/react-query": "5.108.11",
         "@ui/kit": "workspace:*",
         "@xyflow/react": "13.1.0",
         "cn": "0.5.2",
@@ -388,7 +388,7 @@
       },
       "dependencies": {
         "@stylistic/eslint-plugin": "6.1.1",
-        "@tanstack/eslint-plugin-query": "5.108.10",
+        "@tanstack/eslint-plugin-query": "5.108.11",
         "eslint-plugin-better-tailwindcss": "4.12.0",
         "eslint-plugin-perfectionist": "5.14.0",
         "eslint-plugin-react": "7.37.5",
@@ -816,7 +816,7 @@
 
     "@heroicons/react": ["@heroicons/react@2.2.0", "", { "peerDependencies": { "react": ">= 16 || ^19.0.0-rc" } }, "sha512-LMcepvRaS9LYHJGsF0zzmgKCUim/X3N/DQKc4jepAXJ7l8QxJ1PmxJzqplF2Z3FE4PqBAIGyJAQ/w4B5dsqbtQ=="],
 
-    "@hookform/resolvers": ["@hookform/resolvers@7.0.29", "", { "dependencies": { "@standard-schema/utils": "^0.3.0" }, "peerDependencies": { "@standard-schema/spec": "^1.0.0", "@vinejs/vine": "^2.0.0 || ^3.0.0 || ^4.0.0", "ajv": "^8.12.0", "ajv-errors": "^3.0.0", "ajv-formats": "^2.1.1 || ^3.0.0", "arktype": "^2.0.0 || ^3.0.0", "ata-validator": "^1.23.0 || ^2.0.0-0", "class-transformer": ">=0.4.0", "class-validator": ">=0.12.0", "computed-types": "^1.0.0", "effect": "^4.0.0", "fluentvalidation-ts": "^3.0.0 || ^4.0.0 || ^5.0.0", "fp-ts": "^2.7.0", "io-ts": "^2.0.0", "joi": "^17.0.0 || ^18.0.0", "nope-validator": ">=0.12.0", "react-hook-form": "^7.55.0", "superstruct": ">=0.12.0", "typanion": "^3.3.2", "typebox": "^1.0.0", "valibot": ">=0.31.0 || ^1.0.0-beta.4 || ^1.0.0-rc", "vest": ">=6.0.0", "yup": "^1.0.0", "zod": "^3.25.0 || ^4.0.0" }, "optionalPeers": ["@standard-schema/spec", "@vinejs/vine", "ajv", "ajv-errors", "ajv-formats", "arktype", "ata-validator", "class-transformer", "class-validator", "computed-types", "effect", "fluentvalidation-ts", "fp-ts", "io-ts", "joi", "nope-validator", "superstruct", "typanion", "typebox", "valibot", "vest", "yup", "zod"] }, "sha512-KEN4TeWiDHMLP/cQpMFgzV5RtR2zbzanbhQJufNsB9Dmp/RlgfEt4Jr6y/T+TpZniV3ovsScsEBzOzhI0VIH7w=="],
+    "@hookform/resolvers": ["@hookform/resolvers@7.0.37", "", { "dependencies": { "@standard-schema/utils": "^0.3.0" }, "peerDependencies": { "@standard-schema/spec": "^1.0.0", "@vinejs/vine": "^2.0.0 || ^3.0.0 || ^4.0.0", "ajv": "^8.12.0", "ajv-errors": "^3.0.0", "ajv-formats": "^2.1.1 || ^3.0.0", "arktype": "^2.0.0 || ^3.0.0", "ata-validator": "^1.23.0 || ^2.0.0-0", "class-transformer": ">=0.4.0", "class-validator": ">=0.12.0", "computed-types": "^1.0.0", "effect": "^4.0.0", "fluentvalidation-ts": "^3.0.0 || ^4.0.0 || ^5.0.0", "fp-ts": "^2.7.0", "io-ts": "^2.0.0", "joi": "^17.0.0 || ^18.0.0", "nope-validator": ">=0.12.0", "react-hook-form": "^7.55.0", "superstruct": ">=0.12.0", "typanion": "^3.3.2", "typebox": "^1.0.0", "valibot": ">=0.31.0 || ^1.0.0-beta.4 || ^1.0.0-rc", "vest": ">=6.0.0", "yup": "^1.0.0", "zod": "^3.25.0 || ^4.0.0" }, "optionalPeers": ["@standard-schema/spec", "@vinejs/vine", "ajv", "ajv-errors", "ajv-formats", "arktype", "ata-validator", "class-transformer", "class-validator", "computed-types", "effect", "fluentvalidation-ts", "fp-ts", "io-ts", "joi", "nope-validator", "superstruct", "typanion", "typebox", "valibot", "vest", "yup", "zod"] }, "sha512-VyFiY4uLCHhAfnBITCWR8TyqpMW64XCdQtKCupKw5EuqtGxd8juB+x6Z64krQLiFp/kJKej6zDQBTABCE4Ah/A=="],
 
     "@humanfs/core": ["@humanfs/core@0.19.2", "", { "dependencies": { "@humanfs/types": "^0.15.0" } }, "sha512-UhXNm+CFMWcbChXywFwkmhqjs3PRCmcSa/hfBgLIb7oQ5HNb1wS0icWsGtSAUNgefHeI+eBrA8I1fxmbHsGdvA=="],
 
@@ -1404,19 +1404,19 @@
 
     "@tailwindcss/vite": ["@tailwindcss/vite@4.3.5", "", { "dependencies": { "@tailwindcss/node": "4.3.5", "@tailwindcss/oxide": "4.3.5", "tailwindcss": "4.3.5" }, "peerDependencies": { "vite": "^5.2.0 || ^6 || ^7 || ^8" } }, "sha512-BCNiY0a1ZjdOHVqw7kyb7U72BwfMF3dfUuN+tQsLWky/J5JOI/r7abibglXfygrZhVO/3u3V+E25kkKTeMkXaQ=="],
 
-    "@tanstack/eslint-plugin-query": ["@tanstack/eslint-plugin-query@5.108.10", "", { "dependencies": { "@typescript-eslint/utils": "^8.71.0" }, "peerDependencies": { "eslint": "^8.57.0 || ^9.0.0 || ^10.0.0", "typescript": "^5.6.0 || ^6.0.0 || ^7.0.0" }, "optionalPeers": ["typescript"] }, "sha512-cmBc5Bi5Urqc7WQE84+b7o8X3McDrp9JesDZ8nxRJ9+B00Pl9/lSNUHBwQci4y8iIZMe42WM+9tllGt3BI2/Qg=="],
+    "@tanstack/eslint-plugin-query": ["@tanstack/eslint-plugin-query@5.108.11", "", { "dependencies": { "@typescript-eslint/utils": "^8.71.0" }, "peerDependencies": { "eslint": "^8.57.0 || ^9.0.0 || ^10.0.0", "typescript": "^5.6.0 || ^6.0.0 || ^7.0.0" }, "optionalPeers": ["typescript"] }, "sha512-h/K5oF8CSZU56Mw4r/b8ZqviA3yFk6dtBvuZ4GWUNNB0MqcbIx8FebEKvtsmBaj8VcPB6ghkmJvf3ed2iJyIyw=="],
 
     "@tanstack/history": ["@tanstack/history@1.162.6", "", {}, "sha512-2OhfbIrTd4op25wMunjAIqdBpTzcI5aBMy95x+5XdRJdtqKcP2/M/A0ODKmcfCz7GriNsOX24UYt2zK3qJY+0A=="],
 
     "@tanstack/match-sorter-utils": ["@tanstack/match-sorter-utils@9.2.6", "", { "dependencies": { "remove-accents": "0.5.0" } }, "sha512-DIpUSOhPfQ7u/qfUi/Wgm0wBO56MyBYXGvnlI0NcauDRPqdBUlAZZjW2Dxm92m+k1UWVhKw8YJ4f47+75Aujyw=="],
 
-    "@tanstack/query-core": ["@tanstack/query-core@5.108.10", "", {}, "sha512-/zvNRtTcdAwooC1zwUYbKBGS+/hEb2cBDqYK7fNjVIa4MiNlURN6LL4Eagb3ZQexJoIGcgSq8j2rW4SyFMFGEg=="],
+    "@tanstack/query-core": ["@tanstack/query-core@5.108.11", "", {}, "sha512-+sNEl9tmsH9Zb2uQYH72ykLzINthofxFpaJP0F4vXpER7ok+EDXeJDq4bv50rMEpADd/RsTWuVkFecUOmnfbhQ=="],
 
-    "@tanstack/query-devtools": ["@tanstack/query-devtools@5.108.10", "", { "dependencies": { "@kobalte/core": "^0.13.14", "@solid-primitives/keyed": "^1.5.3", "@solid-primitives/resize-observer": "^2.2.0", "@solid-primitives/storage": "^1.3.11", "@tanstack/match-sorter-utils": "^9.1.2", "@tanstack/query-core": "5.108.10", "@tanstack/solid-virtual": "^3.13.52", "solid-js": "^1.9.21", "solid-transition-group": "^0.2.3", "superjson": "^2.2.6" } }, "sha512-FO1fpuyWgv1obzFkr6QOSNLt67roSBANLyAqLEQJ6LYSBVTe6dIIA31V1Kee0nnYQ/J+dDhl9j6TJH/o4hZ1Dg=="],
+    "@tanstack/query-devtools": ["@tanstack/query-devtools@5.108.11", "", { "dependencies": { "@kobalte/core": "^0.13.14", "@solid-primitives/keyed": "^1.5.3", "@solid-primitives/resize-observer": "^2.2.0", "@solid-primitives/storage": "^1.3.11", "@tanstack/match-sorter-utils": "^9.1.2", "@tanstack/query-core": "5.108.11", "@tanstack/solid-virtual": "^3.13.52", "solid-js": "^1.9.21", "solid-transition-group": "^0.2.3", "superjson": "^2.2.6" } }, "sha512-k8X53I0Es++WUJp/Ph7CapX3tyrBhzPuTLvkAiNVXfGs6g/wYpBjVwO+HI4OjTAmMX07x86YChYRs1VaUN/bew=="],
 
-    "@tanstack/react-query": ["@tanstack/react-query@5.108.10", "", { "dependencies": { "@tanstack/query-core": "5.108.10" }, "peerDependencies": { "@types/react": "^18 || ^19", "react": "^18 || ^19" }, "optionalPeers": ["@types/react"] }, "sha512-HkZpBMJxoi8ueAC2Zyz3QjcOIB6I0S6F2fkF07tH4M0SigD84rr+5VrIcavhfXgP9ihm67RE8WOiP53EpgzM6w=="],
+    "@tanstack/react-query": ["@tanstack/react-query@5.108.11", "", { "dependencies": { "@tanstack/query-core": "5.108.11" }, "peerDependencies": { "@types/react": "^18 || ^19", "react": "^18 || ^19" }, "optionalPeers": ["@types/react"] }, "sha512-ehgquVaqgCi8s+HfFvqKx/EZkiO3+RdO969OsdRI5EyIN1jiHXRGymWcGyOapIaP+573eNsqOaNwzprciAKJNg=="],
 
-    "@tanstack/react-query-devtools": ["@tanstack/react-query-devtools@5.108.10", "", { "dependencies": { "@tanstack/query-devtools": "5.108.10" }, "peerDependencies": { "@tanstack/react-query": "^5.108.10", "@types/react": "^18 || ^19", "react": "^18 || ^19" }, "optionalPeers": ["@types/react"] }, "sha512-4R0YZmbxBhOrbf9wyiGiR45qSnHGACvmLXT0XRtSARKkkci1rBn5jzHTsO72Js5Wb/2elQupeeninUPnYixU4Q=="],
+    "@tanstack/react-query-devtools": ["@tanstack/react-query-devtools@5.108.11", "", { "dependencies": { "@tanstack/query-devtools": "5.108.11" }, "peerDependencies": { "@tanstack/react-query": "^5.108.11", "@types/react": "^18 || ^19", "react": "^18 || ^19" }, "optionalPeers": ["@types/react"] }, "sha512-WDRXuSAoGJWqYEIqscLFROpbHYC8sLsUeVyIzamhX6+19ui9sdEaIsDQ06P4EephzDRwvAI8iBdAn5lNLXNNAg=="],
 
     "@tanstack/react-router": ["@tanstack/react-router@1.172.1", "", { "dependencies": { "@tanstack/history": "1.162.6", "@tanstack/react-store": "^0.11.2", "@tanstack/router-core": "1.173.1" }, "peerDependencies": { "react": ">=18.0.0 || >=19.0.0", "react-dom": ">=18.0.0 || >=19.0.0" } }, "sha512-cRY0gMcz/FgmlETzTMcQwG0UDRSo3Ujdct0mmFxYly3qJ7BVLXsLTd8NBEmO+SwfziS1qXcVKlMEIQShD9FpuA=="],
 

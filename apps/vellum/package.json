@@ -17,7 +17,7 @@
   },
   "dependencies": {
     "@fontsource-variable/hanken-grotesk": "5.3.1",
-    "@tanstack/react-query": "5.108.10",
+    "@tanstack/react-query": "5.108.11",
     "@ui/kit": "workspace:*",
     "@xyflow/react": "13.1.0",
     "cn": "0.5.2",
