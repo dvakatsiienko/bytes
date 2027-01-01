@@ -30,7 +30,9 @@
 - ⬜ a row: cover, platform, last played, hours, completion, a mark for a platinum
 - ⬜ search by title
 - ⬜ sort: last played, playtime, name; platinum games mixed in, first, last or hidden; both remembered on the device
-- 🧭 search, sort and filters stand in one place, and what is on right now can be read at a glance
+- 🧭 one filter bar above the list: search, sort, platinum games, progress; what is on right now can be read at a glance, one press clears it all
+- 🧭 a progress filter: never started, in progress, platinum
+  - decision: 128 of his 237 games were never started, and nothing puts them aside today (dima, 2027-01-01)
 
 ## /library/<game> — one game
 
@@ -42,6 +44,7 @@
 - ⬜ the trophies: the base game and each DLC apart, each with its completion
 - ⬜ a trophy: grade, icon, name, description, the day it was earned, how many players have it, a live counter where the game gives one
 - ⬜ search in the trophies, five orders, earned ones mixed in, first, last or hidden
+  - decision: they stand in the same bar as the library's (dima, 2027-01-01)
 - 🧭 a hidden trophy is covered until you press it; a switch in the settings shows them all
 
 ## /campaign — the charts
