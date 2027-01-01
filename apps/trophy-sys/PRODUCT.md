@@ -31,7 +31,7 @@ grind.
 ## Operating Context
 
 - a second monitor during play, glances of a few seconds; longer visits to the charts and the journal
-- a real library is wide: 237 titles, 128 never started, hours from 6 minutes to 730
+- a real library is wide: 237 titles, 128 never started, hours from 2 minutes to 730
 - playstation only; steam may come once this version holds
 - free, no ads
 

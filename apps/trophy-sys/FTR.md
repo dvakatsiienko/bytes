@@ -19,7 +19,8 @@
 
 ## / — the first visit
 
-- 🧭 a stranger types a PSN name and sees that person's page, with no account
+- 🧭 a stranger types a PSN name and sees that person's page, with no account; the name is remembered on the device until they leave it
+- 🧭 an odd PSN name, full of symbols, still gets in: close matches to pick from, or a pasted profile link
 - 🧭 sign in with Google, and stay signed in until you sign out
 - 🧭 claim your PSN name by a code put into your profile's «About Me»
 
@@ -31,7 +32,7 @@
 - ⬜ search by title
 - ⬜ sort: last played, playtime, name; platinum games mixed in, first, last or hidden; both remembered on the device
 - 🧭 one filter bar above the list: search, sort, platinum games, progress; what is on right now can be read at a glance, one press clears it all
-- 🧭 a progress filter: never started, in progress, platinum
+- 🧭 a progress filter: never started, in progress, platinum; a platinum with DLC left counts as platinum
   - decision: 128 of his 237 games were never started, and nothing puts them aside today (dima, 2027-01-01)
 
 ## /library/<game> — one game
@@ -39,7 +40,7 @@
 - ⬜ a link of its own for each game; a wrong link says so
 - ⬜ the head: cover, platform, earned of all, completion
 - ⬜ a game never started says «no trophies yet»
-- 🧭 «what's left», for a game in progress: three trophies most players get next, a counter like 24 of 25, and a link to that game's guide
+- 🧭 «what's left», for any started game under 100 %, a platinum with DLC left too: three trophies most players get next, a counter like 24 of 25, and a link to that game's guide
   - decision: no written hints and no list of missable trophies, guides disagree on them (dima, 2027-01-01)
 - ⬜ the trophies: the base game and each DLC apart, each with its completion
 - ⬜ a trophy: grade, icon, name, description, the day it was earned, how many players have it, a live counter where the game gives one
@@ -67,6 +68,8 @@
 - ⬜ a press on a game opens it in the library
 
 ## /journal — the journal
+
+- decision: the page stays as it is in content; the designer makes its form smarter (dima, 2027-01-01)
 
 - ⬜ the last 200 trophies, newest first, day by day
 - ⬜ a day ends at 05:00, so a late evening stays one evening
