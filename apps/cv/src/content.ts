@@ -70,7 +70,7 @@ export const content: Content = {
   experience: [
     {
       bullets: [
-        'Designed and run a fleet of AI coding agents that works 24/7, with a ten-stage delivery flow and a longest run of 43 hours.',
+        'Designed and run a fleet of AI coding agents that works 24/7, with a ten-stage delivery flow.',
         "Built its tooling: a Go CLI that does agents' routine work, Claude Code plugins, and a terminal app's interface.",
         'Shipped this way so far: a macOS read-aloud app and a [trophy tracker](https://trophy-sys.vercel.app).',
       ],
