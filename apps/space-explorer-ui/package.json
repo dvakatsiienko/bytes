@@ -18,7 +18,7 @@
     "@apollo/client": "4.3.12",
     "@fontsource-variable/jetbrains-mono": "5.3.1",
     "@graphql-typed-document-node/core": "3.3.0",
-    "@hookform/resolvers": "7.0.37",
+    "@hookform/resolvers": "7.0.41",
     "@ui/kit": "workspace:*",
     "cva": "1.0.0-beta.12",
     "debug": "4.4.3",
@@ -32,7 +32,7 @@
   },
   "devDependencies": {
     "@workspace/typescript-config": "workspace:*",
-    "@graphql-codegen/cli": "8.0.0",
+    "@graphql-codegen/cli": "8.0.1",
     "@graphql-codegen/client-preset": "7.0.1",
     "@tailwindcss/vite": "4.3.5",
     "@types/debug": "4.1.13",

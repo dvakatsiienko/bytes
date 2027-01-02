@@ -19,18 +19,18 @@
     "@apollo/datasource-rest": "6.5.0",
     "@apollo/server": "6.0.1",
     "@graphql-tools/graphql-file-loader": "9.1.4",
-    "@graphql-tools/load": "9.1.5",
+    "@graphql-tools/load": "9.1.6",
     "@prisma/adapter-better-sqlite3": "7.10.1",
     "@prisma/client": "7.10.1",
     "chalk": "6.0.1",
     "dotenv": "18.0.10",
     "graphql": "17.1.0",
-    "tsx": "4.23.16",
+    "tsx": "4.23.18",
     "zod": "4.6.7"
   },
   "devDependencies": {
-    "@graphql-codegen/cli": "8.0.0",
-    "@graphql-codegen/typescript": "7.0.2",
+    "@graphql-codegen/cli": "8.0.1",
+    "@graphql-codegen/typescript": "7.0.3",
     "prisma": "7.10.1"
   }
 }
