@@ -1,0 +1,8 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "buildCommand": "bunx convex deploy --cmd 'bunx turbo run build'",
+  "installCommand": "bunx bun@1.4.5 install --frozen-lockfile --filter 'x-com-chat' --filter bytes",
+  "git": {
+    "deploymentEnabled": false
+  }
+}
